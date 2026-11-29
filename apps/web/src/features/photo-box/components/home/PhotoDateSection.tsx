@@ -2,7 +2,7 @@
 
 import { useDroppable } from '@dnd-kit/core';
 import { memo, useId } from 'react';
-import type { PhotoSection } from '../../lib/photoDate';
+import type { PhotoSection } from '@/shared/lib/photos/photoDate';
 import { usePhotoDrag } from '../../contexts/PhotoDragContext';
 import { PhotoGrid } from '../PhotoGrid';
 

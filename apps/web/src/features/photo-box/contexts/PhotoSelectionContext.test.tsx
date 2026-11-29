@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { memo } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { PhotoSelection } from '../lib/selection';
+import type { PhotoSelection } from '@/shared/lib/photos/selection';
 import { usePhotoOrder, usePhotoSelectionActions } from './photoSelection';
 import { PhotoSelectionProvider } from './PhotoSelectionContext';
 

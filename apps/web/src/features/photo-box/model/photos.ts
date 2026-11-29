@@ -1,9 +1,9 @@
 import type { ApiContract } from '@app/api-core';
 import type { components } from '@app/api-core/generated';
 import { z } from 'zod';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { toDomainId } from '@/shared/api/client/ids';
 import { isSafeImageUrl } from '@/shared/lib/image/safeImageUrl';
-import type { PhotoBoxPhoto } from '../lib/types';
 
 /**
  * `POST /api/v1/bunches/{bunchId}/photos/delete` 응답

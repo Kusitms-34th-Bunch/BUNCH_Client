@@ -1,5 +1,5 @@
-import type { PhotoSection } from './photoDate';
-import type { PhotoBoxPhoto, PhotoBoxViewer } from './types';
+import type { PhotoSection } from '@/shared/lib/photos/photoDate';
+import type { PhotoBoxPhoto, PhotoBoxViewer } from '@/shared/lib/photos/types';
 import { canDeletePhotos, needsDateChangeConfirm } from './photoActions';
 
 /** 섹션 날짜 키별 사진 id 순서. 끄는 동안 사진이 섹션 사이를 오가는 미리보기를 이 모양으로 다룸 */

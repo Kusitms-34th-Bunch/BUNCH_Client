@@ -2,7 +2,12 @@ import type * as DesignSystem from '@app/design-system';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PhotoBoxActions, PhotoBoxData, PhotoBoxPhoto, PhotoBoxViewer } from '../../lib/types';
+import type {
+  PhotoBoxActions,
+  PhotoBoxData,
+  PhotoBoxPhoto,
+  PhotoBoxViewer,
+} from '@/shared/lib/photos/types';
 import { dateConfirmCopy, PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { photoBoxFixture } from '../../fixtures/photoBox.fixture';
 import { MissingPhotosError } from '../../lib/missingPhotos';

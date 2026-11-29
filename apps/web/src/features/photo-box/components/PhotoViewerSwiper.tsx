@@ -6,8 +6,8 @@ import type { Swiper as SwiperInstance } from 'swiper/types';
 import { cn } from '@app/design-system';
 import { A11y, Keyboard, Zoom } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
+import type { PhotoBoxMember, PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import type { PhotoViewerState } from '../hooks/usePhotoViewer';
-import type { PhotoBoxMember, PhotoBoxPhoto } from '../lib/types';
 import { PHOTO_BOX_MESSAGES } from '../constants/messages';
 import { PhotoDetailSlide } from './PhotoDetailSlide';
 

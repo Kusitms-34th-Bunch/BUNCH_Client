@@ -9,7 +9,7 @@ import type {
   PhotoBoxPhoto,
   PhotoBoxViewer,
   SaveResult,
-} from '../../lib/types';
+} from '@/shared/lib/photos/types';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { MissingPhotosError } from '../../lib/missingPhotos';
 import { PhotoDetailScreen } from './PhotoDetailScreen';

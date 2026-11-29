@@ -1,8 +1,8 @@
 'use client';
 
 import { createContext, useContext } from 'react';
-import type { PhotoSelection } from '@/features/photo-box/lib/selection';
-import type { PhotoBoxState } from '@/features/photo-box/lib/types';
+import type { PhotoSelection } from '@/shared/lib/photos/selection';
+import type { PhotoBoxState } from '@/shared/lib/photos/types';
 import type { Recommendation } from '../model/recommendation';
 
 export type BundleSelectValue = {

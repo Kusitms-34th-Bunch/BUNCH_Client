@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PhotoBoxData, PhotoBoxPhoto, PhotoBoxState } from '../../lib/types';
+import type { PhotoBoxData, PhotoBoxPhoto, PhotoBoxState } from '@/shared/lib/photos/types';
 import { PHOTO_BOX_PATHS } from '../../constants/paths';
 import { photoBoxFixture } from '../../fixtures/photoBox.fixture';
 import { PhotoBoxScreen } from './PhotoBoxScreen';

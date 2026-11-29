@@ -8,7 +8,7 @@ import type {
   PhotoBoxPhoto,
   PhotoBoxState,
   SaveResult,
-} from '../../lib/types';
+} from '@/shared/lib/photos/types';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { photoBoxFixture } from '../../fixtures/photoBox.fixture';
 import { MissingPhotosError } from '../../lib/missingPhotos';

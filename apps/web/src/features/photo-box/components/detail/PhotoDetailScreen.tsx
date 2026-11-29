@@ -2,6 +2,13 @@
 
 import { Header, IconButton, LineDotsLargeIcon, toast } from '@app/design-system';
 import { useEffect, useRef, useState } from 'react';
+import type {
+  PhotoBoxActions,
+  PhotoBoxMember,
+  PhotoBoxPhoto,
+  PhotoBoxViewer,
+  SaveResult,
+} from '@/shared/lib/photos/types';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { PageLoading } from '@/shared/components/loading/PageLoading';
@@ -9,13 +16,8 @@ import { useExitableOpen } from '@/shared/hooks/overlay/useExitableOpen';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
 import { toastAfterNavigation } from '@/shared/lib/navigation/toastAfterNavigation';
-import type {
-  PhotoBoxActions,
-  PhotoBoxMember,
-  PhotoBoxPhoto,
-  PhotoBoxViewer,
-  SaveResult,
-} from '../../lib/types';
+import { formatDetailDate } from '@/shared/lib/photos/photoDetail';
+import { getViewerHeaderClass } from '@/shared/lib/photos/photoViewerStyle';
 import { deleteConfirmCopy, PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { usePhotoViewer } from '../../hooks/usePhotoViewer';
 import { useSaveBlockedNotice } from '../../hooks/useSaveBlockedNotice';
@@ -28,8 +30,6 @@ import {
   needsDateChangeConfirm,
   removesDraftBundlePhoto,
 } from '../../lib/photoActions';
-import { formatDetailDate } from '../../lib/photoDetail';
-import { getViewerHeaderClass } from '../../lib/photoViewerStyle';
 import { askDateChangeConfirm } from '../askDateChangeConfirm';
 import { PhotoDetailMenu, type PhotoDetailMenuAction } from '../PhotoDetailMenu';
 import { DeleteConfirmDialog } from '../PhotoSelectionDialogs';

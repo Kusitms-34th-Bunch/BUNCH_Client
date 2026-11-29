@@ -11,7 +11,7 @@
   - 역할 폴더가 커지면 같은 역할 안에서 주제별 하위 폴더로 묶는다(예: `lib/image/`, `lib/navigation/`, `hooks/overlay/`, `hooks/scroll/`).
   - 기준은 같은 주제의 구현 파일이 3개 이상일 때다(테스트 제외). 2개 이하인 주제와 어느 주제에도 맞지 않는 범용 파일은 역할 폴더 바로 아래에 둔다(2026-11-24 사용자 결정).
   - `shared/api`는 서버 전용 파일을 `shared/api/server/`로 나눴다(2026-11-16, 서버 전용 10개). 나눈 기준은 파일 수보다 실행 위치다. 쿠키·토큰을 다루는 서버 코드와 브라우저 요청 코드가 한 폴더에 섞이면 import해도 되는지가 이름으로 구분되지 않는다.
-  - `shared/lib`·`shared/hooks`는 주제별 하위 폴더로 나눴다(2026-11-23). `lib`는 `image/`·`navigation/`·`native/`·`profile/`, `hooks`는 `native/`·`overlay/`·`profile/`·`scroll/`다.
+  - `shared/lib`·`shared/hooks`는 주제별 하위 폴더로 나눴다(2026-11-23). `lib`는 `image/`·`navigation/`·`native/`·`photos/`(사진함·번들이 함께 쓰는 사진 타입·날짜·선택 계산, 2026-11-30 #617)·`profile/`, `hooks`는 `native/`·`overlay/`·`profile/`·`scroll/`다.
   - 예: 로티(`lottieLight`·`lottieLoader`)는 2개라 `lib/` 바로 아래에 있다.
   - `shared/api`는 요청 기반 파일(`bffApi`·`browserClient`·`errorStatus`·`idempotencyKey`·`ids`·`stableSignedUrls`)을 `shared/api/client/`로 나눴다(2026-11-24). 여러 feature가 쓰는 요청 함수는 `shared/api/` 바로 아래에 둔다. 번치·내 계정처럼 도메인으로 나누지 않는다(위 도메인 폴더 금지).
 - feature 폴더는 역할별로 나눈다(예: `components` UI, `constants` 상수, `hooks` 일반 hook, `contexts` context·provider, `lib`·`utils` 순수 함수, `fixtures` API 연결 전 샘플 데이터·테스트 공용 값). 필요한 폴더만 만들고(빈 폴더는 두지 않음, `docs/architecture/data-layer.md`), 정해진 목록은 없다. `features/auth`가 역할 폴더 스캐폴딩의 예이고, API 연동 파일(`api/`, `queries/`, 필요할 때 `model/`)은 `docs/architecture/data-layer.md`의 "파일 배치 (web)"를 따른다.

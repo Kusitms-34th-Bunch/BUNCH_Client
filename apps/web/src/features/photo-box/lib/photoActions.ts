@@ -1,4 +1,4 @@
-import type { PhotoBoxPhoto, PhotoBoxViewer } from './types';
+import type { PhotoBoxPhoto, PhotoBoxViewer } from '@/shared/lib/photos/types';
 
 /** 번들 하나에 담을 수 있는 사진 수(명세 3.3.4) */
 export const MAX_BUNDLE_PHOTOS = 20;

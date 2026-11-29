@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useId } from 'react';
-import type { PhotoSection } from '@/features/photo-box/lib/photoDate';
+import type { PhotoSection } from '@/shared/lib/photos/photoDate';
 import { PhotoCell } from '@/features/photo-box/components/PhotoCell';
 
 type SelectDateSectionProps = {

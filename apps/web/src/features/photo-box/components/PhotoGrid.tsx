@@ -4,7 +4,7 @@ import { cn } from '@app/design-system';
 import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { memo } from 'react';
-import type { PhotoBoxPhoto } from '../lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { usePhotoDrag } from '../contexts/PhotoDragContext';
 import { PHOTO_DRAGGABLE_ATTRIBUTE } from '../lib/dragSelect';
 import { PhotoCell } from './PhotoCell';

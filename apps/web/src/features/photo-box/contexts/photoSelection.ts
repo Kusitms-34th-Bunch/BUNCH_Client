@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { createListeners } from '@/shared/lib/listeners';
-import { type PhotoSelection, getSelectionOrder } from '../lib/selection';
+import { type PhotoSelection, getSelectionOrder } from '@/shared/lib/photos/selection';
 
 // 선택 상태의 context·저장소와 읽는 hook(provider는 PhotoSelectionContext.tsx, 컴포넌트 파일과 나눠 Fast Refresh 유지)
 

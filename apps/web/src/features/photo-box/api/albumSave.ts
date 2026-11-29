@@ -1,6 +1,6 @@
 import { isSavableImageUrl } from '@app/bridge';
+import type { SaveResult } from '@/shared/lib/photos/types';
 import { isNativeShell, photoUploadBridge } from '@/shared/bridge/client';
-import type { SaveResult } from '../lib/types';
 import { runPool, UPLOAD_CONCURRENCY } from '../lib/photoUpload';
 import { getPhotoDetail } from './photos';
 

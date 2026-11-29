@@ -3,18 +3,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearPhotoBoxEntry, readPhotoBoxEntry } from '@/features/bundle/lib/photoBoxEntry';
 import { mockDrafts } from '@/mocks/db/drafts';
 import { MOCK_BUNCH_ID, MOCK_PHOTO_IDS } from '@/mocks/db/seed';
 import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
-import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
-import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import {
   clearPhotoBoxSelection,
   readPhotoBoxSelection,
   rememberPhotoBoxSelection,
-} from '../../lib/selectionResume';
+} from '@/shared/lib/photos/selectionResume';
+import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
+import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { uploadStatusStore } from '../../lib/uploadStatus';
 import { PhotoBox } from './PhotoBox';
 
@@ -57,7 +56,6 @@ vi.mock('@/shared/bridge/client', () => ({
 }));
 
 beforeEach(() => {
-  clearPhotoBoxEntry();
   clearPhotoBoxSelection();
   vi.clearAllMocks();
   uploadStatusStore.reset();
@@ -109,7 +107,10 @@ describe('PhotoBox 사진 올리기', () => {
 describe('PhotoBox 번들 만들기 연결', () => {
   it('사진을 골라 「번들 만들기」를 누르면 확인 창 없이 고른 사진을 넘기고 참여 멤버 고르기로 이동한다', async () => {
     const user = userEvent.setup();
-    render(<PhotoBox />, { wrapper: createQueryWrapper(createTestQueryClient()) });
+    const startBundle = vi.fn<(_photoIds: readonly string[]) => void>();
+    render(<PhotoBox startBundle={startBundle} />, {
+      wrapper: createQueryWrapper(createTestQueryClient()),
+    });
 
     // 프로필·멤버·사진 목록 요청이 끝나 사진함이 나올 때까지 기다림
     await user.click(await screen.findByRole('button', { name: '선택' }));
@@ -122,9 +123,11 @@ describe('PhotoBox 번들 만들기 연결', () => {
 
     // 초안은 참여 멤버를 고른 뒤 그 화면에서 만듦(기능 spec 3.3.4). 멤버 수·초안 수를 확인한 뒤 이동
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/bunch/bundles/new/members'));
-    expect(readPhotoBoxEntry()).toHaveLength(1);
+    expect(startBundle).toHaveBeenCalledTimes(1);
+    const [handed] = startBundle.mock.calls[0]!;
+    expect(handed).toHaveLength(1);
     // 멤버 고르기에서 뒤로 오면 이 선택으로 선택 모드를 이어 가도록 기억함
-    expect(readPhotoBoxSelection()?.photoIds).toEqual(readPhotoBoxEntry());
+    expect(readPhotoBoxSelection()?.photoIds).toEqual(handed);
     expect(mockDrafts()).toHaveLength(0);
   });
 });
