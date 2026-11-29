@@ -28,6 +28,9 @@ export const waitForTabWebView = gate.waitForTabs;
 /** 탭 WebView가 불러오기 시작함 */
 export const markTabWebViewLoading = gate.tabLoading;
 
+/** 스플래시를 닫은 뒤인지(앱을 처음 열 때의 첫 화면 → 탭 화면 전환과 그 뒤의 전환을 구분) */
+export const isWebReady = () => webReady;
+
 /** 웹 준비를 기다림. 이미 준비됐으면 바로 부름. 반환값은 구독 해제 */
 export function onWebReady(listener: () => void) {
   if (webReady) {

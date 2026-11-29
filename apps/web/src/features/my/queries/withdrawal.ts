@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMemberships, transferOwner } from '@/shared/api/bunchMemberships';
 import { toDomainId } from '@/shared/api/client/ids';
+import { coverContextSwitch } from '@/shared/bridge/client';
 import { useIdempotencyKeys } from '@/shared/hooks/useIdempotencyKeys';
 import { isSafeImageUrl } from '@/shared/lib/image/safeImageUrl';
 import { DEFAULT_PROFILE_IMAGE, defaultBunchImage } from '@/shared/lib/profile/bunchProfile';
@@ -158,6 +159,7 @@ export const useWithdrawMutation = () =>
     onSuccess: (result) => {
       if (result === 'cancelled') return;
       clearPersistedQueryStorage();
-      reloadTo(MY_PATHS.login);
+      // 앱은 지금 화면을 덮은 채 로그인으로 바꾸고 다 그리면 걷음(#611)
+      void coverContextSwitch().then(() => reloadTo(MY_PATHS.login));
     },
   });
