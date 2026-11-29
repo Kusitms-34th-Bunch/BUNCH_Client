@@ -74,8 +74,26 @@ describe('PhotosRoute 번들 만들기 진입', () => {
     await create();
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/bunch/bundles/new/members'));
-    // route가 번들 만들기의 넘기기를 조합해 고른 사진이 참여 멤버 고르기에 넘어감
-    expect(readPhotoBoxEntry()).toHaveLength(1);
+  });
+
+  it('route가 번들 만들기의 넘기기를 조합해 고른 사진을 고른 순서 그대로 넘긴다', async () => {
+    const user = userEvent.setup();
+    render(<PhotosRoute />, { wrapper: createQueryWrapper(createTestQueryClient()) });
+    await user.click(await screen.findByRole('button', { name: '선택' }));
+    const [first, second] = screen
+      .queryAllByRole('button')
+      .filter((button) => button.hasAttribute('aria-pressed'));
+    const idOf = (button: HTMLElement) =>
+      button.closest('[data-photo-id]')?.getAttribute('data-photo-id');
+    // 화면 순서와 다르게 두 번째 사진부터 고름(넘기는 값이 고른 순서인지 구분되게)
+    fireEvent.click(second!);
+    fireEvent.click(first!);
+    await user.click(screen.getByRole('button', { name: '메뉴 열기' }));
+    await user.click(screen.getByRole('menuitem', { name: '번들 만들기' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/bunch/bundles/new/members'));
+    // 받은 쪽(참여 멤버 고르기)이 이 값으로 시작하는 계약은 BundleMemberSelect.test.tsx가 확인
+    expect(readPhotoBoxEntry()).toEqual([idOf(second!), idOf(first!)]);
   });
 
   it('번치 멤버가 나 혼자면 이동하지 않고 「함께할 멤버가 없어요」 창을 띄운다', async () => {
