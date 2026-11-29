@@ -1,7 +1,7 @@
 import type * as DesignSystem from '@app/design-system';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { delay, http } from 'msw';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // 차단·신고는 가짜 서버 응답에 기댐(PR의 `--changed`가 handler 변경 때 이 테스트를 고르게)
@@ -296,6 +296,40 @@ describe('다른 번치 차단(가짜 서버)', () => {
     expect(await blockedTitle()).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).toBeNull();
   });
+
+  it.each([
+    ['프로필', () => <OtherBunch bunchId="3" />],
+    ['팔로워 목록', () => <OtherBunchFollows bunchId="3" initialTab="followers" />],
+    ['멤버 목록', () => <OtherBunchMembers bunchId="3" />],
+  ])(
+    '차단 목록이 늦게 와도 내가 차단한 번치는 404보다 접근 제한이 먼저다(%s)',
+    async (_label, screenOf) => {
+      mockDb.update((state) => ({
+        ...state,
+        blocks: [
+          ...state.blocks,
+          {
+            id: 99,
+            blockerBunchId: MOCK_BUNCH_ID,
+            targetBunchId: 3,
+            createdAt: '2026-10-20T09:00:00.000Z',
+          },
+        ],
+      }));
+      server.use(
+        http.get('/api/bunches/3/home', () => fail(404, 'BUNCH_001')),
+        http.get('/api/bunches/:viewerId/blocks', async () => {
+          await delay(150);
+          return undefined;
+        }),
+      );
+
+      render(screenOf(), { wrapper: wrapper() });
+
+      // 확인하는 동안에는 「찾을 수 없음」으로 보내지 않고, 확인 뒤 접근 제한
+      expect(await blockedTitle()).toBeInTheDocument();
+    },
+  );
 });
 
 describe('다른 번치 신고(가짜 서버)', () => {
