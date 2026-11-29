@@ -30,23 +30,36 @@ const guardPair = (
 type Playable = { play?: () => void; pause?: () => void; [stop: string]: unknown };
 const INTERRUPTS = ['stop', 'cancel', 'pause', 'reverse', 'complete'] as const;
 // 첫 재생을 시작 모습에서 멈춰 두고 도착 화면이 그려진 두 프레임 뒤에 이어 감(iOS는 돌아온 피드를 그리기 전에 재생해 첫 프레임이 하얗게 빔, #573)
-// 바로 재생 → 멈춤이라 시작 모습(zoom은 재생 때 적용)이 먼저 보임. 그 사이 다른 조작이 오면 이어 가지 않음
-export const playAfterPaint = (animation: Playable) => {
+// 바로 재생 → 멈춤이라 시작 모습(zoom은 재생 때 적용)이 먼저 보임. 그 사이 다른 조작이 오면 이어 가지 않음. ready가 있으면 그것까지 기다림
+export const playAfterPaint = (animation: Playable, ready?: () => Promise<void>) => {
   const { play, pause } = animation;
   if (typeof play !== 'function' || typeof pause !== 'function') return;
   let frame = 0;
+  let skipped = false;
   const skip = () => {
     cancelAnimationFrame(frame);
     frame = 0;
+    skipped = true;
   };
   animation.play = () => {
     animation.play = play;
+    // 첫 재생 뒤의 중단만 셈(멈춰 둔 장면이 나중에 재생하는 경우 이어 가게)
+    skipped = false;
     play.call(animation);
     pause.call(animation);
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
         frame = 0;
-        play.call(animation);
+        if (!ready || skipped) {
+          if (!skipped) play.call(animation);
+          return;
+        }
+        // 기다리다 실패해도 재생(멈춘 채 나가는 화면이 inert로 굳지 않게)
+        void ready()
+          .catch(() => undefined)
+          .then(() => {
+            if (!skipped) play.call(animation);
+          });
       });
     });
   };
@@ -63,6 +76,36 @@ export const guardOutgoing = (animation: MultiAnimation<'out' | 'in'>) => {
   const outgoing = animation.select('out').getMotionTracks()[0];
   guardPair(animation.select('in').getMotionTracks()[0]?.element, outgoing?.element, outgoing);
 };
+// 도착 사진을 받기 전에 날면 착지 자리가 흰 칸으로 남아(#621) 받고 디코딩할 때까지 기다리는 상한(넘으면 그대로 재생)
+// 기다리는 동안 누른 반응이 멈춰 보여 사진 상세 hero(PhotoDetailOverlay READY_LIMIT_MS)와 같은 200ms
+export const HERO_IMAGE_WAIT_MS = 200;
+const HERO_EXIT_IMAGE = '[data-hero-exit-key] img';
+// 떠나는 화면(guardPair가 data-page-leaving 표식)의 사진은 기다리지 않음(상세 → 피드 되돌아가기)
+const arriving = (scope: ParentNode | undefined) =>
+  [...(scope?.querySelectorAll<HTMLImageElement>(HERO_EXIT_IMAGE) ?? [])].find(
+    (image) => !image.closest('[data-page-leaving]'),
+  );
+/**
+ * 도착 화면의 hero 사진(`data-hero-exit-key` 안의 img)을 받아 디코딩할 때까지, 최대 limitMs. 사진이 없으면 바로
+ * hero의 들어오는 화면 요소에 사진이 없을 수 있어(브라우저 측정) 문서에서도 찾음. 상세 사진은 한 화면에 하나
+ */
+export const heroImageReady = (incoming: HTMLElement | undefined, limitMs: number) => {
+  const image = arriving(incoming) ?? arriving(document);
+  if (!image) return Promise.resolve();
+  const loaded = new Promise<void>((resolve) => {
+    if (image.complete) {
+      resolve();
+      return;
+    }
+    image.addEventListener('load', () => resolve(), { once: true });
+    image.addEventListener('error', () => resolve(), { once: true });
+  }).then(() => (image.naturalWidth > 0 ? image.decode().catch(() => undefined) : undefined));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, limitMs);
+  });
+  return Promise.race([loaded, deadline]).finally(() => clearTimeout(timer));
+};
 // 다른 전환과 같이 나가는 화면은 전환 동안 inert·나가는 화면 표식(초점·상태 바 배경)
 export const guardHero = ({
   animation,
@@ -70,8 +113,12 @@ export const guardHero = ({
   animation: MultiAnimation<'shared' | 'out' | 'in'>;
 }) => {
   const outgoing = animation.select('out').getMotionTracks()[0];
-  guardPair(animation.select('in').getMotionTracks()[0]?.element, outgoing?.element, outgoing);
-  playAfterPaint(animation as unknown as Playable);
+  const incoming = animation.select('in').getMotionTracks()[0]?.element;
+  // guardPair의 떠나는 화면 표식이 먼저여야 heroImageReady가 되돌아가는 상세 사진을 기다리지 않음
+  guardPair(incoming, outgoing?.element, outgoing);
+  playAfterPaint(animation as unknown as Playable, () =>
+    heroImageReady(incoming, HERO_IMAGE_WAIT_MS),
+  );
 };
 // zoom 프리셋의 나가는 화면은 경계 id로 찾아 다른 전환과 같은 표식
 type ZoomGroup = 'overlay' | 'content' | 'chrome' | 'background' | 'tile';
