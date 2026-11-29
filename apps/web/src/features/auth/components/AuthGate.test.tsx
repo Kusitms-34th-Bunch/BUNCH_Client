@@ -448,9 +448,16 @@ describe('AuthGate', () => {
         <p>보호된 화면</p>
       </AuthGate>,
     );
-    navigation.pathname = '/login';
+    // 회원 응답을 캐시에 먼저 반영한 뒤 로그인 화면으로 다시 들어옴(다시 읽는 중의 비로그인 렌더가 /login에서 일어나지 않게)
     respondWith({ signupStatus: 'COMPLETED', termsAccepted: true, defaultBunchId: 1 });
     await client.invalidateQueries();
+    replace.mockClear();
+    navigation.pathname = '/login';
+    rerender(
+      <AuthGate destinations={DESTINATIONS}>
+        <p>보호된 화면</p>
+      </AuthGate>,
+    );
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/bunch'));
     expect(protectedScreen()).toBeNull();

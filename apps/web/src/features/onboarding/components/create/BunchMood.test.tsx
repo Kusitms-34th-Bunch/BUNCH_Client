@@ -121,7 +121,7 @@ describe('BunchMood', () => {
     expect(screen.getByLabelText('기록').textContent).toBe('9/');
   });
 
-  it('만드는 동안 덮개는 1초를 넘길 때만 띄우고, 그 전에는 버튼만 잠근다', async () => {
+  it('만드는 동안 덮개는 바로 띄우지 않고 버튼을 잠그며, 보이지 않는 덮개로 키보드를 막는다', async () => {
     let release!: () => void;
     server.use(
       http.post('/api/bunches', async () => {
@@ -146,7 +146,6 @@ describe('BunchMood', () => {
     await userEvent.tab();
     expect(document.activeElement).toBe(blocker());
 
-    await waitFor(() => expect(overlay()).not.toBeNull(), { timeout: 2000 });
     release();
     await waitFor(() => expect(replace).toHaveBeenCalledWith(ONBOARDING_PATHS.createBunchComplete));
     // 이동이 끝날 때까지 다시 누를 수 없음

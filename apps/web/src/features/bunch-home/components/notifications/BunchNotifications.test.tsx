@@ -327,6 +327,8 @@ describe('BunchNotifications(가짜 서버)', () => {
 
   it('목록을 처음부터 못 받으면 다시 시도 화면을 보인다', async () => {
     server.use(http.get('/api/bunches/:bunchId/notifications', () => fail(500, 'X')));
+    // 경계가 잡은 오류를 React가 console.error로 남길 때 happy-dom 요청 객체를 문자열로 바꾸다 실패해 막음
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     renderList();
 
     expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
