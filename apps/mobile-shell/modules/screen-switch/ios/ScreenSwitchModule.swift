@@ -13,6 +13,8 @@ private let coverCap: TimeInterval = 3
 // 숨은 탭 미리 그리기: 웹이 다 그렸다는 표시(`data-app-ready`)를 기다리는 탭별 상한과 확인 간격(#608)
 private let warmUpCap: TimeInterval = 5
 private let warmUpPoll: TimeInterval = 0.1
+// 붙이기 전 「이미 다 그렸는지」 확인 응답을 기다리는 상한(응답이 없으면 그 탭을 건너뜀)
+private let readyCheckCap: TimeInterval = 1
 private let appReadyScript = "document.documentElement.hasAttribute('data-app-ready')"
 
 public class ScreenSwitchModule: Module {
@@ -136,20 +138,36 @@ public class ScreenSwitchModule: Module {
       warmUp(controller, index: index + 1)
       return
     }
-    Self.isAppReady(child.view) { [weak self, weak controller] ready in
+    var settled = false
+    let proceed = { [weak self, weak controller] (ready: Bool?) in
+      guard !settled else { return }
+      settled = true
       guard let self, let controller else {
         self?.warmingUp = false
         return
       }
-      if ready {
-        self.warmUp(controller, index: index + 1)
-      } else {
+      if ready == false {
         self.attach(child, to: controller, index: index)
+      } else {
+        self.warmUp(controller, index: index + 1)
       }
     }
+    // 응답이 늦으면 다음 탭으로(늦게 온 응답은 무시)
+    DispatchQueue.main.asyncAfter(deadline: .now() + readyCheckCap) { proceed(nil) }
+    Self.isAppReady(child.view) { ready in proceed(ready) }
   }
 
   private func attach(_ child: UIViewController, to controller: UITabBarController, index: Int) {
+    // 확인 응답을 기다리는 사이 바뀐 상태를 다시 봄(탭 화면이 떨어졌거나 앱이 비활성이면 붙이지 않음)
+    guard controller.view.window != nil else {
+      warmingUp = false
+      return
+    }
+    guard UIApplication.shared.applicationState == .active else {
+      warmingUp = false
+      warmUpInterrupted = true
+      return
+    }
     guard child !== controller.selectedViewController, child.view.window == nil else {
       warmUp(controller, index: index + 1)
       return

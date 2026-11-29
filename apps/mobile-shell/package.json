@@ -43,7 +43,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "test": "node --test 'src/**/*.test.mjs'",
+    "test": "node --test \"src/**/*.test.mjs\"",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
