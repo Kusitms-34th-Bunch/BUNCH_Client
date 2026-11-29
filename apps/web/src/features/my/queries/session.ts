@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { logout } from '@/shared/api/logout';
+import { coverContextSwitch } from '@/shared/bridge/client';
 import { clearPersistedQueryStorage } from '@/shared/query/persistence';
 import { MY_MESSAGES } from '../constants/messages';
 import { MY_PATHS } from '../constants/paths';
@@ -13,9 +14,9 @@ export const useLogoutMutation = () =>
   useMutation({
     mutationFn: logout,
     meta: { errorMessage: MY_MESSAGES.logout.failed },
-    // 이 기기에 남은 사용자 데이터 저장본을 지우고 로그인 화면을 새로 엶
+    // 이 기기에 남은 사용자 데이터 저장본을 지우고 로그인 화면을 새로 엶(앱은 지금 화면을 덮은 채 바꾸고 로그인을 다 그리면 걷음, #611)
     onSuccess: () => {
       clearPersistedQueryStorage();
-      reloadTo(MY_PATHS.login);
+      void coverContextSwitch().then(() => reloadTo(MY_PATHS.login));
     },
   });

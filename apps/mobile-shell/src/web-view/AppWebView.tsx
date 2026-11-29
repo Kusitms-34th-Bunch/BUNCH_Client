@@ -18,6 +18,7 @@ import { tabsStore } from '../tabs/tabs-store';
 import { blocksBackNavigation, isAppWebUrl } from './web-url';
 import { WEB_URL, toAppWebUrl } from './app-web-url';
 import { WebView } from './app-bridge';
+import { handleContentProcessTerminated } from './content-process';
 import { attachSwipeBack } from './swipe-back';
 import { shellUserAgentName } from './user-agent';
 import { floatingButtons, isVisibleWebView } from './visible-web-view';
@@ -141,9 +142,11 @@ export function AppWebView({ uri, tabId, onLoadStart, transparent = false }: App
       }}
       onError={forceWebReady}
       onHttpError={forceWebReady}
-      // 오래 백그라운드에 있으면 OS가 웹 프로세스를 끝내 화면이 하얗게 남으므로 다시 불러옴
+      // 오래 백그라운드에 있으면 OS가 웹 프로세스를 끝내 화면이 하얗게 남으므로 다시 불러옴(보이는 화면이면 떠날 때 화면으로 덮어 둠, #611)
       // iOS는 같은 WebView를 다시 불러오고, Android는 끝난 WebView를 쓸 수 없어 새로 만듦
-      onContentProcessDidTerminate={() => webViewRef.current?.reload()}
+      onContentProcessDidTerminate={() =>
+        void handleContentProcessTerminated(tabId, () => webViewRef.current?.reload())
+      }
       onRenderProcessGone={() => {
         // 보던 화면으로 다시 엶(앱 출처일 때만, 저장하지 않은 입력은 복구하지 않음)
         setRestoreUri(isAppWebUrl(currentUrl.current, WEB_URL) ? currentUrl.current : null);

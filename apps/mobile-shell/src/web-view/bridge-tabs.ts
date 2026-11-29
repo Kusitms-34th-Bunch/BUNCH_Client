@@ -9,7 +9,8 @@ import {
   showNativeToastParamsSchema,
   type AppBridgeMethods,
 } from '@app/bridge';
-import { waitForTabWebView } from '../splash/state';
+import { beginContextSwitch, markContextSwitched } from '../screen-switch';
+import { isWebReady, waitForTabWebView } from '../splash/state';
 import { floatingButtonStore } from '../tabs/floating-button-store';
 import { reportTabBar } from '../tabs/tab-bar-visibility';
 import { canShowTabs, isTabId } from '../tabs/tabs';
@@ -21,27 +22,37 @@ import { floatingButtons } from './visible-web-view';
 /** iOS 시스템 탭 바·탭 전환·네이티브 플로팅 버튼·탭 화면 토스트 bridge 처리(결정 기록 012·026·030) */
 export const tabBridge = {
   // 시스템 탭 바는 iOS만 지원(그 외는 false 반환으로 웹 탭 막대 사용)
-  setNativeTabBar: (params) => {
-    if (Platform.OS !== 'ios') return Promise.resolve(false);
+  setNativeTabBar: async (params) => {
+    if (Platform.OS !== 'ios') return false;
     const next = setNativeTabBarParamsSchema.parse(params);
     if (next.hidden) {
       if (tabsStore.get()) {
         // 화면 이동 뒤 비움(탭이 모두 숨은 막대가 한 프레임 보이는 것 방지)
         router.replace('/');
         tabsStore.set(null);
+        markContextSwitched();
         floatingButtonStore.clear();
         toastStore.clear();
       }
-      return Promise.resolve(true);
+      return true;
     }
-    if (!canShowTabs(next, WEB_URL)) return Promise.resolve(false);
+    if (!canShowTabs(next, WEB_URL)) return false;
     // 이미 탭 화면이면 탭 WebView 4개의 같은 요청에 화면 이동 생략, 항목이 같으면 다시 그리기 생략
     const current = tabsStore.get();
     if (!current) {
+      // 로그인·온보딩 완료·초대 참여 뒤 첫 화면 → 탭 화면: 지금 화면을 덮고 탭 WebView가 다 그리면 걷음(#611)
+      // 앱을 처음 열 때는 스플래시가 가리고 있어 덮지 않음
+      if (isWebReady()) await beginContextSwitch();
+      // 덮는 사이 다른 요청이 탭 화면을 시작했으면 다시 하지 않음(이 요청이 세운 덮개도 바뀐 것으로 봐 걷히게 함)
+      if (tabsStore.get()) {
+        markContextSwitched();
+        return true;
+      }
       // 이 요청을 보낸 첫 화면 WebView는 곧 버려지므로 스플래시는 탭 WebView의 appReady로 닫음
       waitForTabWebView();
       tabsStore.set(next);
       router.replace(`/${next.selectedId}` as Href);
+      markContextSwitched();
     } else if (JSON.stringify(current.items) !== JSON.stringify(next.items)) {
       // 탭 바 표시 상태(탭별 값·선택 탭)는 그대로 둠(다른 탭 WebView가 다시 불러와도 유지)
       tabsStore.set({
@@ -51,7 +62,7 @@ export const tabBridge = {
         focusedTab: current.focusedTab,
       });
     }
-    return Promise.resolve(true);
+    return true;
   },
   // 탭 밖 화면을 같은 탭 WebView에서 여는 동안 탭 바만 숨김(탭 상태 유지, 결정 기록 012). 웹은 화면에 보이는 WebView만 보냄
   // 이전 웹(탭 ID를 보내지 않음)용: 화면에 보이는 WebView가 보낸 값으로 지금 탭 바만 바꿈

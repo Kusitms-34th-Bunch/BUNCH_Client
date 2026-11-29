@@ -8,8 +8,12 @@ private let slideDuration: TimeInterval = 0.17
 private let growDuration: TimeInterval = 0.3
 private let cardScale: CGFloat = 0.92
 private let cardRadius: CGFloat = 40
-// 끝 신호가 오지 않으면 덮개를 치우는 상한(JS가 멈춰도 입력이 막힌 채 남지 않게, 쉘 JS 상한과 같은 값)
+// 끝 신호가 오지 않으면 덮개를 치우는 기본 상한(JS가 멈춰도 입력이 막힌 채 남지 않게, 쉘 JS가 같은 값을 넘김)
 private let coverCap: TimeInterval = 3
+// 로그아웃·온보딩 완료·다시 불러오기에서 덮개를 페이드로 걷는 시간(#611, 실기기 미검증 값)
+private let fadeDuration: TimeInterval = 0.3
+// 앱으로 돌아온 뒤 이 시간 안에 WebView가 다시 불러오면 떠날 때 찍어 둔 화면으로 덮음(그 뒤에는 오래된 화면이라 버림)
+private let backgroundSnapshotTTL: TimeInterval = 10
 // 숨은 탭 미리 그리기: 웹이 다 그렸다는 표시(`data-app-ready`)를 기다리는 탭별 상한과 확인 간격(#608)
 private let warmUpCap: TimeInterval = 5
 private let warmUpPoll: TimeInterval = 0.1
@@ -27,6 +31,10 @@ public class ScreenSwitchModule: Module {
   // 미리 그리기가 도는 중(다시 불려도 두 줄이 동시에 붙이지 않게)
   private var warmingUp = false
   private var activeObserver: NSObjectProtocol?
+  private var memoryObserver: NSObjectProtocol?
+  // 앱이 백그라운드로 갈 때 찍어 둔 화면(돌아와서 WebView 웹 프로세스가 끝나 다시 불러올 때 덮개로 씀, #611)
+  private var backgroundSnapshot: UIView?
+  private var snapshotExpiry: DispatchWorkItem?
 
   public func definition() -> ModuleDefinition {
     Name("ScreenSwitch")
@@ -39,30 +47,73 @@ public class ScreenSwitchModule: Module {
         self.warmUpInterrupted = false
         self.startWarmUp()
       }
+      // 메모리가 부족하면 찍어 둔 화면을 버림(들고 있다 웹 프로세스 정리를 앞당기지 않게)
+      self.memoryObserver = NotificationCenter.default.addObserver(
+        forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+      ) { [weak self] _ in
+        self?.backgroundSnapshot = nil
+      }
     }
 
     OnDestroy {
       if let observer = self.activeObserver { NotificationCenter.default.removeObserver(observer) }
+      if let observer = self.memoryObserver { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    OnAppEntersBackground {
+      self.snapshotExpiry?.cancel()
+      self.backgroundSnapshot = Self.keyWindow()?.screen.snapshotView(afterScreenUpdates: false)
+    }
+
+    OnAppBecomesActive {
+      self.snapshotExpiry?.cancel()
+      guard self.backgroundSnapshot != nil else { return }
+      let work = DispatchWorkItem { [weak self] in self?.backgroundSnapshot = nil }
+      self.snapshotExpiry = work
+      DispatchQueue.main.asyncAfter(deadline: .now() + backgroundSnapshotTTL, execute: work)
     }
 
     // 지금 화면 전체(상태 바 포함)를 사진으로 덮음. 새 화면을 받는 동안 그 아래에서 바뀜
-    AsyncFunction("begin") { () -> Bool in
+    // label: VoiceOver가 덮는 동안 읽는 안내, cap: 끝 신호가 없을 때 치우는 상한(초)
+    AsyncFunction("begin") { (label: String?, cap: Double?) -> Bool in
       guard !self.busy, !UIAccessibility.isReduceMotionEnabled, let window = Self.keyWindow() else {
         return false
       }
       let snapshot = window.screen.snapshotView(afterScreenUpdates: false)
-      snapshot.frame = window.bounds
-      // 덮는 동안 VoiceOver가 아래 옛 화면을 탐색·활성화하지 않게
-      snapshot.isAccessibilityElement = true
-      snapshot.accessibilityLabel = "번치를 바꾸는 중"
-      snapshot.accessibilityViewIsModal = true
-      window.addSubview(snapshot)
-      self.cover = snapshot
-      self.busy = true
-      let work = DispatchWorkItem { [weak self] in self?.removeCover() }
-      self.capWork = work
-      DispatchQueue.main.asyncAfter(deadline: .now() + coverCap, execute: work)
+      self.addCover(snapshot, to: window, label: label ?? "번치를 바꾸는 중", cap: cap ?? coverCap)
       return true
+    }.runOnQueue(.main)
+
+    // 백그라운드로 갈 때 찍어 둔 화면으로 덮음(돌아와서 다시 불러오는 동안 흰 화면 대신). 찍은 화면이 없거나 오래됐으면 false
+    AsyncFunction("coverWithBackgroundSnapshot") { (label: String?, cap: Double?) -> Bool in
+      guard !self.busy, let snapshot = self.backgroundSnapshot, let window = Self.keyWindow() else {
+        return false
+      }
+      self.backgroundSnapshot = nil
+      self.snapshotExpiry?.cancel()
+      self.addCover(snapshot, to: window, label: label ?? "화면을 다시 불러오는 중", cap: cap ?? coverCap)
+      return true
+    }.runOnQueue(.main)
+
+    // 덮개를 제자리에서 흐리게 걷음(로그아웃·온보딩 완료·다시 불러오기, #611). 동작 줄이기면 바로 치움
+    AsyncFunction("fadeOut") { (promise: Promise) in
+      self.capWork?.cancel()
+      guard let cover = self.cover else {
+        self.removeCover()
+        promise.resolve(nil)
+        return
+      }
+      self.cover = nil
+      let duration = UIAccessibility.isReduceMotionEnabled ? 0 : fadeDuration
+      UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseOut]) {
+        cover.alpha = 0
+      } completion: { _ in
+        cover.removeFromSuperview()
+        self.busy = false
+        promise.resolve(nil)
+        // 바뀐 화면을 VoiceOver가 처음부터 읽게
+        UIAccessibility.post(notification: .screenChanged, argument: nil)
+      }
     }.runOnQueue(.main)
 
     AsyncFunction("finish") { (promise: Promise) in
@@ -252,6 +303,23 @@ public class ScreenSwitchModule: Module {
     return findTabBarController(controller.presentedViewController)
   }
 
+  private func addCover(_ view: UIView, to window: UIWindow, label: String, cap: TimeInterval) {
+    view.frame = window.bounds
+    view.alpha = 1
+    // 덮는 동안 VoiceOver가 아래 옛 화면을 탐색·활성화하지 않게
+    view.isAccessibilityElement = true
+    view.accessibilityLabel = label
+    view.accessibilityViewIsModal = true
+    window.addSubview(view)
+    cover = view
+    busy = true
+    let work = DispatchWorkItem { [weak self] in self?.removeCover() }
+    capWork = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + cap, execute: work)
+    // VoiceOver 초점을 덮개로 옮겨 안내를 읽게 함(가려진 옛 화면 요소에 초점이 남지 않게)
+    UIAccessibility.post(notification: .screenChanged, argument: view)
+  }
+
   // 움직이지 않고 치움(취소·상한). 움직이는 중이면 그 마무리가 busy를 푼다
   private func removeCover() {
     capWork?.cancel()
@@ -260,6 +328,8 @@ public class ScreenSwitchModule: Module {
     cover.removeFromSuperview()
     self.cover = nil
     busy = false
+    // 덮개에 있던 VoiceOver 초점을 아래 화면으로 돌려줌(상한·취소로 치울 때도)
+    UIAccessibility.post(notification: .screenChanged, argument: nil)
   }
 
   private static func keyWindow() -> UIWindow? {
