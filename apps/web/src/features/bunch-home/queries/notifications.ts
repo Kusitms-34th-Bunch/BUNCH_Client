@@ -14,8 +14,8 @@ import {
 } from '../api/notifications';
 import { BUNCH_HOME_MESSAGES } from '../constants/messages';
 import { FIRST_PAGE, nextPageOf } from '../lib/pages';
-import { refetchOnEntry } from './bunchHome';
 import { bunchHomeKeys } from './keys';
+import { refetchOnEntry } from './refetchOnEntry';
 
 /** 내 번치의 알림(쪽 단위, 목록 끝에서 이어서 받음, `useSuspenseInfiniteQuery`에도 씀) */
 export const bunchNotificationsQueryOptions = (bunchId: string) =>

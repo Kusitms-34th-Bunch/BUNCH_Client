@@ -1,6 +1,6 @@
 import type { QueryState } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { refetchOnEntry } from './bunchHome';
+import { refetchOnEntry } from './refetchOnEntry';
 
 const stateOf = (
   agoMs: number,
