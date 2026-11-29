@@ -29,7 +29,7 @@
 - Filled: 글자 `body-3-regular` `text-secondary`, 화살표 `icon-tertiary`.
 - Open: 테두리 `border-strong`, 글자 `body-3-semibold` `text-secondary`, 위 화살표 `icon-secondary`.
 - Disabled: 바탕 `surface-disabled`, 테두리 `border-disabled`, 흐림 40%.
-- 펼침 패널: 트리거 아래 4px, 트리거 폭, 화면에 남은 높이까지(`max-h-(--available-height)`, 넘치면 스크롤). 마우스를 올린 항목·키보드로 옮긴 항목(`focus-visible`)은 흰 바탕 위 `overlay-hover`(키보드 항목은 안쪽 `outline-border-brand` 2px도). 열 때 Base UI가 선택 항목에 초점을 줘도 덮개는 칠하지 않는다(Figma Selected는 굵은 글자와 체크뿐, 2026-11-27 사용자 확인), 선택 항목은 SemiBold + 체크(`icon-primary`).
+- 펼침 패널: 트리거 아래 4px, 트리거 폭, 화면에 남은 높이까지(`max-h-(--available-height)`, 넘치면 스크롤하고 항목은 `shrink-0`으로 정한 높이를 유지). 마우스를 올린 항목·키보드로 옮긴 항목(`focus-visible`)은 흰 바탕 위 `overlay-hover`(키보드 항목은 안쪽 `outline-border-brand` 2px도). 열 때 Base UI가 선택 항목에 초점을 줘도 덮개는 칠하지 않는다(Figma Selected는 굵은 글자와 체크뿐, 2026-11-27 사용자 확인), 선택 항목은 SemiBold + 체크(`icon-primary`).
 - 긴 글자: 트리거·항목 모두 한 줄 말줄임.
 
 ## 접근성

@@ -37,11 +37,13 @@ const defaultFormatValue = (date: Date) =>
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]';
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), details > summary:first-of-type, [tabindex]';
 
 // Tab 순서에 들어가는 요소만(roving tabindex의 -1, 숨김·inert 안의 요소 제외)
+// tabindex 속성이 없는 요소는 선택자로 고른 기본 포커스 요소라 Tab 대상(환경마다 summary의 tabIndex 값이 달라 속성으로 판단)
 const isTabbable = (element: HTMLElement) =>
-  element.tabIndex >= 0 && !element.closest('[inert], [hidden], [aria-hidden="true"]');
+  (!element.hasAttribute('tabindex') || element.tabIndex >= 0) &&
+  !element.closest('[inert], [hidden], [aria-hidden="true"]');
 const tabbablesIn = (root: ParentNode) =>
   [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isTabbable);
 
@@ -116,6 +118,19 @@ export const DatePickerField = ({
     setDraftState(next);
   };
 
+  // 열린 채로 비활성이 되면(저장 중 잠금 등) 달력을 닫고 입력 중인 글자를 버림
+  const [prevDisabled, setPrevDisabled] = useState(disabled);
+  if (disabled !== prevDisabled) {
+    setPrevDisabled(disabled);
+    if (disabled) {
+      setDraftState(null);
+      setOpen(false);
+    }
+  }
+  useEffect(() => {
+    if (disabled) draftRef.current = null;
+  }, [disabled]);
+
   const isSelectable = (date: Date) => {
     const day = startOfDay(date).getTime();
     if (minDate && day < startOfDay(minDate).getTime()) return false;
@@ -125,7 +140,7 @@ export const DatePickerField = ({
 
   const commitDraft = () => {
     const text = draftRef.current;
-    if (text === null) return;
+    if (text === null || disabled) return;
     setDraft(null);
     if (text.trim() === '') {
       if (value !== null) onValueChange(null);
@@ -155,6 +170,8 @@ export const DatePickerField = ({
   };
 
   const selectDate = (date: Date) => {
+    // 열린 뒤 비활성이 됐으면 값을 바꾸지 않음(닫히는 동안 누른 경우)
+    if (disabled) return;
     setDraft(null);
     setNotice('');
     onValueChange(date);

@@ -265,5 +265,49 @@ describe('DatePickerField', () => {
 
       expect(screen.queryByRole('dialog')).toBeNull();
     });
+
+    it('다음 칸이 details의 summary면 그 summary로 간다', async () => {
+      render(
+        <>
+          <DatePickerField
+            aria-label="시작일"
+            calendarLabel="시작일 달력"
+            value={NOV_25}
+            onValueChange={() => {}}
+          />
+          <details>
+            <summary>추가 설정</summary>
+          </details>
+          <button type="button">다음 칸</button>
+        </>,
+      );
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('combobox', { name: '시작일' }));
+      await user.tab();
+
+      expect(document.activeElement?.textContent).toBe('추가 설정');
+    });
+  });
+
+  it('달력이 열린 채 비활성이 되면 달력을 닫고 입력 중인 글자를 버린다', async () => {
+    const onValueChange = vi.fn<(_date: Date | null) => void>();
+    const props = {
+      'aria-label': '시작일',
+      calendarLabel: '시작일 달력',
+      value: NOV_25,
+      onValueChange,
+    };
+    const { rerender } = render(<DatePickerField {...props} />);
+    const input = screen.getByRole('combobox', { name: '시작일' });
+
+    fireEvent.click(input);
+    fireEvent.change(input, { target: { value: '2026.12.01' } });
+    await screen.findByRole('dialog');
+    rerender(<DatePickerField {...props} disabled />);
+
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect((input as HTMLInputElement).value).toBe('2026.11.25');
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });

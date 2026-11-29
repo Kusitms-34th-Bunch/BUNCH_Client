@@ -57,7 +57,8 @@ const dropdown = tv({
       POPUP_MOTION,
     ],
     item: [
-      'bg-surface-primary pl-padding-p6 pr-padding-p5 gap-s4 flex cursor-pointer items-center justify-between outline-none select-none',
+      // 목록이 길어 스크롤될 때 세로 flex에 눌려 항목 높이가 줄지 않게 shrink-0
+      'bg-surface-primary pl-padding-p6 pr-padding-p5 gap-s4 flex shrink-0 cursor-pointer items-center justify-between outline-none select-none',
       'typography-body-3-regular text-text-primary',
       // Figma Pressed: 흰 바탕 위 overlay-hover. 열 때 Base UI가 선택 항목에 초점을 줘도 덮개가 칠해지지 않게
       // data-highlighted 대신 마우스(hover)·키보드 이동(focus-visible)일 때만 표시
