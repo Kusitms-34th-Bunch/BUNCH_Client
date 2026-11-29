@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PhotoSection } from './photoDate';
-import type { PhotoBoxPhoto, PhotoBoxViewer } from './types';
+import type { PhotoSection } from '@/shared/lib/photos/photoDate';
+import type { PhotoBoxPhoto, PhotoBoxViewer } from '@/shared/lib/photos/types';
 import {
   canDragPhoto,
   dateFromKey,

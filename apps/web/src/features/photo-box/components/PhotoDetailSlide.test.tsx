@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PhotoBoxPhoto } from '../lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { PhotoDetailSlide } from './PhotoDetailSlide';
 
 const photo = (src: string): PhotoBoxPhoto => ({

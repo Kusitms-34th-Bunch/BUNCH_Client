@@ -1,11 +1,7 @@
-import type { PhotoSelection } from '@/features/photo-box/lib/selection';
-import type { PhotoBoxPhoto } from '@/features/photo-box/lib/types';
-import {
-  formatSectionDate,
-  getDateKey,
-  type PhotoSection,
-} from '@/features/photo-box/lib/photoDate';
+import type { PhotoSelection } from '@/shared/lib/photos/selection';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { isWireId } from '@/shared/api/client/ids';
+import { formatSectionDate, getDateKey, type PhotoSection } from '@/shared/lib/photos/photoDate';
 import type { Recommendation, RecommendationDetail } from '../model/recommendation';
 import { MAX_SELECT_PHOTOS } from '../constants/selectMessages';
 

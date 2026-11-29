@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PhotoDetail } from '@/features/photo-box/components';
-import { parsePhotoId } from '@/features/photo-box/lib/photoDetail';
+import { parsePhotoId } from '@/shared/lib/photos/photoDetail';
 import { PhotoDetailOverlay } from './_components/PhotoDetailOverlay';
 
 // 앱 안 이동으로 겹쳐 열어도 단독 상세와 같은 제목·검색 제외(번치 멤버의 개인 사진)

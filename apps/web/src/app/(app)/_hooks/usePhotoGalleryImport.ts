@@ -4,7 +4,7 @@ import { toast } from '@app/design-system';
 import { useEffect, useRef, useState } from 'react';
 import { usePreservedCallback } from 'react-simplikit';
 import type { DraftPhoto } from '@/features/bundle/lib/types';
-import type { PhotoBoxPhoto } from '@/features/photo-box/lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { BUNDLE_MESSAGES } from '@/features/bundle/constants/messages';
 import { toDraftPhoto } from '@/features/bundle/lib/photoAdd';
 import { PHOTO_BOX_MESSAGES } from '@/features/photo-box/constants/messages';

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type PhotoSelection, toggleSelection } from '@/shared/lib/photos/selection';
 import { PhotoSelectionProvider } from '../contexts/PhotoSelectionContext';
-import { type PhotoSelection, toggleSelection } from '../lib/selection';
 import { PhotoDragSelect } from './PhotoDragSelect';
 
 const IDS = ['a', 'b', 'c', 'd'];

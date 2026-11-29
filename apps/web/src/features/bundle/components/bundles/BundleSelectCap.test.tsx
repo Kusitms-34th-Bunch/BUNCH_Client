@@ -2,7 +2,7 @@ import type * as DesignSystem from '@app/design-system';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PhotoBoxPhoto, PhotoBoxState } from '@/features/photo-box/lib/types';
+import type { PhotoBoxPhoto, PhotoBoxState } from '@/shared/lib/photos/types';
 import { BUNDLE_SELECT_MESSAGES } from '../../constants/selectMessages';
 import { BundleSelectProvider } from '../../contexts/BundleSelectProvider';
 import { BundleSelect } from './BundleSelect';

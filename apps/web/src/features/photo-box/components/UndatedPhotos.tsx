@@ -4,7 +4,7 @@ import { cn } from '@app/design-system';
 import { Accordion } from '@app/design-system/web';
 import { useDroppable } from '@dnd-kit/core';
 import { memo, useState, type ReactNode } from 'react';
-import type { PhotoBoxPhoto } from '../lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { PhotoGrid } from './PhotoGrid';
 
 type UndatedPhotosProps = {

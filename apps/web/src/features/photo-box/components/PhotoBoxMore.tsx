@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useIntersectionObserver } from 'react-simplikit';
-import type { PhotoBoxData } from '../lib/types';
+import type { PhotoBoxData } from '@/shared/lib/photos/types';
 import { PHOTO_BOX_MESSAGES } from '../constants/messages';
 
 const CELLS = [0, 1, 2];

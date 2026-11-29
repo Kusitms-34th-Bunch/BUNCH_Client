@@ -4,10 +4,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearPhotoBoxEntry } from '@/features/bundle/lib/photoBoxEntry';
-import { clearPhotoBoxSelection } from '@/features/photo-box/lib/selectionResume';
+import { clearPhotoBoxEntry, readPhotoBoxEntry } from '@/features/bundle/lib/photoBoxEntry';
 import { ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
+import { clearPhotoBoxSelection } from '@/shared/lib/photos/selectionResume';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
 import { PhotosRoute } from './PhotosRoute';
 
@@ -74,6 +74,8 @@ describe('PhotosRoute 번들 만들기 진입', () => {
     await create();
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/bunch/bundles/new/members'));
+    // route가 번들 만들기의 넘기기를 조합해 고른 사진이 참여 멤버 고르기에 넘어감
+    expect(readPhotoBoxEntry()).toHaveLength(1);
   });
 
   it('번치 멤버가 나 혼자면 이동하지 않고 「함께할 멤버가 없어요」 창을 띄운다', async () => {

@@ -4,7 +4,7 @@ import { cn } from '@app/design-system';
 import { PhotoThumbnail } from '@app/design-system/web';
 import Link from 'next/link';
 import { memo, useState } from 'react';
-import type { PhotoBoxPhoto } from '../lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { PHOTO_BOX_PATHS, photoHeroKey } from '../constants/paths';
 import { usePhotoOrder, usePhotoSelectionActions } from '../contexts/photoSelection';
 import { PHOTO_ID_ATTRIBUTE } from '../lib/dragSelect';

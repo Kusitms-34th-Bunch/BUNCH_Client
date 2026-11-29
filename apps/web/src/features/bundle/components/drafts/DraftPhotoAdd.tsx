@@ -3,12 +3,12 @@
 import { Button, ConfirmDialog, Header, toast } from '@app/design-system';
 import { useState } from 'react';
 import { usePreservedCallback } from 'react-simplikit';
-import { countSelectedByMember, toggleSelection } from '@/features/photo-box/lib/selection';
-import { ALL_MEMBERS, type PhotoBoxData } from '@/features/photo-box/lib/types';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { toastAfterNavigation } from '@/shared/lib/navigation/toastAfterNavigation';
+import { countSelectedByMember, toggleSelection } from '@/shared/lib/photos/selection';
+import { ALL_MEMBERS, type PhotoBoxData } from '@/shared/lib/photos/types';
 import type { DraftActions } from '../../hooks/useDraft';
 import type { Draft } from '../../lib/types';
 import { BUNDLE_MESSAGES } from '../../constants/messages';

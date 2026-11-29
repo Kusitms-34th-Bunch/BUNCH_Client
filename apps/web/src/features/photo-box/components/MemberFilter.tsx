@@ -2,7 +2,7 @@
 
 import { ChipButton } from '@app/design-system/web';
 import { useRef, type KeyboardEvent } from 'react';
-import { ALL_MEMBERS, type PhotoBoxMember } from '../lib/types';
+import { ALL_MEMBERS, type PhotoBoxMember } from '@/shared/lib/photos/types';
 
 type MemberFilterProps = {
   members: readonly PhotoBoxMember[];

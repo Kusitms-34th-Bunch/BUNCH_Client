@@ -17,9 +17,9 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { memo, useEffect } from 'react';
+import type { PhotoSection } from '@/shared/lib/photos/photoDate';
+import type { PhotoBoxActions, PhotoBoxPhoto, PhotoBoxViewer } from '@/shared/lib/photos/types';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
-import type { PhotoSection } from '../../lib/photoDate';
-import type { PhotoBoxActions, PhotoBoxPhoto, PhotoBoxViewer } from '../../lib/types';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { PhotoDragProvider } from '../../contexts/PhotoDragContext';
 import { usePhotoSelectionActions } from '../../contexts/photoSelection';

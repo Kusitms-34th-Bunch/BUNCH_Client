@@ -3,7 +3,7 @@
 import { Header } from '@app/design-system';
 import { PhotoThumbnail } from '@app/design-system/web';
 import Link from 'next/link';
-import type { PhotoSection } from '@/features/photo-box/lib/photoDate';
+import type { PhotoSection } from '@/shared/lib/photos/photoDate';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import type { RecommendationDetail } from '../../model/recommendation';

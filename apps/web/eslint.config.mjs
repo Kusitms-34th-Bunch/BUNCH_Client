@@ -6,7 +6,6 @@ import { readdirSync } from 'node:fs';
 const FEATURE_IMPORT_EXCEPTIONS = {
   bundle: ['photo-box'],
   'bunch-home': ['bundle'],
-  'photo-box': ['bundle'],
 };
 // 서버(Route Handler·RSC) 전용 파일. 쿠키·토큰·백엔드 주소를 다뤄 브라우저 코드에서 import 금지(docs/architecture/api-boundary.md)
 const SERVER_ONLY_API = {

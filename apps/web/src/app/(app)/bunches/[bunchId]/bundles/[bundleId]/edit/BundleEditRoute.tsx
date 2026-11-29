@@ -1,7 +1,7 @@
 'use client';
 
 import type { DraftPhoto } from '@/features/bundle/lib/types';
-import type { PhotoBoxPhoto } from '@/features/photo-box/lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { usePhotoGalleryImport } from '@/app/(app)/_hooks/usePhotoGalleryImport';
 import { BundleEdit } from '@/features/bundle/components';
 import { useBundleEditContext } from '@/features/bundle/contexts/bundleEditContext';

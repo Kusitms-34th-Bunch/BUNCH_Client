@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { MainTabPage } from '@/features/main-navigation/components';
-import { parsePreview } from '@/features/photo-box/lib/preview';
+import { parsePreview } from '@/shared/lib/photos/preview';
 import { PhotosRoute } from './PhotosRoute';
 
 // 번치 멤버의 개인 사진 화면이라 검색에서 제외

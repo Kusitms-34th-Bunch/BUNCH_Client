@@ -1,5 +1,5 @@
 import { AccountSwitcher, Header, TextButton } from '@app/design-system';
-import type { PhotoBoxBunch } from '../../lib/types';
+import type { PhotoBoxBunch } from '@/shared/lib/photos/types';
 
 type PhotoBoxHeaderProps = {
   bunch: PhotoBoxBunch;

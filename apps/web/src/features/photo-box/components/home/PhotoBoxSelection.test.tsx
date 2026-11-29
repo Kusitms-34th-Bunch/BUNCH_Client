@@ -2,10 +2,10 @@ import type * as DesignSystem from '@app/design-system';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PhotoBoxData, PhotoBoxPhoto, PhotoBoxState } from '../../lib/types';
+import type { PhotoBoxData, PhotoBoxPhoto, PhotoBoxState } from '@/shared/lib/photos/types';
+import { MAX_SELECTION } from '@/shared/lib/photos/selection';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { photoBoxFixture } from '../../fixtures/photoBox.fixture';
-import { MAX_SELECTION } from '../../lib/selection';
 import { PhotoBoxScreen } from './PhotoBoxScreen';
 
 // 끌기 라이브러리의 알림 영역(aria-live=assertive)도 status role이라 사진함 상태 안내만 골라냄

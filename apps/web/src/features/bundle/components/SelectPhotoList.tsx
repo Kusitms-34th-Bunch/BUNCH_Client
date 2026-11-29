@@ -1,14 +1,14 @@
 'use client';
 
-import type { PhotoSelection } from '@/features/photo-box/lib/selection';
+import type { PhotoSelection } from '@/shared/lib/photos/selection';
 import { MemberFilter } from '@/features/photo-box/components/MemberFilter';
 import { PhotoBoxEmpty } from '@/features/photo-box/components/PhotoBoxEmpty';
 import { PhotoDragSelect } from '@/features/photo-box/components/PhotoDragSelect';
 import { UndatedPhotos } from '@/features/photo-box/components/UndatedPhotos';
 import { PhotoSelectionProvider } from '@/features/photo-box/contexts/PhotoSelectionContext';
-import { filterByMember, splitPhotos } from '@/features/photo-box/lib/photoDate';
-import { ALL_MEMBERS, type PhotoBoxData } from '@/features/photo-box/lib/types';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
+import { filterByMember, splitPhotos } from '@/shared/lib/photos/photoDate';
+import { ALL_MEMBERS, type PhotoBoxData } from '@/shared/lib/photos/types';
 import { BUNDLE_SELECT_MESSAGES } from '../constants/selectMessages';
 import { SelectDateSection } from './SelectDateSection';
 

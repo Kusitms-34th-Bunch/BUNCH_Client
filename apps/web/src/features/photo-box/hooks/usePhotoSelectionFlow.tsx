@@ -2,8 +2,14 @@
 import { toast } from '@app/design-system';
 import { useEffect, useRef, useState } from 'react';
 import { usePreservedCallback } from 'react-simplikit';
+import type { PhotoBoxActions, PhotoBoxData, SaveResult } from '@/shared/lib/photos/types';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
-import type { PhotoBoxActions, PhotoBoxData, SaveResult } from '../lib/types';
+import {
+  pruneSelection,
+  toggleSelection,
+  type PhotoSelection,
+} from '@/shared/lib/photos/selection';
+import { clearPhotoBoxSelection, readPhotoBoxSelection } from '@/shared/lib/photos/selectionResume';
 import { askDateChangeConfirm } from '../components/askDateChangeConfirm';
 import { DeleteConfirmDialog } from '../components/PhotoSelectionDialogs';
 import { SavingDateSheet } from '../components/SavingDateSheet';
@@ -19,8 +25,6 @@ import {
   needsDateChangeConfirm,
   type DeleteKind,
 } from '../lib/photoActions';
-import { pruneSelection, toggleSelection, type PhotoSelection } from '../lib/selection';
-import { clearPhotoBoxSelection, readPhotoBoxSelection } from '../lib/selectionResume';
 import { useSaveBlockedNotice } from './useSaveBlockedNotice';
 
 export type PhotoMenuAction = 'save' | 'bundle' | 'date' | 'delete';

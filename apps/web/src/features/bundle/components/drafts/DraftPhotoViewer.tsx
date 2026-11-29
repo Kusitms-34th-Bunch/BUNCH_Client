@@ -3,7 +3,7 @@
 import { Header, IconButton, LineDotsLargeIcon, toast } from '@app/design-system';
 import { useEffect, useRef, useState } from 'react';
 import { usePreservedCallback } from 'react-simplikit';
-import type { PhotoBoxMember, PhotoBoxPhoto } from '@/features/photo-box/lib/types';
+import type { PhotoBoxMember, PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import {
   PhotoDetailMenu,
   type PhotoDetailMenuAction,
@@ -11,13 +11,13 @@ import {
 import { PhotoViewerSwiper } from '@/features/photo-box/components/PhotoViewerSwiper';
 import { PHOTO_BOX_MESSAGES } from '@/features/photo-box/constants/messages';
 import { usePhotoViewer } from '@/features/photo-box/hooks/usePhotoViewer';
-import { formatDetailDate } from '@/features/photo-box/lib/photoDetail';
-import { getViewerHeaderClass } from '@/features/photo-box/lib/photoViewerStyle';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { PageLoading } from '@/shared/components/loading/PageLoading';
 import { useExitableOpen } from '@/shared/hooks/overlay/useExitableOpen';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
+import { formatDetailDate } from '@/shared/lib/photos/photoDetail';
+import { getViewerHeaderClass } from '@/shared/lib/photos/photoViewerStyle';
 import type { DraftActions } from '../../hooks/useDraft';
 import type { Draft, DraftPhoto, DraftViewer } from '../../lib/types';
 import { BUNDLE_MESSAGES } from '../../constants/messages';
