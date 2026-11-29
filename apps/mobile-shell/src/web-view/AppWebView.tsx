@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { BackHandler, Linking, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { incomingLinkStore } from '../incoming-link-store';
+import { incomingLinkStore } from '../links/incoming-link-store';
 import { insetsHold } from '../screen-switch';
 import { buildSafeAreaScript } from './safe-area-script';
 import { forceWebReady, markTabWebViewLoading } from '../splash/state';

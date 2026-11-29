@@ -1,5 +1,5 @@
 // 서비스 전체에 걸린 주소·스토어 정보. 한 feature만 써도 여기 둠(도메인·스토어가 바뀌면 이 파일과 아래 설정만 고침)
-// 같은 값을 쓰는 앱 밖 설정: `next.config.mjs` redirects, 쉘 `app.json` `applinks:`·`src/invite-link.ts`
+// 같은 값을 쓰는 앱 밖 설정: `next.config.mjs` redirects, 쉘 `app.json` `applinks:`·`src/links/invite-link.ts`
 
 /** 운영 웹 주소. 공유하는 초대 링크, canonical, sitemap·robots가 씀 */
 export const SITE_ORIGIN = 'https://app.bunch.kr';

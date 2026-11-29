@@ -1,2 +1,2 @@
-import './src/sentry';
+import './src/sentry/sentry';
 import 'expo-router/entry';

@@ -9,7 +9,7 @@ import {
 } from '@app/bridge';
 import { saveImagesToAlbum } from '../photos/album-save';
 import { getAppVersion } from '../app-version';
-import { copyToClipboard, readClipboard } from '../clipboard';
+import { copyToClipboard, readClipboard } from '../clipboard/clipboard';
 import { pickGalleryImage } from '../photos/gallery-image';
 import {
   capturePhoto,

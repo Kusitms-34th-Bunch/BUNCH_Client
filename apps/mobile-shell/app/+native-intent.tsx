@@ -1,5 +1,5 @@
-import { incomingLinkStore } from '../src/incoming-link-store';
-import { isLinkDomainUrl, toInviteWebPath } from '../src/invite-link';
+import { incomingLinkStore } from '../src/links/incoming-link-store';
+import { isLinkDomainUrl, toInviteWebPath } from '../src/links/invite-link';
 import { isSdkCallbackUrl } from '../src/social-login/sdk-callback-url';
 
 /**
