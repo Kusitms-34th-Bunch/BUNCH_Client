@@ -8,14 +8,14 @@ import {
 } from 'react';
 import { BackHandler, Linking, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { incomingLinkStore } from '../incoming-link-store';
+import { incomingLinkStore } from '../links/incoming-link-store';
 import { insetsHold } from '../screen-switch';
-import { buildSafeAreaScript } from '../safe-area-script';
+import { buildSafeAreaScript } from './safe-area-script';
 import { forceWebReady, markTabWebViewLoading } from '../splash/state';
 import { WebLoadError } from './WebLoadError';
 import { type TabId } from '../tabs/tabs';
 import { tabsStore } from '../tabs/tabs-store';
-import { blocksBackNavigation, isAppWebUrl } from '../web-url';
+import { blocksBackNavigation, isAppWebUrl } from './web-url';
 import { WEB_URL, toAppWebUrl } from './app-web-url';
 import { WebView } from './app-bridge';
 import { attachSwipeBack } from './swipe-back';

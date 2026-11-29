@@ -19,11 +19,11 @@ export const INVITE_ENTRY_MESSAGES = {
 export const APP_STORE_APP_ID = SITE_APP_STORE_APP_ID;
 export const APP_STORE_URL = SITE_APP_STORE_URL;
 
-/** 앱이 유니버셜 링크로 받는 초대 링크의 출처(쉘 app.json `applinks:app.bunch.kr`·`src/invite-link.ts`와 같은 값). 앱 배너 「열기」가 앱에 넘김 */
+/** 앱이 유니버셜 링크로 받는 초대 링크의 출처(쉘 app.json `applinks:app.bunch.kr`·`src/links/invite-link.ts`와 같은 값). 앱 배너 「열기」가 앱에 넘김 */
 export const INVITE_LINK_ORIGIN = SITE_ORIGIN;
 
 /**
- * 진입 페이지의 「초대장 확인하기」가 넘기는 앱 열기 도메인(쉘 `applinks:open.bunch.kr`·`src/invite-link.ts`, `next.config.mjs` redirects와 같은 값)
+ * 진입 페이지의 「초대장 확인하기」가 넘기는 앱 열기 도메인(쉘 `applinks:open.bunch.kr`·`src/links/invite-link.ts`, `next.config.mjs` redirects와 같은 값)
  * 사용자에게 보이는 페이지가 없고, 앱이 없으면 서버가 App Store로 보냄
  */
 export const OPEN_LINK_ORIGIN = SITE_OPEN_LINK_ORIGIN;

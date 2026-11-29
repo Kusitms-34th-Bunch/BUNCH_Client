@@ -28,7 +28,7 @@
 ## 상태와 동작
 
 - 모양: `surface-primary`(흰색) 64%(`bg-surface-primary/64`)와 `backdrop-blur-[4.7px]`, radius full. 좌우 안쪽 여백 8px, 위아래 6px, 사진과 이름 사이 8px.
-- 사진: 26px 원, `object-cover`. `avatarSrc`가 없으면 사진 없이 배경색 원(`surface-brand-subtle-2`)만 보인다(`ProfileImage`와 같은 방식, Figma에 정의되지 않은 상태). 사용자별 대표 이미지가 들어갈 예정이라 별도 기본 이미지는 만들지 않았다.
+- 사진: 26px 원, `object-cover`. `avatarSrc`가 없으면 사진 없이 배경색 원(`surface-secondary`)만 보인다(`ProfileImage`와 같은 방식, Figma에 정의되지 않은 상태). 사용자별 대표 이미지가 들어갈 예정이라 별도 기본 이미지는 만들지 않았다.
 - 이름: 14px Regular, `text-primary`, 한 줄 말줄임. 알약 높이는 사진 26px + 위아래 6px로 38px다.
 - 폭은 내용에 맞고 부모를 넘지 않는다(`max-w-full`).
 
@@ -54,7 +54,7 @@
 
 - 타이포 이름: Figma `Body-3-Regular`(14/21)와 이름·값이 같은 `body-3-regular`를 쓴다(2026-10-31 토큰 이름을 Figma와 맞춤).
 - 64%는 토큰에 없어 `bg-surface-primary/64`로 투명도만 지정했다(가장 가까운 토큰은 `white-alpha-60`).
-- dependency 추가 없음. `ProfileImage`는 90px 고정에 루트가 `<div>`라 `<span>` 안에 둘 수 없어 쓰지 않고 이 컴포넌트 안에서 26px 원을 직접 그렸다.
+- dependency 추가 없음. `ProfileImage`는 루트가 `<div>`라 `<span>` 안에 둘 수 없어 쓰지 않고 이 컴포넌트 안에서 26px 원을 직접 그렸다.
 - Storybook state matrix: `Default`(사진 있음), `WithoutAvatar`(사진 없음), 긴 이름 `LongName`, 사진 위에 얹은 `OnPhoto`.
 
 ## 확인할 항목

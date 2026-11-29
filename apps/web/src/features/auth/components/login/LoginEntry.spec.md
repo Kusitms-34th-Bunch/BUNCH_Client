@@ -3,7 +3,7 @@
 ## 메타데이터
 
 - Route: `/login`(`apps/web/src/app/(app)/login/page.tsx`)
-- Status: UI 구현됨(`next build` 결과를 Figma 값과 측정으로 대조함. 실기기 검증 전). 웹의 소셜 로그인 연결(bridge `socialLogin` → BFF `/api/auth/login`)은 구현됨. 쉘의 네이티브 SDK는 카카오·Google·Apple을 연결함(`apps/mobile-shell/src/social-login.ts`). Apple은 실기기에서 ID 토큰 발급까지 확인, 서버 로그인은 확인 전(#439). 로그인 뒤 가입 상태별 이동(`GET /members/me/onboarding`)도 구현됨. 접근 제어와 앱 실행 시 세션 확인은 `(app)` layout의 `AuthGate`가 맡음(결정 기록 019)
+- Status: UI 구현됨(`next build` 결과를 Figma 값과 측정으로 대조함. 실기기 검증 전). 웹의 소셜 로그인 연결(bridge `socialLogin` → BFF `/api/auth/login`)은 구현됨. 쉘의 네이티브 SDK는 카카오·Google·Apple을 연결함(`apps/mobile-shell/src/social-login/social-login.ts`). Apple은 실기기에서 ID 토큰 발급까지 확인, 서버 로그인은 확인 전(#439). 로그인 뒤 가입 상태별 이동(`GET /members/me/onboarding`)도 구현됨. 접근 제어와 앱 실행 시 세션 확인은 `(app)` layout의 `AuthGate`가 맡음(결정 기록 019)
 - 디자인 출처: Figma `로그인`(node `4744:90759`, 배경 영상 디자인. 이전 `796:4634`). 화면설계서(node `796:5339`, 설계서 프레임 `796:9226`). 기능 spec은 `docs/specs/login-signup.md`(1.2 Entry).
 
 ## 목적과 범위
@@ -17,7 +17,7 @@
 
 ### 범위 외
 
-- Apple 로그인의 서버 로그인 완료. 쉘(`apps/mobile-shell/src/social-login.ts`)은 카카오·Google·Apple을 모두 연결했다. 실기기(iPhone 개발 빌드)에서 Apple 로그인 창·Face ID·ID 토큰 발급까지 확인했고, 서버 로그인은 `AUTH_009`로 아직 성공하지 못했다(백엔드 Apple client ID 설정 확인 필요). 가입·재로그인·취소는 확인 전이다(2026-11-18, #439).
+- Apple 로그인의 서버 로그인 완료. 쉘(`apps/mobile-shell/src/social-login/social-login.ts`)은 카카오·Google·Apple을 모두 연결했다. 실기기(iPhone 개발 빌드)에서 Apple 로그인 창·Face ID·ID 토큰 발급까지 확인했고, 서버 로그인은 `AUTH_009`로 아직 성공하지 못했다(백엔드 Apple client ID 설정 확인 필요). 가입·재로그인·취소는 확인 전이다(2026-11-18, #439).
 - 앱 실행 시 세션 확인·스플래시와 단계별 접근 제어(로그인 뒤 분기 자체는 포함, 아래 Success 참고).
 - 초대 정보 보관·전달.
 - iPhone 상태 바·홈 인디케이터. 기기 요소라 웹이 그리지 않는다(Safe Area는 `AppFrame`이 처리한다).
@@ -25,8 +25,8 @@
 ## Route와 접근
 
 - Path·params·search: `/login`. params와 search는 없다.
-- 접근 권한·guard: `(app)` layout의 `AuthGate`가 서버의 가입 상태(`GET /members/me/onboarding`)로 판단한다(`lib/accessPolicy.ts`). 비로그인은 `/login`만 볼 수 있고, 가입 완료 사용자가 `/login`·`/signup/*`에 들어오면 보관된 초대가 있을 때 초대 참여로, 없으면 번치 홈이나 번치 시작 선택으로 보낸다. 가입 중 사용자의 `/login`은 막지 않는다(기획 1.3.5). 약관의 뒤로가기는 로그아웃한 뒤 로그인 화면을 새로 연다(`useLeaveSignupMutation`, 2026-11-16 확인). 상태를 확인하는 동안에는 `PageLoading`만 보이고, 실패하면 안내와 다시 시도가 나온다.
-- Layout·redirect·navigation: `(app)` group의 `AppFrame` 안에서 `PageShell`을 한 번 쓴다. 이동과 redirect는 없다. 화면 전환 규칙(`AppTransitions`)에도 등록하지 않아 page 래퍼에 `data-ssgoi-transition`을 붙이지 않았다(`/signup/terms` 등으로 가는 전환 규칙을 넣을 때 함께 붙인다). 인증 전 화면이 `(app)`의 `OverlayProvider`·`Toaster`를 공유하는 것은 실패 토스트에 필요해서이고, 인증 전용 group 분리는 접근 제어를 만들 때 함께 판단한다.
+- 접근 권한·guard: `(app)` layout의 `AuthGate`가 서버의 가입 상태(`GET /members/me/onboarding`)로 판단한다(`lib/accessPolicy.ts`). 비로그인은 `/login`만 볼 수 있고(인트로를 본 적 없으면 `/intro`만), 가입 완료 사용자가 `/login`·`/signup/*`에 들어오면 보관된 초대가 있을 때 초대 참여로, 없으면 번치 홈이나 번치 시작 선택으로 보낸다. 가입 중 사용자의 `/login`은 막지 않는다(기획 1.3.5). 약관의 뒤로가기는 로그아웃한 뒤 로그인 화면을 새로 연다(`useLeaveSignupMutation`, 2026-11-16 확인). 상태를 확인하는 동안에는 `PageLoading`만 보이고, 실패하면 안내와 다시 시도가 나온다.
+- Layout·redirect·navigation: `(app)` group의 `AppFrame` 안에서 `PageShell`을 한 번 쓴다. 이동과 redirect는 없다. 화면 전환 규칙(`AppTransitions`)은 인트로 → 로그인 디졸브(500ms)와 약관 → 로그인 디졸브이고, page 래퍼에 `data-ssgoi-transition`이 있다. 인증 전 화면이 `(app)`의 `OverlayProvider`·`Toaster`를 공유하는 것은 실패 토스트에 필요해서이고, 인증 전용 group 분리는 접근 제어를 만들 때 함께 판단한다.
 
 ## 상태와 흐름
 
@@ -42,7 +42,7 @@
 ## 데이터 의존성
 
 - Query와 enabled 조건: 없음.
-- Mutation·cache 영향: 로그인 호출과 가입 상태 조회는 TanStack Query를 거치지 않고 함수로 직접 호출한다(캐시 없음). `auth.session` 같은 session query는 세션 확인·guard를 만들 때 함께 정하고, 그때 로그인 성공 뒤 invalidate를 붙인다.
+- Mutation·cache 영향: 로그인 호출은 TanStack Query를 거치지 않고 함수로 직접 호출한다. 가입 상태는 session query(`sharedKeys.session()`, `queries/session.ts`)이고 `AuthGate`가 같은 key를 본다. 로그인 뒤에는 가입 상태를 새로 읽어 `setQueryData`로 채운다.
 - API: `GET /api/v1/members/me/onboarding`(`features/auth/api/onboarding.ts`, 응답 `signupStatus`·`termsAccepted`·`defaultBunchId?`를 스키마로 검사).
 - API 계약 확인 항목: 소셜 로그인 요청의 method·path·필드, 쿠키 설정 주체(`docs/specs/login-signup.md` 확인할 항목 백엔드 1~3).
 - 연결 지점: `LoginEntry`의 `signIn` prop(기본값 `signInWithSocial`, 테스트에서 대체)과 `useSocialLogin`이 받는 `SignIn` 함수 타입(`(provider) => Promise<'success' | 'cancelled'>`). 서버 컴포넌트인 page에서 함수를 prop으로 넘길 수 없어 `LoginEntry`가 `features/auth/lib/socialSignIn.ts`를 직접 가져온다.
@@ -65,7 +65,7 @@
 ## 검증
 
 - [ ] direct URL·새로고침·뒤로 가기: `next build`에서 `/login`이 정적 페이지로 생성되고 `next start`로 직접 URL 200 응답을 확인함. 새로고침·뒤로 가기는 확인하지 못함(미검증)
-- [ ] 권한·redirect: guard가 없어 확인할 수 없음(미검증, 확인할 항목)
+- [ ] 권한·redirect: `AuthGate`(`lib/accessPolicy.ts`) 기준 화면 확인(미검증, 규칙은 `accessPolicy.test.ts`가 확인)
 - [x] 상태별 UI: 기본·진행 중(누른 버튼 / 나머지 비활성)·실패·취소·성공 잠금을 테스트로 확인. 진행 중 버튼의 실제 모양은 눈으로 확인하지 못함
 - [x] 관련 test: `LoginEntry.test.tsx`(제목·main, 배경 영상 자동 재생 조건(`muted`·`playsInline`·`loop`)과 낭독 제외, 화면 안 이동(로그아웃 뒤)에도 소리를 끈 다음 직접 재생, 재생 중이 아닐 때 첫 프레임 덮개로 영상(iOS 재생 버튼)을 가림, 동작 줄이기를 끄면 다시 재생하고 덮개부터 보임, 로그인 중이 아닐 때 앱에 돌아오면 멈춘 영상을 다시 재생, 쉘이 배경을 맡으면 웹 영상·첫 프레임·바탕을 걷고 겹침만, 쉘 답을 기다리는 동안 첫 프레임만, 동작 줄이기 시 영상 없음, 로그인 중 백그라운드에서 영상 멈춤·실패 뒤 다시 재생, 버튼 순서, 소셜별 호출, 진행 중 상태, 연타 방지, 실패·취소·성공, 재시도, 앱 밖에서 누르면 실패 토스트, 진행 중 상태 안내), `useNativeLoginBackground.test.tsx`(쉘 응답별 native·web·pending, 1초 무응답, 떠날 때·동작 줄이기 때 걷기, 브라우저는 묻지 않음)와 `socialSignIn.test.ts`(토큰·nonce 전달, Google nonce 생략, 취소, 쉘 밖·미지원, SDK 오류, 계약 위반·provider 불일치, BFF 실패. bridge와 `bffApi`는 가짜로 대체)
 - [x] 실행 command와 결과: `yarn workspace @app/web test`·lint·typecheck·build 통과
@@ -81,7 +81,7 @@
 - 화면 전환과 고정 배경: 배경은 `position: fixed`라 조상에 `transform`이 걸리면 기준이 바뀐다. 인트로 → 로그인 디졸브 중에는 조상에 `will-change: opacity`만 걸려 배경이 처음부터 화면 전체를 덮는다(Chromium 측정, #439).
 - 배경이 늦게 채워짐 (수정, #439): 배경 첫 프레임(`login-poster.jpg`)을 로그인 화면이 열린 뒤에야 받아, 실기기에서 버튼보다 배경이 늦게 채워졌다. 인트로가 첫 프레임을 미리 받고(`preload`), 받기 전에는 어두운 바탕색(`bg-primitive-gray-900`, #121212, semantic 토큰 없음)을 깐다. 영상(2.7MB)은 미리 받지 않는다. 실기기 확인 전.
 - 배경 영상이 재생되지 않음 (수정, #474): 로그아웃 뒤 앱 안에서 이동해 들어오면 React가 `muted`를 속성 없이 값으로만 넣어 iOS가 자동 재생을 막고 재생 버튼만 보였다. 웹 영상(`WebBackgroundVideo`)은 화면이 열리면 소리를 끈 뒤 직접 재생하고, 재생 중이 아닐 때는 첫 프레임 덮개로 iOS 재생 버튼을 가리며(영상을 투명하게 숨기면 iOS가 재생하지 않을 수 있어 덮개를 따로 둠), 앱에 돌아오면 멈춘 영상을 다시 재생한다.
-  - iOS 쉘에서는 저전력 모드의 재생 거부와 앱 전환 뒤 멈춤이 웹으로 해결되지 않아(실기기 확인, 2026-11-20) 쉘이 WebView 뒤에 네이티브 영상을 깐다(결정 기록 028). 웹은 `useNativeLoginBackground`로 쉘에 요청하고, 쉘이 깔면 자기 영상·첫 프레임·바탕(`data-app-background="transparent"` 표식으로 `AppFrame`·`AppTransitions`·route 틀의 흰 바탕까지)을 걷고 겹침과 버튼만 그린다. 답을 기다리는 동안은 첫 프레임만, `false`·오류·1초 무응답이면 웹 영상이다. 실기기(iOS)에서 재생·다른 앱 음악 유지 확인(2026-11-20).
+  - iOS 쉘에서는 저전력 모드의 재생 거부와 앱 전환 뒤 멈춤이 웹으로 해결되지 않아(실기기 확인, 2026-11-20) 쉘이 WebView 뒤에 네이티브 영상을 깐다(결정 기록 028). 웹은 `useNativeLoginBackground`로 쉘에 요청하고, 쉘이 깔면 자기 영상·첫 프레임·바탕(`data-app-background="login-video"` 표식으로 `AppFrame`·`AppTransitions`·route 틀의 흰 바탕까지)을 걷고 버튼만 그린다. 겹침은 `AppFrame`이 Safe Area까지 그린다. 화면 안에 두면 인트로에서 넘어오는 디졸브 동안 WebKit이 흐려지는 화면 안의 고정 요소를 화면 틀 크기로 잘라, 위아래 Safe Area만 전환이 끝날 때 한 번에 어두워졌다(#605, Playwright WebKit 쉘 흉내 녹화로 재현·확인). 답을 기다리는 동안은 첫 프레임만, `false`·오류·1초 무응답이면 웹 영상이다. 실기기(iOS)에서 재생·다른 앱 음악 유지 확인(2026-11-20).
   - 저전력 모드에서 같은 mp4를 `<img>`로 넣는 방식은 움직였지만 앱을 나갔다 오면 흰 화면으로 남아(실기기 확인) 쓰지 않는다.
 - 겹침 투명도 (토큰 차이): Figma 위쪽 검정 30%는 토큰이 없어 가장 가까운 `primitive-black-alpha-40`을 썼다(흰 글자 대비에 유리한 쪽).
 - 로그인 중 모양 (디자인 확인): 선택한 버튼의 로딩 표시는 Figma에 없다(`docs/specs/login-signup.md` 디자인 확인 4번).
@@ -90,6 +90,6 @@
 - 접근 조건 (구현됨): 위 「접근 권한·guard」. 가드는 화면 이동만 맞추고 데이터는 백엔드 API가 막는다(토큰 없음 401, 가입 중 403 `AUTH_015`). 사용 중 세션이 끝난 401은 `onUnauthorized`가 연결되지 않아 다음 상태 확인 때 로그인으로 간다(한계).
 - 로그인 화면 history: 가입 완료 사용자는 로그인 뒤 `replace`로 이동해 뒤로 가도 로그인 화면이 보이지 않고, 주소로 `/login`에 닿아도 `AuthGate`가 도착 화면으로 `replace`한다(실기기 확인 전). 가입 중 사용자의 약관에서 뒤로 가면 Entry로 돌아오는 것은 기획(1.3.5)과 같다.
 - 가입 상태 조합: 가입 완료인데 약관 미동의인 응답은 서버 불변식상 없다고 보고 `signupStatus`만으로 분기한다. `GET /members/me/onboarding`은 가입 중·가입 완료 모두 허용(API 명세서)이라 신규 사용자도 조회할 수 있다. 새 `signupStatus` 값이 생기면 계약 위반으로 실패한다.
-- `/` 진입 (결정 보류): 기획은 `/`를 가입 상태로 도착 화면을 정하는 진입점으로 두지만, 지금 `/`는 개발용 임시 화면이라 가입 완료 사용자는 그대로 머문다(비로그인·가입 중은 가드가 로그인·가입 화면으로 보냄). 로그인 SDK를 연결해 실제로 앱을 열어 보는 단계에서 가입 완료 사용자의 `/`를 도착 화면으로 보내도록 바꾼다. 쉘이 앱 실행 때 여는 주소가 `/`인지도 확인하지 못했다.
+- `/` 진입 (구현됨): `/`는 화면이 없어 `AuthGate`가 누구든 지금 상태의 진입 화면으로 보낸다. 가입 완료 사용자는 로그인 직후와 같은 도착 화면으로 간다(`lib/accessPolicy.ts`). 쉘이 앱 실행 때 여는 주소가 `/`인지도 확인하지 못했다.
 - 조회 실패의 원인 구분 (한계): 가입 상태 조회가 계약 위반이나 새 enum 값 같은 영구 실패여도 일시 오류 문구로만 보인다. 원인은 기록하지 않는다(오류 수집 연결 때 정한다).
 - 노출 전 선행 조건: Apple 버튼은 쉘 연동까지 끝났지만 서버 로그인이 아직 성공하지 못했다(#439). UT·배포에 노출하기 전에 Apple 서버 로그인·가입·재로그인을 실기기에서 확인한다. 정적 페이지로 생성되어 색인될 수 있으므로 metadata·색인 방지(`docs/workflows/seo.md`)도 이 노출 정책에 포함해 정한다.
