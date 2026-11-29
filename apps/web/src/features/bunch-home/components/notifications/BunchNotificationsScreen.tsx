@@ -13,6 +13,9 @@ import { BUNCH_HOME_PATHS } from '../../constants/paths';
 import { ListMore } from '../ListMore';
 import { BunchNotificationsSkeleton } from './BunchNotificationsSkeleton';
 
+// 빈 목록 안내를 새로 붙은 상태 영역에 채우기까지 기다리는 시간
+const EMPTY_NOTICE_DELAY_MS = 150;
+
 type BunchNotificationsScreenProps = {
   /** 지금 번치 이름(제목 낭독용). 아직 모르면 undefined */
   bunchName: string | undefined;
@@ -51,6 +54,17 @@ export function BunchNotificationsScreen({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const readAllRef = useRef<HTMLButtonElement>(null);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  // 빈 목록 안내는 화면이 붙은 다음 프레임에 채움(받는 중 화면에서 바뀌며 새로 붙은 상태 영역이 처음부터 글자를 담으면 읽히지 않음)
+  const empty = notifications?.length === 0;
+  useEffect(() => {
+    const message = BUNCH_HOME_MESSAGES.noNotifications;
+    // 새 상태 영역을 보조 기술이 등록할 시간(한 프레임은 짧음)
+    const timer = setTimeout(
+      () => setStatus((current) => (empty ? message : current === message ? '' : current)),
+      EMPTY_NOTICE_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [empty]);
   const readAll = () => {
     // 번치를 아직 모르면(hydration 전) 읽을 목록이 없어 결과도 알리지 않음
     if (!notifications) return;
@@ -112,9 +126,8 @@ export function BunchNotificationsScreen({
         {bunchName ? `${bunchName} 알림` : '알림'}
       </h1>
       <p role="status" className="sr-only">
-        {notifications === undefined
-          ? BUNCH_HOME_MESSAGES.notificationsLoading
-          : status || (notifications.length === 0 ? BUNCH_HOME_MESSAGES.noNotifications : '')}
+        {/* 받는 중 안내는 감싼 QueryBoundary가 읽음 */}
+        {notifications === undefined ? '' : status}
       </p>
       {/* 헤더 아래 12, 안내 줄과 목록 사이 24, 카드 사이 8(Figma 1892:36948) */}
       <div className="gap-s12 pt-padding-p6 px-padding-p8 pb-s8 flex flex-col">

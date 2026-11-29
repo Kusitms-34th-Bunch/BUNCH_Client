@@ -35,6 +35,12 @@ import { bunchHomeKeys } from './keys';
  */
 export const LIVE_REFRESH = { staleTime: 0, refetchInterval: 20_000 } as const;
 
+// 받는 중 경계(useSuspense…)가 방금 받은 값을 붙자마자 다시 받지 않는 시간(TanStack Query의 Suspense 최소 staleTime과 같은 값)
+const JUST_FETCHED_MS = 1000;
+/** 들어올 때마다 다시 받음(미리 받아 둔 값은 바로 보임). 경계가 방금 받은 값은 다시 받지 않음 */
+export const refetchOnEntry = ({ state }: { state: { dataUpdatedAt: number } }) =>
+  Date.now() - state.dataUpdatedAt > JUST_FETCHED_MS ? ('always' as const) : false;
+
 /**
  * 번치 전환 중에는 번치 홈을 다시 받지 않음
  * 저장 전 서버는 이전 번치를 지금 번치로 보고 새 번치 홈을 소속 없이(EXTERNAL) 돌려줘 오류 화면이 잠깐 보임. 저장 뒤에는 전환이 다시 받음
