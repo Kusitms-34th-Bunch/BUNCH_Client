@@ -30,6 +30,8 @@ let appReadySent = false;
 const notifyAppReady = () => {
   if (appReadySent || !isNativeShell()) return;
   appReadySent = true;
+  // 쉘이 숨은 탭 미리 그리기·탭 전환에서 이 WebView가 다 그렸는지 읽는 표시(#608)
+  document.documentElement.setAttribute('data-app-ready', '');
   void appBridge.appReady().catch(() => {});
 };
 type AuthGateProps = {
