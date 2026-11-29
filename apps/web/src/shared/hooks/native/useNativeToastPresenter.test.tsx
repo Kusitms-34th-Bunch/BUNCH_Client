@@ -1,4 +1,4 @@
-import { toast, Toaster } from '@app/design-system';
+import { setIgnoredToastRepeats, toast, Toaster } from '@app/design-system';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNativeToastPresenter } from '@/shared/hooks/native/useNativeToastPresenter';
@@ -40,6 +40,24 @@ afterEach(() => {
 describe('useNativeToastPresenter', () => {
   beforeEach(() => {
     render(<Toaster />);
+  });
+
+  it('등록한 같은 문구가 떠 있는 동안 다시 오면 같은 id로 보내 쉘이 새로 고치게 한다', () => {
+    const release = setIgnoredToastRepeats(['일시적인 오류']);
+    const { unmount } = renderHook(() => useNativeToastPresenter('bunch', true));
+    const ids = () => showNativeToast.mock.calls.map(([params]) => (params as { id: string }).id);
+
+    act(() => toast('일시적인 오류'));
+    act(() => toast('일시적인 오류'));
+    act(() => toast('다른 안내'));
+    act(() => toast('일시적인 오류'));
+
+    const [first, second, other, again] = ids();
+    expect(second).toBe(first);
+    expect(other).not.toBe(first);
+    expect(again).not.toBe(first);
+    unmount();
+    release();
   });
 
   it('켜져 있는 동안 아래쪽 토스트를 쉘로 보내고 웹 토스트는 그리지 않는다', async () => {
@@ -85,6 +103,18 @@ describe('useNativeToastPresenter', () => {
     act(() => toast('입력 중 안내', { position: 'top' }));
     expect(showNativeToast).not.toHaveBeenCalled();
     expect(await webToast('입력 중 안내')).toBeTruthy();
+  });
+
+  it('쉘이 거절하면 반복을 묶는 문구도 웹으로 다시 띄운다', async () => {
+    shell.answer = false;
+    const release = setIgnoredToastRepeats(['일시적인 오류']);
+    const { unmount } = renderHook(() => useNativeToastPresenter('bunch', true));
+
+    act(() => toast('일시적인 오류'));
+
+    expect(await webToast('일시적인 오류')).toBeTruthy();
+    unmount();
+    release();
   });
 
   it('쉘이 거절하면 같은 토스트를 웹으로 다시 띄운다', async () => {

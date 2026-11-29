@@ -12,6 +12,7 @@ import { NativeTabSync } from '@/features/main-navigation/components/NativeTabSy
 import { ONBOARDING_PATHS } from '@/features/onboarding/constants/paths';
 import { AppFrame } from '@/shared/components/layout/AppFrame';
 import { KeyboardViewport } from '@/shared/components/layout/KeyboardViewport';
+import { COMMON_MESSAGES } from '@/shared/constants/messages';
 import { QueryProvider } from '@/shared/providers/QueryProvider';
 import { SignedImageRecovery } from '@/shared/query/SignedImageRecovery';
 import { pretendardFontStyle } from '../fonts/pretendard';
@@ -72,7 +73,7 @@ export default function AppLayout({
         <RouteFocus />
         <PendingToast />
         <AppUpdateDialog />
-        <Toaster />
+        <Toaster ignoreRepeatsOf={[COMMON_MESSAGES.temporaryFailure]} />
       </OverlayProvider>
     </QueryProvider>
   );

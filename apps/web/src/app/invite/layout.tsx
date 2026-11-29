@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Toaster } from '@app/design-system';
 import { NativeTabBarVisibility } from '@/features/main-navigation/components/NativeTabBarVisibility';
+import { COMMON_MESSAGES } from '@/shared/constants/messages';
 import { QueryProvider } from '@/shared/providers/QueryProvider';
 import { pretendardFontStyle } from '../fonts/pretendard';
 
@@ -13,7 +14,7 @@ export default function InviteLayout({ children }: { children: ReactNode }) {
     <QueryProvider>
       <style>{pretendardFontStyle}</style>
       {children}
-      <Toaster />
+      <Toaster ignoreRepeatsOf={[COMMON_MESSAGES.temporaryFailure]} />
       <NativeTabBarVisibility />
     </QueryProvider>
   );

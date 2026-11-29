@@ -33,7 +33,7 @@
   - `options.fullWidth?: boolean` — 기본 `true`로 목록 폭(화면 폭 − 좌우 여백 16px)으로 편다(글자 왼쪽, 액션 버튼 오른쪽 끝). `false`면 내용 폭으로 가운데에 둔다. Figma의 모든 토스트가 343 폭이라 기본으로 삼았다(2026-11-10 사용자 결정).
   - 아래 여백 옵션은 없다. 위치는 아래 "표시 위치"의 앵커 규칙이 정한다(`bottomOffset`은 2026-11-10에 제거).
 - `setToastPresenter({ show, hide })`: 앱이 아래쪽 토스트를 다른 방법(iOS 쉘의 네이티브 토스트 등)으로 띄울 때 등록한다. `toast()`는 아래쪽 토스트를 `show`에 먼저 맡기고(노출 시간은 기본값을 채운 값, `Infinity`는 `null`), `show`가 true면 웹 토스트를 그리지 않는다. 웹 토스트를 그릴 때는 `hide`로 앱 쪽 토스트를 닫는다. 위쪽 토스트는 맡기지 않는다. 해제 함수를 돌려주며 해제할 때 `hide`를 부른다. 나중에 등록한 것이 이긴다.
-- `<Toaster />`: 화면을 그리는 앱의 최상위 layout에 한 번만 둔다(둔 layout 밖의 화면에서는 토스트가 뜨지 않는다. `apps/web`은 `(app)/layout.tsx`에 둔다). props가 없다. 위치·개수·간격은 이 컴포넌트가 정한다.
+- `<Toaster ignoreRepeatsOf? />`: 화면을 그리는 앱의 최상위 layout에 한 번만 둔다(둔 layout 밖의 화면에서는 토스트가 뜨지 않는다. `apps/web`은 `(app)/layout.tsx`와 `invite/layout.tsx`에 둔다). `ignoreRepeatsOf?: readonly string[]`은 아래 "반복 새로 고침" 대상 문구다(함수로는 `setIgnoredToastRepeats(messages)`, 해제 함수를 돌려준다). 위치·개수·간격은 이 컴포넌트가 정한다.
 - `Toast`(표시 전용 컴포넌트): `icon`, `action`, `children` + native `div` 속성. story와 test에서 형태를 그대로 그릴 때 쓰며, 앱은 `toast()`와 `<Toaster />`만 쓰는 것을 기본으로 한다. barrel(`export *`)로 함께 공개되지만 알림 동작은 없다.
 - 이벤트: `action.onClick`만 있다. `onClick`이 오류를 던지면 토스트를 닫지 못하므로 던지지 않아야 한다.
 - Controlled / uncontrolled: 해당 없음(표시 상태는 sonner가 가진다).
@@ -45,6 +45,7 @@
 - 터치: 보이는 토스트만 터치를 받는다. 목록 폭의 빈 자리는 `pointer-events: none`이라, 토스트가 떠 있는 동안에도 그 아래 탭 막대·버튼을 누를 수 있다(이전에는 번치 홈에서 여백이 탭 막대를 덮어 3초 동안 탭이 눌리지 않았음).
 - Default: 아래쪽 가운데에 나타나 3초 뒤 사라진다(액션이 있으면 5초). 등장은 5px 올라오며 투명도 0%→100%(350ms), 퇴장은 5px 내려가며 100%→0%(200ms, 아래 "움직임").
 - 동시 개수: 한 번에 하나만 보인다. 새 토스트를 띄우면 이전 것을 먼저 닫고 새로 띄워서 노출 시간을 처음부터 센다(기획 명세 2.4.3의 "다시 복사하면 토스트를 다시 띄우고 처음부터 센다").
+- 반복 새로 고침: `ignoreRepeatsOf`로 등록한 문구가 아직 떠 있는 동안 다시 오면 새로 띄우지 않고 그 자리에서 노출 시간만 처음부터 센다. 연달아 실패해도 같은 실패 안내가 깜박이며 다시 뜨지 않게 하려는 것이다. 웹은 같은 sonner id로 바꿔 등장 모션과 live region 재낭독이 없다. 앱 쪽 표시에는 `refresh: true`를 넘기고, iOS 쉘은 같은 id로 받아 모션 없이 시간만 다시 세며 VoiceOver로 다시 읽는다. 문구와 위치(`top`·`bottom`)가 같으면 아이콘·폭이 달라도 같은 토스트로 본다. 버튼이 있는 토스트와 자동으로 닫히지 않는 토스트는 대상이 아니다. 등록하지 않은 문구(복사 완료 등)는 위 대체 규칙대로 매번 다시 띄운다. web은 공통 실패 문구(`COMMON_MESSAGES.temporaryFailure`)를 등록한다. 한계: 웹은 터치 중이거나 화면이 숨겨져 타이머가 멈춘 적이 있으면 남은 시간부터 센다(sonner가 남은 시간을 노출 시간이 바뀔 때만 되돌림). 웹 스크린리더 사용자는 두 번째 실패를 다시 듣지 않는다(iOS 쉘은 다시 읽어 플랫폼마다 다르다. 연달아 실패할 때 VoiceOver 반복 낭독 부담은 실기기 미확인).
 - 크기와 간격(Figma): 안쪽 여백 위·아래 8, 왼쪽 12, 오른쪽 8, radius 12, 아이콘(24)과 내용 사이 10, 글자와 버튼 사이 16. 배경은 `surface-inversed` 60% + 2px backdrop blur. 글자는 `body-3-regular`(14/21) 흰색, 버튼은 `Button`(secondary, sm).
 - 폭: 기본은 목록 폭(화면 폭 − 좌우 여백 16px, 343)이다. `fullWidth: false`면 내용 폭에 맞추되 목록 폭을 넘지 않고 가운데에 놓이며, 짧은 글자(「저장했어요.」)는 그 폭에 맞춰 좁아진다. 긴 글자는 줄바꿈된다(디자인은 한 줄 233px 예시만 있다).
 - 위쪽 토스트의 움직임: 등장은 5px 아래로 내려오며 0%→100%, 퇴장은 5px 위로 올라가며 100%→0%(Slide down / Slide up, 같은 곡선·시간, 화면설계서 사진 캡션 3번). 아래 토스트와 방향만 반대다.
@@ -97,7 +98,7 @@
 
 ## 검증
 
-- [x] 사용자 관찰 동작 test: 30개(메시지, 아이콘 장식, 액션 호출·닫힘, 자동 닫힘(액션 없으면 3초·있으면 5초·`duration` 우선), `Infinity`, 대체와 시간 재시작, live region, 기본 목록 폭·`fullWidth: false`, 앵커 위치(wrapper 4px·탭 막대 16px·플로팅 버튼 16px·탭 막대가 있으면 플로팅 버튼 무시·가장 높은 앵커·숨김/`inert` 제외·앵커 없으면 변수 해제), presenter(아래쪽 토스트 위임·노출 시간 채움·`Infinity`→`null`·해제 시 `hide`, 위쪽·거절은 웹)) — `yarn workspace @app/design-system test`에서 이 파일 통과
+- [x] 사용자 관찰 동작 test: 37개(반복 새로 고침(앱 쪽 `refresh`·웹 제자리 3초 재시작·닫힌 뒤 새로·등록 안 한 문구는 매번·버튼·`Infinity` 제외·presenter 해제 뒤 새로·`Toaster` 등록과 해제), 메시지, 아이콘 장식, 액션 호출·닫힘, 자동 닫힘(액션 없으면 3초·있으면 5초·`duration` 우선), `Infinity`, 대체와 시간 재시작, live region, 기본 목록 폭·`fullWidth: false`, 앵커 위치(wrapper 4px·탭 막대 16px·플로팅 버튼 16px·탭 막대가 있으면 플로팅 버튼 무시·가장 높은 앵커·숨김/`inert` 제외·앵커 없으면 변수 해제), presenter(아래쪽 토스트 위임·노출 시간 채움·`Infinity`→`null`·해제 시 `hide`, 위쪽·거절은 웹)) — `yarn workspace @app/design-system test`에서 이 파일 통과
 - [x] 지원 variant·edge state story: `Matrix`(네 형태 × 밝은·브랜드 배경), `LongText`, 형태별 4개, `Playground`(스냅샷 제외)
 - [x] public export 영향 확인: `yarn check:generated` 통과
 - [x] Storybook 렌더 치수 측정: 글자만 253×46, 아이콘 포함 287, 버튼 포함 높이 48, 여백 8/8/8/12, radius 12, 간격 10, 글자 14/21, 버튼 32 #eaeaea. 아이콘 색만 Figma(#00dd4b)와 저장소 토큰(#00a638)이 다르다.
