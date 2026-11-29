@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { NameCheckResult } from '@/shared/api/nameAvailability';
 import { ONBOARDING_PATHS } from '../../constants/paths';
 import { useCreateBunchDraft } from '../../contexts/createBunchDraftContext';
@@ -278,11 +278,15 @@ describe('BunchBasicInfo 번치 이름 중복 확인', () => {
   });
 
   it('규칙에 맞지 않는 이름은 서버에 묻지 않는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const check = vi.fn().mockResolvedValue('available');
     renderChecked(check);
 
-    await userEvent.type(nameInput(), '퇴근런클@');
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    await user.type(nameInput(), '퇴근런클@');
+    // 입력을 멈춘 뒤 확인 요청 지연(500ms)이 지나도 요청하지 않음
+    await act(() => vi.advanceTimersByTimeAsync(600));
 
     expect(check).not.toHaveBeenCalled();
   });

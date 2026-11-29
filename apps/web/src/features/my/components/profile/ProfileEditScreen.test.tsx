@@ -1,9 +1,9 @@
 import type * as DesignSystem from '@app/design-system';
 import type { ComponentProps } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CheckNickname } from '@/shared/hooks/profile/useNicknameAvailability';
 import { mockDb } from '@/mocks/db';
 import { MOCK_MY_MEMBER_ID } from '@/mocks/db/seed';
@@ -450,11 +450,14 @@ describe('ProfileEditScreen', () => {
   });
 
   it('지금 내 닉네임과 같은 값은 중복 확인을 하지 않는다', async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const check = renderScreen();
 
     await user.type(nicknameInput(), ' ');
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    // 입력을 멈춘 뒤 확인 요청 지연(500ms)이 지나도 요청하지 않음
+    await act(() => vi.advanceTimersByTimeAsync(600));
 
     expect(check).not.toHaveBeenCalled();
     expect(screen.queryByRole('alert')).toBeNull();

@@ -837,8 +837,11 @@ describe('BundleDetail', () => {
       const section = screen.getByRole('region', { name: '댓글' });
       placeComments(section);
 
-      // 진입 처리는 다음 프레임부터 돌므로 몇 프레임 기다림
-      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      // 진입 처리는 다음 프레임부터 돌므로 시간이 아니라 프레임 수(3)로 기다림
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      await act(async () => {
+        for (let frame = 0; frame < 3; frame += 1) await nextFrame();
+      });
       expect(section.closest('main')!.scrollTop).toBe(120);
       expect(document.activeElement).not.toBe(screen.getByRole('textbox'));
     });

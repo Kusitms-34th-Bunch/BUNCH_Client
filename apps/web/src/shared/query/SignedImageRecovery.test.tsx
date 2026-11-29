@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { SignedImageRecovery } from './SignedImageRecovery';
 
 const signed = (file: string, signature: string) =>
   `https://r2.example.com/photos/${file}?X-Amz-Date=20261125T140000Z&X-Amz-Expires=1800&X-Amz-Signature=${signature}`;
 
 const setup = () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  onTestFinished(() => void vi.useRealTimers());
   const queryClient = new QueryClient();
   queryClient.setQueryData(['photos'], { pages: [{ items: [{ src: signed('a.jpg', 'aaa') }] }] });
   queryClient.setQueryData(['others'], { items: [{ src: signed('b.jpg', 'bbb') }] });
@@ -24,7 +26,7 @@ const setup = () => {
     image.remove();
   };
   // 실패는 잠깐(100ms) 모아 처리
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+  const settle = () => act(() => vi.advanceTimersByTimeAsync(100));
   const invalidated = (key: string) => queryClient.getQueryState([key])?.isInvalidated;
   return { queryClient, failImage, settle, invalidated };
 };
