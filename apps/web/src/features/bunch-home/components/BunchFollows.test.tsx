@@ -2,7 +2,7 @@ import type * as DesignSystem from '@app/design-system';
 import type { ReactElement } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { delay, http } from 'msw';
+import { http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // 목록·요청은 가짜 서버 응답에 기댐(PR의 `--changed`가 handler 변경 때 이 테스트를 고르게)
 import { mockDb } from '@/mocks/db';
@@ -148,7 +148,13 @@ describe('다른 번치 팔로워·팔로잉(가짜 서버)', () => {
           : item,
       ),
     }));
-    server.use(http.get('/api/members/me', () => fail(500, 'X')));
+    let meFailures = 0;
+    server.use(
+      http.get('/api/members/me', () => {
+        meFailures += 1;
+        return fail(500, 'X');
+      }),
+    );
     const user = userEvent.setup();
     render(<OtherBunchFollows bunchId="3" initialTab="followers" />, {
       wrapper: createQueryWrapper(client),
@@ -156,15 +162,33 @@ describe('다른 번치 팔로워·팔로잉(가짜 서버)', () => {
 
     // 캐시 명의(여행쥬아)로 팔로우가 나가지 않게 버튼 대신 다시 시도
     // 다시 시도에서 home이 내 정보보다 늦게 와도 막힌 목록으로 굳지 않음(회귀)
+    const retry = await screen.findByRole('button', { name: '다시 시도' });
+    // 다시 시도 때의 home만 붙잡음(처음 화면은 home이 와야 다시 시도 화면에 닿음)
+    let releaseHome!: () => void;
+    const homeHeld = new Promise<void>((resolve) => {
+      releaseHome = resolve;
+    });
+    let homeServed = false;
     server.use(
       http.get('/api/bunches/:bunchId/home', async () => {
-        await delay(100);
+        await homeHeld;
+        homeServed = true;
       }),
     );
-    const retry = await screen.findByRole('button', { name: '다시 시도' });
+    const failuresBefore = meFailures;
     await user.click(retry);
-    // 다시 받는 동안(home 지연)에도 같은 다시 시도 화면을 유지해 초점을 잃지 않음
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    // 다시 받는 동안(home을 붙잡아 둠)에도 같은 다시 시도 화면을 유지해 초점을 잃지 않음
+    // 내 정보 요청이 실패로 끝나 query에 반영될 때까지(요청이 닿은 것만으로는 순서가 보장되지 않음)
+    await waitFor(() => {
+      expect(meFailures).toBeGreaterThan(failuresBefore);
+      expect(client.getQueryState(myProfileQueryOptions().queryKey)?.fetchStatus).toBe('idle');
+    });
+    expect(retry).toBeInTheDocument();
+    expect(retry).toHaveFocus();
+    // 내 정보 실패가 끝난 뒤 home이 도착해도(늦은 home) 막힌 목록으로 굳지 않고 다시 시도 화면 그대로
+    releaseHome();
+    await waitFor(() => expect(homeServed).toBe(true));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
     expect(retry).toBeInTheDocument();
     expect(retry).toHaveFocus();
     expect(screen.queryByRole('button', { name: /산책클럽/ })).toBeNull();

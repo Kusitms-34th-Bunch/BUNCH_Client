@@ -10,8 +10,8 @@ import type { FollowDecision, FollowRequestPage } from '../model/follows';
 import { decideFollowRequest, getFollowRelations, getFollowRequests } from '../api/follows';
 import { BUNCH_HOME_MESSAGES } from '../constants/messages';
 import { FIRST_PAGE, nextPageOf } from '../lib/pages';
-import { refetchOnEntry } from './bunchHome';
 import { bunchHomeKeys } from './keys';
+import { refetchOnEntry } from './refetchOnEntry';
 
 /**
  * 번치의 팔로워·팔로잉(쪽 단위, 목록 끝에서 이어서 받음). 명의(내 기본 번치)를 알기 전(`undefined`)이나 볼 수 없을 때(비공개, 팔로우 승인 전)는 요청하지 않음

@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type ReactNode, useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { RouteFocus } from './RouteFocus';
 
 const navigation = vi.hoisted(() => ({ pathname: '/bunch/menu' }));
@@ -144,11 +144,14 @@ describe('RouteFocus', () => {
         </>
       );
     }
+    // 시간 제한 타이머가 생기면 잡히게 setTimeout만 가짜로(화면 그리기 rAF는 실제)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
     const { rerender } = renderScreen(<Screen title="어떤 번치를 만들까요?" />);
     navigate(rerender, '/onboarding/create/description', <LateTitle />);
 
     // 느린 서버 응답처럼 1초 넘게 제목이 없음
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await act(() => vi.advanceTimersByTimeAsync(1100));
     act(() => screen.getByRole('button', { name: '준비' }).click());
 
     await waitFor(() =>

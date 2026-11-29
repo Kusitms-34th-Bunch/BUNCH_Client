@@ -31,24 +31,43 @@ permissions:
 jobs:
   # 같은 커밋의 main CI(Frontend CI)가 성공해야 배포(검사를 통과하지 못한 커밋이 운영에 올라가지 않게)
   # workflow_run 트리거는 기본 브랜치(develop) 범위로 돌아 main으로 제한한 environment를 못 써서, push로 시작해 CI 결과를 기다림
+  # 수동 실행도 받은 ref를 커밋으로 바꿔 같은 기준으로 확인하고, 빌드는 확인한 그 커밋을 받음(실행 중 main이 움직여도 같은 커밋)
   wait-ci:
-    name: CI 결과 기다리기
-    if: github.event_name == 'push'
+    name: CI 결과 확인
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
       actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
     steps:
-      - env:
+      - id: check
+        env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
           SHA: ${{ github.sha }}
+          REF: ${{ inputs.ref }}
         run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            case "$REF" in
+              *[!A-Za-z0-9._/-]* | *..* | '') echo "ref 형식이 올바르지 않습니다: $REF"; exit 1 ;;
+            esac
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha) || { echo "ref를 찾지 못했습니다: $REF"; exit 1; }
+          fi
+          # 빈 값이면 아래 조회가 커밋 필터 없이 돌아 다른 커밋의 CI로 통과할 수 있어 전체 SHA만 받음
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "커밋을 확인하지 못했습니다: $SHA"; exit 1; }
           for _ in $(seq 1 70); do
             result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow 'Frontend CI' --commit "$SHA" --event push \
               --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || echo 'retry')
             case "$result" in
-              'completed success') echo "CI 성공: $SHA"; exit 0 ;;
+              'completed success') echo "CI 성공: $SHA"; echo "sha=$SHA" >> "$GITHUB_OUTPUT"; exit 0 ;;
               completed*) echo "CI가 성공하지 않아 배포하지 않습니다: $result"; exit 1 ;;
+              'null null')
+                # 수동 실행은 이미 main에 있던 커밋이라 CI 기록이 없으면 기다리지 않음(push CI가 돈 커밋만 배포)
+                if [ "$EVENT" = workflow_dispatch ]; then
+                  echo "이 커밋의 push CI 기록이 없어 배포하지 않습니다: $SHA"; exit 1
+                fi ;;
             esac
             sleep 30
           done
@@ -57,8 +76,7 @@ jobs:
   settings:
     name: 프로젝트 확인
     needs: wait-ci
-    # 수동 실행은 기다리지 않음(main에 있던 커밋만 받는 확인은 빌드 job이 함)
-    if: ${{ !cancelled() && (needs.wait-ci.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.wait-ci.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -110,9 +128,8 @@ jobs:
 
   build:
     name: 빌드
-    needs: settings
-    # 수동 실행은 wait-ci가 skipped라 조건이 없으면 skipped가 이어져 빌드·배포가 조용히 건너뛰어짐
-    if: ${{ !cancelled() && needs.settings.result == 'success' }}
+    needs: [wait-ci, settings]
+    if: ${{ !cancelled() && needs.settings.result == 'success' && needs.wait-ci.outputs.sha != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: production
@@ -122,7 +139,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref }}
+          # CI를 확인한 그 커밋(수동 실행의 ref도 wait-ci가 커밋으로 바꿔 넘김)
+          ref: ${{ needs.wait-ci.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -197,7 +215,7 @@ jobs:
 
   deploy:
     name: 배포
-    needs: build
+    needs: [wait-ci, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -281,6 +299,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           URL: ${{ steps.upload.outputs.url }}
           REF: ${{ inputs.ref || github.ref_name }}
+          SHA: ${{ needs.wait-ci.outputs.sha }}
         run: |
           npm exec --yes -- vercel@65.1.0 promote "$URL" --yes
-          echo "운영 배포: $URL (ref: $REF)" >> "$GITHUB_STEP_SUMMARY"
+          echo "운영 배포: $URL (ref: $REF, 커밋: $SHA)" >> "$GITHUB_STEP_SUMMARY"
