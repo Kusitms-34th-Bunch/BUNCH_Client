@@ -1,4 +1,4 @@
-import { resolveWebUrl } from '../web-url';
+import { resolveWebUrl } from './web-url';
 
 // `process.env.EXPO_PUBLIC_*` 직접 접근 유지(Metro는 이렇게 쓴 곳만 번들에 포함)
 export const WEB_URL = resolveWebUrl(

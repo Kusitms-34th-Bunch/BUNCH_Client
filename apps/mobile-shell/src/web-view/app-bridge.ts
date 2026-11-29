@@ -7,22 +7,22 @@ import {
   shareParamsSchema,
   type AppBridgeMethods,
 } from '@app/bridge';
-import { saveImagesToAlbum } from '../album-save';
+import { saveImagesToAlbum } from '../photos/album-save';
 import { getAppVersion } from '../app-version';
 import { copyToClipboard, readClipboard } from '../clipboard';
-import { pickGalleryImage } from '../gallery-image';
+import { pickGalleryImage } from '../photos/gallery-image';
 import {
   capturePhoto,
   pickGalleryImages,
   readPickedPhoto,
   releasePickedPhotos,
-} from '../gallery-upload';
+} from '../photos/gallery-upload';
 import { loginBackgroundStore } from '../login-background/login-background-store';
 import { getPermissionStatus, openAppSettings, requestPermission } from '../permissions';
-import { getPushDeviceRegistration, getPushInstallationId } from '../push-device';
-import { pushOpenStore } from '../push-open-store';
+import { getPushDeviceRegistration, getPushInstallationId } from '../push/push-device';
+import { pushOpenStore } from '../push/push-open-store';
 import { beginScreenSwitch, cancelScreenSwitch, finishScreenSwitch } from '../screen-switch';
-import { authorizeApple, socialLogin } from '../social-login';
+import { authorizeApple, socialLogin } from '../social-login/social-login';
 import { markWebReady } from '../splash/state';
 import { isTabId } from '../tabs/tabs';
 import { tabsStore } from '../tabs/tabs-store';

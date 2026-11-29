@@ -3,7 +3,7 @@
 ## 메타데이터
 
 - Route: `/login`(`apps/web/src/app/(app)/login/page.tsx`)
-- Status: UI 구현됨(`next build` 결과를 Figma 값과 측정으로 대조함. 실기기 검증 전). 웹의 소셜 로그인 연결(bridge `socialLogin` → BFF `/api/auth/login`)은 구현됨. 쉘의 네이티브 SDK는 카카오·Google·Apple을 연결함(`apps/mobile-shell/src/social-login.ts`). Apple은 실기기에서 ID 토큰 발급까지 확인, 서버 로그인은 확인 전(#439). 로그인 뒤 가입 상태별 이동(`GET /members/me/onboarding`)도 구현됨. 접근 제어와 앱 실행 시 세션 확인은 `(app)` layout의 `AuthGate`가 맡음(결정 기록 019)
+- Status: UI 구현됨(`next build` 결과를 Figma 값과 측정으로 대조함. 실기기 검증 전). 웹의 소셜 로그인 연결(bridge `socialLogin` → BFF `/api/auth/login`)은 구현됨. 쉘의 네이티브 SDK는 카카오·Google·Apple을 연결함(`apps/mobile-shell/src/social-login/social-login.ts`). Apple은 실기기에서 ID 토큰 발급까지 확인, 서버 로그인은 확인 전(#439). 로그인 뒤 가입 상태별 이동(`GET /members/me/onboarding`)도 구현됨. 접근 제어와 앱 실행 시 세션 확인은 `(app)` layout의 `AuthGate`가 맡음(결정 기록 019)
 - 디자인 출처: Figma `로그인`(node `4744:90759`, 배경 영상 디자인. 이전 `796:4634`). 화면설계서(node `796:5339`, 설계서 프레임 `796:9226`). 기능 spec은 `docs/specs/login-signup.md`(1.2 Entry).
 
 ## 목적과 범위
@@ -17,7 +17,7 @@
 
 ### 범위 외
 
-- Apple 로그인의 서버 로그인 완료. 쉘(`apps/mobile-shell/src/social-login.ts`)은 카카오·Google·Apple을 모두 연결했다. 실기기(iPhone 개발 빌드)에서 Apple 로그인 창·Face ID·ID 토큰 발급까지 확인했고, 서버 로그인은 `AUTH_009`로 아직 성공하지 못했다(백엔드 Apple client ID 설정 확인 필요). 가입·재로그인·취소는 확인 전이다(2026-11-18, #439).
+- Apple 로그인의 서버 로그인 완료. 쉘(`apps/mobile-shell/src/social-login/social-login.ts`)은 카카오·Google·Apple을 모두 연결했다. 실기기(iPhone 개발 빌드)에서 Apple 로그인 창·Face ID·ID 토큰 발급까지 확인했고, 서버 로그인은 `AUTH_009`로 아직 성공하지 못했다(백엔드 Apple client ID 설정 확인 필요). 가입·재로그인·취소는 확인 전이다(2026-11-18, #439).
 - 앱 실행 시 세션 확인·스플래시와 단계별 접근 제어(로그인 뒤 분기 자체는 포함, 아래 Success 참고).
 - 초대 정보 보관·전달.
 - iPhone 상태 바·홈 인디케이터. 기기 요소라 웹이 그리지 않는다(Safe Area는 `AppFrame`이 처리한다).

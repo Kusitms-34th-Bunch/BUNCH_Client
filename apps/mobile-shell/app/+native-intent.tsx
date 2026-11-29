@@ -1,6 +1,6 @@
 import { incomingLinkStore } from '../src/incoming-link-store';
 import { isLinkDomainUrl, toInviteWebPath } from '../src/invite-link';
-import { isSdkCallbackUrl } from '../src/sdk-callback-url';
+import { isSdkCallbackUrl } from '../src/social-login/sdk-callback-url';
 
 /**
  * 앱을 여는 주소를 expo-router 화면으로 바꾸기 전에 거름(null이면 지금 화면 유지, 처음 실행이면 첫 화면)

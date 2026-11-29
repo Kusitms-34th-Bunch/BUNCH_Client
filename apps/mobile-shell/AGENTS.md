@@ -10,7 +10,7 @@ Root `AGENTS.md`와 `docs/architecture/mobile-shell.md`를 먼저 따른다. 이
 ## 폴더 구조
 
 - 루트에는 Expo 진입점(`index.ts`)과 설정(`app.json`, `app.config.js`, `eas.json`, `metro.config.js`, `tsconfig.json`, `package.json`, `pnpm-workspace.yaml`)만 둔다. 로컬 네이티브 모듈은 `modules/`, 쉘 E2E는 `maestro/`에 둔다. 화면 route는 `app/`(expo-router)에 둔다.
-- 런타임 코드와 테스트는 `src/`에 둔다. 기능별 파일 묶음은 기능 폴더에 함께 두며, WebView 공통 설정과 bridge는 `src/web-view/`, 탭 정의·아이콘·저장소는 `src/tabs/`가 소유한다. `scripts/`에는 빌드·개발용 CLI 스크립트(`ios-sync.mjs`, `e2e-ios-build.mjs`)를 둔다.
+- 런타임 코드와 테스트는 `src/`에 둔다. 기능별 파일 묶음은 기능 폴더에 함께 두며, WebView 공통 설정과 bridge는 `src/web-view/`, 탭 정의·아이콘·저장소는 `src/tabs/`, 사진 선택·업로드·저장은 `src/photos/`, 푸시는 `src/push/`, 소셜 로그인은 `src/social-login/`이 소유한다. 파일 한두 개짜리 기능(클립보드, 초대 링크, 오류 수집 등)은 `src/` 바로 아래에 둔다. 테스트는 대상 파일 옆에 `*.test.mjs`로 두면 `pnpm test`가 모두 실행한다. `scripts/`에는 빌드·개발용 CLI 스크립트(`ios-sync.mjs`, `e2e-ios-build.mjs`)를 둔다.
 
 ## 패키지 매니저 예외
 

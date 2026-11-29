@@ -31,12 +31,15 @@ apps/mobile-shell/
     floating-icons/     플로팅 버튼 아이콘(같은 방식, 더하기·더보기)
   src/
     web-view/                 공통 WebView(AppWebView.tsx: 출처 제한·Safe Area·뒤로가기), 불러오기 실패 화면(WebLoadError.tsx)
-                              bridge 구현(app-bridge.ts가 모아 WebView·postMessage를 만듦, 탭 화면 bridge-tabs.ts, 햅틱 bridge-haptics.ts), 웹 주소(app-web-url.ts), 보이는 WebView 판정(visible-web-view.ts)
+                              bridge 구현(app-bridge.ts가 모아 WebView·postMessage를 만듦, 탭 화면 bridge-tabs.ts, 햅틱 bridge-haptics.ts), 웹 주소(app-web-url.ts), 보이는 WebView 판정(visible-web-view.ts), 웹 주소 규칙(web-url.ts), Safe Area 주입 스크립트(safe-area-script.ts)
     tabs/                     탭 ID·경로 판정(tabs.ts), 아이콘(tab-icons.ts), 저장소, 탭 화면(TabScreen.tsx), 플로팅 버튼(NativeFloatingButton.tsx, 첫 화면에서만 그리는 안전장치 floating-button-guard.ts)
     login-background/         로그인 배경 영상(LoginBackgroundVideo.tsx, expo-video)과 표시 여부 저장소
     splash/, toast/           스플래시 덮개, 네이티브 토스트
-    그 밖의 bridge 구현       사진(gallery-*, picked-photos, photo-exif, album-save, cache-*), 푸시(push-*), 로그인(social-login*), 초대 링크(invite-link, incoming-link-store), clipboard*, screen-switch.ts, permissions.ts
-    safe-area-script.ts, sentry.ts, sanitize-sentry-event.ts, web-url.ts (+ *.test.mjs)
+    photos/                   사진 선택·촬영·업로드(gallery-*, picked-photos, photo-exif), 앨범 저장(album-save), 임시 파일 정리(cache-*)
+    push/                     푸시 기기 등록(push-device*), 알림으로 연 화면(push-open*)
+    social-login/             소셜 로그인(social-login*), SDK 콜백 주소(sdk-callback-url)
+    그 밖의 bridge 구현       초대 링크(invite-link, incoming-link-store), clipboard*, screen-switch.ts, permissions.ts, app-version.ts, reduced-motion.ts
+    sentry.ts, sanitize-sentry-event.ts (테스트는 대상 옆 *.test.mjs)
 ```
 
 검증은 `apps/mobile-shell`에서 `pnpm test`와 `pnpm exec tsc --noEmit`으로 실행한다.
