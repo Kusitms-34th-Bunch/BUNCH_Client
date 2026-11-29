@@ -1,7 +1,7 @@
 import type * as DesignSystem from '@app/design-system';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { delay, http } from 'msw';
+import { http } from 'msw';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // 차단·신고는 가짜 서버 응답에 기댐(PR의 `--changed`가 handler 변경 때 이 테스트를 고르게)
@@ -316,17 +316,36 @@ describe('다른 번치 차단(가짜 서버)', () => {
           },
         ],
       }));
+      // 차단 목록 응답을 붙잡아 두어 홈 404가 반드시 먼저 반영되게 함
+      let releaseBlocks!: () => void;
+      const blocksHeld = new Promise<void>((resolve) => {
+        releaseBlocks = resolve;
+      });
       server.use(
         http.get('/api/bunches/3/home', () => fail(404, 'BUNCH_001')),
         http.get('/api/bunches/:viewerId/blocks', async () => {
-          await delay(150);
+          await blocksHeld;
           return undefined;
         }),
       );
+      const client = createTestQueryClient();
+      render(screenOf(), { wrapper: createQueryWrapper(client) });
 
-      render(screenOf(), { wrapper: wrapper() });
+      // 홈 404가 반영된 뒤에도 「찾을 수 없음」으로 보내지 않고 확인 중 화면을 유지
+      await waitFor(() =>
+        expect(
+          client
+            .getQueryCache()
+            .findAll()
+            .some((query) => query.state.status === 'error'),
+        ).toBe(true),
+      );
+      await act(async () => {});
+      expect(await screen.findByText(BUNCH_HOME_MESSAGES.otherBunchLoading)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: '볼 수 없는 번치예요' })).toBeNull();
 
-      // 확인하는 동안에는 「찾을 수 없음」으로 보내지 않고, 확인 뒤 접근 제한
+      // 확인이 끝나면 접근 제한
+      releaseBlocks();
       expect(await blockedTitle()).toBeInTheDocument();
     },
   );
