@@ -2,6 +2,7 @@ import { focusManager } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
@@ -388,5 +389,71 @@ describe('AuthGate', () => {
     // 가입 중 사용자의 /login은 막지 않으므로 읽은 뒤에도 그대로 있음
     await waitFor(() => expect(replace).not.toHaveBeenCalled());
     expect(screen.getByRole('button', { name: '로그인 뒤 조회' })).toBe(button);
+  });
+
+  it.each([
+    ['가입 중', { signupStatus: 'IN_PROGRESS', termsAccepted: false }],
+    ['가입 완료', { signupStatus: 'COMPLETED', termsAccepted: true, defaultBunchId: 1 }],
+  ] as const)(
+    '로그인해 %s 회원이 되어도 로그인 화면을 다시 붙이지 않는다(등장 모션·전환 유지)',
+    async (_label, onboarding) => {
+      navigation.pathname = '/login';
+      server.use(http.get('/api/members/me/onboarding', () => fail(401, 'AUTH_001')));
+      let mounts = 0;
+      function LoginProbe() {
+        const resolve = usePostLoginPath(DESTINATIONS);
+        useEffect(() => {
+          mounts += 1;
+        }, []);
+        return <button onClick={() => void resolve()}>로그인 뒤 조회</button>;
+      }
+      render(
+        <AuthGate destinations={DESTINATIONS}>
+          <LoginProbe />
+        </AuthGate>,
+        { wrapper: createQueryWrapper() },
+      );
+      const button = await screen.findByRole('button', { name: '로그인 뒤 조회' });
+
+      respondWith(onboarding);
+      await userEvent.click(button);
+      // 가입 완료는 도착 화면으로 보내고, 가입 중은 로그인 화면에서 약관으로 직접 이동(useSocialLogin)
+      if (onboarding.signupStatus === 'COMPLETED') {
+        await waitFor(() => expect(replace).toHaveBeenCalledWith('/bunch'));
+      } else {
+        await waitFor(() => expect(window.localStorage.getItem('bunch:intro-seen')).toBe('1'));
+      }
+      // 회원으로 바뀐 뒤에도 같은 화면(다시 붙으면 로그인 등장 모션이 재생되고 화면 전환이 끊김)
+      expect(mounts).toBe(1);
+      expect(screen.getByRole('button', { name: '로그인 뒤 조회' })).toBe(button);
+      expect(loadingOverlay()).toBeNull();
+    },
+  );
+
+  it('로그인 화면을 벗어났다가 회원으로 다시 들어오면 로딩만 보인다(이전 방문의 비로그인 기록을 잇지 않음)', async () => {
+    navigation.pathname = '/login';
+    server.use(http.get('/api/members/me/onboarding', () => fail(401, 'AUTH_001')));
+    const client = createTestQueryClient();
+    const { rerender } = render(
+      <AuthGate destinations={DESTINATIONS}>
+        <p>보호된 화면</p>
+      </AuthGate>,
+      { wrapper: createQueryWrapper(client) },
+    );
+    expect(await screen.findByText('보호된 화면')).toBeTruthy();
+
+    navigation.pathname = '/intro';
+    rerender(
+      <AuthGate destinations={DESTINATIONS}>
+        <p>보호된 화면</p>
+      </AuthGate>,
+    );
+    navigation.pathname = '/login';
+    respondWith({ signupStatus: 'COMPLETED', termsAccepted: true, defaultBunchId: 1 });
+    await client.invalidateQueries();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/bunch'));
+    expect(protectedScreen()).toBeNull();
+    expect(loadingOverlay()).not.toBeNull();
   });
 });
