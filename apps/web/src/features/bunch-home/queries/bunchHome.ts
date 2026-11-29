@@ -1,6 +1,7 @@
 import { isApiError } from '@app/api-core';
 import {
   infiniteQueryOptions,
+  type QueryState,
   queryOptions,
   skipToken,
   useMutation,
@@ -34,6 +35,22 @@ import { bunchHomeKeys } from './keys';
  * 요청이 가벼운 단건 query에만 씀(쪽 단위 목록은 홈 개수가 바뀔 때만 다시 받음, useRefetchListsOnCountChange). 가려지면 멈춤
  */
 export const LIVE_REFRESH = { staleTime: 0, refetchInterval: 20_000 } as const;
+
+// 받는 중 경계(useSuspense…)가 방금 받은 값을 붙자마자 다시 받지 않는 시간(TanStack Query의 Suspense 최소 staleTime과 같은 값)
+const JUST_FETCHED_MS = 1000;
+/**
+ * 들어올 때마다 다시 받음(미리 받아 둔 값은 바로 보임). 경계가 방금 받은 값은 다시 받지 않되, 그 사이 무효화됐으면 받음
+ * 실패도 isInvalidated를 켜므로 성공 상태의 무효화만 봄(이어 받기 실패 뒤 다시 구독할 때 목록 전체를 다시 받지 않게)
+ */
+export const refetchOnEntry = ({
+  state,
+}: {
+  state: Pick<QueryState, 'dataUpdatedAt' | 'isInvalidated' | 'status'>;
+}) =>
+  (state.isInvalidated && state.status === 'success') ||
+  Date.now() - state.dataUpdatedAt > JUST_FETCHED_MS
+    ? ('always' as const)
+    : false;
 
 /**
  * 번치 전환 중에는 번치 홈을 다시 받지 않음

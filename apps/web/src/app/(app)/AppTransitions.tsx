@@ -67,16 +67,19 @@ const pushSlide = slide({}, { override: { forward: tunePush, backward: tunePush 
 // 단계마다 절반씩 써서 전체 300ms 유지. 규칙은 두 방향에 모두 적용
 const tuneDissolve = tuneTransition(SIGNUP_DISSOLVE_DURATION_MS / 2);
 const dissolve = fade({}, { override: { forward: tuneDissolve, backward: tuneDissolve } });
-// 순서형(나간 뒤 들어옴)이면 사이에 흰 바탕이 보여(QA L3, 약 0.45초) 두 화면을 동시에 교차(startAt은 재생 때 읽음)
-const tuneIntroDissolve = ({ animation }: { animation: MultiAnimation<'out' | 'in'> }) => {
-  animation.startAt = [0, 0];
-  animation.set({ integrator: easeOutIntegrator(INTRO_LOGIN_DISSOLVE_DURATION_MS) });
-  guardOutgoing(animation);
+// 순서형(나간 뒤 들어옴)이면 사이에 흰 바탕이 보여 두 화면을 동시에 교차(startAt은 재생 때 읽음)
+const crossDissolve = (durationMs: number) => {
+  const tune = ({ animation }: { animation: MultiAnimation<'out' | 'in'> }) => {
+    animation.startAt = [0, 0];
+    animation.set({ integrator: easeOutIntegrator(durationMs) });
+    guardOutgoing(animation);
+  };
+  return fade({}, { override: { forward: tune, backward: tune } });
 };
-const introDissolve = fade(
-  {},
-  { override: { forward: tuneIntroDissolve, backward: tuneIntroDissolve } },
-);
+// 인트로 → 로그인: 순서형일 때 흰 바탕 약 0.45초(QA L3)
+const introDissolve = crossDissolve(INTRO_LOGIN_DISSOLVE_DURATION_MS);
+// 로그인 → 약관: 어두운 영상 화면에서 흰 약관으로 바뀌어 순서형이면 사이에 흰 바탕만 보임. 설계서의 교차 디졸브 300ms(#613)
+const loginTermsDissolve = crossDissolve(SIGNUP_DISSOLVE_DURATION_MS);
 // SSGOI axis y(방향형): 열 때 새 화면이 아래에서 올라오고, 닫기(뒤로 가기)는 위에서 내려감. 시트에서 이어져 새 흐름을 여는 이동
 const tuneBunchAdd = tuneTransition(BUNCH_ADD_AXIS_DURATION_MS);
 const bunchAddAxis = axis(
@@ -552,7 +555,7 @@ const rules: SsgoiTransitionRule[] = [
   },
   // 인트로 → 로그인: 화면설계서에 없어 디졸브. 흰 화면에서 어두운 영상 화면으로 바뀌어 가입 화면보다 천천히. 앞으로만 넘어가 한 방향
   { from: INTRO_PATH, to: LOGIN_PATH, transition: introDissolve },
-  { from: SIGNUP_PATHS.terms, to: LOGIN_PATH, transition: dissolve },
+  { from: SIGNUP_PATHS.terms, to: LOGIN_PATH, transition: loginTermsDissolve },
   // 약관 ↔ 프로필: 가입 단계라 온보딩과 같은 슬라이드, 뒤로 가기는 반대 방향(화면설계서의 디졸브 대신, 2026-11-11 결정)
   { from: SIGNUP_PATHS.terms, to: SIGNUP_PATHS.profile, transition: pushSlide },
   {

@@ -121,6 +121,37 @@ describe('BunchMood', () => {
     expect(screen.getByLabelText('기록').textContent).toBe('9/');
   });
 
+  it('만드는 동안 덮개는 바로 띄우지 않고 버튼을 잠그며, 보이지 않는 덮개로 키보드를 막는다', async () => {
+    let release!: () => void;
+    server.use(
+      http.post('/api/bunches', async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return ok({ id: 9, name: '퇴근런클럽', characterType: 'TYPE_1', imageUrl: null });
+      }),
+    );
+    renderStep();
+    const overlay = () => document.querySelector('[data-page-loading="visible"]');
+    const blocker = () => document.querySelector<HTMLElement>('[data-page-loading="blocking"]');
+
+    await userEvent.click(screen.getByRole('radio', { name: '개성 넘치는 모임' }));
+    await userEvent.click(submitButton());
+    await waitFor(() => expect(release).toBeTypeOf('function'));
+    expect(submitButton()).toBeDisabled();
+    expect(screen.getByRole('status').textContent).toBe('번치를 만드는 중이에요');
+    expect(overlay()).toBeNull();
+    // 덮개가 보이기 전에도 초점을 막는 층으로 옮겨 키보드로 이전·헤더를 누르지 못함
+    expect(document.activeElement).toBe(blocker());
+    await userEvent.tab();
+    expect(document.activeElement).toBe(blocker());
+
+    release();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(ONBOARDING_PATHS.createBunchComplete));
+    // 이동이 끝날 때까지 다시 누를 수 없음
+    expect(submitButton()).toBeDisabled();
+  });
+
   it('실패한 뒤 같은 입력으로 다시 누르면 같은 멱등 키로 보낸다', async () => {
     const keys: (string | null)[] = [];
     server.use(
@@ -178,6 +209,8 @@ describe('BunchMood', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith('참여할 수 있는 번치는 최대 10개예요.'));
     expect(replace).not.toHaveBeenCalled();
     expect((submitButton() as HTMLButtonElement).disabled).toBe(false);
+    // 실패하면 다시 누를 버튼으로 초점이 돌아옴(덮개가 초점을 가져갔다 놓은 뒤)
+    await waitFor(() => expect(document.activeElement).toBe(submitButton()));
   });
 
   it('성격을 고르기 전에는 번치 만들기를 눌러도 이동하지 않는다', async () => {

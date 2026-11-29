@@ -10,6 +10,7 @@ import type { FollowDecision, FollowRequestPage } from '../model/follows';
 import { decideFollowRequest, getFollowRelations, getFollowRequests } from '../api/follows';
 import { BUNCH_HOME_MESSAGES } from '../constants/messages';
 import { FIRST_PAGE, nextPageOf } from '../lib/pages';
+import { refetchOnEntry } from './bunchHome';
 import { bunchHomeKeys } from './keys';
 
 /**
@@ -43,8 +44,8 @@ export const bunchFollowRequestsQueryOptions = (viewerId: string) =>
   queryOptions({
     queryKey: bunchHomeKeys.followRequests(viewerId),
     queryFn: requestFollowRequests(viewerId),
-    // 같은 key를 미리 받아 둬도 들어올 때마다 다시 받음(아래 정의와 같은 의도)
-    refetchOnMount: 'always',
+    // 같은 key를 미리 받아 둬도 들어올 때마다 다시 받음(경계가 방금 받은 값은 제외)
+    refetchOnMount: refetchOnEntry,
   });
 
 /** 내 번치에 온 대기 중인 팔로우 요청. 내 번치를 모르면 요청하지 않음 */

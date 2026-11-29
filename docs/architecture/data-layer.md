@@ -137,6 +137,15 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
   - 받는 중·실패·다시 시도는 앱 공용 `QueryBoundary`(`shared/components/boundary/`, ADR 022)로 감싼다. 서버 렌더에서는 받는 중만 그리고, API 오류만 잡으며(렌더 버그는 위로 올려 오류 수집까지), 다시 시도는 이 경계 안의 실패한 query만 다시 받는다. 받는 중 안내는 경계의 늘 있는 상태 영역이 읽고, 다시 시도하면 초점은 경계 영역에 남는다. 실패 화면은 화면이 정한다(예: `BunchHomeError`).
   - 화면 전체 실패 안내를 보일지는 `shared/query/loadFailed.ts`의 `loadFailed(query)`(실패했고 받은 값이 없음)로 정한다. 다시 받는 중에도 실패 화면을 유지하고 「다시 시도」 버튼에 초점이 남는다. 받아 둔 값이 있으면 다시 받기가 실패해도 그 값을 보인다. 다시 받는 동안 받는 중 화면으로 바꾸는 화면(MY 프로필·추가 정보, 알림 설정)만 `fetchStatus === 'idle'`까지 본다. `null`을 값으로 받는 query는 「없음」과 구분되지 않아 `loadFailed`의 타입이 막는다. 모양은 `shared/components/layout/PageErrorState`다.
   - 앞 결과에 기대는 query는 컴포넌트를 나눠 차례로 읽는다. 원래 차례로 받던 화면만 옮겨 새 waterfall을 만들지 않는다(ADR 022). 또 `skipToken`이 든 queryOptions는 쓸 수 없으므로 값을 아는 경우의 정의를 따로 둔다(예: `bunchFollowRequestsQueryOptions`).
+  - 새 화면은 위 조건을 만족하면 `useSuspenseQuery`를 기본으로 한다. 기존 화면은 기능을 바꿀 때 함께 옮길지 본다(2026-11-29 #613 검토, ADR 022).
+  - 쓰지 않는 경우: 라이브러리 동작이라 옮기면 사용자가 보는 동작이 나빠진다. 경계는 받은 값이 없을 때의 첫 받기 실패만 받는다(TanStack Query `throwOnError` 기본값, 바꿀 수 없음).
+    - 저장 캐시 query(`persistedQuery`·`persistedFirstPage`)다. suspend가 저장본 복원을 기다리지 않아 「지난 값을 먼저 보임」이 사라진다(TanStack Query 5.101.2에서 확인).
+    - 받아 둔 값이 있어도 다시 받기의 응답 코드(403·404 등)나 실패에 따라 화면을 바꿔야 한다(다른 번치, 멤버 프로필). 옮기면 같은 규칙을 화면 안에 한 번 더 써야 한다.
+  - 따져 볼 경우: 우리가 정한 요구라 바꿀 수 있다. 옮겨서 줄어드는 분기와 늘어나는 코드·바뀌는 동작을 비교해 정한다.
+    - 다시 시도하는 동안 실패 안내와 버튼을 유지하고 초점을 버튼에 둔다. 경계는 다시 시도하면 받는 중으로 바뀌어 초점을 영역에 둔다(옮긴 화면은 이 방식).
+    - 동시에 받던 요청이 경계 안에서 차례로 바뀐다. `usePrefetchQuery`·`usePrefetchInfiniteQuery`로 렌더 중에 미리 시작하면 막을 수 있다.
+    - 탭·영역마다 따로 실패를 보이거나 실패해도 값을 비우고 화면은 둔다(팔로워·팔로잉, 요청 수). 영역마다 경계를 두면 되지만 보이지 않는 탭은 누른 뒤에야 받는다.
+  - Suspense 조회에 들어올 때마다 다시 받기가 필요하면 `refetchOnMount: 'always'` 대신 `refetchOnEntry`(`features/bunch-home/queries/bunchHome.ts`)를 쓴다. `'always'`는 경계가 방금 받은 값을 붙이자마자 한 번 더 요청한다. 다른 feature에서 쓰게 되면 `shared/query`로 옮긴다.
 - `useQuery`: 실행 조건이 있거나, 검색·필터·탭·form 상태가 fetch를 제어하거나, 이전 데이터를 화면에 유지해야 하거나, 화면 일부만 loading·error를 표시하거나, 수동 refetch가 상호작용의 일부이거나, 여러 독립 query를 한 컴포넌트에서 병렬로 시작해야 할 때 사용한다.
 - `useInfiniteQuery`: 첫 렌더 이후 추가 페이지를 불러오고 다음 페이지 상태를 화면에서 바로 다뤄야 할 때 사용한다.
 - `useSuspenseInfiniteQuery`: 첫 페이지가 route 진입에 필수이고 같은 Suspense fallback이 첫 fetch에도 맞을 때만 사용한다.

@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@app/design-system';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { markPageLoading } from '@/shared/lib/navigation/pageLoadingState';
@@ -16,6 +17,8 @@ type PageLoadingProps = {
   delayMs?: number | undefined;
   /** 호출하는 쪽에 상태 안내가 없을 때(첫 진입) 처음부터 읽어 줄 문구. 덮개를 늦춰도 빈 화면 동안 안내가 있게 함 */
   label?: string | undefined;
+  /** 덮개가 늦게 나타나도 처음부터 보이지 않는 덮개로 눌림·초점·Tab을 막음(되돌릴 수 없는 작업) */
+  blockWhileDelayed?: boolean | undefined;
 };
 
 /**
@@ -23,9 +26,9 @@ type PageLoadingProps = {
  * 필요할 때만 씀: 첫 진입(보일 내용 없음)과 길거나 되돌릴 수 없는 작업. 짧은 저장 뒤 화면 이동은 버튼 비활성만(motion.md 로딩 상태)
  * 덮는 동안 아래 화면은 눌러도 반응하지 않고(스크린 리더 가상 커서는 막지 않음), 상태 안내는 호출하는 쪽의 live region이 담당
  * 키보드도 막기 위해 보이는 동안 초점을 이 덮개로 옮기고 Tab을 막음(끝나면 초점이 덮개에 남아 있을 때만 원래 자리로 되돌림)
- * `delayMs`를 주면 그 시간이 지나야 나타남(로딩 표시·키보드 막기도 그때부터)
+ * `delayMs`를 주면 그 시간이 지나야 나타남(로딩 표시·키보드 막기도 그때부터, `blockWhileDelayed`면 막기는 처음부터)
  */
-export function PageLoading({ delayMs = 0, label }: PageLoadingProps = {}) {
+export function PageLoading({ delayMs = 0, label, blockWhileDelayed }: PageLoadingProps = {}) {
   const [shown, setShown] = useState(delayMs <= 0);
   // 화면 전환 뒤 띄울 토스트·앱 스플래시가 로딩이 끝나길 기다리도록 붙는 순간부터 알림(덮개를 늦춰도 빈 화면에서 먼저 뜨지 않게)
   useEffect(() => markPageLoading(), []);
@@ -41,12 +44,12 @@ export function PageLoading({ delayMs = 0, label }: PageLoadingProps = {}) {
           {label}
         </p>
       ) : null}
-      {shown ? <PageLoadingOverlay /> : null}
+      {shown || blockWhileDelayed ? <PageLoadingOverlay visible={shown} /> : null}
     </>
   );
 }
 
-function PageLoadingOverlay() {
+function PageLoadingOverlay({ visible }: { visible: boolean }) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const hydrated = useSyncExternalStore(subscribeNothing, onClient, onServer);
 
@@ -79,9 +82,13 @@ function PageLoadingOverlay() {
     <div
       ref={overlayRef}
       tabIndex={-1}
-      className="bg-overlay-dim-subtle fixed inset-0 z-30 flex items-center justify-center outline-none"
+      data-page-loading={visible ? 'visible' : 'blocking'}
+      className={cn(
+        'fixed inset-0 z-30 flex items-center justify-center outline-none',
+        visible && 'bg-overlay-dim-subtle',
+      )}
     >
-      <LoadingRipple />
+      {visible ? <LoadingRipple /> : null}
     </div>
   );
   // 화면 틀(전환 영역)이 fixed의 기준이 되고 넘친 곳을 잘라 상태 바·홈 표시 영역이 남으므로 body에 그림
