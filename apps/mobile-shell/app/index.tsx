@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { incomingLinkStore } from '../src/incoming-link-store';
+import { incomingLinkStore } from '../src/links/incoming-link-store';
 import { LoginBackgroundVideo } from '../src/login-background/LoginBackgroundVideo';
 import { loginBackgroundStore } from '../src/login-background/login-background-store';
 import { AppWebView } from '../src/web-view/AppWebView';
