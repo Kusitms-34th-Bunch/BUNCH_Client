@@ -11,7 +11,7 @@ import mood2 from '@/shared/assets/images/bunch-mood/type-2.svg';
 import mood3 from '@/shared/assets/images/bunch-mood/type-3.svg';
 import mood4 from '@/shared/assets/images/bunch-mood/type-4.svg';
 import { PageShell } from '@/shared/components/layout/PageShell';
-import { PageLoading } from '@/shared/components/loading/PageLoading';
+import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
 import { BUNCH_ERROR_CODES, ONBOARDING_MESSAGES } from '../../constants/messages';
 import { ONBOARDING_PATHS } from '../../constants/paths';
 import { useCreateBunchDraft, type Mood } from '../../contexts/createBunchDraftContext';
@@ -39,6 +39,7 @@ export function BunchMood() {
   const create = useCreateBunchMutation();
   // 같은 틱에 연달아 눌러도 한 번만 보내도록 ref로 막음(state 갱신 전에는 isPending이 아직 false)
   const submitted = useRef(false);
+  const submitRef = useRef<HTMLButtonElement>(null);
   if (!ready) return null;
 
   const submit = () => {
@@ -79,6 +80,10 @@ export function BunchMood() {
           } else {
             toast(ONBOARDING_MESSAGES.temporaryFailure);
           }
+          // 덮개가 초점을 가져갔다 버튼이 잠긴 동안 body로 돌려놓을 수 있어 다시 누를 버튼으로 되돌림
+          if (code !== BUNCH_ERROR_CODES.nameTaken) {
+            requestAnimationFrame(() => submitRef.current?.focus({ preventScroll: true }));
+          }
         },
       },
     );
@@ -92,8 +97,9 @@ export function BunchMood() {
             이전
           </Button>
           <Button
+            ref={submitRef}
             className="flex-1"
-            disabled={mood === null || create.isPending}
+            disabled={mood === null || create.isPending || create.isSuccess}
             aria-busy={create.isPending || undefined}
             onClick={submit}
           >
@@ -106,7 +112,10 @@ export function BunchMood() {
       <p role="status" className="sr-only">
         {create.isPending ? '번치를 만드는 중이에요' : ''}
       </p>
-      {create.isPending || create.isSuccess ? <PageLoading /> : null}
+      {/* 1초를 넘길 때만 덮개, 그 전에도 눌림·키보드 막음(motion.md 로딩 상태, #613) */}
+      {create.isPending || create.isSuccess ? (
+        <PageLoading delayMs={LATE_OVERLAY_MS} blockWhileDelayed />
+      ) : null}
       <div className="flex min-h-full flex-col">
         <PageHeader
           title={TITLE}
