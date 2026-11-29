@@ -158,8 +158,8 @@ export type AppBridgeMethods = {
   tabSelectionHaptic: () => Promise<void>;
   /** 끌어서 순서를 바꾸려고 사진을 집어 올린 순간의 햅틱(번들 사진 썸네일 길게 눌러 끌기). 안드로이드는 길게 누르기 시스템 햅틱(기기의 터치 피드백 설정을 따름), iOS는 중간 세기 충격 햅틱. 브라우저·이 메서드가 없는 이전 쉘에서는 동작 없음 */
   dragStartHaptic: () => Promise<void>;
-  /** 웹이 로그인 상태를 확인해 도착 화면(또는 오류 안내)의 내용까지 그림(화면 전체 로딩이 없음). 쉘은 이때 스플래시를 닫음. 여러 번 불러도 한 번만 처리하고, 첫 화면 → 탭 화면으로 넘어가는 중에는 탭 WebView의 신호만 받음. 브라우저에서는 아무것도 하지 않음 */
-  appReady: () => Promise<void>;
+  /** 웹이 로그인 상태를 확인해 도착 화면(또는 오류 안내)의 내용까지 그림(화면 전체 로딩이 없음). 쉘은 이때 스플래시를 닫음. 여러 번 불러도 한 번만 처리하고, 첫 화면 → 탭 화면으로 넘어가는 중에는 탭 WebView의 신호만 받음. `_tab`은 보낸 WebView(자기 탭 ID, 첫 화면은 null)로, 화면에 보이는 WebView의 신호면 화면 맥락 전환 덮개(`beginContextSwitch`)를 걷음. 이전 웹은 인자 없이 보냄. 브라우저에서는 아무것도 하지 않음 */
+  appReady: (_tab?: string | null) => Promise<void>;
   /** 화면 사건의 햅틱(완료 축하는 성공 알림, 좋아요·콕하기·피드 끝은 가벼운 충격). 브라우저·이 메서드가 없는 이전 쉘에서는 동작 없음 */
   feedbackHaptic: (_kind: HapticKind) => Promise<void>;
   /** iOS 쉘 첫 화면 WebView 뒤에 로그인 배경 영상(앱에 든 영상)을 깔거나 걷음. 깔았으면 true(웹은 자기 영상·첫 프레임을 빼고 배경을 투명하게), 탭 화면·안드로이드·브라우저·이 메서드가 없는 이전 쉘이면 false(웹 영상 사용) */
@@ -172,6 +172,8 @@ export type AppBridgeMethods = {
   finishScreenSwitch: () => Promise<void>;
   /** 덮은 화면을 모션 없이 치움(전환 실패) */
   cancelScreenSwitch: () => Promise<void>;
+  /** 화면 맥락 전환(로그아웃·탈퇴 → 로그인, 온보딩 완료 → 탭 화면) 직전에 지금 화면을 덮음. 쉘이 첫 화면 ↔ 탭 화면을 바꾼 뒤 보이는 WebView가 `appReady`를 보내면 페이드로 걷고, 오지 않으면 상한에서 치움. 화면에 보이는 WebView(자기 탭 ID, 첫 화면은 null)만, 덮었으면 true. 동작 줄이기·브라우저·이 메서드가 없는 이전 쉘이면 false(웹은 그대로 이동) */
+  beginContextSwitch: (_tab: string | null) => Promise<boolean>;
   /** iOS 쉘의 WebView 스와이프 뒤로 가기로 돌아간 화면을 웹이 그렸음. 쉘은 이동 순간 덮어 둔 화면을 걷음(흰 화면 방지, #587). 덮은 게 없으면 아무것도 하지 않고, 이 메서드가 없는 이전 쉘은 웹이 `hasNativeMethod`로 가림 */
   swipeBackSettled: () => Promise<void>;
   /** 설치된 앱의 버전·빌드 번호(웹이 업데이트 필요 여부를 물을 때 씀). 이 메서드가 없는 이전 쉘(1.1.1 이하)은 웹이 `hasNativeMethod`로 가림 */

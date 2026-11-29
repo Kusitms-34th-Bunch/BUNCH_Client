@@ -3,7 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-import { appBridge, isHandedOffToNativeTabs, isNativeShell } from '@/shared/bridge/client';
+import {
+  appBridge,
+  isHandedOffToNativeTabs,
+  isNativeShell,
+  nativeShellTab,
+} from '@/shared/bridge/client';
 import { PageErrorState } from '@/shared/components/layout/PageErrorState';
 import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
 import { setAnalyticsConsent } from '@/shared/config/posthog';
@@ -32,7 +37,8 @@ const notifyAppReady = () => {
   appReadySent = true;
   // 쉘이 숨은 탭 미리 그리기·탭 전환에서 이 WebView가 다 그렸는지 읽는 표시(#608)
   document.documentElement.setAttribute('data-app-ready', '');
-  void appBridge.appReady().catch(() => {});
+  // 보낸 WebView를 알려 쉘이 화면에 보이는 WebView의 신호로만 화면 전환 덮개를 걷게 함(#611)
+  void appBridge.appReady(nativeShellTab()).catch(() => {});
 };
 type AuthGateProps = {
   /** 가입을 마친 사용자의 도착 화면 경로(다른 feature 소유라 route가 전달) */

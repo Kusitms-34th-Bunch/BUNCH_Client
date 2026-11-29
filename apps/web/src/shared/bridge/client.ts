@@ -72,6 +72,8 @@ export const appBridge = linkBridge<AppBridge, AppPostMessageSchema>({
     beginScreenSwitch: () => Promise.resolve(false),
     finishScreenSwitch: () => Promise.resolve(),
     cancelScreenSwitch: () => Promise.resolve(),
+    // 브라우저·이전 쉘은 덮지 않고 그대로 이동(부르는 쪽이 hasNativeMethod로 확인)
+    beginContextSwitch: () => Promise.resolve(false),
   },
 });
 
@@ -110,6 +112,15 @@ const nativeMethods = linkBridge<AppBridge, AppPostMessageSchema>({});
 export const hasNativeMethod = (method: keyof AppBridgeMethods) =>
   isNativeShell() && nativeMethods.isNativeMethodAvailable(method);
 
+/**
+ * 화면 맥락이 바뀌는 이동 직전에 iOS 쉘이 지금 화면을 덮게 함(#611): 로그아웃·탈퇴(탭 화면 → 로그인), 흐름을 마치고 탭 화면으로(첫 화면 → 탭 화면)
+ * 쉘은 첫 화면 ↔ 탭 화면을 바꾼 뒤 보이는 WebView가 다 그리면 페이드로 걷음. 덮지 못하면(이전 쉘·동작 줄이기·브라우저) 그대로 이동
+ */
+export const coverContextSwitch = async (): Promise<void> => {
+  if (!hasNativeMethod('beginContextSwitch')) return;
+  await appBridge.beginContextSwitch(nativeShellTab()).catch(() => false);
+};
+
 // iOS 쉘의 탭 화면 ID(쉘 `src/tabs/tabs.ts`의 TAB_IDS와 같은 값). 탭 첫 화면 경로는 `/${id}`
 const SHELL_TAB_IDS = ['feed', 'photos', 'bunch', 'my'] as const;
 
@@ -139,27 +150,33 @@ export const replaceTabPath = (
   href: string,
   replace: (_href: string) => void,
   { toast }: { toast?: string | undefined } = {},
-) =>
-  // 안내를 띄울 쉘 토스트가 없는 이전 쉘은 전환하지 않음(가려질 WebView에 안내가 떠 보이지 않으므로)
-  void (
-    toast && !hasNativeMethod('showNativeToast') ? Promise.resolve(false) : selectShellTabFor(href)
-  ).then((selected) => {
-    const own = SHELL_TAB_IDS.find((tab) => tab === nativeShellTab());
-    const target = SHELL_TAB_IDS.find((tab) => href === `/${tab}`);
-    // 이 WebView는 곧 가려지므로 결과 안내는 전환한 탭에 쉘 토스트로(웹 토스트와 같은 3초)
-    if (selected && target && toast) {
-      void appBridge
-        .showNativeToast({
-          tab: target,
-          id: `${target}-switch-${Date.now()}`,
-          message: toast,
-          duration: TAB_SWITCH_TOAST_MS,
-          fullWidth: true,
-        })
-        .catch(() => {});
-    } else if (toast) toastAfterNavigation(toast);
-    replace(selected && own ? `/${own}` : href);
-  });
+) => {
+  const move = () =>
+    // 안내를 띄울 쉘 토스트가 없는 이전 쉘은 전환하지 않음(가려질 WebView에 안내가 떠 보이지 않으므로)
+    (toast && !hasNativeMethod('showNativeToast')
+      ? Promise.resolve(false)
+      : selectShellTabFor(href)
+    ).then((selected) => {
+      const own = SHELL_TAB_IDS.find((tab) => tab === nativeShellTab());
+      const target = SHELL_TAB_IDS.find((tab) => href === `/${tab}`);
+      // 이 WebView는 곧 가려지므로 결과 안내는 전환한 탭에 쉘 토스트로(웹 토스트와 같은 3초)
+      if (selected && target && toast) {
+        void appBridge
+          .showNativeToast({
+            tab: target,
+            id: `${target}-switch-${Date.now()}`,
+            message: toast,
+            duration: TAB_SWITCH_TOAST_MS,
+            fullWidth: true,
+          })
+          .catch(() => {});
+      } else if (toast) toastAfterNavigation(toast);
+      replace(selected && own ? `/${own}` : href);
+    });
+  // 첫 화면(번치 만들기·참여 흐름)에서 탭 화면으로 가면 지금 화면을 덮은 채 바꿈(도착 화면이 첫 화면에 잠깐 그려지지 않게, #611)
+  if (nativeShellTab() === null) void coverContextSwitch().then(move);
+  else void move();
+};
 
 // 디자인 시스템 토스트 기본 표시 시간(액션 없음)과 같은 값
 const TAB_SWITCH_TOAST_MS = 3000;

@@ -11,6 +11,7 @@ const shell = vi.hoisted(() => ({ native: false, appReady: vi.fn(() => Promise.r
 vi.mock('@/shared/bridge/client', () => ({
   isNativeShell: () => shell.native,
   isHandedOffToNativeTabs: () => false,
+  nativeShellTab: () => null,
   appBridge: { appReady: shell.appReady },
 }));
 vi.mock('next/navigation', () => ({
@@ -58,6 +59,8 @@ describe('AuthGate 앱 쉘 준비 알림', () => {
 
     expect(await screen.findByText('보호된 화면')).toBeTruthy();
     expect(shell.appReady).toHaveBeenCalledOnce();
+    // 보낸 WebView(첫 화면은 null)를 함께 알려 쉘이 보이는 WebView의 신호로만 화면 전환 덮개를 걷게 함
+    expect(shell.appReady).toHaveBeenCalledWith(null);
 
     // 다른 화면(탭 WebView 등)이 다시 그려도 더 보내지 않음
     unmount();
