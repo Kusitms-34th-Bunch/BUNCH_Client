@@ -31,12 +31,17 @@ apps/mobile-shell/
     floating-icons/     플로팅 버튼 아이콘(같은 방식, 더하기·더보기)
   src/
     web-view/                 공통 WebView(AppWebView.tsx: 출처 제한·Safe Area·뒤로가기), 불러오기 실패 화면(WebLoadError.tsx)
-                              bridge 구현(app-bridge.ts가 모아 WebView·postMessage를 만듦, 탭 화면 bridge-tabs.ts, 햅틱 bridge-haptics.ts), 웹 주소(app-web-url.ts), 보이는 WebView 판정(visible-web-view.ts)
+                              bridge 구현(app-bridge.ts가 모아 WebView·postMessage를 만듦, 탭 화면 bridge-tabs.ts, 햅틱 bridge-haptics.ts), 웹 주소(app-web-url.ts), 보이는 WebView 판정(visible-web-view.ts), 웹 주소 규칙(web-url.ts), Safe Area 주입 스크립트(safe-area-script.ts)
     tabs/                     탭 ID·경로 판정(tabs.ts), 아이콘(tab-icons.ts), 저장소, 탭 화면(TabScreen.tsx), 플로팅 버튼(NativeFloatingButton.tsx, 첫 화면에서만 그리는 안전장치 floating-button-guard.ts)
     login-background/         로그인 배경 영상(LoginBackgroundVideo.tsx, expo-video)과 표시 여부 저장소
     splash/, toast/           스플래시 덮개, 네이티브 토스트
-    그 밖의 bridge 구현       사진(gallery-*, picked-photos, photo-exif, album-save, cache-*), 푸시(push-*), 로그인(social-login*), 초대 링크(invite-link, incoming-link-store), clipboard*, screen-switch.ts, permissions.ts
-    safe-area-script.ts, sentry.ts, sanitize-sentry-event.ts, web-url.ts (+ *.test.mjs)
+    photos/                   사진 선택·촬영·업로드(gallery-*, picked-photos, photo-exif), 앨범 저장(album-save), 임시 파일 정리(cache-*)
+    push/                     푸시 기기 등록(push-device*), 알림으로 연 화면(push-open*)
+    social-login/             소셜 로그인(social-login*), SDK 콜백 주소(sdk-callback-url)
+    links/                    초대 링크 판별(invite-link), 바로 못 연 링크 보관(incoming-link-store)
+    clipboard/                클립보드 bridge(clipboard, 입력 검증 clipboard-core)
+    sentry/                   오류 수집 초기화(sentry), 보내기 전 개인정보 지우기(sanitize-sentry-event)
+    파일 하나짜리             screen-switch.ts, permissions.ts, app-version.ts, reduced-motion.ts (테스트는 대상 옆 *.test.mjs)
 ```
 
 검증은 `apps/mobile-shell`에서 `pnpm test`와 `pnpm exec tsc --noEmit`으로 실행한다.
@@ -145,7 +150,7 @@ packages/bridge/
 ## 오류 모니터링
 
 - 네이티브 쉘은 `@sentry/react-native`로 조직 `bunch-01`의 `bunch-mobile` 프로젝트에 오류를 보낸다. WebView 안의 웹 오류는 기존 웹 Sentry 프로젝트가 수집한다.
-- `index.ts`가 앱을 읽기 전에 `src/sentry.ts`로 SDK를 초기화하고, 루트 레이아웃(`app/_layout.tsx`)을 `Sentry.wrap`으로 감싼다. 개발 모드에서는 전송을 끄며, 배포 빌드와 `EXPO_PUBLIC_SENTRY_DSN`이 있을 때만 수집한다.
+- `index.ts`가 앱을 읽기 전에 `src/sentry/sentry.ts`로 SDK를 초기화하고, 루트 레이아웃(`app/_layout.tsx`)을 `Sentry.wrap`으로 감싼다. 개발 모드에서는 전송을 끄며, 배포 빌드와 `EXPO_PUBLIC_SENTRY_DSN`이 있을 때만 수집한다.
 - `apps/mobile-shell/.env.local`에 `EXPO_PUBLIC_DEV_WEB_URL`(개발), `EXPO_PUBLIC_WEB_URL`(Release), `EXPO_PUBLIC_SENTRY_DSN`을 설정한다. 소스맵·네이티브 심볼 업로드용 `SENTRY_AUTH_TOKEN`은 빌드 전용 비밀값이며 `EXPO_PUBLIC_` 접두사를 붙이지 않는다. EAS 빌드에는 별도로 비밀 환경변수를 설정해야 한다.
 - `metro.config.js`는 Sentry Debug ID를 번들·소스맵에 추가하고, `app.json`의 Sentry Expo config plugin은 네이티브 빌드 업로드를 구성한다. `ios/`, `android/` 생성물은 저장소에 추가하지 않는다.
 - 성능 추적·Replay·로그·세션 추적과 breadcrumb를 끈다. JavaScript 이벤트는 사용자·요청·부가 정보를 제거하고 오류 설명·타입·스택을 남긴다. 오류 설명의 URL·이메일·토큰·비밀번호·한국 휴대전화 패턴은 웹과 동일하게 마스킹한다. 패턴 밖 개인정보를 탐지하지 못하므로 오류 메시지에 사용자 원문을 넣지 않는다. **네이티브 크래시는 JavaScript `beforeSend`를 거치지 않는다.** 네이티브 이벤트의 전체 개인정보 제거를 보장하지 않으며 출시 전에 Sentry 서버 측 데이터 정제와 실제 크래시 내용을 점검한다.

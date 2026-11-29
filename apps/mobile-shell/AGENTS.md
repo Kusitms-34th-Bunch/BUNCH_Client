@@ -10,7 +10,7 @@ Root `AGENTS.md`와 `docs/architecture/mobile-shell.md`를 먼저 따른다. 이
 ## 폴더 구조
 
 - 루트에는 Expo 진입점(`index.ts`)과 설정(`app.json`, `app.config.js`, `eas.json`, `metro.config.js`, `tsconfig.json`, `package.json`, `pnpm-workspace.yaml`)만 둔다. 로컬 네이티브 모듈은 `modules/`, 쉘 E2E는 `maestro/`에 둔다. 화면 route는 `app/`(expo-router)에 둔다.
-- 런타임 코드와 테스트는 `src/`에 둔다. 기능별 파일 묶음은 기능 폴더에 함께 두며, WebView 공통 설정과 bridge는 `src/web-view/`, 탭 정의·아이콘·저장소는 `src/tabs/`가 소유한다. `scripts/`에는 빌드·개발용 CLI 스크립트(`ios-sync.mjs`, `e2e-ios-build.mjs`)를 둔다.
+- 런타임 코드와 테스트는 `src/`에 둔다. 기능별 파일 묶음은 기능 폴더에 함께 두며, WebView 공통 설정과 bridge는 `src/web-view/`, 탭 정의·아이콘·저장소는 `src/tabs/`, 사진 선택·업로드·저장은 `src/photos/`, 푸시는 `src/push/`, 소셜 로그인은 `src/social-login/`이 소유한다. 초대 링크는 `src/links/`, 클립보드는 `src/clipboard/`, 오류 수집은 `src/sentry/`가 소유한다. 파일이 둘 이상인 기능은 폴더로 묶고, 파일 하나짜리(`screen-switch`, `permissions`, `app-version`, `reduced-motion`)만 `src/` 바로 아래에 둔다. 테스트는 대상 파일 옆에 `*.test.mjs`로 두면 `pnpm test`가 모두 실행한다. `scripts/`에는 빌드·개발용 CLI 스크립트(`ios-sync.mjs`, `e2e-ios-build.mjs`)를 둔다.
 
 ## 패키지 매니저 예외
 
@@ -21,7 +21,7 @@ Root `AGENTS.md`와 `docs/architecture/mobile-shell.md`를 먼저 따른다. 이
 ## Expo 관련 주의
 
 - Expo는 SDK 버전마다 API가 바뀐다. 작업 전에 `package.json`의 `expo` 메이저 버전을 확인하고, 필요하면 해당 버전의 공식 문서(`https://docs.expo.dev/versions/v<major>.0.0/`)를 확인한다. 기억에 의존해 구현하지 않는다.
-- 네이티브 모듈을 추가할 때는 `pnpm`으로 직접 추가하지 않고 `npx expo install <package>`를 쓴다 — 설치된 SDK와 호환되는 버전을 Expo가 직접 골라준다.
+- 네이티브 모듈을 추가할 때는 `pnpm add`로 직접 추가하지 않고 `pnpm exec expo install <package> --pnpm`을 쓴다(`docs/architecture/mobile-shell.md`) — 설치된 SDK와 호환되는 버전을 Expo가 직접 골라준다.
 - `ios/`, `android/` 디렉터리가 없으면 Continuous Native Generation 대상이다. 직접 만들거나 수정하지 않고 `app.json`과 config plugin으로 네이티브 동작을 구성한다.
 
 ## 검증
