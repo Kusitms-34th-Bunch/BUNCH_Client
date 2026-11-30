@@ -12,6 +12,8 @@ WebView 기본 동작(스플래시·로그인 배경 영상 포함)과 Safe Area
 - Android는 `textZoom={100}`으로 기기 글자 크기 설정이 웹 화면 전체를 키우지 않게 한다(#520). 웹 글자와 고정 높이 영역(헤더·탭 막대·버튼)이 디자인 토큰의 px 값이라, WebView가 글자만 키우면 글자가 잘리거나 겹친다(코드로 본 추론). 쉘은 화면 전체 확대(두 손가락)도 막으므로(아래 「화면 전체 확대·축소」, `NativeShellViewport`가 Android에도 적용) Android 앱에서는 기기 글자 크기와 손가락 확대가 둘 다 웹 화면에 듣지 않는다. 큰 글자가 필요한 사용자의 확대 수단이 없어지는 대가다(PR #521 리뷰). 웹이 글자 크기 변화에 맞춰 늘어나도록 바뀌거나 Android를 출시하기 전에 이 조합을 다시 정한다. Android는 아직 출시 전이라 실기기 확인 전이다.
 - 로그인(`/login`)·인트로(`/intro`)에서는 둘 다 웹 history로 되돌리지 않는다(`blocksBackNavigation`, #498). 로그아웃은 현재 기록만 바꿔 앞 기록이 로그인한 사용자 화면으로 남는데, 그 화면으로 돌아가면 가드가 다시 로그인으로 보내 「확인 중 → 로그인」이 반복됐다. 쉘이 WebView의 현재 주소(`onNavigationStateChange`)로 판단하므로 bridge 계약은 바뀌지 않고, 대신 웹 경로 문자열(`LOGIN_PATH`·`INTRO_PATH`)에 기댄다(웹 상수에 쉘을 가리키는 주석). 새 쉘 빌드가 필요하다. Android WebView는 화면 안 이동(`pushState`)을 이 콜백으로 늦게 알릴 수 있어, 로그인에 막 도착한 순간의 판정은 실기기에서 확인해야 한다(어긋나면 웹이 bridge로 알리는 방식으로 바꿈).
 - 로드에 실패하면 WebView의 빈 화면 대신 쉘이 그린 안내 화면(`src/web-view/WebLoadError.tsx`)을 보여준다. 웹 404(`apps/web/src/app/not-found.tsx`)처럼 가운데 제목·설명을 두고 아래는 링크 대신 「다시 시도」 버튼(디자인 시스템 Button tertiary md 모양)이며, 글꼴은 탭 화면이 불러온 Pretendard(아직이면 시스템 글꼴)다(#520, Figma 없음). 이 화면은 문서를 받지 못한 경우(`onError`)에만 나오고, 문서의 4xx·5xx는 서버가 보낸 페이지가 보인다.
+  `react-native-webview`는 오류 뒤에도 WebView를 남긴 채 이 화면을 그 아래에 세로로 붙인다.
+  그래서 틀 전체를 덮지 않으면 위 절반에 이전 화면이 남아 보였다(시뮬레이터, 로컬 개발 서버 종료 때). 이 화면은 틀 전체를 덮고(`position: absolute`), 덮인 WebView는 VoiceOver 탐색에서 뺀다(`accessibilityViewIsModal`, iOS 전용).
 
 ### 스플래시
 
