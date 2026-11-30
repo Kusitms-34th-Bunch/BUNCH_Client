@@ -33,7 +33,7 @@
 
 ## 문서 라우팅
 
-작업별로 읽을 문서와 skill은 아래 "작업 진입점"의 `docs/agent/bootstrap.md`가 canonical입니다. 여기에는 그 표에 없는 입구만 둡니다.
+작업별로 읽을 문서와 skill은 아래 "작업 진입점"의 `docs/agent/bootstrap.md`가 canonical입니다. 여기에는 그 목록에 없는 입구만 둡니다.
 
 - 프로젝트 개요는 `README.md`, 명령은 `package.json`을 확인합니다.
 - AI agent 활용 방법과 전체 흐름은 `docs/agent/overview.md`, 문서 선택 기준은 `docs/agent/bootstrap.md`, agent 문서·산출물·runtime state의 동기화와 승격 기준은 `docs/agent/maintenance.md`를 확인합니다.
@@ -45,7 +45,7 @@
 
 ## 작업 진입점
 
-작업 맥락별 확인 문서와 사용할 skill은 `docs/agent/bootstrap.md`의 Tier 2와 Skills 표를 canonical로 확인합니다. 이 표를 여기에 다시 나열하지 않습니다.
+작업 맥락별 확인 문서와 사용할 skill은 `docs/agent/bootstrap.md`의 Tier 2와 Skills 목록을 canonical로 확인합니다. 이 목록을 여기에 다시 나열하지 않습니다.
 
 아직 라우팅 대상 파일이 없는 작업은 현재 코드와 저장소 설정을 먼저 확인하고, 가장 가까운 `docs/` 기준을 참고합니다.
 
