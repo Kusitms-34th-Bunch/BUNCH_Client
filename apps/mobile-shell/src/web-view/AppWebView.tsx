@@ -18,6 +18,7 @@ import { tabsStore } from '../tabs/tabs-store';
 import { blocksBackNavigation, isAppWebUrl } from './web-url';
 import { WEB_URL, toAppWebUrl } from './app-web-url';
 import { WebView } from './app-bridge';
+import { shellTrail } from '../sentry/shell-trail';
 import { handleContentProcessTerminated } from './content-process';
 import { attachSwipeBack } from './swipe-back';
 import { shellUserAgentName } from './user-agent';
@@ -130,7 +131,8 @@ export function AppWebView({ uri, tabId, onLoadStart, transparent = false }: App
       textZoom={100}
       // 스플래시는 웹의 appReady(도착 화면이 내용을 그림)로 닫음. 페이지를 못 불러오면 오류 화면이 보이게 바로 닫음
       // 새 문서를 열면 이전 문서가 남긴 네이티브 UI(플로팅 버튼) 정리
-      onLoadStart={() => {
+      onLoadStart={(event) => {
+        shellTrail.load(tabId, event.nativeEvent.url);
         // 선택된 탭의 WebView만(뒤에서 미리 그려지는 다른 탭이 대기를 풀지 않게)
         if (tabId && tabsStore.get()?.selectedId === tabId) markTabWebViewLoading();
         onLoadStart?.();
@@ -140,8 +142,14 @@ export function AppWebView({ uri, tabId, onLoadStart, transparent = false }: App
         attachSwipeBack();
         deliverIncomingLink();
       }}
-      onError={forceWebReady}
-      onHttpError={forceWebReady}
+      onError={() => {
+        shellTrail.error(tabId);
+        forceWebReady();
+      }}
+      onHttpError={(event) => {
+        shellTrail.error(tabId, event.nativeEvent.statusCode);
+        forceWebReady();
+      }}
       // 오래 백그라운드에 있으면 OS가 웹 프로세스를 끝내 화면이 하얗게 남으므로 다시 불러옴(보이는 화면이면 떠날 때 화면으로 덮어 둠, #611)
       // iOS는 같은 WebView를 다시 불러오고, Android는 끝난 WebView를 쓸 수 없어 새로 만듦
       onContentProcessDidTerminate={() =>
@@ -157,6 +165,7 @@ export function AppWebView({ uri, tabId, onLoadStart, transparent = false }: App
       onNavigationStateChange={(navState) => {
         canGoBack.current = navState.canGoBack;
         currentUrl.current = navState.url;
+        shellTrail.navigate(tabId, navState.url, isVisibleWebView(tabId));
         if (tabId) floatingButtons.reportUrl(tabId, navState.url);
         setBackAllowed(!blocksBackNavigation(navState.url, WEB_URL));
       }}
