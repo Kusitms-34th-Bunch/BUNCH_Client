@@ -38,11 +38,12 @@ test.describe('앱 업데이트 확인', () => {
     expect((await store).url()).toBe('https://apps.apple.com/app/id6834488511');
   });
 
-  test('지금 정책은 이전 쉘을 막지 않는다', async ({ page }) => {
+  // 최소 버전 1.2.1(#632): 버전을 알려 주지 못하는 이전 쉘은 1.1.1로 보고 막음
+  test('지금 정책은 이전 쉘을 막는다', async ({ page }) => {
     await asLegacyShell(page);
     const response = page.waitForResponse('**/api/app-version?*');
     await page.goto('/intro');
-    expect(await (await response).json()).toEqual({ updateRequired: false });
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect(await (await response).json()).toEqual({ updateRequired: true });
+    await expect(page.getByRole('alertdialog', { name: '업데이트가 필요해요' })).toBeVisible();
   });
 });
