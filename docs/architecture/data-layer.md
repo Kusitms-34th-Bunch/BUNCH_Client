@@ -241,4 +241,8 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
 - `ApiError`는 응답 원문이 들어 있을 수 있는 message 대신 `API <category> <status> <code>` 고정 문구로 보내고, 같은 값으로 fingerprint를 붙여 묶는다. code는 오류 코드 형식(`/^[A-Z][A-Z0-9_]{0,40}$/`)일 때만 쓴다.
 - 화면에서 직접 잡는 실패(공유 실패 등)는 그 화면이 `captureException`을 부른다. mutation을 거치지 않고 API를 부르는 대기열(번들 장소·픽, 제목 문서 불러오기)도 그 hook이 `reportApiError`를 부른다. 제목 문서의 청크 로드 실패는 오프라인이면 보내지 않는다.
 - 번들 실시간 연결(`useBundleRealtime`)은 토큰 발급 실패(`reportApiError` 기준), STOMP ERROR frame, 구독 처리 함수의 예외, 온라인인데 최대 재연결 대기까지 이어진 실패를 보고한다. 붙자마자 끊기는 연결이 반복돼도 종류별로 10분에 한 번만 보내고, frame 본문·헤더·주소·토큰 없이 `Realtime <종류>` 고정 문구와 fingerprint만 쓴다.
-- mutation 안에서 `fetchQuery`로 받은 조회가 실패하면 QueryCache와 MutationCache가 한 번씩 보고한다. 같은 fingerprint로 묶이므로 이슈는 하나지만 발생 수는 두 배로 보인다.
+- 화면을 그리다 난 오류(API 오류가 아니라 `QueryBoundary`가 잡지 않는 렌더 오류)는 `app/(app)/error.tsx`가 앱 틀을 유지한 채 받는다(#626). 오류를 Sentry로 보내고 「다시 시도」와 「홈으로」를 보인다. 「다시 시도」는 Next의 `retry`로 서버 화면을 다시 받아 이 영역을 다시 그린다. 「홈으로」는 iOS 쉘이면 번치 탭으로 전환하고(`openTabPath`), 아니면 문서를 새로 받으며 번치 탭으로 간다. 헤더 뒤로 가기는 돌아갈 기록이 없으면 홈으로 보낸다.
+  - 배포 뒤 같은 화면에서 늦게 받은 화면 조각이 새 배포에 없으면 `ChunkLoadError`가 난다. 이때는 보고 없이 30초에 한 번만 바로 새로고침한다. 화면 이동 중이면 Next가 빌드 ID를 비교해 먼저 새로고침하므로 이 경계까지 오지 않는다.
+  - 겹쳐 띄운 화면(사진 상세 등 `@overlay`)은 이 경계 밖이라 `app/(app)/@overlay/error.tsx`가 같은 안내를 덮개로 보인다. `(app)` layout 자체(AuthGate·Provider)나 루트 layout이 터진 경우만 `app/global-error.tsx`가 맡는다.
+- 요청 실패 빈도는 PostHog `request_failed` 이벤트로 센다(#626). 조회·mutation이 최종 실패할 때마다 종류(`requestFailureKind`: 끊긴 연결·시간 초과·출처 모를 network·5xx·4xx·unknown), 상태 코드, 조회의 시도 횟수와 배경 다시 받기 여부(`background`, 받은 데이터가 있던 조회)만 붙인다. 요청 주소·본문은 보내지 않는다. 다른 PostHog 이벤트처럼 동의한 회원에 묶이고 정제한 페이지 주소가 붙는다. 네트워크 오류는 Sentry에서 빼므로 재시도·토스트 정책의 효과는 이 이벤트로 본다.
+- mutation 안에서 `fetchQuery`로 받은 조회가 실패하면 QueryCache와 MutationCache가 한 번씩 보고한다. 같은 fingerprint로 묶이므로 이슈는 하나지만 발생 수는 두 배로 보인다. `request_failed`도 같은 이유로 query 한 건·mutation 한 건으로 두 번 센다.
