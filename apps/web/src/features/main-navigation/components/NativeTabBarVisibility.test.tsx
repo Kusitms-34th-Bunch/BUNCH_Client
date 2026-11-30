@@ -28,6 +28,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   setNativeTabBarVisible.mockClear();
   setNativeTabBarVisibleFor.mockClear();
@@ -35,6 +36,8 @@ afterEach(() => {
   shell.tab = null;
   shell.perTab = false;
   setVisibility('visible');
+  document.documentElement.style.removeProperty('--native-safe-area-bottom');
+  document.documentElement.style.removeProperty('--native-tab-bar-held-bottom');
 });
 
 describe('NativeTabBarVisibility (iOS 쉘)', () => {
@@ -70,6 +73,63 @@ describe('NativeTabBarVisibility (iOS 쉘)', () => {
     expect(setNativeTabBarVisible).toHaveBeenLastCalledWith(true);
     // 지운 뒤의 감지 콜백도 테스트 안에서 끝냄(다음 테스트로 새지 않게)
     await mutate(() => sheet.remove());
+  });
+
+  it('시트로 탭 바를 숨긴 동안 아래 Safe Area를 숨기기 전 값으로 붙잡고, 쉘이 값을 돌려주면 놓는다', async () => {
+    const style = document.documentElement.style;
+    style.setProperty('--native-safe-area-bottom', '83px');
+    pathname.current = '/photos';
+    render(<NativeTabBarVisibility />);
+    const mutate = (change: () => void) =>
+      act(async () => {
+        change();
+        await Promise.resolve();
+      });
+    const sheet = document.createElement('div');
+    sheet.setAttribute('role', 'dialog');
+    await mutate(() => document.body.append(sheet));
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('83px');
+
+    // 쉘이 탭 바 높이를 빼도 붙잡은 값 유지, 닫힌 뒤에도 쉘이 되돌릴 때까지 유지
+    await mutate(() => style.setProperty('--native-safe-area-bottom', '34px'));
+    await mutate(() => sheet.remove());
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('83px');
+
+    await mutate(() => style.setProperty('--native-safe-area-bottom', '83px'));
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('');
+  });
+
+  it('놓기 전에 다시 열면 줄어든 값이 아니라 붙잡던 값을 잇고, 쉘이 돌려주지 않으면 2초 뒤 놓는다', async () => {
+    // 프레임은 위 beforeEach의 즉시 실행을 그대로 씀
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const style = document.documentElement.style;
+    style.setProperty('--native-safe-area-bottom', '83px');
+    pathname.current = '/photos';
+    render(<NativeTabBarVisibility />);
+    const mutate = (change: () => void) =>
+      act(async () => {
+        change();
+        await Promise.resolve();
+      });
+    const open = () => {
+      const sheet = document.createElement('div');
+      sheet.setAttribute('role', 'dialog');
+      document.body.append(sheet);
+      return sheet;
+    };
+    let sheet = open();
+    await mutate(() => undefined);
+    await mutate(() => style.setProperty('--native-safe-area-bottom', '34px'));
+    await mutate(() => sheet.remove());
+    sheet = open();
+    await mutate(() => undefined);
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('83px');
+
+    await mutate(() => sheet.remove());
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('');
   });
 
   // happy-dom은 배치가 없어 덮는 요소의 화면 위치를 직접 줌(화면 전체 폭, 윗변만 바꿈)
