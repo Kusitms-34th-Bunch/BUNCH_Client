@@ -65,7 +65,14 @@ export const buildCsp = (env, { report = true, cloudflareAnalytics = true } = {}
   const cloudflare = cloudflareAnalytics
     ? { script: [CLOUDFLARE_ANALYTICS_SCRIPT], connect: [CLOUDFLARE_ANALYTICS_BEACON] }
     : { script: [], connect: [] };
-  const scriptSrc = ["'self'", "'unsafe-inline'", ...posthog, ...cloudflare.script];
+  // wasm-unsafe-eval: 번들 제목 함께 편집(Automerge, titleCrdt.ts)의 WebAssembly 컴파일만 허용(JS eval은 계속 막음)
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    "'wasm-unsafe-eval'",
+    ...posthog,
+    ...cloudflare.script,
+  ];
   if (env.NODE_ENV === 'development') scriptSrc.push("'unsafe-eval'");
 
   const directives = [

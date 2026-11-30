@@ -30,7 +30,9 @@ describe('buildCsp', () => {
     expect(csp).toContain(
       "connect-src 'self' wss://api.bunch.example https://o1.ingest.us.sentry.io https://us.i.posthog.com https://us-assets.i.posthog.com",
     );
-    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://us.i.posthog.com");
+    expect(csp).toContain(
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://us.i.posthog.com",
+    );
     // Cloudflare Web Analytics(프록시가 넣는 스크립트·수집 주소)
     expect(csp).toMatch(/script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
     expect(csp).toMatch(/connect-src [^;]*https:\/\/cloudflareinsights\.com/);

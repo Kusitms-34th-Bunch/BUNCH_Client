@@ -47,12 +47,12 @@
 - **사진 업로드**(`features/photo-box`, `features/bundle`, `shared/hooks/native/usePhotoPicker`): 파일 형식·크기를 확장자만으로 판단하지 않는지, 업로드 전후로 위치(EXIF GPS) 같은 메타데이터가 다른 번치에 공개되는 경로가 없는지 본다. 크기 제한은 백엔드(파일 6MB·요청 7MB)보다 작은 Vercel 요청 본문 한도(약 4.5MB)를 넘지 않게 둔다(업로드 4.4MB `features/photo-box/lib/photoUpload.ts`, 쉘 목표 4MiB).
 - **web ↔ 네이티브 bridge**(`packages/bridge`, `apps/web/src/shared/bridge`, `apps/mobile-shell`): 메시지를 스키마(`packages/bridge/src/schema.ts`)로 검증하는지, 웹 페이지가 네이티브 권한(카메라·사진·파일)을 사용자 동작 없이 부르거나 임의 URL을 열게 하는 경로가 없는지 본다.
 - **오류 수집**(`apps/web/src/shared/config/sentry.ts`): 사진·초대 코드·토큰·사용자 입력 같은 내용이 아니라 식별자만 보내는지 본다.
-- **응답 보안 헤더**(`apps/web/src/shared/config/securityHeaders.mjs`): 브라우저가 새 외부 출처(스크립트·연결·이미지)에 접속하게 되면 CSP 지시문에 그 출처를 추가했는지 본다. CSP는 강제이고(2026-11-30 #626, Report-Only로 운영 위반 보고를 모은 뒤 전환) 출처를 빠뜨리면 그 기능이 운영에서 막힌다.
+- **응답 보안 헤더**(`apps/web/src/shared/config/securityHeaders.mjs`): 브라우저가 새 외부 출처(스크립트·연결·이미지)에 접속하게 되면 CSP 지시문에 그 출처를 추가했는지 본다. CSP는 강제이고(2026-11-30 #626, 약 5일 Report-Only로 운영 위반 보고를 모은 뒤 전환) 출처를 빠뜨리면 그 기능이 운영에서 막힌다. 보고가 없었다고 누락이 없다고 보지 않는다(WebAssembly 허용 누락은 그 기간 보고에 없었고 E2E에서 잡혔다).
   - 위반은 계속 Sentry 보고 주소(DSN에서 계산)로 받는다. Sentry에서 `event.type:csp`로 본다. 초대 페이지는 주소에 토큰이 있어 보고 주소를 뺀다. 이 정책은 문서를 새로 받을 때 정해지므로, 초대 주소로는 화면 안 이동 없이 문서를 새로 받아 들어가게 둔다.
   - Cloudflare Web Analytics는 Cloudflare 프록시가 페이지에 스크립트를 넣는다(코드에는 없음). 기획이 방문 통계로 쓰므로 `static.cloudflareinsights.com`(스크립트)·`cloudflareinsights.com`(수집)을 허용한다. 초대 페이지에서는 주소의 토큰이 통계에 남지 않게 허용하지 않는다(`buildCsp`의 `cloudflareAnalytics: false`). 그래서 초대 페이지마다 이 스크립트가 막혀 `securitypolicyviolation`이 생기지만, 초대 페이지는 보고 주소가 없어 Sentry로 가지 않는다. 강제 CSP가 막는 것은 허용하지 않은 외부 스크립트 로드, 허용하지 않은 출처로의 fetch·XHR·WS, 운영의 eval, iframe 삽입·플러그인·base 바꿔치기, 다른 곳으로의 form 제출이다. `'unsafe-inline'`이라 끼워 넣은 인라인 스크립트·이벤트 속성은 실행되고, `img-src https:`·화면 이동으로 값을 밖으로 보내는 것도 막지 못한다.
-  - 스크립트는 Next 인라인 스크립트 때문에 `'unsafe-inline'`을 쓴다. nonce를 쓰면 모든 페이지가 동적 렌더가 되므로 쓰지 않는다.
+  - 스크립트는 Next 인라인 스크립트 때문에 `'unsafe-inline'`을 쓴다. 번들 제목 함께 편집(Automerge, `features/bundle/lib/titleCrdt.ts`)이 WebAssembly를 컴파일해 `'wasm-unsafe-eval'`을 허용한다(운영에서 JS `eval`·`new Function`·문자열 `setTimeout`은 계속 막는다). 빠뜨리면 강제 CSP에서 번들 작성·수정이 멈춘다(2026-11-30 E2E로 확인). nonce를 쓰면 모든 페이지가 동적 렌더가 되므로 쓰지 않는다.
   - 사진 주소 도메인이 정해지지 않아 `img-src`는 `https:` 전체다.
-  - zod는 파서 컴파일에 `new Function`을 써서 `instrumentation-client.ts`에서 끈다(`z.config({ jitless: true })`). 위반 0건은 `e2e/web/security-headers.spec.ts`가 확인한다.
+  - zod는 파서 컴파일에 `new Function`을 써서 `instrumentation-client.ts`에서 끈다(`z.config({ jitless: true })`). 위반 0건은 `e2e/web/security-headers.spec.ts`가 화면 첫 진입 기준으로 확인한다. 나중에 불러오는 코드(번들 제목 함께 편집의 WebAssembly 등)는 해당 흐름 E2E가 운영 빌드로 돌며 잡는다.
 - **환경 변수**: 서버 전용 값(`API_BASE_URL` 등)에 `NEXT_PUBLIC_`·`VITE_`를 붙이지 않는지 본다.
 
 ## 심각도
