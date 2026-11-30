@@ -41,8 +41,13 @@ export function WebLoadError({ onRetry }: { onRetry: () => void }) {
 
 const styles = StyleSheet.create({
   // PageShell 본문과 같은 좌우 16, 제목·설명 사이 8(gap-s4)
+  // react-native-webview가 오류 뒤에도 WebView를 남기고 이 화면을 아래에 세로로 붙여, 틀 전체를 덮지 않으면 절반만 보임
   screen: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
