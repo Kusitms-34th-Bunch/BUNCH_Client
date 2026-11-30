@@ -101,8 +101,9 @@ export const BundlePhoto = ({
           <div
             key={`${photo.src}-${index}`}
             data-hero-exit-key={!thumbnail && index === 0 ? heroKey : undefined}
+            // 사진을 받기 전 칸은 스켈레톤 색(hero가 사진을 기다리다 상한을 넘겨도 흰 칸으로 남지 않게)
             className={cn(
-              'relative aspect-4/5 w-full shrink-0 snap-center snap-always overflow-hidden',
+              'bg-surface-secondary relative aspect-4/5 w-full shrink-0 snap-center snap-always overflow-hidden',
               !thumbnail && 'rounded-r10',
             )}
           >
