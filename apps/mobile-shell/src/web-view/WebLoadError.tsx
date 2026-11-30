@@ -19,7 +19,8 @@ export function WebLoadError({ onRetry }: { onRetry: () => void }) {
     AccessibilityInfo.announceForAccessibility('화면을 불러오지 못했어요');
   }, []);
   return (
-    <View style={styles.screen}>
+    // 덮인 WebView(이전 화면)를 VoiceOver 탐색에서 뺌(iOS 전용, 재시도하면 이 화면이 내려가며 풀림)
+    <View accessibilityViewIsModal style={styles.screen}>
       <Text accessibilityRole="header" style={[styles.title, semiBold]}>
         화면을 불러오지 못했어요
       </Text>
