@@ -99,6 +99,7 @@ export const toFeedBundleDetail = (
         isSafeImageUrl(photo.imageUrl)
           ? [
               {
+                id: toDomainId(photo.id),
                 src: photo.imageUrl,
                 pickers: (photo.picks?.members ?? []).map((member) =>
                   member.profileAvailable

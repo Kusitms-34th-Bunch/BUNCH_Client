@@ -92,14 +92,23 @@ const arriving = (scope: ParentNode | undefined) =>
 export const heroImageReady = (incoming: HTMLElement | undefined, limitMs: number) => {
   const image = arriving(incoming) ?? arriving(document);
   if (!image) return Promise.resolve();
-  const loaded = new Promise<void>((resolve) => {
-    if (image.complete) {
-      resolve();
-      return;
-    }
-    image.addEventListener('load', () => resolve(), { once: true });
-    image.addEventListener('error', () => resolve(), { once: true });
-  }).then(() => (image.naturalWidth > 0 ? image.decode().catch(() => undefined) : undefined));
+  // 칸에 카드로 이미 받은 사진이 배경으로 깔려 있으면 그 사진의 디코드만 기다림(BundlePhoto placeholderSrc, 보통 바로)
+  const placeholder = image
+    .closest<HTMLElement>('[data-hero-exit-key]')
+    ?.getAttribute('data-hero-placeholder');
+  const detailLoaded = () =>
+    new Promise<void>((resolve) => {
+      if (image.complete) {
+        resolve();
+        return;
+      }
+      image.addEventListener('load', () => resolve(), { once: true });
+      image.addEventListener('error', () => resolve(), { once: true });
+    }).then(() => (image.naturalWidth > 0 ? image.decode().catch(() => undefined) : undefined));
+  // 표지를 받지 못하면(만료된 서명 주소 등) 상세 사진을 기다림
+  const loaded = placeholder
+    ? Object.assign(new Image(), { src: placeholder }).decode().catch(detailLoaded)
+    : detailLoaded();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, limitMs);
