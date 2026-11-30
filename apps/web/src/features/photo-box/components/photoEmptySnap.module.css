@@ -1,0 +1,53 @@
+/* 사진함 빈 상태 카메라의 「찰칵」(Figma 9272:52250, 약 0.6초 한 번)
+ * PhotoBoxEmpty 전용(CSS 모듈). 나타난 뒤 셔터처럼 0.94배로 한 번 눌리고 플래시 점이 반짝임. 동작 줄이기면 움직이지 않음 */
+@keyframes photo-empty-shot {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+    animation-timing-function: ease-out;
+  }
+  27% {
+    opacity: 1;
+  }
+  38% {
+    transform: none;
+  }
+  62% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  73% {
+    transform: scale(0.94);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes photo-empty-flash {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shot {
+    animation: photo-empty-shot 520ms linear 100ms both;
+  }
+
+  .flash {
+    animation: photo-empty-flash 600ms ease-out both;
+  }
+}

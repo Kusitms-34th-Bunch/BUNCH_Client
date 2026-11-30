@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { appBridge, hasNativeMethod, isNativeShell, nativeShellTab } from '@/shared/bridge/client';
 import { useModalOpen } from '@/shared/hooks/overlay/useModalOpen';
 import { afterBottomUncovered } from '@/shared/lib/nativeBottomCover';
@@ -12,6 +12,59 @@ const tabPaths: readonly string[] = Object.values(MAIN_TAB_PATHS);
 
 // 선택 모드처럼 탭 이동을 막는 화면(HideMainTabBar)도 웹 막대와 같이 숨김
 const HIDE_TAB_BAR_SELECTOR = '[data-hide-main-tab-bar]';
+// 쉘이 넘기는 아래 Safe Area(탭 화면은 탭 바 높이 포함)와, 시트로 탭 바를 숨긴 동안 (main) 레이아웃이 대신 쓰는 값
+const NATIVE_BOTTOM = '--native-safe-area-bottom';
+const HELD_BOTTOM = '--native-tab-bar-held-bottom';
+// 쉘이 값을 돌려주지 않을 때 놓기까지 기다리는 최대 시간(다시 보이기는 시트가 비켜난 뒤 최대 1초라 그보다 길게)
+const HOLD_RELEASE_MS = 2000;
+
+/**
+ * 시트·대화상자로 탭 바를 숨기는 동안 아래 Safe Area를 숨기기 전 값으로 붙잡음
+ * 쉘이 탭 바 높이를 빼면 본문이 늘어 가운데 내용(빈 상태)이 내려가고, 닫으면 다시 올라가는 흔들림 방지. 값이 돌아온 뒤 놓음
+ * 탭 경로에서 연 시트·대화상자·선택 모드만 대상(경로가 바뀌는 겹친 사진 상세는 뒤 화면이 가려져 제외)
+ */
+function useHoldBottomWhileHidden(hold: boolean) {
+  // 놓기를 기다리는 중이면 그 값과 취소 함수(바로 다시 열면 이미 줄어든 값이 아니라 붙잡던 값을 이어 씀)
+  const pending = useRef<{ held: string; cancel: () => void } | null>(null);
+  useEffect(() => {
+    if (!hold) return;
+    const style = document.documentElement.style;
+    const held = pending.current?.held ?? style.getPropertyValue(NATIVE_BOTTOM);
+    if (!held) return;
+    pending.current?.cancel();
+    pending.current = null;
+    style.setProperty(HELD_BOTTOM, held);
+    return () => {
+      // 쉘 값이 붙잡은 값 이상이면 놓음(열 때 이미 줄어든 값을 붙잡았어도 탭 바가 돌아오면 바로 풀리게)
+      const restored = () =>
+        Number.parseFloat(style.getPropertyValue(NATIVE_BOTTOM)) >= Number.parseFloat(held);
+      if (restored()) {
+        style.removeProperty(HELD_BOTTOM);
+        return;
+      }
+      const release = () => {
+        observer.disconnect();
+        window.clearTimeout(timer);
+        style.removeProperty(HELD_BOTTOM);
+        pending.current = null;
+      };
+      // 쉘이 값을 다시 넣을 때(문서 style 변경)까지 유지
+      const observer = new MutationObserver(() => {
+        if (restored()) release();
+      });
+      const timer = window.setTimeout(release, HOLD_RELEASE_MS);
+      observer.observe(document.documentElement, { attributeFilter: ['style'] });
+      pending.current = {
+        held,
+        cancel: () => {
+          observer.disconnect();
+          window.clearTimeout(timer);
+        },
+      };
+    };
+  }, [hold]);
+}
+
 /**
  * iOS 쉘의 시스템 탭 바 표시 상태를 현재 경로에 맞춤(결정 기록 012). 탭 화면이면 표시, 탭 밖(상세·온보딩)이거나 시트·대화상자가 열려 있으면 숨김
  * 탭 WebView는 자기 탭 값으로 보내 쉘이 선택된 탭의 값만 적용함. 이전 쉘에서는 화면에 보이는 WebView만 보내고 다시 보이면 다시 보냄
@@ -23,6 +76,7 @@ export function NativeTabBarVisibility({ exitPaths = [] }: { exitPaths?: readonl
   const pathname = usePathname();
   const modalOpen = useModalOpen(HIDE_TAB_BAR_SELECTOR);
   const exiting = exitPaths.includes(pathname);
+  useHoldBottomWhileHidden(isNativeShell() && !exiting && tabPaths.includes(pathname) && modalOpen);
 
   useEffect(() => {
     if (!isNativeShell() || !exiting) return;

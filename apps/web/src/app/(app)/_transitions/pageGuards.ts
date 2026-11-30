@@ -77,7 +77,7 @@ export const guardOutgoing = (animation: MultiAnimation<'out' | 'in'>) => {
   guardPair(animation.select('in').getMotionTracks()[0]?.element, outgoing?.element, outgoing);
 };
 // 도착 사진을 받기 전에 날면 착지 자리가 흰 칸으로 남아(#621) 받고 디코딩할 때까지 기다리는 상한(넘으면 그대로 재생)
-// 기다리는 동안 누른 반응이 멈춰 보여 사진 상세 hero(PhotoDetailOverlay READY_LIMIT_MS)와 같은 200ms
+// 기다리는 동안 누른 반응이 멈춰 보여 사진 상세 hero(PhotoDetailOverlay READY_LIMIT_MS)와 같은 200ms(번들 상세 zoom 열기도 씀)
 export const HERO_IMAGE_WAIT_MS = 200;
 const HERO_EXIT_IMAGE = '[data-hero-exit-key] img';
 // 떠나는 화면(guardPair가 data-page-leaving 표식)의 사진은 기다리지 않음(상세 → 피드 되돌아가기)
@@ -132,7 +132,13 @@ export const guardHero = ({
 // zoom 프리셋의 나가는 화면은 경계 id로 찾아 다른 전환과 같은 표식
 type ZoomGroup = 'overlay' | 'content' | 'chrome' | 'background' | 'tile';
 export const guardZoom =
-  (opening: boolean, behindIds: readonly string[], frontId: string) =>
+  (
+    opening: boolean,
+    behindIds: readonly string[],
+    frontId: string,
+    // 열 때 상세 첫 사진을 기다림(번치 격자). 말풍선은 상세가 댓글 위치라 사진이 화면 밖이어서 기다리지 않음
+    waitPhoto = false,
+  ) =>
   ({
     animation,
     context,
@@ -157,7 +163,12 @@ export const guardZoom =
     // 뒤 화면도 자기 색 띠로 상태 바를 덮어 둠(나가는 화면 표식으로 앱 틀 색이 먼저 흰색이 되는 것을 가림, 드릴과 같음)
     if (front && track) attachPushBand(front, track, true);
     if (behind && track) attachPushBand(behind, track);
-    playAfterPaint(animation as unknown as Playable);
+    // 열 때는 상세 첫 사진의 디코드까지 기다림(hero와 같은 상한): 재생 직후 큰 사진을 처음 그리느라 프레임이 비면
+    // 시계는 흘러 앞부분을 건너뛴 채 커진 카드가 튀어나옴(측정은 bunch-home.md 「모션」)
+    playAfterPaint(
+      animation as unknown as Playable,
+      opening && waitPhoto ? () => heroImageReady(front, HERO_IMAGE_WAIT_MS) : undefined,
+    );
   };
 // AppFrame 상태 바 색 전환(motion-safe duration-150)보다 조금 길게
 const SHEET_BAND_HOLD_MS = 200;
