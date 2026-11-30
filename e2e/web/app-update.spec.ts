@@ -29,7 +29,8 @@ test.describe('앱 업데이트 확인', () => {
     await page.goto('/intro');
     const dialog = page.getByRole('alertdialog', { name: '업데이트가 필요해요' });
     await expect(dialog).toBeVisible();
-    expect(asked).toEqual(['?version=legacy']);
+    // 이전 쉘은 시작 판정으로 서버 답보다 먼저 막으므로(#637) 서버 확인은 도착을 기다려 봄
+    await expect.poll(() => asked).toEqual(['?version=legacy']);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeVisible();
