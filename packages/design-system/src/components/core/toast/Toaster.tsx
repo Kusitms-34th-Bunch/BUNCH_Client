@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect } from 'react';
 import { Toaster as SonnerToaster } from 'sonner';
 import { cn } from '../../../utils';
+import { setIgnoredToastRepeats } from './showToast';
 
 // 아래 여백: 기본 Safe Area + 16px. --safe-area-bottom은 앱이 정의하고, 없으면 env() 사용(docs/architecture/mobile-shell.md)
 // 화면 하단 고정 영역·탭 막대 위에 놓아야 하면 toast()가 --toast-anchor-inset(화면 아래에서의 거리)을 채우고, 더 높은 쪽을 씀
@@ -27,17 +29,30 @@ const TOAST_MOTION = cn(
   'motion-reduce:data-[y-position=top]:data-[mounted=false]:[--y:translateY(0)]! motion-reduce:data-[y-position=top]:data-[removed=true]:[--y:translateY(0)]!',
 );
 
+export type ToasterProps = {
+  /** 떠 있는 동안 다시 와도 새로 띄우지 않을 문구(예: 연달아 날 수 있는 공통 실패 안내) */
+  ignoreRepeatsOf?: readonly string[] | undefined;
+};
+
 /** 화면을 그리는 앱의 최상위 layout에 한 번만 배치 */
-export const Toaster = () => (
-  <SonnerToaster
-    position="bottom-center"
-    visibleToasts={1}
-    offset={{ bottom: BOTTOM_OFFSET, top: TOP_OFFSET }}
-    mobileOffset={{ bottom: BOTTOM_OFFSET, top: TOP_OFFSET }}
-    // 항목(li)을 목록 폭으로 펴서 안의 Toast를 내용 폭으로 가운데 정렬
-    // 목록·항목의 빈 자리(목록 폭)는 터치를 통과시켜 아래 탭 막대·버튼을 막지 않음. 보이는 Toast만 받음
-    className="pointer-events-none"
-    toastOptions={{ unstyled: true, className: cn('pointer-events-none w-full', TOAST_MOTION) }}
-    customAriaLabel="알림"
-  />
-);
+export const Toaster = ({ ignoreRepeatsOf }: ToasterProps) => {
+  const ignoredKey = ignoreRepeatsOf?.length ? JSON.stringify(ignoreRepeatsOf) : '';
+  // 배열을 새로 만들어 넘겨도 다시 등록하지 않게 내용으로 비교
+  useEffect(
+    () => (ignoredKey ? setIgnoredToastRepeats(JSON.parse(ignoredKey) as string[]) : undefined),
+    [ignoredKey],
+  );
+  return (
+    <SonnerToaster
+      position="bottom-center"
+      visibleToasts={1}
+      offset={{ bottom: BOTTOM_OFFSET, top: TOP_OFFSET }}
+      mobileOffset={{ bottom: BOTTOM_OFFSET, top: TOP_OFFSET }}
+      // 항목(li)을 목록 폭으로 펴서 안의 Toast를 내용 폭으로 가운데 정렬
+      // 목록·항목의 빈 자리(목록 폭)는 터치를 통과시켜 아래 탭 막대·버튼을 막지 않음. 보이는 Toast만 받음
+      className="pointer-events-none"
+      toastOptions={{ unstyled: true, className: cn('pointer-events-none w-full', TOAST_MOTION) }}
+      customAriaLabel="알림"
+    />
+  );
+};

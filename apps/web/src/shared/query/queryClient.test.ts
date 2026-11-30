@@ -9,12 +9,17 @@ const retryOf = () => {
 };
 
 describe('createQueryClient', () => {
-  it('네트워크 오류와 5xx는 한 번만 재시도한다', () => {
+  it('끊긴 연결은 세 번, 5xx는 한 번만 재시도한다', () => {
     const retry = retryOf();
-    const network = new ApiError({ message: 'offline', category: 'network' });
+    const network = new ApiError({
+      message: 'offline',
+      category: 'network',
+      cause: new TypeError('x'),
+    });
     const server = new ApiError({ message: 'down', category: 'server', status: 503 });
 
-    expect(retry(0, network)).toBe(true);
+    expect(retry(2, network)).toBe(true);
+    expect(retry(3, network)).toBe(false);
     expect(retry(0, server)).toBe(true);
     expect(retry(1, server)).toBe(false);
   });

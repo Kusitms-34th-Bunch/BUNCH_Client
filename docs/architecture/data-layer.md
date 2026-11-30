@@ -123,7 +123,7 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
 // 중복 제출은 block.isPending을 버튼 disabled에 연결해 막는다
 ```
 
-`bffApi`는 `createBrowserApi()`로 만든 앱 공용 인스턴스이고 `requestData`와 함께 `src/shared/api/client/bffApi.ts`에 있다. QueryClient는 `src/shared/providers/`의 `QueryProvider`가 제공한다. `(app)` layout과 공개 초대 layout(`app/invite/layout.tsx`)이 각각 두므로 두 영역은 캐시를 공유하지 않는다(2026-11-24 확인). 서버 prefetch를 쓰게 되면 요청 단위 `getQueryClient` 구조로 바꾼다. 조회는 네트워크 오류·5xx만 1회 재시도하고(`createRetryPolicy`), 4xx와 mutation은 재시도하지 않는다.
+`bffApi`는 `createBrowserApi()`로 만든 앱 공용 인스턴스이고 `requestData`와 함께 `src/shared/api/client/bffApi.ts`에 있다. QueryClient는 `src/shared/providers/`의 `QueryProvider`가 제공한다. `(app)` layout과 공개 초대 layout(`app/invite/layout.tsx`)이 각각 두므로 두 영역은 캐시를 공유하지 않는다(2026-11-24 확인). 서버 prefetch를 쓰게 되면 요청 단위 `getQueryClient` 구조로 바꾼다. 조회는 끊긴 연결(fetch 실패, ky `NetworkError`)을 3회, 시간 초과(10초)·출처를 모르는 network 오류·5xx를 1회 재시도한다(`createRetryPolicy`). 잠깐 끊긴 연결에서 오류 화면으로 바로 끝나지 않게 하려는 것이다. 시간 초과는 한 번에 10초라 여러 번 재시도하면 로딩이 너무 길어져 1회로 둔다. 간격은 TanStack 기본값(1·2·4초)이고, 오프라인이면 재시도를 멈췄다가 연결되면 이어 간다. 4xx와 mutation은 재시도하지 않는다.
 
 조회의 기본 `staleTime`은 5분이고, 포커스 갱신(`refetchOnWindowFocus`)은 기본값(켜짐)을 유지한다. 5분 안에 화면이나 앱으로 돌아오면 다시 요청하지 않는다. 5분이 지난 뒤 돌아오면 새로 가져온다. 거의 바뀌지 않는 데이터는 그 `queryOptions`에서 `staleTime`을 늘린다. 다른 사용자의 행동으로 바뀌는 데이터(알림, 팔로우 요청 등)는 줄인다. 전역 기본값은 바꾸지 않는다.
 

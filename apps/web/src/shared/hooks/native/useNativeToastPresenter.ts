@@ -23,6 +23,8 @@ export function useNativeToastPresenter(tab: string, active: boolean) {
     // 지금 떠 있는 네이티브 토스트의 액션(한 번에 하나만 보임)
     let current: { id: string; onClick: () => void } | null = null;
     let latest = 0;
+    // 지금 떠 있는 버튼 없는 네이티브 토스트 id(같은 문구를 새로 고칠 때 같은 id로 보내 쉘이 다시 등장시키지 않게)
+    let plainId: string | null = null;
     let fallingBack = false;
 
     const showOnWeb = ({ message, icon, action, duration, fullWidth }: ToastPresentation) => {
@@ -47,8 +49,10 @@ export function useNativeToastPresenter(tab: string, active: boolean) {
         sequence += 1;
         const order = sequence;
         latest = order;
-        const id = `${tab}-${order}`;
-        const { message, icon, action, duration, fullWidth } = presentation;
+        const { message, icon, action, duration, fullWidth, refresh } = presentation;
+        // 같은 id면 쉘이 등장 모션 없이 노출 시간만 다시 세고 VoiceOver로 다시 읽음
+        const id = refresh && !action && plainId ? plainId : `${tab}-${order}`;
+        plainId = action ? null : id;
         current = action ? { id, onClick: action.onClick } : null;
         appBridge
           .showNativeToast({
@@ -71,6 +75,7 @@ export function useNativeToastPresenter(tab: string, active: boolean) {
       },
       hide: () => {
         current = null;
+        plainId = null;
         latest = 0;
         void appBridge.hideNativeToast({ tab }).catch(() => {});
       },

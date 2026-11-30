@@ -59,6 +59,8 @@ export type ToastPresentation = {
   action?: ToastAction | undefined;
   duration: number | null;
   fullWidth: boolean;
+  /** true면 앞서 띄운 같은 토스트를 새로 띄우지 않고 그 자리에서 노출 시간만 다시 셈(`Toaster`의 `ignoreRepeatsOf`) */
+  refresh?: boolean | undefined;
 };
 
 /**
@@ -79,24 +81,72 @@ export const setToastPresenter = (next: ToastPresenter) => {
     if (presenter !== next) return;
     presenter = null;
     next.hide();
+    // 앱 쪽에 떠 있던 토스트가 닫혔으니 다음 같은 문구는 새로 띄움
+    if (showing?.webId === undefined) showing = null;
   };
 };
 
-/** 토스트 표시. 새 토스트는 이전 토스트를 대체해 노출 시간을 처음부터 다시 계산 */
+// 떠 있는 동안 다시 오면 새로 띄우지 않을 문구(`Toaster`의 `ignoreRepeatsOf`)와, 그중 지금 떠 있는 토스트
+// webId는 웹으로 그렸을 때의 sonner id(앱 쪽 표시면 없음), 닫히거나 시간이 지나면 비움
+let repeatIgnored: ReadonlySet<string> = new Set();
+let showing: {
+  message: string;
+  position: 'top' | 'bottom';
+  until: number;
+  webId?: string | number;
+  nudged?: boolean;
+} | null = null;
+
+/** 반복을 묶을 문구를 등록하고 해제 함수를 돌려줌. 나중에 등록한 것이 이김(등록·해제 때 떠 있던 기록은 비움) */
+export const setIgnoredToastRepeats = (messages: readonly string[]) => {
+  const next = new Set(messages);
+  repeatIgnored = next;
+  showing = null;
+  return () => {
+    if (repeatIgnored !== next) return;
+    repeatIgnored = new Set();
+    showing = null;
+  };
+};
+
+/**
+ * 토스트 표시. 새 토스트는 이전 토스트를 대체해 노출 시간을 처음부터 다시 계산
+ * 등록한 문구가 아직 떠 있으면 새로 띄우지 않고 그 자리에서 노출 시간만 다시 셈(Toast.spec.md 「반복 새로 고침」)
+ */
 export const toast = (
   message: string,
   { icon, action, duration, fullWidth = true, position = 'bottom' }: ToastOptions = {},
 ) => {
-  sonnerToast.dismiss();
+  const now = Date.now();
   const resolvedDuration = duration ?? (action ? ACTION_DURATION : DEFAULT_DURATION);
-  // 위쪽 토스트는 하단 고정 요소와 겹치지 않아 늘 웹으로 그림
-  if (position === 'bottom' && presenter) {
+  // 자동으로 닫히지 않는 토스트는 앱 쪽 표시(닫힘을 알 수 없음)에서 영영 묶이지 않게 제외
+  const entry: typeof showing =
+    !repeatIgnored.has(message) || action || !Number.isFinite(resolvedDuration)
+      ? null
+      : { message, position, until: now + resolvedDuration };
+  // 웹 토스트는 닫힐 때(release) 기록을 비우므로 그대로 떠 있다고 봄(sonner가 화면이 숨겨진 동안 타이머를 멈춤)
+  // 앱 쪽 표시는 닫힘을 알 수 없어 노출 시간으로 추정
+  const previous =
+    entry &&
+    showing?.message === message &&
+    showing.position === position &&
+    (showing.webId !== undefined || now < showing.until)
+      ? showing
+      : null;
+  if (!previous) sonnerToast.dismiss();
+  showing = entry;
+  const release = () => {
+    if (entry && showing === entry) showing = null;
+  };
+  // 위쪽 토스트는 하단 고정 요소와 겹치지 않아 늘 웹으로 그림. 웹에 떠 있는 같은 토스트는 웹에서 새로 고침(쉘이 거절한 뒤 다시 등장하지 않게)
+  if (position === 'bottom' && presenter && previous?.webId === undefined) {
     const presentation: ToastPresentation = {
       message,
       icon,
       action,
       duration: Number.isFinite(resolvedDuration) ? resolvedDuration : null,
       fullWidth,
+      ...(previous && { refresh: true }),
     };
     if (presenter.show(presentation)) return;
   }
@@ -105,7 +155,9 @@ export const toast = (
   // 같은 동작에서 화면 상태를 바꾸고(탭 막대가 다시 나타남 등) 토스트를 부르면 DOM이 아직 옛 상태이므로, 반영된 다음 프레임에 한 번 더 잼
   requestAnimationFrame(syncAnchorInset);
 
-  sonnerToast.custom(
+  const nudged = previous?.webId !== undefined && !previous.nudged;
+  if (entry) entry.nudged = nudged;
+  const webId = sonnerToast.custom(
     (toastId) => (
       <Toast
         // Toaster가 항목을 목록 폭(w-full)으로 펴 두므로, 내용 폭이면 Toast를 그 안에서 가운데 정렬
@@ -125,8 +177,14 @@ export const toast = (
       </Toast>
     ),
     {
-      duration: resolvedDuration,
+      // 같은 id면 sonner가 애니메이션 없이 그 자리에서 바꿈. 남은 시간은 duration이 바뀔 때만 다시 채워서(sonner 2.0.8)
+      // ponytail: 새로 고칠 때마다 1ms를 번갈아 더해 처음부터 세게 함, sonner가 갱신 시 재시작을 지원하면 제거
+      ...(previous?.webId !== undefined && { id: previous.webId }),
+      duration: resolvedDuration + (nudged ? 1 : 0),
       position: position === 'top' ? 'top-center' : 'bottom-center',
+      onDismiss: release,
+      onAutoClose: release,
     },
   );
+  if (entry) entry.webId = webId;
 };

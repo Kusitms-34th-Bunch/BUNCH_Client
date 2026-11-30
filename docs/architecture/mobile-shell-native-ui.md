@@ -58,7 +58,7 @@ iOS 26 이상 탭 화면에서는 플로팅 버튼(번치 홈 「번들 만들�
 네이티브 플로팅 버튼이 떠 있는 탭 화면(iOS 26 번치 홈·사진함)의 아래쪽 토스트는 쉘이 그린다. 근거와 대안은 `docs/decisions/records/030-native-toast-on-floating-screens.md`다.
 
 - 디자인 시스템 `toast()`가 앱이 등록한 표시 방법(`setToastPresenter`)에 아래쪽 토스트를 먼저 맡긴다. 웹 hook `useNativeToastPresenter`(`apps/web/src/shared/hooks/`)는 `useNativeFloatingButton`이 네이티브 버튼을 쓰는 화면에 있는 동안 등록한다. 시트·대화상자·로딩으로 버튼을 잠시 지운 동안에도 유지하고(시트를 닫자마자 띄운 토스트가 다시 나온 버튼에 가리지 않게), 화면을 떠나면 해제하고 쉘 토스트를 닫는다. 위쪽 토스트는 늘 웹이다.
-- `showNativeToast({ tab, id, message, icon?, action?, duration, fullWidth })`: 쉘은 iOS이고 탭 화면일 때만 받고, 그 밖은 false다. 웹은 false·오류면 같은 토스트를 웹으로 다시 띄운다. `duration: null`은 자동으로 닫히지 않는다. `hideNativeToast({ tab })`는 그 탭 토스트를 닫는다.
+- `showNativeToast({ tab, id, message, icon?, action?, duration, fullWidth })`: 쉘은 iOS이고 탭 화면일 때만 받고, 그 밖은 false다. 웹은 false·오류면 같은 토스트를 웹으로 다시 띄운다. `duration: null`은 자동으로 닫히지 않는다. `hideNativeToast({ tab })`는 그 탭 토스트를 닫는다. 지금 떠 있는 토스트와 같은 `id`로 다시 받으면 등장 모션 없이 노출 시간만 처음부터 세고 VoiceOver로 다시 읽는다. 웹은 버튼 없는 반복 실패 안내를 새로 고칠 때 이렇게 보낸다(디자인 시스템 `Toast.spec.md`의 「반복 새로 고침」).
 - 액션 버튼을 누르면 쉘이 `nativeToastAction({ tab, id })`를 모든 WebView에 보내고(broadcast) 퇴장 모션(200ms) 뒤 토스트를 닫는다(`hideNativeToast`로 닫을 때는 바로 사라진다). 웹은 자기 탭의 지금 토스트 id일 때만 액션을 실행한다.
 - 토스트는 탭별로 하나다(`src/toast/toast-store.ts`). 새 토스트가 이전 것을 대체하고, 자동 닫힘은 그 토스트일 때만 지운다. 새 문서를 열 때(`onLoadStart`)와 로그아웃 때 지운다.
 - `src/toast/NativeToast.tsx`가 `TabScreen`에서 플로팅 버튼보다 위에 그린다. 모양·모션·노출 시간은 디자인 시스템 Toast 값을 옮겼다(RN은 CSS 변수 미지원, 웹의 2px 흐림은 없음). 위치는 아래 여백(탭 바 포함) 위 16px이다. 플로팅 버튼(아래 여백 위 10px)과 같은 기준이라, 탭 막대를 숨긴 선택 모드에서도 버튼과 겹치는 모양이 탭 막대 화면과 같다. VoiceOver에는 `announceForAccessibility`로 문구를 알린다.
