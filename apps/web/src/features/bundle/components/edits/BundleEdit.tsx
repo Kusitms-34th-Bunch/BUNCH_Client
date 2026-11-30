@@ -18,8 +18,11 @@ import { BundleEditError } from './BundleEditError';
 import { BundleEditScreen } from './BundleEditScreen';
 
 type BundleEditProps = {
-  /** 저장해 번들이 바뀐 뒤(피드·번들 상세 캐시를 맞추는 호출 지점, 이 feature 밖이라 route가 연결) */
-  onSaved?: (() => void) | undefined;
+  /**
+   * 저장해 번들이 바뀐 뒤(피드·번들 상세 캐시를 맞추는 호출 지점, 이 feature 밖이라 route가 연결)
+   * 필수: 새 route가 연결을 빠뜨리면 타입 검사가 막음(data-layer.md 「Mutation 캐시 동기화」)
+   */
+  onSaved: () => void;
   /** 사진 추가 시트의 「내 갤러리에서 가져오기」(사진함 상태가 필요해 route가 연결, 더 담을 수 있는 장수와 함께) */
   onImportFromGallery: (_maxCount: number) => void;
   /** 갤러리에서 가져오는 중이면 고른 장수(칸 로딩과 사진 작업 중 표시에 씀) */
@@ -58,15 +61,15 @@ export function BundleEdit({ onSaved, onImportFromGallery, galleryImporting }: B
   const save = async () => {
     const outcome = await actions.save();
     if (outcome === 'saved') {
-      onSaved?.();
+      onSaved();
       toastAfterNavigation(BUNDLE_MESSAGES.editSaved);
       router.replace(detailPath);
     } else if (outcome === 'forbidden') {
       toastAfterNavigation(BUNDLE_MESSAGES.editPermissionChanged);
-      onSaved?.();
+      onSaved();
       router.replace(detailPath);
     } else if (outcome === 'missing') {
-      onSaved?.();
+      onSaved();
       router.replace(detailPath);
     } else if (outcome === 'conflict' || outcome === 'failed')
       toast(BUNDLE_MESSAGES.editSaveFailed);

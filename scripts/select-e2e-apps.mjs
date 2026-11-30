@@ -7,7 +7,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 const ADMIN = ['apps/admin/', 'e2e/admin/'];
 const WEB = ['apps/web/', 'e2e/web/', 'e2e/mock-server/', 'e2e/production/'];
-// E2E와 무관(쉘은 mobile-e2e.yml, 문서는 workflow의 paths-ignore가 먼저 거름)
+// E2E와 무관(쉘은 mobile-e2e.yml). PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
 const NONE = ['apps/mobile-shell/', 'docs/', '.agents/', '.claude/', '.codex/'];
 
 /** 바뀐 파일 목록 → 돌릴 앱 목록. 모르는 경로(공통 패키지·루트 설정 등)는 둘 다 */

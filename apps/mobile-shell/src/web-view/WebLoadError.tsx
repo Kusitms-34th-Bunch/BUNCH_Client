@@ -19,7 +19,8 @@ export function WebLoadError({ onRetry }: { onRetry: () => void }) {
     AccessibilityInfo.announceForAccessibility('화면을 불러오지 못했어요');
   }, []);
   return (
-    <View style={styles.screen}>
+    // 덮인 WebView(이전 화면)를 VoiceOver 탐색에서 뺌(iOS 전용, 재시도하면 이 화면이 내려가며 풀림)
+    <View accessibilityViewIsModal style={styles.screen}>
       <Text accessibilityRole="header" style={[styles.title, semiBold]}>
         화면을 불러오지 못했어요
       </Text>
@@ -41,8 +42,13 @@ export function WebLoadError({ onRetry }: { onRetry: () => void }) {
 
 const styles = StyleSheet.create({
   // PageShell 본문과 같은 좌우 16, 제목·설명 사이 8(gap-s4)
+  // react-native-webview가 오류 뒤에도 WebView를 남기고 이 화면을 아래에 세로로 붙여, 틀 전체를 덮지 않으면 절반만 보임
   screen: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,

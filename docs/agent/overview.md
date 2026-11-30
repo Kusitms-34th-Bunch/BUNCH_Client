@@ -20,7 +20,7 @@
 
 ## Skill: 반복 작업의 실행 표면
 
-Skill은 "page 구현", "API 연동", "PR 준비"처럼 반복되는 작업 절차를 담는다. 어떤 작업에 어떤 skill을 쓰는지는 `AGENTS.md`의 "작업 진입점"과 `docs/agent/bootstrap.md`의 Skills 표가 기준이다.
+Skill은 "page 구현", "API 연동", "PR 준비"처럼 반복되는 작업 절차를 담는다. 어떤 작업에 어떤 skill을 쓰는지는 `AGENTS.md`의 "작업 진입점"과 `docs/agent/bootstrap.md`의 Skills 목록이 기준이다.
 
 사용자는 원하는 작업을 자연어로 요청하면 된다. agent가 bootstrap의 "요청에서 실행까지"에 따라 스킬을 선택하고 후속 구현·리뷰·검증을 이어간다. 키워드 추천은 보조 수단이며 질문을 실행 승인으로 바꾸지 않는다.
 

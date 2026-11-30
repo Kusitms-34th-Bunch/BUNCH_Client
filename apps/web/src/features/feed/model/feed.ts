@@ -141,7 +141,9 @@ export const toFeedBundle = (card: BundleCard): FeedBundle => {
     date: card.date ? toDateLabel(card.date) : undefined,
     photos: [...card.photos]
       .sort((a, b) => a.position - b.position)
-      .flatMap((photo) => (isSafeImageUrl(photo.imageUrl) ? [{ src: photo.imageUrl }] : [])),
+      .flatMap((photo) =>
+        isSafeImageUrl(photo.imageUrl) ? [{ id: toDomainId(photo.id), src: photo.imageUrl }] : [],
+      ),
     members: card.participants.map((member) =>
       member.profileAvailable
         ? {

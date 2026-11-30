@@ -64,6 +64,22 @@ describe('BundlePhoto', () => {
     },
   );
 
+  it('대체 이미지가 있는 사진 칸은 사진을 받는 동안 그 이미지를 배경으로 보인다', () => {
+    const { container } = render(
+      <BundlePhoto
+        variant="detail"
+        heroKey="bundle-1"
+        photos={[{ src: 'new-signed.jpg', placeholderSrc: 'card-signed.jpg' }, { src: 'b.jpg' }]}
+      />,
+    );
+    const first = container.querySelector<HTMLElement>('[data-hero-exit-key="bundle-1"]')!;
+    expect(first.style.backgroundImage).toContain('card-signed.jpg');
+    expect(first.dataset.heroPlaceholder).toBe('card-signed.jpg');
+    expect(first.querySelector('img')?.getAttribute('src')).toBe('new-signed.jpg');
+    const second = first.nextElementSibling as HTMLElement;
+    expect(second.style.backgroundImage).toBe('');
+  });
+
   it('공유 요소 키는 thumbnail이면 카드 전체, detail이면 첫 사진에만 붙는다', () => {
     const { container, rerender } = render(
       <BundlePhoto photos={photos} heroKey="bundle-photo-1" />,

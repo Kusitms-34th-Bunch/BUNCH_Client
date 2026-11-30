@@ -518,6 +518,49 @@ describe('heroImageReady(#621)', () => {
     await expect(heroImageReady(document.createElement('div'), 300)).resolves.toBeUndefined();
   });
 
+  it('칸에 카드 사진이 대체 이미지로 깔려 있으면 상세 사진 대신 그 사진의 디코드를 기다린다', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    let decoded = () => {};
+    const decode = vi
+      .spyOn(HTMLImageElement.prototype, 'decode')
+      .mockImplementation(() => new Promise<void>((resolve) => (decoded = resolve)));
+    onTestFinished(() => decode.mockRestore());
+    const { incoming, image } = page({ complete: false, naturalWidth: 0 });
+    image.closest<HTMLElement>('[data-hero-exit-key]')!.dataset.heroPlaceholder = 'card.jpg';
+    let done = false;
+    void heroImageReady(incoming, 300).then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(10);
+    expect(done).toBe(false);
+    decoded();
+    await vi.advanceTimersByTimeAsync(0);
+    // 상세 사진(image)은 아직 받지 않았어도 준비됨
+    expect(done).toBe(true);
+  });
+
+  it('대체 이미지를 받지 못하면(만료된 서명 주소 등) 상세 사진을 기다린다', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const failed = vi
+      .spyOn(HTMLImageElement.prototype, 'decode')
+      .mockImplementation(() => Promise.reject(new Error('expired')));
+    onTestFinished(() => failed.mockRestore());
+    const state = { complete: false, naturalWidth: 0 };
+    const { incoming, image } = page(state);
+    image.closest<HTMLElement>('[data-hero-exit-key]')!.dataset.heroPlaceholder = 'card.jpg';
+    let done = false;
+    void heroImageReady(incoming, 300).then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(done).toBe(false);
+    state.complete = true;
+    state.naturalWidth = 800;
+    image.dispatchEvent(new Event('load'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+  });
+
   it('hero 사진이 없으면 바로 준비된다', async () => {
     await expect(heroImageReady(document.createElement('div'), 300)).resolves.toBeUndefined();
   });

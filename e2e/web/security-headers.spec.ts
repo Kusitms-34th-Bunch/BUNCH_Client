@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// Report-Only 위반도 securitypolicyviolation 이벤트가 생겨, 허용 출처 누락·eval 회귀(zod jitless)를 잡음
+// 강제 CSP 위반은 securitypolicyviolation 이벤트로 잡혀, 허용 출처 누락·eval 회귀(zod jitless)를 잡음
 const collectViolations = async (page: Page) => {
   await page.addInitScript(() => {
     const store = window as unknown as { __cspViolations: string[] };
@@ -11,14 +11,13 @@ const collectViolations = async (page: Page) => {
   });
 };
 
-test('응답에 보안 헤더가 붙고 iframe 삽입 차단은 강제된다', async ({ page }) => {
+test('응답에 보안 헤더가 붙고 CSP는 강제된다', async ({ page }) => {
   const response = await page.goto('/feed');
   const headers = (await response?.allHeaders()) ?? {};
 
-  expect(headers['content-security-policy']).toBe(
-    "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
-  );
-  expect(headers['content-security-policy-report-only']).toContain("default-src 'self'");
+  expect(headers['content-security-policy']).toContain("default-src 'self'");
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['content-security-policy-report-only']).toBeUndefined();
   expect(headers['x-content-type-options']).toBe('nosniff');
 });
 

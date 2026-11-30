@@ -1,7 +1,7 @@
 import { NetworkError, TimeoutError } from 'ky';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './error';
-import { createRetryPolicy } from './retryPolicy';
+import { createRetryPolicy, requestFailureKind } from './retryPolicy';
 
 describe('createRetryPolicy', () => {
   const { shouldRetryQuery, shouldThrowQueryError } = createRetryPolicy();
@@ -71,5 +71,28 @@ describe('createRetryPolicy', () => {
     const error = new ApiError({ message: 'x', category: 'server', status: 500 });
     expect(policy.shouldRetryQuery(1, error)).toBe(true);
     expect(policy.shouldRetryQuery(2, error)).toBe(false);
+  });
+});
+
+describe('requestFailureKind', () => {
+  const request = new Request('https://example.com');
+
+  it('재시도 정책과 같은 기준으로 실패를 나눈다', () => {
+    const network = (cause?: unknown) => new ApiError({ message: 'x', category: 'network', cause });
+    expect(
+      requestFailureKind(network(new NetworkError(request, { cause: new TypeError('x') }))),
+    ).toBe('connection');
+    expect(requestFailureKind(network(new TypeError('x')))).toBe('connection');
+    expect(requestFailureKind(network(new TimeoutError(request)))).toBe('timeout');
+    expect(requestFailureKind(network(new DOMException('x', 'TimeoutError')))).toBe('timeout');
+    expect(requestFailureKind(network())).toBe('network');
+    expect(
+      requestFailureKind(new ApiError({ message: 'x', category: 'server', status: 503 })),
+    ).toBe('server');
+    expect(
+      requestFailureKind(new ApiError({ message: 'x', category: 'validation', status: 400 })),
+    ).toBe('client');
+    expect(requestFailureKind(new ApiError({ message: 'x', category: 'unknown' }))).toBe('unknown');
+    expect(requestFailureKind(new Error('x'))).toBe('unknown');
   });
 });
