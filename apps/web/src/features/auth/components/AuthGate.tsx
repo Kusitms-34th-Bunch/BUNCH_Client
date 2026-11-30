@@ -3,12 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-import {
-  appBridge,
-  isHandedOffToNativeTabs,
-  isNativeShell,
-  nativeShellTab,
-} from '@/shared/bridge/client';
+import { notifyAppReady, updateCheckGate } from '@/shared/bridge/appReady';
 import { PageErrorState } from '@/shared/components/layout/PageErrorState';
 import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
 import { setAnalyticsConsent } from '@/shared/config/posthog';
@@ -30,16 +25,6 @@ const unknownOnServer = () => null;
 /** 로그인·가입을 마친 뒤 이어 갈 초대가 보관돼 있는지(초대 링크로 들어온 사용자) */
 const readHasPendingInvitation = () => readPendingInvitation() !== null;
 
-let appReadySent = false;
-/** 앱 쉘에 첫 화면 준비를 한 번만 알림(이전 버전 앱이라 메서드가 없어도 무시) */
-const notifyAppReady = () => {
-  if (appReadySent || !isNativeShell()) return;
-  appReadySent = true;
-  // 쉘이 숨은 탭 미리 그리기·탭 전환에서 이 WebView가 다 그렸는지 읽는 표시(#608)
-  document.documentElement.setAttribute('data-app-ready', '');
-  // 보낸 WebView를 알려 쉘이 화면에 보이는 WebView의 신호로만 화면 전환 덮개를 걷게 함(#611)
-  void appBridge.appReady(nativeShellTab()).catch(() => {});
-};
 type AuthGateProps = {
   /** 가입을 마친 사용자의 도착 화면 경로(다른 feature 소유라 route가 전달) */
   destinations: PostLoginDestinations;
@@ -168,14 +153,19 @@ export function AuthGate({ destinations, children }: AuthGateProps) {
   useEffect(() => {
     if (!ready) return;
     // 보내는 순간에도 다시 확인(같은 commit에 도착 화면이 로딩을 붙인 경우)
+    // 보이는 WebView인지·탭 화면으로 넘긴 첫 화면인지는 notifyAppReady가 확인
     const send = () => {
-      // 탭 화면을 시작한 첫 화면 WebView는 곧 버려져 보내지 않음(탭 WebView가 보냄)
-      if (isHandedOffToNativeTabs()) return;
-      if (document.visibilityState === 'visible' && getPageLoadingCount() === 0) notifyAppReady();
+      // 업데이트 확인이 끝나기 전에는 스플래시를 유지(업데이트가 필요하면 안내만 보이게, #637)
+      if (!updateCheckGate.passed()) return;
+      if (getPageLoadingCount() === 0) notifyAppReady();
     };
     send();
+    const unsubscribe = updateCheckGate.subscribe(send);
     document.addEventListener('visibilitychange', send);
-    return () => document.removeEventListener('visibilitychange', send);
+    return () => {
+      unsubscribe();
+      document.removeEventListener('visibilitychange', send);
+    };
   }, [ready]);
 
   if (!session && !isPending) {
