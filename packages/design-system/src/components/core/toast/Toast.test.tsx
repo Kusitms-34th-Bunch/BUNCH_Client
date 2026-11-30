@@ -390,6 +390,29 @@ describe('toast()', () => {
       await advance(3500);
     });
 
+    it('restarts the full 3 seconds on refresh even after the timer was paused', async () => {
+      const setHidden = (hidden: boolean) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        act(() => {
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+      };
+      render(<Toaster />);
+      await show(FAILURE);
+      await advance(2000);
+      // 화면이 숨겨진 동안 sonner 타이머가 멈추며 남은 시간(약 1초)을 줄여 둠
+      setHidden(true);
+      await advance(4000);
+      setHidden(false);
+
+      await show(FAILURE);
+      await advance(2000);
+      expect(screen.getByText(FAILURE)).toBeTruthy();
+      await advance(1500);
+      expect(screen.queryByText(FAILURE)).toBeNull();
+      Reflect.deleteProperty(document, 'hidden');
+    });
+
     it('keeps refreshing on the web while the web toast is shown, without asking the presenter', async () => {
       render(<Toaster />);
       await show(FAILURE);

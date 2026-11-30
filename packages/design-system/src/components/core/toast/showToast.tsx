@@ -94,6 +94,7 @@ let showing: {
   position: 'top' | 'bottom';
   until: number;
   webId?: string | number;
+  nudged?: boolean;
 } | null = null;
 
 /** 반복을 묶을 문구를 등록하고 해제 함수를 돌려줌. 나중에 등록한 것이 이김(등록·해제 때 떠 있던 기록은 비움) */
@@ -154,6 +155,8 @@ export const toast = (
   // 같은 동작에서 화면 상태를 바꾸고(탭 막대가 다시 나타남 등) 토스트를 부르면 DOM이 아직 옛 상태이므로, 반영된 다음 프레임에 한 번 더 잼
   requestAnimationFrame(syncAnchorInset);
 
+  const nudged = previous?.webId !== undefined && !previous.nudged;
+  if (entry) entry.nudged = nudged;
   const webId = sonnerToast.custom(
     (toastId) => (
       <Toast
@@ -174,9 +177,10 @@ export const toast = (
       </Toast>
     ),
     {
-      // 같은 id면 sonner가 애니메이션 없이 그 자리에서 바꾸고 노출 시간을 처음부터 셈
+      // 같은 id면 sonner가 애니메이션 없이 그 자리에서 바꿈. 남은 시간은 duration이 바뀔 때만 다시 채워서(sonner 2.0.8)
+      // ponytail: 새로 고칠 때마다 1ms를 번갈아 더해 처음부터 세게 함, sonner가 갱신 시 재시작을 지원하면 제거
       ...(previous?.webId !== undefined && { id: previous.webId }),
-      duration: resolvedDuration,
+      duration: resolvedDuration + (nudged ? 1 : 0),
       position: position === 'top' ? 'top-center' : 'bottom-center',
       onDismiss: release,
       onAutoClose: release,
