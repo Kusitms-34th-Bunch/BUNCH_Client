@@ -224,6 +224,7 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
 - 화면이 mutation을 완료로 취급하기 전에 refetch가 시작돼야 하면 invalidate를 `await`한다.
 - mutation 직후 navigate하고 목적지의 loader·guard가 그 cache를 읽는다면, navigate 전에 `setQueryData`로 값을 확정하거나 invalidate를 `await`한다. 구독자가 없는 query는 invalidate가 stale 표시만 하고, fire-and-forget이면 loader가 갱신 전 cache를 읽어 이전 화면으로 되돌려 보내는 레이스가 생긴다(다른 프로젝트에서 WebKit E2E에서만 재현된 사례).
 - 한 mutation이 여러 key를 함께 무효화해야 하면(예: 번들 발행 뒤 초안 목록과 번치 홈 번들 목록·개수) 무효화를 함수 하나로 묶어 mutation hook과 다른 화면이 같은 범위를 쓰게 한다. 같은 feature의 key만 다루면 그 feature의 `queries/`에, 다른 feature의 key까지 다루면 feature 내부를 서로 import하지 않도록 `src/shared/query/`에 둔다.
+- 다른 feature의 캐시를 맞추는 일을 공용 key(`sharedKeys`) 무효화로 할 수 없어 route가 콜백으로 연결하면(예: 번들 수정 저장 뒤 피드·번들 상세를 맞추는 `BundleEdit`의 `onSaved`), 그 콜백은 필수 prop으로 둔다. 선택 prop이면 새 route가 연결을 빠뜨려도 검사가 잡지 못하고, 필수면 `yarn typecheck`가 막는다(2026-11-30). 테스트에서도 `vi.fn()`을 넘긴다.
 - 아직 소유하는 query가 없는 데이터를 위해 미리 query key나 cache 항목을 만들지 않는다.
 - 일반적인 mutation 성공 처리에는 `resetQueries`, `removeQueries`를 사용하지 않는다.
 - 서버 상태를 local state 또는 전역 store에 불필요하게 복제하지 않는다.
