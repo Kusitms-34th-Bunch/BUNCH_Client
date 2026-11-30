@@ -39,10 +39,9 @@ export function AppUpdateDialog() {
       return;
     }
     let active = true;
+    // 대기는 판정이 화면에 반영된 뒤 아래 effect에서 풂(덮개가 그려지기 전에 AuthGate가 스플래시를 걷지 않게)
     const decide = (required: boolean) => {
-      if (!active) return;
-      setRequiredAtStart(required);
-      updateCheckGate.done();
+      if (active) setRequiredAtStart(required);
     };
     void readAppVersion().then(
       (app) => decide(isUpdateRequired(app)),
@@ -56,15 +55,19 @@ export function AppUpdateDialog() {
       clearTimeout(timer);
     };
   }, []);
-  const { data: requiredByServer, isFetchedAfterMount } = useQuery({
+  useEffect(() => {
+    if (requiredAtStart !== undefined) updateCheckGate.done();
+  }, [requiredAtStart]);
+  const [mountedAt] = useState(() => Date.now());
+  const { data: requiredByServer, dataUpdatedAt } = useQuery({
     ...appUpdateRequiredQueryOptions(),
     enabled: isNativeShell(),
   });
-  // 연 뒤 새로 받은 서버 답을 따름(최소 버전을 내린 배포도 풀리게). 답이 없거나 실패하면 시작 판정 유지
-  const updateRequired =
-    isFetchedAfterMount && requiredByServer !== undefined
-      ? requiredByServer
-      : requiredAtStart === true || requiredByServer === true;
+  // 연 뒤 성공한 서버 답만 따름(최소 버전을 내린 배포도 풀리게). 실패한 재조회는 캐시된 이전 답으로 풀지 않고 시작 판정 유지
+  const answeredAfterMount = requiredByServer !== undefined && dataUpdatedAt >= mountedAt;
+  const updateRequired = answeredAfterMount
+    ? requiredByServer
+    : requiredAtStart === true || requiredByServer === true;
   // 업데이트가 필요하면 화면 내용을 기다리지 않고 스플래시를 걷음(숨어 있으면 보이게 될 때)
   useEffect(() => {
     if (!updateRequired) return;

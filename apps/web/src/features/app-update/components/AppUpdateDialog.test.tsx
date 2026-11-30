@@ -127,6 +127,23 @@ describe('AppUpdateDialog', () => {
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   });
 
+  it('연 뒤 재조회가 실패하면 캐시된 이전 「괜찮음」으로 풀지 않는다', async () => {
+    shell.getAppVersion.mockResolvedValue({ version: '1.0.0', build: '7' });
+    server.use(http.get('*/api/app-version', () => HttpResponse.error()));
+    const client = createTestQueryClient();
+    // 같은 세션에서 열기 전에 받아 둔 답(이전 기준). 30분이 지나 열 때 다시 물음
+    client.setQueryData(appUpdateKeys.required(), false, {
+      updatedAt: Date.now() - 31 * 60 * 1000,
+    });
+    render(<AppUpdateDialog />, { wrapper: createQueryWrapper(client) });
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    // 이전 데이터가 있으면 실패해도 status는 success로 남아 실패 횟수로 확인
+    await vi.waitFor(() =>
+      expect(client.getQueryState(appUpdateKeys.required())?.errorUpdateCount).toBe(1),
+    );
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  });
+
   it('이전 쉘은 쉘에 묻지 않고 바로 막는다', async () => {
     shell.hasVersion = false;
     server.use(http.get('*/api/app-version', () => new Promise(() => {})));
