@@ -13,10 +13,14 @@ const clickUntil = async (button: Locator, done: () => Promise<void>) => {
 
 // 유니버셜 링크로 앱이 열려 쉘 WebView가 이 주소를 연 경우: 쉘이 있다는 표시만 흉내 냄(bridge 응답은 오지 않음)
 // 탭 전환 같은 응답을 기다리는 동작은 멈추므로, 쉘 흉내 테스트는 초대 확인 화면까지만 봄
+// 버전을 알려 주는 지금 쉘로 보이게 getAppVersion만 둠(목록이 없으면 이전 쉘로 보고 업데이트 모달로 막음, #632). 답이 없어 확인을 건너뜀
 const asAppShell = (page: Page) =>
   page.addInitScript(() => {
     // 브라우저에서 실행되는 함수라 window와 같은 globalThis에 넣음(E2E 타입 설정에 DOM 타입이 없음)
-    Object.assign(globalThis, { ReactNativeWebView: { postMessage: () => {} } });
+    Object.assign(globalThis, {
+      ReactNativeWebView: { postMessage: () => {} },
+      __bridgeMethods__: ['getAppVersion'],
+    });
   });
 
 test.describe('앱 안에서 연 초대 링크', () => {

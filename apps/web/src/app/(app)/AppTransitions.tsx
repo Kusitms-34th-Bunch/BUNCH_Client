@@ -138,26 +138,28 @@ const photoHero = hero(
 const ZOOM_MS = 450;
 const ZOOM_EASING = [0.3, 0.7, 0.4, 1] as const;
 const tuneZoom =
-  (opening: boolean, behindIds: readonly string[], frontId: string) =>
+  (opening: boolean, behindIds: readonly string[], frontId: string, waitPhoto: boolean) =>
   (params: Parameters<ReturnType<typeof guardZoom>>[0]) => {
     params.animation.set({ integrator: cubicBezierIntegrator(ZOOM_MS, ZOOM_EASING) });
-    guardZoom(opening, behindIds, frontId)(params);
+    guardZoom(opening, behindIds, frontId, waitPhoto)(params);
   };
-const zoomOver = (behindIds: readonly string[], frontId: string) =>
+const zoomOver = (behindIds: readonly string[], frontId: string, waitPhoto = false) =>
   zoom(
     { type: 'static' },
     {
       override: {
-        forward: tuneZoom(true, behindIds, frontId),
-        backward: tuneZoom(false, behindIds, frontId),
+        forward: tuneZoom(true, behindIds, frontId, waitPhoto),
+        backward: tuneZoom(false, behindIds, frontId, waitPhoto),
       },
     },
   );
 const feedCommentsZoom = zoomOver([MAIN_TAB_PATHS.feed], FEED_PATHS.transitionIds.bundleComments);
 // 번치 탭·다른 번치 프로필 격자 → 번들 상세: 인스타 프로필 그리드 → 게시물(SSGOI showcase Instagram 「Grid → Post」 zoom static)
+// 열 때 상세 첫 사진 디코드까지 기다림(재생 직후 큰 사진을 처음 그리며 앞부분을 건너뛰지 않게, pageGuards guardZoom)
 const bunchGridZoom = zoomOver(
   [BUNCH_HOME_PATHS.home, BUNCH_HOME_PATHS.transitionIds.otherBunch],
   FEED_PATHS.transitionIds.bundle,
+  true,
 );
 const sheetOver = (behindId: string) =>
   sheet(

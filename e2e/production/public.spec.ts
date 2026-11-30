@@ -5,8 +5,12 @@ import { type Page, expect, test } from '@playwright/test';
 
 // 앱 화면은 쉘 안에서만 열려서, 가드 연결은 쉘이 있다는 표시만 흉내 내 확인(bridge 응답은 오지 않음)
 // e2e는 DOM 타입이 없어 브라우저 코드를 문자열로 넘김
+// 버전을 알려 주는 지금 쉘로 보이게 getAppVersion만 둠(목록이 없으면 이전 쉘로 보고 업데이트 모달로 막음, #632)
 const asAppShell = (page: Page) =>
-  page.addInitScript({ content: 'window.ReactNativeWebView = { postMessage: () => {} }' });
+  page.addInitScript({
+    content:
+      "window.ReactNativeWebView = { postMessage: () => {} }; window.__bridgeMethods__ = ['getAppVersion']",
+  });
 
 test('브라우저로 연 앱 화면은 앱 설치 안내를 보여 준다', async ({ page }) => {
   await page.goto('/bunch');
