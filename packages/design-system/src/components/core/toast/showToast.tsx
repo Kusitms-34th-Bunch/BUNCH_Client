@@ -123,8 +123,13 @@ export const toast = (
     !repeatIgnored.has(message) || action || !Number.isFinite(resolvedDuration)
       ? null
       : { message, position, until: now + resolvedDuration };
+  // 웹 토스트는 닫힐 때(release) 기록을 비우므로 그대로 떠 있다고 봄(sonner가 화면이 숨겨진 동안 타이머를 멈춤)
+  // 앱 쪽 표시는 닫힘을 알 수 없어 노출 시간으로 추정
   const previous =
-    entry && showing?.message === message && showing.position === position && now < showing.until
+    entry &&
+    showing?.message === message &&
+    showing.position === position &&
+    (showing.webId !== undefined || now < showing.until)
       ? showing
       : null;
   if (!previous) sonnerToast.dismiss();
@@ -132,21 +137,17 @@ export const toast = (
   const release = () => {
     if (entry && showing === entry) showing = null;
   };
-  // 위쪽 토스트는 하단 고정 요소와 겹치지 않아 늘 웹으로 그림
-  if (position === 'bottom' && presenter) {
+  // 위쪽 토스트는 하단 고정 요소와 겹치지 않아 늘 웹으로 그림. 웹에 떠 있는 같은 토스트는 웹에서 새로 고침(쉘이 거절한 뒤 다시 등장하지 않게)
+  if (position === 'bottom' && presenter && previous?.webId === undefined) {
     const presentation: ToastPresentation = {
       message,
       icon,
       action,
       duration: Number.isFinite(resolvedDuration) ? resolvedDuration : null,
       fullWidth,
-      ...(previous && previous.webId === undefined && { refresh: true }),
+      ...(previous && { refresh: true }),
     };
-    if (presenter.show(presentation)) {
-      // 웹에 떠 있던 같은 토스트는 앱 쪽으로 넘어갔으니 닫음
-      if (previous?.webId !== undefined) sonnerToast.dismiss(previous.webId);
-      return;
-    }
+    if (presenter.show(presentation)) return;
   }
   presenter?.hide();
   syncAnchorInset();

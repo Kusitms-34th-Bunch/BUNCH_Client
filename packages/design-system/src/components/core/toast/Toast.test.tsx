@@ -379,6 +379,30 @@ describe('toast()', () => {
       expect(screen.queryByText(FAILURE)).toBeNull();
     });
 
+    it('refreshes a web toast still shown even after its 3 seconds of wall clock (paused timer)', async () => {
+      render(<Toaster />);
+      await show(FAILURE);
+      const first = screen.getByText(FAILURE);
+      // 화면이 숨겨져 sonner 타이머가 멈춘 경우처럼 시각만 지남
+      vi.setSystemTime(Date.now() + 4000);
+      await show(FAILURE);
+      expect(screen.getByText(FAILURE)).toBe(first);
+      await advance(3500);
+    });
+
+    it('keeps refreshing on the web while the web toast is shown, without asking the presenter', async () => {
+      render(<Toaster />);
+      await show(FAILURE);
+      const first = screen.getByText(FAILURE);
+      const { present, unregister } = presenter();
+
+      await show(FAILURE);
+      expect(present).not.toHaveBeenCalled();
+      expect(screen.getByText(FAILURE)).toBe(first);
+      unregister();
+      await advance(3500);
+    });
+
     it('shows a registered message anew after the web toast is closed', async () => {
       render(<Toaster />);
       await show(FAILURE);

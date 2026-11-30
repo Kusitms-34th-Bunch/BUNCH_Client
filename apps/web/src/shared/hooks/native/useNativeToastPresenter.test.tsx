@@ -111,8 +111,13 @@ describe('useNativeToastPresenter', () => {
     const { unmount } = renderHook(() => useNativeToastPresenter('bunch', true));
 
     act(() => toast('일시적인 오류'));
+    const first = await webToast('일시적인 오류');
 
-    expect(await webToast('일시적인 오류')).toBeTruthy();
+    // 웹에 떠 있는 동안 다시 오면 쉘에 다시 묻지 않고 웹 토스트를 그 자리에서 새로 고침
+    act(() => toast('일시적인 오류'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(showNativeToast).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('일시적인 오류')).toBe(first);
     unmount();
     release();
   });
