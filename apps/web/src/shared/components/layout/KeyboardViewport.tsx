@@ -6,6 +6,8 @@ import { cubicBezierEasing } from '@/shared/components/layout/easeOutIntegrator.
 import { KEYBOARD_MIN_HEIGHT, isKeyboardShown } from '@/shared/lib/keyboard';
 
 const HEIGHT_VAR = '--keyboard-viewport-height';
+// 아래 영역이 움직이는 동안 그 아래에 깔 배경 띠 높이(PageShell, 움직이는 거리만큼만 두고 끝나면 지움)
+const BAND_VAR = '--keyboard-follow-band';
 
 // 입력란이 본문 안에서 보이게 둘 때 키보드 위 여백
 const REVEAL_MARGIN = 16;
@@ -17,7 +19,9 @@ const FOLLOWERS =
 const SPACER = '[data-app-frame] > [data-safe-area-bottom]';
 // 쉘 알림과 보이는 높이가 이만큼 안쪽으로 다르면 같은 목표로 보고 처음부터 다시 움직이지 않음
 const SAME_TARGET_PX = 2;
-const followEase = cubicBezierEasing([0.2, 0.8, 0.2, 1]);
+const FOLLOW_CURVE = [0.2, 0.8, 0.2, 1] as const;
+const followEase = cubicBezierEasing(FOLLOW_CURVE);
+const FOLLOW_EASING = `cubic-bezier(${FOLLOW_CURVE.join(', ')})`;
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -55,6 +59,8 @@ export function KeyboardViewport() {
     let heightFrame = 0;
     // 움직이는 동안 transform을 준 아래 영역
     let lifted: HTMLElement[] = [];
+    // Web Animations로 움직이는 중인 애니메이션(합성 단계에서 돌아 JS가 바빠도 프레임이 밀리지 않음)
+    let running: Animation[] = [];
     // 입력란을 벗어나 키보드를 닫는 중(다시 입력란에 초점이 오면 풂)
     let dismissing = false;
     // 쉘이 마지막으로 알려 준 키보드 상태(알림을 받은 뒤로는 열림·닫힘을 이 값으로 판단, 없으면 undefined)
@@ -81,6 +87,9 @@ export function KeyboardViewport() {
       main.style.paddingBottom = `${current + shrink}px`;
     };
     const land = () => {
+      for (const animation of running) animation.cancel();
+      running = [];
+      root.style.removeProperty(BAND_VAR);
       for (const element of lifted) {
         element.style.transform = '';
         element.style.willChange = '';
@@ -113,6 +122,7 @@ export function KeyboardViewport() {
       };
       if (reducedMotion() || duration <= 0 || Math.abs(end - start) < 1) return finish();
       lifted = [...document.querySelectorAll<HTMLElement>(FOLLOWERS)];
+      root.style.setProperty(BAND_VAR, `${Math.ceil(Math.abs(end - start))}px`);
       for (const element of lifted) element.style.willChange = 'transform';
       lift(start);
       // 본문 안 입력란이 열림 내내 키보드 뒤에 있다가 끝에 튀지 않게 줄어들 만큼 미리 스크롤
@@ -120,6 +130,23 @@ export function KeyboardViewport() {
       if (!grow) {
         makeRoom(-end);
         revealFocused(-end);
+      }
+      // 지원하면 Web Animations(합성 단계에서 재생해 매 프레임 JS로 옮길 때의 끊김이 없음), 없으면 매 프레임 직접 옮김
+      if (lifted.every((element) => typeof element.animate === 'function')) {
+        const keyframes = [
+          { transform: `translate3d(0, ${start}px, 0)` },
+          { transform: `translate3d(0, ${end}px, 0)` },
+        ];
+        const animations = lifted.map((element) =>
+          element.animate(keyframes, { duration, easing: FOLLOW_EASING, fill: 'forwards' }),
+        );
+        running = animations;
+        // 중간에 다른 목표로 바뀌면(land가 취소) 끝 처리를 하지 않음
+        void Promise.all(animations.map((animation) => animation.finished)).then(
+          () => running === animations && finish(),
+          () => undefined,
+        );
+        return;
       }
       const startedAt = performance.now();
       const step = (now: number) => {

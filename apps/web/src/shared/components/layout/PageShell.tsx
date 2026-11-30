@@ -184,7 +184,12 @@ export function PageShell({
       {/* data-toast-anchor: toast()가 이 영역 위 4px에 토스트를 놓음(디자인 시스템 Toast spec) */}
       {bottom ? (
         // 키보드를 따라 본문 위로 올라가는 동안 본문이 비치지 않게 화면 배경을 물려받음(KeyboardViewport)
-        <div data-toast-anchor="wrapper" className="shrink-0 bg-inherit">
+        // 키보드를 따라 움직이는 동안만 아래로 같은 배경 띠(--keyboard-follow-band, KeyboardViewport): 키보드보다 앞서 올라가도 틈으로 본문이 비치지 않게
+        // 움직이는 거리만큼만 깔고 끝나면 0이라 문서 스크롤 영역을 늘리지 않음
+        <div
+          data-toast-anchor="wrapper"
+          className="relative shrink-0 bg-inherit after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-(--keyboard-follow-band,0px) after:bg-inherit"
+        >
           {bottom}
         </div>
       ) : null}
