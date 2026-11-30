@@ -64,7 +64,7 @@ pnpm dlx eas-cli@latest build --platform ios --profile development
 - 새 버전이 App Store에서 「판매 중」이 된 뒤에 올린다. 심사 중에 올리면 사용자가 받을 업데이트가 없다. 심사 빌드는 더 새 버전이라 막히지 않는다.
 - 같은 버전 안의 이전 빌드만 막을 때는 `build`도 올린다(아래 빌드 번호 확인이 먼저).
 - 버전을 알려 주지 못하는 이전 앱(1.1.1 이하)은 1.1.1 빌드 1로 보고 비교한다. 최소값을 이보다 올리면 이전 앱 모두가 막힌다.
-- 빌드 번호는 쉘이 `expo-constants`로 읽는 `ios.buildNumber`다. `eas.json`은 원격 번호 자동 증가(`appVersionSource: remote`, `autoIncrement`)인데, 이 번호가 쉘이 보고하는 값에 들어가는지는 확인하지 않았다(`app.json` 값은 1). 그래서 최소값의 `build`는 1로 두고 버전만 올린다. 같은 버전 안의 이전 빌드를 막아야 하면 실기기에서 쉘이 보고하는 값부터 확인한다.
+- 빌드 번호는 쉘이 `expo-constants`로 읽는 `ios.buildNumber`다. `eas.json`은 원격 번호 자동 증가(`appVersionSource: remote`, `autoIncrement`)인데, 이 번호가 쉘이 보고하는 값에 들어가는지는 확인하지 않았다(`app.json` 값은 1). 그래서 최소값의 `build`는 형식상 가장 작은 0으로 두고 버전만 올린다. 같은 버전 안의 이전 빌드를 막아야 하면 실기기에서 쉘이 보고하는 값부터 확인한다.
 
 ### TestFlight 테스터용 빌드와 심사용 빌드
 
