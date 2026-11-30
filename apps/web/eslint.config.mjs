@@ -7,6 +7,31 @@ const FEATURE_IMPORT_EXCEPTIONS = {
   bundle: ['photo-box'],
   'bunch-home': ['bundle'],
 };
+// 예외 feature가 가져와도 되는 모듈(공개 목록). 목록 밖 내부 경로는 막음, 새 모듈을 넣기보다 shared로 옮기기
+const FEATURE_PUBLIC_MODULES = {
+  'photo-box': [
+    'components/MemberFilter',
+    'components/NoBunch',
+    'components/PhotoActionMenu',
+    'components/PhotoBoxEmpty',
+    'components/PhotoCell',
+    'components/PhotoDetailMenu',
+    'components/PhotoDragSelect',
+    'components/PhotoViewerSwiper',
+    'components/UndatedPhotos',
+    'constants/messages',
+    'constants/paths',
+    'contexts/PhotoSelectionContext',
+    'hooks/usePhotoBox',
+    'hooks/usePhotoViewer',
+  ],
+  bundle: ['queries/bundles'],
+};
+// 테스트(*.test·testing/)에서만 더 허용하는 모듈
+const FEATURE_TEST_MODULES = {
+  'photo-box': ['fixtures/photoBox.fixture'],
+  bundle: ['api/bundles'],
+};
 // 서버(Route Handler·RSC) 전용 파일. 쿠키·토큰·백엔드 주소를 다뤄 브라우저 코드에서 import 금지(docs/architecture/api-boundary.md)
 const SERVER_ONLY_API = {
   group: ['@/shared/api/server', '@/shared/api/server/*'],
@@ -15,22 +40,27 @@ const SERVER_ONLY_API = {
 const FEATURES = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
-const featureBoundaries = FEATURES.map((feature) => {
-  const allowed = [feature, ...(FEATURE_IMPORT_EXCEPTIONS[feature] ?? [])];
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 상위 폴더를 막으면 안의 파일을 다시 열 수 없는 gitignore 규칙 때문에 group 대신 정규식으로 허용 경로를 뺌
+const featureBoundary = (feature, files, modulesOf) => {
+  // 자기 feature는 `..`로 밖에 나가는 경로를 빼고 허용, 목록 모듈은 글자 그대로 비교
+  const allowed = [
+    `${feature}(?:/(?!.*\\.\\.).*)?`,
+    ...(FEATURE_IMPORT_EXCEPTIONS[feature] ?? []).flatMap((name) =>
+      modulesOf(name).map((module) => escapeRegExp(`${name}/${module}`)),
+    ),
+  ];
   return {
-    files: [`src/features/${feature}/**/*.{ts,tsx}`],
+    files,
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: [
-                '@/features/*',
-                ...allowed.flatMap((name) => [`!@/features/${name}`, `!@/features/${name}/**`]),
-              ],
+              regex: `^@/features/(?!(?:${allowed.join('|')})$)`,
               message:
-                '다른 feature의 내부 파일은 import하지 않습니다. 공통 부분은 shared로 옮기거나 route에서 조합합니다.',
+                '다른 feature의 내부 파일은 import하지 않습니다. 공통 부분은 shared로 옮기거나 route에서 조합합니다(예외 feature는 eslint.config.mjs FEATURE_PUBLIC_MODULES만).',
             },
             SERVER_ONLY_API,
           ],
@@ -38,7 +68,16 @@ const featureBoundaries = FEATURES.map((feature) => {
       ],
     },
   };
-});
+};
+const publicModules = (name) => FEATURE_PUBLIC_MODULES[name] ?? [];
+const featureBoundaries = FEATURES.flatMap((feature) => [
+  featureBoundary(feature, [`src/features/${feature}/**/*.{ts,tsx}`], publicModules),
+  featureBoundary(
+    feature,
+    [`src/features/${feature}/**/*.test.{ts,tsx}`, `src/features/${feature}/testing/**/*.{ts,tsx}`],
+    (name) => [...publicModules(name), ...(FEATURE_TEST_MODULES[name] ?? [])],
+  ),
+]);
 
 const SHARED_NO_FEATURE = {
   group: ['@/features/*', '@/app/*'],
