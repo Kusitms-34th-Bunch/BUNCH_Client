@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import type { PhotoBoxPhoto } from '../lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { PhotoCell } from './PhotoCell';
 
 const photo = (src: string): PhotoBoxPhoto => ({

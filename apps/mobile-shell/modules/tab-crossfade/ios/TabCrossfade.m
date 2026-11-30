@@ -5,8 +5,19 @@
 
 // 탭 전환 시간(웹 app/(app)/_transitions/tabCrossfade.ts의 TAB_CROSSFADE_DURATION_MS와 같은 값)
 static const NSTimeInterval kTabCrossfadeDuration = 0.08;
-// 들어오는 탭 WebView가 다시 그려지기를 기다리는 최대 시간. 다시 붙은 WebView는 약 60ms 빈 화면이라 그린 뒤 페이드
+// 들어오는 탭 WebView를 기다리는 최대 시간. 다시 붙은 WebView는 약 60ms 빈 화면이라 그린 뒤 페이드
 static const NSTimeInterval kWebViewPaintTimeout = 0.15;
+// 웹이 아직 다 그리지 않은 탭(`data-app-ready` 없음)은 그때까지 지금 화면을 둠(빈 흰 화면 대신, #608)
+static const NSTimeInterval kWebViewReadyTimeout = 0.6;
+// 기다리는 전환을 애니메이션 없이 바로 끝냄. 기다리는 동안 다른 탭을 누르면 부름(연달아 누른 탭이 버려지지 않게, #587)
+static void (^BNFinishWaitingTransition)(void) = nil;
+// 기다리는 전환의 번호(겹친 전환이 남의 끝내기를 지우지 않게)
+static NSUInteger BNWaitingTransitionId = 0;
+static NSString *const kWebViewPaintScript =
+    @"const ready = () => document.documentElement.hasAttribute('data-app-ready');"
+    @"if (!ready()) await new Promise((r) => { const end = Date.now() + 600;"
+    @"  const t = setInterval(() => { if (ready() || Date.now() > end) { clearInterval(t); r(); } }, 30); });"
+    @"await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))";
 
 // 꾹 누르기가 인식된 뒤 손을 뗄 때까지(그동안 다른 탭 선택은 무시, 아래 shouldSelect). 상한을 둔 시각으로 저장
 // iOS 26 탭 바는 누른 채 끌어 탭을 고를 수 있어, 전환 시트가 열린 채 다른 탭으로 넘어갔음(#583 시뮬레이터)
@@ -55,11 +66,30 @@ static WKWebView *BNFindWebView(UIView *view)
   }
 
   __block BOOL started = NO;
+  NSUInteger transitionId = ++BNWaitingTransitionId;
+  void (^clearHandle)(void) = ^{
+    if (BNWaitingTransitionId == transitionId) {
+      BNFinishWaitingTransition = nil;
+    }
+  };
+  void (^finishNow)(void) = ^{
+    if (started) {
+      return;
+    }
+    started = YES;
+    clearHandle();
+    BOOL cancelled = context.transitionWasCancelled;
+    if (cancelled) {
+      [toView removeFromSuperview];
+    }
+    [context completeTransition:!cancelled];
+  };
   void (^fade)(void) = ^{
     if (started) {
       return;
     }
     started = YES;
+    clearHandle();
     [UIView animateWithDuration:kTabCrossfadeDuration
         delay:0
         options:UIViewAnimationOptionCurveLinear
@@ -81,15 +111,26 @@ static WKWebView *BNFindWebView(UIView *view)
     fade();
     return;
   }
-  // 웹 페이지가 다시 보이게 된 뒤 프레임 두 번을 그리면 시작(다시 붙은 WebView의 빈 화면 방지), 응답이 없으면 시간 초과로 시작
-  [webView callAsyncJavaScript:@"await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))"
+  BNFinishWaitingTransition = finishNow;
+  // 웹이 다 그린 뒤 프레임 두 번을 그리면 시작(다시 붙은 WebView의 빈 화면 방지), 응답이 없으면 시간 초과로 시작
+  [webView callAsyncJavaScript:kWebViewPaintScript
                      arguments:nil
                        inFrame:nil
               inContentWorld:WKContentWorld.defaultClientWorld
              completionHandler:^(__unused id result, __unused NSError *error) {
                fade();
              }];
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kWebViewPaintTimeout * NSEC_PER_SEC)),
+  // 상한: 다 그린 탭은 0.15초(전과 같음), 아직이면 0.6초
+  [webView evaluateJavaScript:@"document.documentElement.hasAttribute('data-app-ready')"
+                      inFrame:nil
+               inContentWorld:WKContentWorld.defaultClientWorld
+            completionHandler:^(id result, __unused NSError *error) {
+              if ([result isKindOfClass:[NSNumber class]] && [result boolValue]) {
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kWebViewPaintTimeout * NSEC_PER_SEC)),
+                    dispatch_get_main_queue(), fade);
+              }
+            }];
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kWebViewReadyTimeout * NSEC_PER_SEC)),
       dispatch_get_main_queue(), fade);
 }
 
@@ -388,6 +429,9 @@ static void BNInstallTabLongPress(UITabBarController *controller)
         // 꾹 누르는 중 다른 탭 선택은 무시(누른 채 끌어 다른 탭으로 넘어가지 않게). 지금 탭 다시 누름은 그대로
         // VoiceOver·스위치 제어는 막지 않음(누른 채 끌기가 없고, 무시되면 알 수 없음)
         CFTimeInterval now = CACurrentMediaTime();
+        if (BNFinishWaitingTransition && tabBar.selectedViewController != target) {
+          BNFinishWaitingTransition();
+        }
         BOOL assistive = UIAccessibilityIsVoiceOverRunning() || UIAccessibilityIsSwitchControlRunning();
         if (!assistive && now < BNTabLongPressUntil &&
             tabBar.selectedViewController != target) {

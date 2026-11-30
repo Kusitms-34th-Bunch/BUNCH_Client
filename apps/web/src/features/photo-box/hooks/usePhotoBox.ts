@@ -1,9 +1,9 @@
 import { useInfiniteQuery, useQuery, type UseInfiniteQueryResult } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
+import type { PhotoBoxPreview } from '@/shared/lib/photos/preview';
+import type { PhotoBoxActions, PhotoBoxData, PhotoBoxState } from '@/shared/lib/photos/types';
 import { bunchMembersQueryOptions } from '@/shared/query/bunchMembers';
 import { myProfileQueryOptions } from '@/shared/query/myProfile';
-import type { PhotoBoxPreview } from '../lib/preview';
-import type { PhotoBoxActions, PhotoBoxData, PhotoBoxState } from '../lib/types';
 import { saveToAlbum } from '../api/albumSave';
 import {
   datedPhotosQueryOptions,
@@ -202,6 +202,9 @@ export function usePhotoBox(
     deletePhotos: async (ids) => {
       const { deletedCount } = await removeMutation.mutateAsync(ids);
       return { removedCount: deletedCount };
+    },
+    refreshPhotos: async () => {
+      await Promise.all([datedQuery.refetch(), undatedQuery.refetch()]);
     },
   };
 

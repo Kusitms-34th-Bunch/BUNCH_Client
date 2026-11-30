@@ -140,6 +140,8 @@ export function OtherBunch({
   const errorStatus = apiErrorStatus(home.error);
   if (errorStatus === 400) notFound();
   if (deleted) return <BlockedBunchScreen onBack={back} checking />;
+  // 확인 중 404는 화면 모양만(아래 오류 화면이 비치지 않게)
+  if (errorStatus === 404 && access === 'checking') return <OtherBunchSkeleton onBack={back} />;
   // ponytail: 상대가 나를 차단한 응답은 명세에 없어 403을 차단으로 봄(비공개는 403이 아니라 canView로 옴), 다른 이유일 수 있어 다시 시도 둠
   if (errorStatus === 403) {
     return (

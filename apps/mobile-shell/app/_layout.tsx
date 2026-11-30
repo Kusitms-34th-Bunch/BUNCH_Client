@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 // 스플래시 자동 닫힘을 가장 먼저 막음(애니메이션 화면이 덮은 뒤 닫힘)
 import '../src/splash/state';
-import { listenPushOpens } from '../src/push-open';
+import { listenPushOpens } from '../src/push/push-open';
 import { SplashOverlay } from '../src/splash/SplashOverlay';
 import { postMessage } from '../src/web-view/app-bridge';
 import { listenKeyboardFrames } from '../src/web-view/keyboard-events';

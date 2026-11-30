@@ -3,16 +3,15 @@
 import { toast } from '@app/design-system';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { BUNDLE_SELECT_PATHS } from '@/features/bundle/constants/selectPaths';
-import { startFromPhotoBox } from '@/features/bundle/lib/photoBoxEntry';
+import type { PhotoBoxPreview } from '@/shared/lib/photos/preview';
+import { APP_PATHS } from '@/shared/constants/paths';
 import { useMountedRef } from '@/shared/hooks/useMountedRef';
-import type { PhotoBoxPreview } from '../../lib/preview';
+import { rememberPhotoBoxSelection } from '@/shared/lib/photos/selectionResume';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { usePhotoBox } from '../../hooks/usePhotoBox';
 import { usePhotoUpload } from '../../hooks/usePhotoUpload';
 import { useUploadStatus } from '../../hooks/useUploadStatus';
 import { PHOTO_ID_ATTRIBUTE } from '../../lib/dragSelect';
-import { rememberPhotoBoxSelection } from '../../lib/selectionResume';
 import { usePrefetchPhotoOriginal } from '../../queries/photoDetail';
 import { PhotoBoxScreen } from './PhotoBoxScreen';
 
@@ -29,6 +28,8 @@ type PhotoBoxProps = {
    * 번들 만들기 feature의 확인이라 route가 조합해 넘김. 없으면 확인 없이 들어감
    */
   checkBundleEntry?: ((_bunchId: string | undefined) => Promise<boolean>) | undefined;
+  /** 고른 사진(고른 순서)을 번들 만들기에 넘김. 번들 만들기 feature의 값이라 route가 조합해 넘김 */
+  startBundle?: ((_photoIds: readonly string[]) => void) | undefined;
 };
 
 /**
@@ -36,7 +37,7 @@ type PhotoBoxProps = {
  * 선택 모드의 「번들 만들기」는 고른 사진을 넘기고 참여 멤버 고르기로 이동(기능 spec 3.3.4)
  * 멤버를 고르면 그 화면이 고른 사진으로 초안 생성 API를 불러 작성 화면으로 보냄
  */
-export function PhotoBox({ preview, bunchSwitcher, checkBundleEntry }: PhotoBoxProps) {
+export function PhotoBox({ preview, bunchSwitcher, checkBundleEntry, startBundle }: PhotoBoxProps) {
   const { state, actions, retry, loadMore, refresh, moreErrorAt, stale } = usePhotoBox(preview, {
     progressive: true,
   });
@@ -71,10 +72,10 @@ export function PhotoBox({ preview, bunchSwitcher, checkBundleEntry }: PhotoBoxP
     if (checkBundleEntry && !(await checkBundleEntry(bunchId))) return;
     // 확인하는 사이 화면을 떠났거나(다른 탭) 번치가 바뀌었으면 이동하지 않음
     if (!mounted.current || bunchId !== readyBunchIdRef.current) return;
-    startFromPhotoBox(selection);
+    startBundle?.(selection);
     // 멤버 고르기에서 뒤로 오면 이 선택으로 선택 모드를 이어 감(같은 번치일 때만)
     if (bunchId !== undefined) rememberPhotoBoxSelection(bunchId, selection);
-    router.push(BUNDLE_SELECT_PATHS.members);
+    router.push(APP_PATHS.createBundle);
   };
   // 화면을 새로 시작하는 기준: 준비된 번치의 id. 로딩·오류로 잠깐 바뀌어도 마지막 번치 id를 유지해, 같은 번치로 돌아올 때는 선택 모드와 멤버 필터를 지우지 않음
   const readyBunchId = state.kind === 'ready' ? state.data.bunch.id : undefined;

@@ -3,7 +3,7 @@
 import { Button, Header } from '@app/design-system';
 import { ChipButton, ProfileListItem } from '@app/design-system/web';
 import { useRouter } from 'next/navigation';
-import type { PhotoBoxMember } from '@/features/photo-box/lib/types';
+import type { PhotoBoxMember } from '@/shared/lib/photos/types';
 import { NoBunch } from '@/features/photo-box/components/NoBunch';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';

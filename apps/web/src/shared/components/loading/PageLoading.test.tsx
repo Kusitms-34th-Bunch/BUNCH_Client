@@ -104,6 +104,25 @@ describe('PageLoading', () => {
     expect(getPageLoadingCount()).toBe(before);
   });
 
+  it('blockWhileDelayed면 덮개가 보이기 전에도 초점을 가져가고, 지연이 지나면 같은 덮개가 보인다', () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    render(<PageLoading delayMs={1000} blockWhileDelayed />);
+    const blocker = document.body.querySelector<HTMLElement>('[data-page-loading]')!;
+
+    expect(blocker.dataset.pageLoading).toBe('blocking');
+    expect(document.activeElement).toBe(blocker);
+    expect(overlayOf()).toBeNull();
+
+    act(() => void vi.advanceTimersByTime(999));
+    expect(overlayOf()).toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    // 같은 노드가 보이는 덮개로 바뀌어 초점이 그대로 남음
+    expect(overlayOf()).toBe(blocker);
+    expect(blocker.dataset.pageLoading).toBe('visible');
+    expect(document.activeElement).toBe(blocker);
+  });
+
   it('label을 주면 덮개가 뜨기 전에도 상태 안내를 바로 그린다', () => {
     const { getByRole } = render(<PageLoading delayMs={1000} label="화면을 불러오는 중이에요" />);
 

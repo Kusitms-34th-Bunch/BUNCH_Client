@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 describe('BunchNotificationsScreen', () => {
-  it('목록을 아직 모르면 로딩을 알리고 「모두 읽음」을 눌러도 읽음 처리를 하지 않는다', async () => {
+  it('목록을 아직 모르면 「모두 읽음」을 눌러도 읽음 처리를 하지 않는다(받는 중 안내는 감싼 경계가 읽음)', async () => {
     const onReadAll = vi.fn(() => Promise.resolve());
     render(
       <BunchNotificationsScreen
@@ -46,7 +46,7 @@ describe('BunchNotificationsScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: '모두 읽음' }));
 
     expect(onReadAll).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent(BUNCH_HOME_MESSAGES.notificationsLoading);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });
 
@@ -305,18 +305,30 @@ describe('BunchNotifications(가짜 서버)', () => {
     expect(requests).toEqual([]);
   });
 
+  it('받는 중에는 경계의 상태 영역이 로딩을 알린다', async () => {
+    renderList();
+
+    expect(await screen.findByText(BUNCH_HOME_MESSAGES.notificationsLoading)).toHaveAttribute(
+      'role',
+      'status',
+    );
+  });
+
   it('알림이 하나도 없으면 없다고 알린다', async () => {
     mockDb.update((state) => ({ ...state, notifications: [] }));
     renderList();
 
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(BUNCH_HOME_MESSAGES.noNotifications),
+    expect(await screen.findByText(BUNCH_HOME_MESSAGES.noNotifications)).toHaveAttribute(
+      'role',
+      'status',
     );
     expect(screen.queryByRole('list')).toBeNull();
   });
 
   it('목록을 처음부터 못 받으면 다시 시도 화면을 보인다', async () => {
     server.use(http.get('/api/bunches/:bunchId/notifications', () => fail(500, 'X')));
+    // 경계가 잡은 오류를 React가 console.error로 남길 때 happy-dom 요청 객체를 문자열로 바꾸다 실패해 막음
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     renderList();
 
     expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();

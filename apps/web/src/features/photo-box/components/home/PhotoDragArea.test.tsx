@@ -4,8 +4,8 @@ import type { ComponentProps } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PhotoSection } from '../../lib/photoDate';
-import type { PhotoBoxActions, PhotoBoxPhoto, PhotoBoxViewer } from '../../lib/types';
+import type { PhotoSection } from '@/shared/lib/photos/photoDate';
+import type { PhotoBoxActions, PhotoBoxPhoto, PhotoBoxViewer } from '@/shared/lib/photos/types';
 import { dateConfirmCopy, PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { ActionsContext } from '../../contexts/photoSelection';
 import { PHOTO_ID_ATTRIBUTE } from '../../lib/dragSelect';
@@ -38,6 +38,7 @@ const changePhotoDates = vi.fn<PhotoBoxActions['changePhotoDates']>();
 const actions: PhotoBoxActions = {
   savePhotos: (ids) => Promise.resolve({ savedIds: ids, failedIds: [] }),
   deletePhotos: () => Promise.resolve({ removedCount: 0 }),
+  refreshPhotos: () => Promise.resolve(),
   changePhotoDates,
 };
 const onToggle = vi.fn<(_photoId: string) => void>();

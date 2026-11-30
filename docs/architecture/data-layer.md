@@ -48,7 +48,7 @@ apps/web/src/app/api/auth/*                인증 Route Handler(쿠키 발급·�
 - **mutation 실패 알림은 공통 처리로 선언한다.** mutation에 `meta: { errorMessage }`(사용자 문구)를 주면 QueryClient의 `MutationCache.onError`가 그 문구를 toast로 띄운다. meta 타입은 TanStack Query `Register`로 고정한다. 서버 `error.message`는 문구 키라 그대로 보여 주지 않는다. code마다 다른 문구가 필요하거나 입력 칸 아래에 오류를 보여 주는 화면은 meta 없이 `mutate(…, { onError })`로 직접 처리한다. 성공 toast와 화면 이동은 계속 화면이 맡는다. 구현은 `src/shared/query/queryClient.ts`의 `MutationCache`와 `Register.mutationMeta`다.
 - **`hooks/`**: 화면·흐름 hook을 둔다. `queries/`의 options를 `useQuery`로 읽거나 mutation hook을 불러 조합할 수 있다. query 정의(`queryOptions`)·mutation 정의·캐시 조작(`useQueryClient`)은 `queries/`에만 둔다(ESLint 강제).
 - 여러 feature가 같은 요청·query를 실제로 함께 쓰고 계약이 안정되면 `src/shared`(`shared/query/`)로 옮긴다. 인증 세션(로그인·재발급·로그아웃)은 모든 BFF가 쓰는 공용 인프라라 처음부터 `src/shared/api/`에 둔다.
-- API 연결 전 샘플 데이터는 `fixtures/`에 두고, MSW handler(`src/mocks/`)가 같은 계약으로 응답하게 한다(결정 기록 007). 화면은 요청을 보내는 구조(endpoint 함수 → query)로 만들고, 서버가 준비되면 MSW만 끈다. 서버 ID는 숫자(long)이므로 endpoint 경계에서 `src/shared/api/client/ids.ts`로 화면 문자열 id로 바꾼다. 화면·hook·query는 문자열 id만 넘기고, 서버 숫자로 바꾸는 `toWireId`·`requireWireId`는 `api/`에서만 쓴다(ESLint 강제, `apps/web/eslint.config.mjs`). 잘못된 id로 요청을 건너뛸지는 `isWireId`로 판단한다. 요청을 다시 보내도 한 번만 처리돼야 하는 요청(번들 초안 생성·발행)은 `createIdempotencyKey()`로 만든 키를 `Idempotency-Key` 헤더로 보낸다.
+- API 연결 전 샘플 데이터는 `fixtures/`에 두고, MSW handler(`src/mocks/`)가 같은 계약으로 응답하게 한다(결정 기록 007). 화면은 요청을 보내는 구조(endpoint 함수 → query)로 만들고, 서버가 준비되면 MSW만 끈다. 서버 ID는 숫자(long)이므로 endpoint 경계에서 `src/shared/api/client/ids.ts`로 화면 문자열 id로 바꾼다. 화면·hook·query는 문자열 id만 넘기고, 서버 숫자로 바꾸는 `toWireId`·`requireWireId`는 `api/`에서만 쓴다(ESLint 강제, `apps/web/eslint.config.mjs`). 잘못된 id로 요청을 건너뛸지는 `isWireId`로 판단한다. 요청을 다시 보내도 한 번만 처리돼야 하는 요청(번들 초안 생성·발행, 번치 프로필 수정, 관리자 넘기기)은 `createIdempotencyKey()`로 만든 키를 `Idempotency-Key` 헤더로 보낸다. 키는 부를 때마다 새로 만들지 않는다. 응답을 못 받고 다시 누르면 같은 키를 보내야 서버가 같은 요청으로 알아본다. 같은 입력이면 같은 키를 쓰고, 성공하거나 서버가 확정 거절(4xx, 408·429 제외)하면 버린다(`src/shared/hooks/useIdempotencyKeys.ts`, #604). 키는 화면이 떠 있는 동안만 기억한다. 발행 번들 수정의 `X-Request-Id`처럼 서버가 상관 ID로만 쓰는 헤더는 멱등 키가 아니라 호출마다 새로 만든다.
 
 ### 예시
 
@@ -123,7 +123,7 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
 // 중복 제출은 block.isPending을 버튼 disabled에 연결해 막는다
 ```
 
-`bffApi`는 `createBrowserApi()`로 만든 앱 공용 인스턴스이고 `requestData`와 함께 `src/shared/api/client/bffApi.ts`에 있다. QueryClient는 `src/shared/providers/`의 `QueryProvider`가 제공한다. `(app)` layout과 공개 초대 layout(`app/invite/layout.tsx`)이 각각 두므로 두 영역은 캐시를 공유하지 않는다(2026-11-24 확인). 서버 prefetch를 쓰게 되면 요청 단위 `getQueryClient` 구조로 바꾼다. 조회는 네트워크 오류·5xx만 1회 재시도하고(`createRetryPolicy`), 4xx와 mutation은 재시도하지 않는다.
+`bffApi`는 `createBrowserApi()`로 만든 앱 공용 인스턴스이고 `requestData`와 함께 `src/shared/api/client/bffApi.ts`에 있다. QueryClient는 `src/shared/providers/`의 `QueryProvider`가 제공한다. `(app)` layout과 공개 초대 layout(`app/invite/layout.tsx`)이 각각 두므로 두 영역은 캐시를 공유하지 않는다(2026-11-24 확인). 서버 prefetch를 쓰게 되면 요청 단위 `getQueryClient` 구조로 바꾼다. 조회는 끊긴 연결(fetch 실패, ky `NetworkError`)을 3회, 시간 초과(10초)·출처를 모르는 network 오류·5xx를 1회 재시도한다(`createRetryPolicy`). 잠깐 끊긴 연결에서 오류 화면으로 바로 끝나지 않게 하려는 것이다. 시간 초과는 한 번에 10초라 여러 번 재시도하면 로딩이 너무 길어져 1회로 둔다. 간격은 TanStack 기본값(1·2·4초)이고, 오프라인이면 재시도를 멈췄다가 연결되면 이어 간다. 4xx와 mutation은 재시도하지 않는다.
 
 조회의 기본 `staleTime`은 5분이고, 포커스 갱신(`refetchOnWindowFocus`)은 기본값(켜짐)을 유지한다. 5분 안에 화면이나 앱으로 돌아오면 다시 요청하지 않는다. 5분이 지난 뒤 돌아오면 새로 가져온다. 거의 바뀌지 않는 데이터는 그 `queryOptions`에서 `staleTime`을 늘린다. 다른 사용자의 행동으로 바뀌는 데이터(알림, 팔로우 요청 등)는 줄인다. 전역 기본값은 바꾸지 않는다.
 
@@ -137,6 +137,15 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
   - 받는 중·실패·다시 시도는 앱 공용 `QueryBoundary`(`shared/components/boundary/`, ADR 022)로 감싼다. 서버 렌더에서는 받는 중만 그리고, API 오류만 잡으며(렌더 버그는 위로 올려 오류 수집까지), 다시 시도는 이 경계 안의 실패한 query만 다시 받는다. 받는 중 안내는 경계의 늘 있는 상태 영역이 읽고, 다시 시도하면 초점은 경계 영역에 남는다. 실패 화면은 화면이 정한다(예: `BunchHomeError`).
   - 화면 전체 실패 안내를 보일지는 `shared/query/loadFailed.ts`의 `loadFailed(query)`(실패했고 받은 값이 없음)로 정한다. 다시 받는 중에도 실패 화면을 유지하고 「다시 시도」 버튼에 초점이 남는다. 받아 둔 값이 있으면 다시 받기가 실패해도 그 값을 보인다. 다시 받는 동안 받는 중 화면으로 바꾸는 화면(MY 프로필·추가 정보, 알림 설정)만 `fetchStatus === 'idle'`까지 본다. `null`을 값으로 받는 query는 「없음」과 구분되지 않아 `loadFailed`의 타입이 막는다. 모양은 `shared/components/layout/PageErrorState`다.
   - 앞 결과에 기대는 query는 컴포넌트를 나눠 차례로 읽는다. 원래 차례로 받던 화면만 옮겨 새 waterfall을 만들지 않는다(ADR 022). 또 `skipToken`이 든 queryOptions는 쓸 수 없으므로 값을 아는 경우의 정의를 따로 둔다(예: `bunchFollowRequestsQueryOptions`).
+  - 새 화면은 위 조건을 만족하면 `useSuspenseQuery`를 기본으로 한다. 기존 화면은 기능을 바꿀 때 함께 옮길지 본다(2026-11-29 #613 검토, ADR 022).
+  - 쓰지 않는 경우: 라이브러리 동작이라 옮기면 사용자가 보는 동작이 나빠진다. 경계는 받은 값이 없을 때의 첫 받기 실패만 받는다(TanStack Query `throwOnError` 기본값, 바꿀 수 없음).
+    - 저장 캐시 query(`persistedQuery`·`persistedFirstPage`)다. suspend가 저장본 복원을 기다리지 않아 「지난 값을 먼저 보임」이 사라진다(TanStack Query 5.101.2에서 확인).
+    - 받아 둔 값이 있어도 다시 받기의 응답 코드(403·404 등)나 실패에 따라 화면을 바꿔야 한다(다른 번치, 멤버 프로필). 옮기면 같은 규칙을 화면 안에 한 번 더 써야 한다.
+  - 따져 볼 경우: 우리가 정한 요구라 바꿀 수 있다. 옮겨서 줄어드는 분기와 늘어나는 코드·바뀌는 동작을 비교해 정한다.
+    - 다시 시도하는 동안 실패 안내와 버튼을 유지하고 초점을 버튼에 둔다. 경계는 다시 시도하면 받는 중으로 바뀌어 초점을 영역에 둔다(옮긴 화면은 이 방식).
+    - 동시에 받던 요청이 경계 안에서 차례로 바뀐다. `usePrefetchQuery`·`usePrefetchInfiniteQuery`로 렌더 중에 미리 시작하면 막을 수 있다.
+    - 탭·영역마다 따로 실패를 보이거나 실패해도 값을 비우고 화면은 둔다(팔로워·팔로잉, 요청 수). 영역마다 경계를 두면 되지만 보이지 않는 탭은 누른 뒤에야 받는다.
+  - Suspense 조회에 들어올 때마다 다시 받기가 필요하면 `refetchOnMount: 'always'` 대신 `refetchOnEntry`(`features/bunch-home/queries/refetchOnEntry.ts`)를 쓴다. `'always'`는 경계가 방금 받은 값을 붙이자마자 한 번 더 요청한다. 다른 feature에서 쓰게 되면 `shared/query`로 옮긴다.
 - `useQuery`: 실행 조건이 있거나, 검색·필터·탭·form 상태가 fetch를 제어하거나, 이전 데이터를 화면에 유지해야 하거나, 화면 일부만 loading·error를 표시하거나, 수동 refetch가 상호작용의 일부이거나, 여러 독립 query를 한 컴포넌트에서 병렬로 시작해야 할 때 사용한다.
 - `useInfiniteQuery`: 첫 렌더 이후 추가 페이지를 불러오고 다음 페이지 상태를 화면에서 바로 다뤄야 할 때 사용한다.
 - `useSuspenseInfiniteQuery`: 첫 페이지가 route 진입에 필수이고 같은 Suspense fallback이 첫 fetch에도 맞을 때만 사용한다.

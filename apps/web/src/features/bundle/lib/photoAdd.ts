@@ -1,4 +1,4 @@
-import type { PhotoBoxPhoto } from '@/features/photo-box/lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import type { DraftPhoto } from './types';
 import { MAX_PHOTOS } from '../constants/messages';
 

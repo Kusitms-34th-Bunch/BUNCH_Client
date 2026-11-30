@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { PhotoBoxPreview } from '@/features/photo-box/lib/preview';
-import type { PhotoBoxActions, PhotoBoxPhoto, PhotoBoxState } from '@/features/photo-box/lib/types';
+import type { PhotoBoxPreview } from '@/shared/lib/photos/preview';
+import type { PhotoBoxActions, PhotoBoxPhoto, PhotoBoxState } from '@/shared/lib/photos/types';
 import { photoBoxFixture } from '@/features/photo-box/fixtures/photoBox.fixture';
 
 // 목 저장이 끝나기까지의 시간(화면 전체 로딩이 보이도록)
@@ -39,6 +39,7 @@ export function usePhotoBoxFixture(preview?: PhotoBoxPreview): UsePhotoBoxResult
       setPhotos((current) => current.filter((photo) => !ids.includes(photo.id)));
       return Promise.resolve({ removedCount: ids.length });
     },
+    refreshPhotos: () => Promise.resolve(),
   };
 
   return { state, actions, retry: () => undefined };

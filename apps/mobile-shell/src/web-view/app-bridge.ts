@@ -7,22 +7,28 @@ import {
   shareParamsSchema,
   type AppBridgeMethods,
 } from '@app/bridge';
-import { saveImagesToAlbum } from '../album-save';
+import { saveImagesToAlbum } from '../photos/album-save';
 import { getAppVersion } from '../app-version';
-import { copyToClipboard, readClipboard } from '../clipboard';
-import { pickGalleryImage } from '../gallery-image';
+import { copyToClipboard, readClipboard } from '../clipboard/clipboard';
+import { pickGalleryImage } from '../photos/gallery-image';
 import {
   capturePhoto,
   pickGalleryImages,
   readPickedPhoto,
   releasePickedPhotos,
-} from '../gallery-upload';
+} from '../photos/gallery-upload';
 import { loginBackgroundStore } from '../login-background/login-background-store';
 import { getPermissionStatus, openAppSettings, requestPermission } from '../permissions';
-import { getPushDeviceRegistration, getPushInstallationId } from '../push-device';
-import { pushOpenStore } from '../push-open-store';
-import { beginScreenSwitch, cancelScreenSwitch, finishScreenSwitch } from '../screen-switch';
-import { authorizeApple, socialLogin } from '../social-login';
+import { getPushDeviceRegistration, getPushInstallationId } from '../push/push-device';
+import { pushOpenStore } from '../push/push-open-store';
+import {
+  beginContextSwitch,
+  beginScreenSwitch,
+  cancelScreenSwitch,
+  finishScreenSwitch,
+  settleContextSwitch,
+} from '../screen-switch';
+import { authorizeApple, socialLogin } from '../social-login/social-login';
 import { markWebReady } from '../splash/state';
 import { isTabId } from '../tabs/tabs';
 import { tabsStore } from '../tabs/tabs-store';
@@ -66,6 +72,13 @@ const appBridge = bridge({
   },
   finishScreenSwitch,
   cancelScreenSwitch,
+  // 화면 맥락 전환(#611): 보이는 WebView(첫 화면은 null)만 덮을 수 있음
+  beginContextSwitch: (tab) => {
+    const tabId = typeof tab === 'string' && isTabId(tab) ? tab : undefined;
+    if (tab !== null && !tabId) return Promise.resolve(false);
+    if (!isVisibleWebView(tabId)) return Promise.resolve(false);
+    return beginContextSwitch();
+  },
   copyToClipboard,
   readClipboard,
   socialLogin,
@@ -84,7 +97,13 @@ const appBridge = bridge({
   // 스와이프로 돌아간 화면을 웹이 그림: 이동 순간 덮은 화면을 걷음(덮은 게 없으면 아무것도 안 함)
   swipeBackSettled: async () => settleSwipeBack(),
   // 웹이 도착 화면을 그리면 스플래시 마무리(여러 WebView가 보내도 한 번만)
-  appReady: async () => markWebReady(),
+  // 보이는 WebView의 신호면 화면 맥락 전환 덮개를 걷음(뒤에서 미리 그려지는 탭의 신호로 걷지 않게, 이전 웹은 탭을 안 보내 걷지 않음)
+  appReady: async (tab) => {
+    markWebReady();
+    const tabId = typeof tab === 'string' && isTabId(tab) ? tab : undefined;
+    if (tab === undefined || (tab !== null && !tabId)) return;
+    if (isVisibleWebView(tabId)) settleContextSwitch();
+  },
   // 로그인 배경 영상은 iOS 첫 화면에서만 네이티브로(탭 화면 WebView·안드로이드는 false로 웹 영상 사용). 걷기는 항상 받음
   setNativeLoginBackground: (visible) => {
     if (typeof visible !== 'boolean') return Promise.resolve(false);

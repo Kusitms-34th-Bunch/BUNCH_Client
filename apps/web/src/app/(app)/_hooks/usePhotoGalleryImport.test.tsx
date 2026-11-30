@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DraftPhoto } from '@/features/bundle/lib/types';
-import type { PhotoBoxPhoto } from '@/features/photo-box/lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { BUNDLE_MESSAGES } from '@/features/bundle/constants/messages';
 import { PHOTO_BOX_MESSAGES } from '@/features/photo-box/constants/messages';
 import { MAX_PHOTOS_IN_BOX } from '@/features/photo-box/lib/photoActions';

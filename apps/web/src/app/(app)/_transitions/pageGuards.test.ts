@@ -1,5 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { guardPush, guardOutgoing, guardSheet, guardZoom, playAfterPaint } from './pageGuards';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import {
+  guardPush,
+  guardOutgoing,
+  guardSheet,
+  guardZoom,
+  heroImageReady,
+  playAfterPaint,
+} from './pageGuards';
 
 type Disposal = { reason: 'finished'; owns: (_element: HTMLElement) => boolean };
 type Track = { element: HTMLElement; onDispose?: (_context: Disposal) => void };
@@ -271,8 +278,8 @@ describe('guardPush', () => {
     expect(outgoing.dataset.pageLeaving).toBe('');
   });
 
-  it('투명 배경 화면(로그인 영상)에는 띠를 붙이지 않는다', () => {
-    const incoming = screen('in', 'transparent');
+  it('쉘 로그인 영상 화면에는 띠를 붙이지 않는다', () => {
+    const incoming = screen('in', 'login-video');
 
     guardPush(fakeAnimation({ in: { element: incoming }, out: { element: screen('out') } }));
 
@@ -350,5 +357,168 @@ describe('playAfterPaint', () => {
     flush();
     expect(play).toHaveBeenCalledTimes(1);
     expect(reverse).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('playAfterPaint 준비 대기(#621)', () => {
+  const frames = () => {
+    const queue: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      queue.push(callback),
+    );
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      if (id) queue[id - 1] = () => {};
+    });
+    return () => queue.splice(0).forEach((callback) => callback(0));
+  };
+
+  it('두 프레임 뒤에도 준비될 때까지 멈춰 있다가 준비되면 재생한다', async () => {
+    const flush = frames();
+    let ready!: () => void;
+    const play = vi.fn();
+    const animation = { play, pause: vi.fn() };
+    playAfterPaint(animation, () => new Promise<void>((resolve) => (ready = resolve)));
+
+    animation.play();
+    flush();
+    flush();
+    await Promise.resolve();
+    expect(play).toHaveBeenCalledTimes(1);
+
+    ready();
+    await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+  });
+
+  it('준비를 기다리는 사이 되돌리면 준비돼도 이어 재생하지 않는다', async () => {
+    const flush = frames();
+    let ready!: () => void;
+    const play = vi.fn();
+    const animation = { play, pause: vi.fn(), reverse: vi.fn() };
+    playAfterPaint(animation, () => new Promise<void>((resolve) => (ready = resolve)));
+
+    animation.play();
+    flush();
+    flush();
+    animation.reverse();
+    ready();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('playAfterPaint 첫 재생 전 중단(#621)', () => {
+  it('첫 재생 전에 멈춤이 와도 나중에 재생하면 두 프레임 뒤 이어 간다(zoom 포함 기존 동작)', () => {
+    const queue: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      queue.push(callback),
+    );
+    const flush = () => queue.splice(0).forEach((callback) => callback(0));
+    const play = vi.fn();
+    const animation = { play, pause: vi.fn() };
+    playAfterPaint(animation);
+
+    animation.pause();
+    animation.play();
+    flush();
+    flush();
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('playAfterPaint 준비 실패(#621)', () => {
+  it('준비가 실패해도 재생해 나가는 화면이 멈춘 채 남지 않는다', async () => {
+    const queue: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      queue.push(callback),
+    );
+    const flush = () => queue.splice(0).forEach((callback) => callback(0));
+    const play = vi.fn();
+    const animation = { play, pause: vi.fn() };
+    playAfterPaint(animation, () => Promise.reject(new Error('decode failed')));
+
+    animation.play();
+    flush();
+    flush();
+    await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('heroImageReady(#621)', () => {
+  // 들어오는 화면의 hero 사진. complete·naturalWidth·decode를 정해 받는 중·받음을 흉내
+  const page = (state: { complete: boolean; naturalWidth: number }) => {
+    const incoming = document.createElement('div');
+    const frame = document.createElement('div');
+    frame.dataset.heroExitKey = 'bundle-1';
+    const image = document.createElement('img');
+    Object.defineProperty(image, 'complete', { get: () => state.complete });
+    Object.defineProperty(image, 'naturalWidth', { get: () => state.naturalWidth });
+    const decode = vi.fn(() => Promise.resolve());
+    image.decode = decode;
+    frame.append(image);
+    incoming.append(frame);
+    return { incoming, image, decode };
+  };
+
+  it('사진을 받으면 디코딩한 뒤 준비된다(상한 전)', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const state = { complete: false, naturalWidth: 0 };
+    const { incoming, image, decode } = page(state);
+    let done = false;
+    void heroImageReady(incoming, 300).then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(done).toBe(false);
+    state.complete = true;
+    state.naturalWidth = 800;
+    image.dispatchEvent(new Event('load'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(decode).toHaveBeenCalled();
+    expect(done).toBe(true);
+  });
+
+  it('사진을 상한 안에 받지 못하면 상한에서 준비된 것으로 본다(멈춰 있지 않음)', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const { incoming } = page({ complete: false, naturalWidth: 0 });
+    let done = false;
+    void heroImageReady(incoming, 300).then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(299);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+  });
+
+  it('들어오는 화면 요소에 사진이 없으면 문서에 붙은 상세 사진을 기다린다(hero의 in 요소, 브라우저 측정)', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const state = { complete: false, naturalWidth: 0 };
+    const { incoming: detail, image } = page(state);
+    document.body.append(detail);
+    onTestFinished(() => detail.remove());
+    let done = false;
+    void heroImageReady(document.createElement('div'), 300).then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(done).toBe(false);
+    state.complete = true;
+    state.naturalWidth = 800;
+    image.dispatchEvent(new Event('load'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+  });
+
+  it('떠나는 화면(되돌아가는 상세)의 사진은 기다리지 않는다', async () => {
+    const { incoming: leaving } = page({ complete: false, naturalWidth: 0 });
+    leaving.dataset.pageLeaving = '';
+    document.body.append(leaving);
+    onTestFinished(() => leaving.remove());
+
+    await expect(heroImageReady(document.createElement('div'), 300)).resolves.toBeUndefined();
+  });
+
+  it('hero 사진이 없으면 바로 준비된다', async () => {
+    await expect(heroImageReady(document.createElement('div'), 300)).resolves.toBeUndefined();
   });
 });

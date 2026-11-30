@@ -60,8 +60,10 @@ export function OtherBunchFollows({
   const blocked = access === 'blocked' || errorStatus === 403;
   // 기록이 없으면 프로필로, 차단한 번치면 프로필도 접근 제한이라 피드로
   const back = () => backOr(blocked ? BUNCH_HOME_PATHS.feed : BUNCH_HOME_PATHS.otherBunch(bunchId));
-  // 내가 차단한 번치는 서버 응답(404 등)보다 먼저 접근 제한
+  // 내가 차단한 번치는 서버 응답(404 등)보다 먼저 접근 제한. 404는 차단 확인이 끝난 뒤에만(프로필과 같은 순서)
   if (access === 'blocked') return <BlockedBunchScreen onBack={back} />;
+  if (errorStatus === 404 && access === 'checking')
+    return <BlockedBunchScreen onBack={back} checking />;
   if (errorStatus === 400 || errorStatus === 404) notFound();
   if (errorStatus === 403) {
     return (

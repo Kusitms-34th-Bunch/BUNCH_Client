@@ -11,6 +11,7 @@ import { decideFollowRequest, getFollowRelations, getFollowRequests } from '../a
 import { BUNCH_HOME_MESSAGES } from '../constants/messages';
 import { FIRST_PAGE, nextPageOf } from '../lib/pages';
 import { bunchHomeKeys } from './keys';
+import { refetchOnEntry } from './refetchOnEntry';
 
 /**
  * 번치의 팔로워·팔로잉(쪽 단위, 목록 끝에서 이어서 받음). 명의(내 기본 번치)를 알기 전(`undefined`)이나 볼 수 없을 때(비공개, 팔로우 승인 전)는 요청하지 않음
@@ -43,8 +44,8 @@ export const bunchFollowRequestsQueryOptions = (viewerId: string) =>
   queryOptions({
     queryKey: bunchHomeKeys.followRequests(viewerId),
     queryFn: requestFollowRequests(viewerId),
-    // 같은 key를 미리 받아 둬도 들어올 때마다 다시 받음(아래 정의와 같은 의도)
-    refetchOnMount: 'always',
+    // 같은 key를 미리 받아 둬도 들어올 때마다 다시 받음(경계가 방금 받은 값은 제외)
+    refetchOnMount: refetchOnEntry,
   });
 
 /** 내 번치에 온 대기 중인 팔로우 요청. 내 번치를 모르면 요청하지 않음 */

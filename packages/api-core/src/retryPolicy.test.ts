@@ -1,3 +1,4 @@
+import { NetworkError, TimeoutError } from 'ky';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './error';
 import { createRetryPolicy } from './retryPolicy';
@@ -11,9 +12,40 @@ describe('createRetryPolicy', () => {
     expect(shouldRetryQuery(1, error)).toBe(false);
   });
 
-  it('retries a network error', () => {
-    const error = new ApiError({ message: 'x', category: 'network' });
+  it('retries a dropped connection three times', () => {
+    const error = new ApiError({ message: 'x', category: 'network', cause: new TypeError('x') });
     expect(shouldRetryQuery(0, error)).toBe(true);
+    expect(shouldRetryQuery(2, error)).toBe(true);
+    expect(shouldRetryQuery(3, error)).toBe(false);
+  });
+
+  it('retries a ky network error three times', () => {
+    const request = new Request('https://example.com');
+    const error = new ApiError({
+      message: 'x',
+      category: 'network',
+      cause: new NetworkError(request, { cause: new TypeError('x') }),
+    });
+    expect(shouldRetryQuery(2, error)).toBe(true);
+    expect(shouldRetryQuery(3, error)).toBe(false);
+  });
+
+  it('retries a network error of unknown origin and a fetch timeout only once', () => {
+    for (const cause of [undefined, new DOMException('x', 'TimeoutError')]) {
+      const error = new ApiError({ message: 'x', category: 'network', cause });
+      expect(shouldRetryQuery(0, error)).toBe(true);
+      expect(shouldRetryQuery(1, error)).toBe(false);
+    }
+  });
+
+  it('retries a timeout only once', () => {
+    const error = new ApiError({
+      message: 'x',
+      category: 'network',
+      cause: new TimeoutError(new Request('https://example.com')),
+    });
+    expect(shouldRetryQuery(0, error)).toBe(true);
+    expect(shouldRetryQuery(1, error)).toBe(false);
   });
 
   it('does not retry a 400 error', () => {

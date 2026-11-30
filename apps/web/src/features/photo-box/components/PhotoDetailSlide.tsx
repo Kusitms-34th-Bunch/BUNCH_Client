@@ -3,10 +3,10 @@
 import { cn } from '@app/design-system';
 import { UploaderBadge } from '@app/design-system/web';
 import { useEffect, useState } from 'react';
+import type { PhotoBoxMember, PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
-import type { PhotoBoxMember, PhotoBoxPhoto } from '../lib/types';
+import { getUploaders } from '@/shared/lib/photos/photoDetail';
 import { photoHeroKey } from '../constants/paths';
-import { getUploaders } from '../lib/photoDetail';
 import { getPhotoRatio, rememberPhotoRatio } from '../lib/photoRatio';
 
 type PhotoDetailSlideProps = {

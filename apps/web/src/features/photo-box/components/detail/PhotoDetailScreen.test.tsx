@@ -9,7 +9,7 @@ import type {
   PhotoBoxPhoto,
   PhotoBoxViewer,
   SaveResult,
-} from '../../lib/types';
+} from '@/shared/lib/photos/types';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { MissingPhotosError } from '../../lib/missingPhotos';
 import { PhotoDetailScreen } from './PhotoDetailScreen';
@@ -111,7 +111,12 @@ const member: PhotoBoxViewer = { memberId: 'a', isAdmin: false };
 const savePhotos = vi.fn<PhotoBoxActions['savePhotos']>();
 const deletePhotos = vi.fn<PhotoBoxActions['deletePhotos']>();
 const changePhotoDates = vi.fn<PhotoBoxActions['changePhotoDates']>();
-const actions: PhotoBoxActions = { savePhotos, deletePhotos, changePhotoDates };
+const actions: PhotoBoxActions = {
+  savePhotos,
+  deletePhotos,
+  changePhotoDates,
+  refreshPhotos: () => Promise.resolve(),
+};
 
 const onBack = vi.fn();
 const onLeave = vi.fn();

@@ -1,6 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setToastPresenter, toast } from './showToast';
+import {
+  setIgnoredToastRepeats,
+  setToastPresenter,
+  toast,
+  type ToastPresentation,
+} from './showToast';
 import { Toast } from './Toast';
 import { Toaster } from './Toaster';
 
@@ -333,6 +338,160 @@ describe('toast()', () => {
     await advance(2500);
 
     expect(screen.queryByText('다시 센 두 번째')).toBeTruthy();
+  });
+
+  describe('repeats', () => {
+    const FAILURE = '일시적인 오류';
+    let unregisterIgnored = () => {};
+    beforeEach(() => {
+      unregisterIgnored = setIgnoredToastRepeats([FAILURE, '연결 중']);
+    });
+    afterEach(() => unregisterIgnored());
+
+    const presenter = () => {
+      const present = vi.fn((_toast: ToastPresentation) => true);
+      return { present, unregister: setToastPresenter({ show: present, hide: vi.fn() }) };
+    };
+    const refreshes = (present: ReturnType<typeof presenter>['present']) =>
+      present.mock.calls.map(([presentation]) => presentation.refresh === true);
+
+    it('asks the presenter to refresh a registered message still shown, then shows it anew', async () => {
+      const { present, unregister } = presenter();
+
+      await show(FAILURE);
+      await show(FAILURE);
+      await advance(3000);
+      await show(FAILURE);
+      expect(refreshes(present)).toEqual([false, true, false]);
+      unregister();
+    });
+
+    it('keeps the web toast in place and restarts its 3 seconds', async () => {
+      render(<Toaster />);
+      await show(FAILURE);
+      await advance(2000);
+      await show(FAILURE);
+      expect(screen.getAllByText(FAILURE)).toHaveLength(1);
+
+      await advance(2000);
+      expect(screen.getByText(FAILURE)).toBeTruthy();
+      await advance(1500);
+      expect(screen.queryByText(FAILURE)).toBeNull();
+    });
+
+    it('refreshes a web toast still shown even after its 3 seconds of wall clock (paused timer)', async () => {
+      render(<Toaster />);
+      await show(FAILURE);
+      const first = screen.getByText(FAILURE);
+      // 화면이 숨겨져 sonner 타이머가 멈춘 경우처럼 시각만 지남
+      vi.setSystemTime(Date.now() + 4000);
+      await show(FAILURE);
+      expect(screen.getByText(FAILURE)).toBe(first);
+      await advance(3500);
+    });
+
+    it('restarts the full 3 seconds on refresh even after the timer was paused', async () => {
+      const setHidden = (hidden: boolean) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        act(() => {
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+      };
+      render(<Toaster />);
+      await show(FAILURE);
+      await advance(2000);
+      // 화면이 숨겨진 동안 sonner 타이머가 멈추며 남은 시간(약 1초)을 줄여 둠
+      setHidden(true);
+      await advance(4000);
+      setHidden(false);
+
+      await show(FAILURE);
+      await advance(2000);
+      expect(screen.getByText(FAILURE)).toBeTruthy();
+      await advance(1500);
+      expect(screen.queryByText(FAILURE)).toBeNull();
+      Reflect.deleteProperty(document, 'hidden');
+    });
+
+    it('keeps refreshing on the web while the web toast is shown, without asking the presenter', async () => {
+      render(<Toaster />);
+      await show(FAILURE);
+      const first = screen.getByText(FAILURE);
+      const { present, unregister } = presenter();
+
+      await show(FAILURE);
+      expect(present).not.toHaveBeenCalled();
+      expect(screen.getByText(FAILURE)).toBe(first);
+      unregister();
+      await advance(3500);
+    });
+
+    it('shows a registered message anew after the web toast is closed', async () => {
+      render(<Toaster />);
+      await show(FAILURE);
+      await advance(3500);
+      await show(FAILURE);
+      expect(screen.getByText(FAILURE)).toBeTruthy();
+    });
+
+    it('keeps showing other messages anew (re-copy)', async () => {
+      const { present, unregister } = presenter();
+
+      await show('복사했어요');
+      await show('복사했어요');
+      await show(FAILURE);
+      await show('복사했어요');
+      await show(FAILURE);
+      expect(refreshes(present)).toEqual([false, false, false, false, false]);
+      unregister();
+    });
+
+    it('never refreshes a registered message with an action or without auto close', async () => {
+      const { present, unregister } = presenter();
+      const onClick = vi.fn();
+
+      await show(FAILURE, { action: { label: '다시 시도', onClick } });
+      await show(FAILURE, { action: { label: '다시 시도', onClick } });
+      await show('연결 중', { duration: Infinity });
+      await show('연결 중', { duration: Infinity });
+      expect(refreshes(present)).toEqual([false, false, false, false]);
+      unregister();
+    });
+
+    it('shows anew when the same message comes at the other position', async () => {
+      render(<Toaster />);
+      await show(FAILURE);
+      await show(FAILURE, { position: 'top' });
+      await advance(400);
+      expect(screen.getAllByText(FAILURE)).toHaveLength(1);
+      expect(
+        screen.getByText(FAILURE).closest('[data-y-position]')?.getAttribute('data-y-position'),
+      ).toBe('top');
+    });
+
+    it('shows anew after the presenter that showed it is unregistered', async () => {
+      const first = presenter();
+      await show(FAILURE);
+      first.unregister();
+
+      const second = presenter();
+      await show(FAILURE);
+      expect(refreshes(second.present)).toEqual([false]);
+      second.unregister();
+    });
+
+    it('registers messages through Toaster and releases them on unmount', async () => {
+      unregisterIgnored();
+      const { present, unregister } = presenter();
+      const { unmount } = render(<Toaster ignoreRepeatsOf={['토스터 등록']} />);
+
+      await show('토스터 등록');
+      await show('토스터 등록');
+      unmount();
+      await show('토스터 등록');
+      expect(refreshes(present)).toEqual([false, true, false]);
+      unregister();
+    });
   });
 
   describe('presenter', () => {

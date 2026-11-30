@@ -342,9 +342,10 @@ describe('usePhotoBox 이어서 불러오기', () => {
     uploaderIds: [1],
     usedInDraftBundle: false,
   });
-  // 둘째 쪽 응답을 테스트가 풀어 줄 때까지 붙잡아 첫 쪽만 온 상태를 관찰함
+  // 둘째 쪽 응답을 테스트가 풀어 줄 때까지 붙잡아 첫 쪽만 온 상태를 관찰함. requested()는 둘째 쪽을 요청했는지
   const holdSecondPage = (secondPage: () => Response | Promise<Response>) => {
     let release: () => void = () => {};
+    let secondRequested = false;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
@@ -352,11 +353,12 @@ describe('usePhotoBox 이어서 불러오기', () => {
       http.get('/api/bunches/:bunchId/photos', async ({ request }) => {
         const cursor = new URL(request.url).searchParams.get('cursor');
         if (cursor === null) return ok({ totalCount: 2, photos: [photo(1)], nextCursor: 'p2' });
+        secondRequested = true;
         await gate;
         return secondPage();
       }),
     );
-    return release;
+    return Object.assign(() => release(), { requested: () => secondRequested });
   };
 
   it('이어서 받는 화면은 첫 쪽이 오면 먼저 보여 주고, 나머지를 다 받으면 more가 없어진다', async () => {
@@ -426,8 +428,13 @@ describe('usePhotoBox 이어서 불러오기', () => {
     const release = holdSecondPage(() => ok({ totalCount: 2, photos: [photo(2)] }));
     const { result } = renderPhotoBox();
 
-    // 첫 쪽이 도착할 시간을 주어도 둘째 쪽이 올 때까지 로딩
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    // 첫 쪽을 받고 둘째 쪽을 요청한 뒤에도 둘째 쪽이 올 때까지 로딩
+    await waitFor(() => expect(release.requested()).toBe(true));
+    // 첫 쪽 결과가 상태에 반영될 틱을 몇 번 흘림(시간이 아니라 틱 수)
+    await act(async () => {
+      for (let tick = 0; tick < 3; tick += 1)
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(result.current.state.kind).toBe('loading');
 
     release();

@@ -1,5 +1,5 @@
 import type * as DesignSystem from '@app/design-system';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { renderToString } from 'react-dom/server';
@@ -296,6 +296,59 @@ describe('다른 번치 차단(가짜 서버)', () => {
     expect(await blockedTitle()).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).toBeNull();
   });
+
+  it.each([
+    ['프로필', () => <OtherBunch bunchId="3" />],
+    ['팔로워 목록', () => <OtherBunchFollows bunchId="3" initialTab="followers" />],
+    ['멤버 목록', () => <OtherBunchMembers bunchId="3" />],
+  ])(
+    '차단 목록이 늦게 와도 내가 차단한 번치는 404보다 접근 제한이 먼저다(%s)',
+    async (_label, screenOf) => {
+      mockDb.update((state) => ({
+        ...state,
+        blocks: [
+          ...state.blocks,
+          {
+            id: 99,
+            blockerBunchId: MOCK_BUNCH_ID,
+            targetBunchId: 3,
+            createdAt: '2026-10-20T09:00:00.000Z',
+          },
+        ],
+      }));
+      // 차단 목록 응답을 붙잡아 두어 홈 404가 반드시 먼저 반영되게 함
+      let releaseBlocks!: () => void;
+      const blocksHeld = new Promise<void>((resolve) => {
+        releaseBlocks = resolve;
+      });
+      server.use(
+        http.get('/api/bunches/3/home', () => fail(404, 'BUNCH_001')),
+        http.get('/api/bunches/:viewerId/blocks', async () => {
+          await blocksHeld;
+          return undefined;
+        }),
+      );
+      const client = createTestQueryClient();
+      render(screenOf(), { wrapper: createQueryWrapper(client) });
+
+      // 홈 404가 반영된 뒤에도 「찾을 수 없음」으로 보내지 않고 확인 중 화면을 유지
+      await waitFor(() =>
+        expect(
+          client
+            .getQueryCache()
+            .findAll()
+            .some((query) => query.state.status === 'error'),
+        ).toBe(true),
+      );
+      await act(async () => {});
+      expect(await screen.findByText(BUNCH_HOME_MESSAGES.otherBunchLoading)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: '볼 수 없는 번치예요' })).toBeNull();
+
+      // 확인이 끝나면 접근 제한
+      releaseBlocks();
+      expect(await blockedTitle()).toBeInTheDocument();
+    },
+  );
 });
 
 describe('다른 번치 신고(가짜 서버)', () => {

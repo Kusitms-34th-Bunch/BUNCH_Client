@@ -4,14 +4,14 @@ import { toast } from '@app/design-system';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PHOTO_BOX_PATHS } from '@/features/photo-box/constants/paths';
 import { usePhotoBox } from '@/features/photo-box/hooks/usePhotoBox';
+import { useBackOr } from '@/shared/hooks/useBackOr';
 import {
   countSelectedByMember,
   pruneSelection,
   toggleSelection,
   type PhotoSelection,
-} from '@/features/photo-box/lib/selection';
-import { ALL_MEMBERS } from '@/features/photo-box/lib/types';
-import { useBackOr } from '@/shared/hooks/useBackOr';
+} from '@/shared/lib/photos/selection';
+import { ALL_MEMBERS } from '@/shared/lib/photos/types';
 import type { RecommendationDetail } from '../model/recommendation';
 import { BUNDLE_SELECT_MESSAGES, MAX_SELECT_PHOTOS } from '../constants/selectMessages';
 import { useCreateBundle } from '../hooks/useCreateBundle';

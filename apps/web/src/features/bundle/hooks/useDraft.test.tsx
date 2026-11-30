@@ -1,7 +1,7 @@
 import type * as DesignSystem from '@app/design-system';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mockDb } from '@/mocks/db';
 import { MOCK_BUNCH_ID, MOCK_MEMBER_IDS, MOCK_PHOTO_IDS } from '@/mocks/db/seed';
 import { changeBundle, snapshotOf } from '@/mocks/handlers/bundles';
@@ -243,11 +243,14 @@ describe('useDraft 저장', () => {
   });
 
   it('저장할 입력이 없으면 입력란을 벗어나도 요청을 보내지 않는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
     const { id, result } = await renderReady();
     const before = serverBundle(id)?.revision;
 
     act(() => result.current.actions.saveNow());
-    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    // 입력 뒤 저장 지연(1초)이 지나도 보낼 것이 없음
+    await act(() => vi.advanceTimersByTimeAsync(1500));
 
     expect(serverBundle(id)?.revision).toBe(before);
   });
@@ -312,6 +315,8 @@ describe('useDraft 저장', () => {
   });
 
   it('충돌 뒤 최신 상세를 받지 못하면 곧바로 같은 버전을 다시 보내 포기하지 않고 일시 오류 간격으로 기다린다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
     const { id, result } = await renderReady();
     let saves = 0;
     let detailFailures = 0;
@@ -331,18 +336,21 @@ describe('useDraft 저장', () => {
     // 충돌 뒤 최신 상세 조회가 실패로 끝난 것을 확인한 다음부터 잼(짧은 간격이면 이 뒤 200ms에 다시 보냄)
     await waitFor(() => expect(detailFailures).toBeGreaterThan(0), SAVE_WAIT);
     expect(saves).toBe(1);
-    // 일시 오류 간격(3초)의 1/3. 짧은 간격(200·400·600ms…)이면 이 사이 세 번 넘게 보냄
-    await act(() => new Promise((resolve) => setTimeout(resolve, 1000)));
+    // 일시 오류 간격(3초)보다 짧게(실제 시간이 더해지는 여유를 둠). 짧은 간격(200·400·600ms…)이면 이 사이 여러 번 보냄
+    await act(() => vi.advanceTimersByTimeAsync(2500));
     expect(saves).toBe(1);
     expect(toast).not.toHaveBeenCalledWith(BUNDLE_MESSAGES.saveFailed);
     expect(ready(result.current.state).draft.date).toBe('2026-10-18');
 
     // 서버가 다시 응답하면 다음 재시도(3초 뒤)에서 최신 상세를 받아 저장을 마침(남은 입력이 다음 테스트로 새지 않음)
     server.resetHandlers();
-    await waitFor(() => expect(serverBundle(id)?.date).toBe('2026-10-18'), { timeout: 8000 });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    await waitFor(() => expect(serverBundle(id)?.date).toBe('2026-10-18'), SAVE_WAIT);
   });
 
   it('권한·상태 오류는 다시 시도하지 않고 한 번만 안내하며 입력은 그대로 둔다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
     const { result } = await renderReady();
     let calls = 0;
     server.use(
@@ -355,8 +363,8 @@ describe('useDraft 저장', () => {
     act(() => result.current.actions.setDate('2026-10-18'));
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.saveFailed), SAVE_WAIT);
-    // 재시도 간격(3초)보다 오래 기다려도 요청은 한 번뿐
-    await act(() => new Promise((resolve) => setTimeout(resolve, 3500)));
+    // 재시도 간격(3초)보다 오래 지나도 요청은 한 번뿐
+    await act(() => vi.advanceTimersByTimeAsync(3500));
     expect(calls).toBe(1);
     expect(ready(result.current.state).draft.date).toBe('2026-10-18');
     // 저장을 포기한 상태는 「저장 중」에 고정되지 않고 「저장 실패」로 보임

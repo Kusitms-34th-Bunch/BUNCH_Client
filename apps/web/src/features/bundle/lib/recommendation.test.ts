@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PhotoBoxPhoto } from '@/features/photo-box/lib/types';
+import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import {
   applyRecommendation,
   getApplyDateKey,

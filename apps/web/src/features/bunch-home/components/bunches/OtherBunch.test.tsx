@@ -391,6 +391,15 @@ describe('OtherBunchMembers', () => {
     expect(await screen.findAllByRole('listitem')).toHaveLength(4);
   });
 
+  it('차단 목록을 받지 못하면 차단 여부를 모르는 채로 없는 번치(404)는 404로 보낸다(확인 중에 머물지 않음)', async () => {
+    server.use(
+      http.get('/api/bunches/:viewerId/blocks', () => fail(500, 'COMMON_999')),
+      http.get('/api/bunches/9999/home', () => fail(404, 'BUNCH_001')),
+    );
+    renderMembers('9999');
+    await waitFor(() => expect(notFound).toHaveBeenCalled());
+  });
+
   it('없는 번치와 상속 속성 이름은 404로 보낸다', async () => {
     renderMembers('constructor');
     await waitFor(() => expect(notFound).toHaveBeenCalled());
