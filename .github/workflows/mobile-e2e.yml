@@ -76,6 +76,16 @@ jobs:
 
       - run: yarn install --immutable
 
+      # 빌드 결과 캐시는 복원(restore)과 저장(save)을 나눔. actions/cache의 자동 저장은 job이 성공해야만 돌아 flow가 실패하면 남지 않음
+      # 저장은 만든 단계 바로 뒤에 둬 그 단계까지 성공했을 때만 돌고, 같은 키를 복원했으면 건너뜀
+      - name: 웹 빌드 캐시 복원
+        id: next-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: apps/web/.next/cache
+          key: e2e-shell-next-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          restore-keys: e2e-shell-next-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
+
       # 운영 데이터를 건드리지 않게 가짜 서버(MSW)를 켠 웹 운영 빌드(Playwright E2E와 같은 방식). 가짜 DB는 로그인·가입 완료 상태로 시작
       - name: 웹 빌드(가짜 서버)
         env:
@@ -83,6 +93,13 @@ jobs:
           SENTRY_AUTH_TOKEN: ''
           NEXT_PUBLIC_SENTRY_DSN: ''
         run: yarn workspace @app/web build
+
+      - name: 웹 빌드 캐시 저장
+        if: steps.next-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: apps/web/.next/cache
+          key: ${{ steps.next-cache.outputs.cache-primary-key }}
 
       - name: 웹 띄우기
         env:
@@ -117,25 +134,27 @@ jobs:
           # ios/.xcode.env.local에 node 절대 경로가 들어가 Node가 바뀌면 다른 캐시로(지문에는 Node 버전이 없음)
           echo "node=$(node -v)" >> "$GITHUB_OUTPUT"
 
-      - name: iOS 네이티브 프로젝트 캐시
+      - name: iOS 네이티브 프로젝트 캐시 복원
         id: ios-cache
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: apps/mobile-shell/ios
           key: e2e-ios-${{ runner.os }}-${{ steps.fingerprint.outputs.node }}-${{ steps.fingerprint.outputs.hash }}
 
       # 빌드 중간 결과(e2e-ios-build.mjs의 derivedDataPath). 지문이 달라도 최근 것으로 증분 빌드(JS만 바뀌면 묶기만 다시)
       # 키는 지문 단위로만(실행마다 수 GB를 새로 저장해 저장소 캐시 한도를 채우지 않게)
-      - name: iOS 빌드 중간 결과 캐시
-        uses: actions/cache@v5
+      - name: iOS 빌드 중간 결과 캐시 복원
+        id: derived-cache
+        uses: actions/cache/restore@v5
         with:
           path: apps/mobile-shell/build/e2e
           key: e2e-derived-${{ runner.os }}-${{ steps.fingerprint.outputs.node }}-${{ steps.fingerprint.outputs.hash }}
           restore-keys: e2e-derived-${{ runner.os }}-${{ steps.fingerprint.outputs.node }}-
 
-      - name: CocoaPods 캐시
+      - name: CocoaPods 캐시 복원
+        id: pods-cache
         if: steps.ios-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: ~/Library/Caches/CocoaPods
           key: cocoapods-${{ runner.os }}-${{ hashFiles('apps/mobile-shell/pnpm-lock.yaml', 'apps/mobile-shell/app.json') }}
@@ -146,11 +165,33 @@ jobs:
         working-directory: apps/mobile-shell
         run: pnpm ios:sync:clean
 
+      - name: iOS 네이티브 프로젝트 캐시 저장
+        if: steps.ios-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: apps/mobile-shell/ios
+          key: ${{ steps.ios-cache.outputs.cache-primary-key }}
+
+      - name: CocoaPods 캐시 저장
+        if: steps.ios-cache.outputs.cache-hit != 'true' && steps.pods-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ steps.pods-cache.outputs.cache-primary-key }}
+
       - name: iOS 시뮬레이터 Release 빌드(E2E)
         working-directory: apps/mobile-shell
         env:
           E2E_WEB_URL: ${{ env.WEB_URL }}
         run: node scripts/e2e-ios-build.mjs
+
+      # 지문 단위 키라 다른 지문에서 restore-keys로 받아 증분 빌드한 결과도 새 키로 한 번 저장
+      - name: iOS 빌드 중간 결과 캐시 저장
+        if: steps.derived-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: apps/mobile-shell/build/e2e
+          key: ${{ steps.derived-cache.outputs.cache-primary-key }}
 
       # 앞에서 시작한 부팅이 끝났는지 확인(보통 빌드 동안 끝나 바로 지나감)
       - name: 시뮬레이터 준비·앱 설치
