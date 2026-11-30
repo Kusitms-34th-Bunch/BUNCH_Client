@@ -135,6 +135,109 @@ describe('guardZoom', () => {
   });
 });
 
+describe('guardZoom 상세 사진 대기', () => {
+  const frames = () => {
+    const queue: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      queue.push(callback),
+    );
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      if (id) queue[id - 1] = () => {};
+    });
+    return () => queue.splice(0).forEach((callback) => callback(0));
+  };
+  // 받는 중인 상세 첫 사진(BundlePhoto의 hero 표식 안 img)
+  const detailWithPhoto = () => {
+    const front = screen('detail');
+    const frame = document.createElement('div');
+    frame.dataset.heroExitKey = 'bundle-1';
+    const image = document.createElement('img');
+    const state = { complete: false, naturalWidth: 0 };
+    Object.defineProperty(image, 'complete', { get: () => state.complete });
+    Object.defineProperty(image, 'naturalWidth', { get: () => state.naturalWidth });
+    image.decode = () => Promise.resolve();
+    frame.append(image);
+    front.append(frame);
+    const load = () => {
+      state.complete = true;
+      state.naturalWidth = 800;
+      image.dispatchEvent(new Event('load'));
+    };
+    return { front, load };
+  };
+  const zoomAnimation = (element: HTMLElement) => {
+    const play = vi.fn();
+    const animation = Object.assign(fakeAnimation({ content: { element } }), {
+      play,
+      pause: vi.fn(),
+    }) as { play: () => void };
+    return { animation, play };
+  };
+
+  it('열 때는 두 프레임 뒤에도 상세 첫 사진을 받아 디코딩할 때까지 멈춰 있다가 재생한다', async () => {
+    // 상한(200ms)이 먼저 끝나 통과하지 않게 시간을 멈춤
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const flush = frames();
+    const parent = document.createElement('div');
+    const { front, load } = detailWithPhoto();
+    parent.append(screen('feed'), front);
+    const { animation, play } = zoomAnimation(front);
+
+    guardZoom(
+      true,
+      ['feed'],
+      'detail',
+      true,
+    )({ animation: animation as never, context: { positionedParent: parent } });
+    animation.play();
+    flush();
+    flush();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(play).toHaveBeenCalledTimes(1);
+
+    load();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+
+  it('사진을 기다리지 않는 zoom(피드 말풍선)은 열 때도 두 프레임 뒤에 재생한다', () => {
+    const flush = frames();
+    const parent = document.createElement('div');
+    const { front } = detailWithPhoto();
+    parent.append(screen('feed'), front);
+    const { animation, play } = zoomAnimation(front);
+
+    guardZoom(
+      true,
+      ['feed'],
+      'detail',
+    )({ animation: animation as never, context: { positionedParent: parent } });
+    animation.play();
+    flush();
+    flush();
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+
+  it('닫을 때는 사진을 기다리지 않고 두 프레임 뒤에 재생한다', () => {
+    const flush = frames();
+    const parent = document.createElement('div');
+    const behind = screen('feed');
+    const { front } = detailWithPhoto();
+    parent.append(behind, front);
+    const { animation, play } = zoomAnimation(behind);
+
+    guardZoom(
+      false,
+      ['feed'],
+      'detail',
+    )({ animation: animation as never, context: { positionedParent: parent } });
+    animation.play();
+    flush();
+    flush();
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('guardSheet', () => {
   let frames: Map<number, FrameRequestCallback>;
   let offset: number;
