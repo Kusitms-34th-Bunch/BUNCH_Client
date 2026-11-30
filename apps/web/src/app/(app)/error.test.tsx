@@ -101,4 +101,15 @@ describe('앱 화면 오류', () => {
     const heading = screen.getByRole('heading', { name: '화면을 불러오지 못했어요' });
     expect(heading.closest('[data-screen-overlay]')).not.toBeNull();
   });
+
+  it('겹친 화면 오류가 떠 있는 동안 뒤 화면을 inert로 두고, 닫히면 되돌린다', () => {
+    const under = document.createElement('div');
+    under.dataset.overlayUnder = '';
+    document.body.append(under);
+    const view = render(<OverlayError error={new Error('overlay bug')} retry={vi.fn()} />);
+    expect(under.inert).toBe(true);
+    view.unmount();
+    expect(under.inert).toBe(false);
+    under.remove();
+  });
 });
