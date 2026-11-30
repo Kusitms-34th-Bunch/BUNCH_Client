@@ -1,14 +1,8 @@
 name: E2E
 
 on:
-  # 문서·에이전트 지침만 바뀐 PR은 건너뜀(E2E는 필수 체크가 아니라 머지를 막지 않음)
+  # PR은 경로와 관계없이 실행(필수 체크 `E2E Result`가 늘 생기게). 문서·쉘만 바뀌면 `changes`가 대상 없음으로 E2E job을 건너뜀
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '.agents/**'
-      - '.claude/**'
-      - '.codex/**'
-      - '**/*.md'
   # develop에서도 돌려 캐시를 develop 범위에 남김. PR 범위 캐시는 PR을 닫으면 지워져(cache-cleanup) 새 PR이 늘 빈 캐시로 시작했음
   push:
     branches: [develop]
@@ -114,3 +108,19 @@ jobs:
           name: test-results-${{ matrix.name }}
           path: test-results
           if-no-files-found: ignore
+
+  # 필수 체크(branch protection): 대상이 없어 건너뛰면 통과, 대상 고르기·E2E가 실패하거나 취소되면 실패
+  result:
+    name: E2E Result
+    needs: [changes, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "대상 고르기: $CHANGES, E2E: $E2E"
+          test "$CHANGES" = success || exit 1
+          case "$E2E" in success | skipped) exit 0 ;; *) exit 1 ;; esac

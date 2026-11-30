@@ -26,7 +26,7 @@ import { useCommentsEntry } from '../../hooks/useCommentsEntry';
 import { useFeedViewer } from '../../hooks/useFeedViewer';
 import { useLikeToggle } from '../../hooks/useLikeToggle';
 import { leaveToBunch, returnFromBunch } from '../../lib/bunchDrillId';
-import { getBundlePreview } from '../../lib/bundlePreview';
+import { getBundlePreview, placeholderCover, withCoverPlaceholder } from '../../lib/bundlePreview';
 import { type BundleBunchSource, toFeedBundleDetail, toFeedBunch } from '../../model/bundleDetail';
 import { bundleDetailQueryOptions } from '../../queries/bundleDetail';
 import { BundleDetailScreen } from './BundleDetailScreen';
@@ -82,8 +82,12 @@ export function BundleDetail({
   const { openPlaces, openMembers } = useBundleSheets();
   // 번치 정보를 받지 못해도 내용은 보임(기본 이미지와 「번치」, 버튼 이름이 비지 않게)
   const bundleBunch = bunch ? toFeedBunch(bunch) : { id: bunchId, name: text.unknownBunch };
+  // 진입 때 고른 표지를 고정(다시 그릴 때 격자 신뢰 시간이 지나 배경이 빠지지 않게)
+  const [entryCover] = useState(() => placeholderCover(getBundlePreview(bunchId, bundleId)));
   const bundle =
-    !detail.data || bunch === undefined ? undefined : toFeedBundleDetail(detail.data, bundleBunch);
+    !detail.data || bunch === undefined
+      ? undefined
+      : withCoverPlaceholder(toFeedBundleDetail(detail.data, bundleBunch), entryCover);
   // 「다시 시도」가 성공해 버튼이 사라지면 번들 제목으로 초점
   const focusTitleAfterRetry = useRef(false);
 

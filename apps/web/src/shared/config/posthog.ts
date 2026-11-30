@@ -95,6 +95,13 @@ export const captureWebVital = (properties: Properties) => {
   if (!vitalsDecided && pendingVitals.length < MAX_PENDING_VITALS) pendingVitals.push(properties);
 };
 
+/**
+ * 요청 최종 실패 한 건을 `request_failed` 이벤트로(실패 종류별 빈도 측정, #626). 주소·본문·사용자 정보는 보내지 않음
+ * 수집에 동의한 회원만, 동의 전 실패는 버림(성능 지표와 달리 첫 화면 전에 몰리지 않음)
+ */
+export const captureRequestFailure = (properties: Properties) =>
+  capturing?.capture('request_failed', properties);
+
 const settleVitals = (posthog: PostHog | undefined) => {
   capturing = posthog;
   vitalsDecided = true;

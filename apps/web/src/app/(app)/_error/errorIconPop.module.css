@@ -1,0 +1,26 @@
+/* 앱 화면 오류의 느낌표가 작게 나타나 살짝 커졌다 자리 잡음(Figma 9140:51783, 100ms 뒤 400ms, 한 번)
+ * AppError 전용(CSS 모듈). 동작 줄이기에서는 움직이지 않고 바로 보임 */
+@keyframes error-icon-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+    animation-timing-function: ease-out;
+  }
+  35% {
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.12);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .iconPop {
+    animation: error-icon-pop 400ms ease-out 100ms both;
+  }
+}

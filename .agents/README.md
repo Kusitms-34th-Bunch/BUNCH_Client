@@ -15,4 +15,4 @@
 
 새 규칙은 이 폴더가 아니라 `docs/`에 작성한다. guide와 flow는 규칙을 복제하지 않고 참조만 한다. 구조 변경 뒤에는 `yarn check:agent-docs`를 실행한다.
 
-현재 skill 목록과 선택 기준은 `docs/agent/bootstrap.md`의 Skills 표를 따른다. skill은 반복 절차를 실행하는 표면이고, 문서의 규칙을 대체하지 않는다.
+현재 skill 목록과 선택 기준은 `docs/agent/bootstrap.md`의 Skills 목록을 따른다. skill은 반복 절차를 실행하는 표면이고, 문서의 규칙을 대체하지 않는다.

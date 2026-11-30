@@ -1,6 +1,11 @@
 import { ApiError } from '@app/api-core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from './queryClient';
+
+const captureRequestFailure = vi.hoisted(() => vi.fn());
+vi.mock('../config/posthog', () => ({ captureRequestFailure }));
+vi.mock('../lib/reportApiError', () => ({ reportApiError: vi.fn() }));
+vi.mock('@app/design-system', () => ({ toast: vi.fn() }));
 
 const retryOf = () => {
   const retry = createQueryClient().getDefaultOptions().queries?.retry;
@@ -36,5 +41,40 @@ describe('createQueryClient', () => {
 
   it('mutation은 재시도하지 않는다', () => {
     expect(createQueryClient().getDefaultOptions().mutations?.retry).toBe(false);
+  });
+});
+
+describe('요청 실패 측정', () => {
+  it('조회·mutation의 최종 실패를 종류·상태 코드·시도 횟수만으로 센다', async () => {
+    const client = createQueryClient();
+    client.setDefaultOptions({ queries: { retry: false } });
+    const server = new ApiError({ message: 'down', category: 'server', status: 503 });
+
+    await client
+      .fetchQuery({ queryKey: ['failing'], queryFn: () => Promise.reject(server) })
+      .catch(() => undefined);
+    await client
+      .getMutationCache()
+      .build(client, {
+        mutationFn: () =>
+          Promise.reject(
+            new ApiError({ message: 'offline', category: 'network', cause: new TypeError('x') }),
+          ),
+      })
+      .execute(undefined)
+      .catch(() => undefined);
+
+    expect(captureRequestFailure).toHaveBeenNthCalledWith(1, {
+      operation: 'query',
+      kind: 'server',
+      status: 503,
+      failure_count: 1,
+      background: false,
+    });
+    expect(captureRequestFailure).toHaveBeenNthCalledWith(2, {
+      operation: 'mutation',
+      kind: 'connection',
+      status: null,
+    });
   });
 });

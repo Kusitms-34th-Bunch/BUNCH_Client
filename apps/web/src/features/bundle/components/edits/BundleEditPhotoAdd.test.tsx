@@ -45,7 +45,7 @@ function PhotoAddHarness() {
 const renderBoth = () =>
   render(
     <BundleEditProvider bunchId={bunchId} bundleId="1">
-      <BundleEdit onImportFromGallery={vi.fn()} />
+      <BundleEdit onSaved={vi.fn()} onImportFromGallery={vi.fn()} />
       <PhotoAddHarness />
     </BundleEditProvider>,
     { wrapper: createQueryWrapper(createTestQueryClient()) },

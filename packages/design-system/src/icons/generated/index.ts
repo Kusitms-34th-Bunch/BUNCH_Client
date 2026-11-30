@@ -108,6 +108,8 @@ export { default as GraphicEntryCreateIcon } from './GraphicEntryCreateIcon';
 export * from './GraphicEntryCreateIcon';
 export { default as GraphicEntryJoinIcon } from './GraphicEntryJoinIcon';
 export * from './GraphicEntryJoinIcon';
+export { default as GraphicExclamationInversedIcon } from './GraphicExclamationInversedIcon';
+export * from './GraphicExclamationInversedIcon';
 export { default as GraphicRoleCoOwnerMediumIcon } from './GraphicRoleCoOwnerMediumIcon';
 export * from './GraphicRoleCoOwnerMediumIcon';
 export { default as GraphicRoleCoOwnerSmallIcon } from './GraphicRoleCoOwnerSmallIcon';

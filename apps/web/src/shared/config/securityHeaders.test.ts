@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildCspReportOnly,
+  buildCsp,
   inviteSecurityHeaders,
   securityHeaders,
   sentryCspReportUri,
@@ -21,22 +21,27 @@ describe('sentryCspReportUri', () => {
   });
 });
 
-describe('buildCspReportOnly', () => {
+describe('buildCsp', () => {
   it('WS·Sentry·PostHog 출처를 connect-src에 넣고 보고 주소를 붙인다', () => {
-    const csp = buildCspReportOnly({
+    const csp = buildCsp({
       NEXT_PUBLIC_SENTRY_DSN: DSN,
       NEXT_PUBLIC_WS_URL: 'wss://api.bunch.example/ws',
     });
     expect(csp).toContain(
       "connect-src 'self' wss://api.bunch.example https://o1.ingest.us.sentry.io https://us.i.posthog.com https://us-assets.i.posthog.com",
     );
-    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://us.i.posthog.com");
+    expect(csp).toContain(
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://us.i.posthog.com",
+    );
+    // Cloudflare Web Analytics(프록시가 넣는 스크립트·수집 주소)
+    expect(csp).toMatch(/script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/cloudflareinsights\.com/);
     expect(csp).toContain('report-uri https://o1.ingest.us.sentry.io/api/4500/security/');
     expect(csp).not.toContain("'unsafe-eval'");
   });
 
   it('TestFlight 테스터용 개발 WS 출처도 connect-src에 넣는다(#581)', () => {
-    const csp = buildCspReportOnly({
+    const csp = buildCsp({
       NEXT_PUBLIC_WS_URL: 'wss://api.bunch.example/ws',
       NEXT_PUBLIC_WS_URL_STAGING: 'wss://dev.bunch.example/ws',
     });
@@ -44,7 +49,7 @@ describe('buildCspReportOnly', () => {
   });
 
   it('환경 변수가 없으면 같은 출처와 PostHog 기본 호스트만 허용하고 보고 주소를 빼며, 개발에서만 eval을 허용한다', () => {
-    const csp = buildCspReportOnly({ NODE_ENV: 'development' });
+    const csp = buildCsp({ NODE_ENV: 'development' });
     expect(csp).toContain(
       "connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com",
     );
@@ -53,16 +58,21 @@ describe('buildCspReportOnly', () => {
   });
 });
 
-it('iframe 삽입 차단은 Report-Only가 아니라 강제 CSP에 둔다', () => {
-  const headers = securityHeaders({});
+it('CSP 전체를 강제하고 iframe 삽입 차단을 함께 둔다', () => {
+  const headers = securityHeaders({ NEXT_PUBLIC_SENTRY_DSN: DSN });
   const enforced = headers.find((h) => h.key === 'Content-Security-Policy')?.value;
-  expect(enforced).toBe("frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+  expect(enforced).toContain("default-src 'self'");
+  expect(enforced).toContain("frame-ancestors 'none'");
+  expect(enforced).toContain('report-uri ');
+  expect(headers.map((h) => h.key)).not.toContain('Content-Security-Policy-Report-Only');
   expect(headers.map((h) => h.key)).toContain('X-Content-Type-Options');
 });
 
 it('초대 페이지 CSP는 토큰이 든 주소가 보고되지 않게 보고 주소를 뺀다', () => {
   const [header] = inviteSecurityHeaders({ NEXT_PUBLIC_SENTRY_DSN: DSN });
-  expect(header?.key).toBe('Content-Security-Policy-Report-Only');
+  // 같은 key라 초대 경로 응답의 CSP를 이 값으로 덮어씀
+  expect(header?.key).toBe('Content-Security-Policy');
   expect(header?.value).not.toContain('report-uri');
   expect(header?.value).toContain("default-src 'self'");
+  expect(header?.value).not.toContain('cloudflareinsights');
 });

@@ -124,6 +124,72 @@ describe('KeyboardViewport', () => {
     second.remove();
   });
 
+  it('Web Animations를 쓸 수 있으면 아래 영역을 합성 애니메이션으로 올리고, 끝나야 높이를 줄이며 새 목표가 오면 앞 애니메이션을 취소함', async () => {
+    const frame = document.createElement('div');
+    frame.setAttribute('data-app-frame', '');
+    frame.innerHTML =
+      '<div data-page-shell><main></main><div data-toast-anchor="wrapper"></div></div><div data-safe-area-bottom></div>';
+    document.body.append(frame);
+    type FakeAnimation = {
+      cancel: ReturnType<typeof vi.fn>;
+      finished: Promise<unknown>;
+      done: () => void;
+    };
+    const made: {
+      element: Element;
+      keyframes: Keyframe[];
+      options: KeyframeAnimationOptions;
+      animation: FakeAnimation;
+    }[] = [];
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      value(this: HTMLElement, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+        let done = () => {};
+        let fail = (_error: unknown) => {};
+        const finished = new Promise((resolve, reject) => {
+          done = () => resolve(undefined);
+          fail = reject;
+        });
+        const animation = { cancel: vi.fn(() => fail(new Error('cancelled'))), finished, done };
+        made.push({ element: this, keyframes, options, animation });
+        return animation;
+      },
+    });
+    try {
+      stubViewport(window.innerHeight);
+      render(<KeyboardViewport />);
+      const height = () => root.style.getPropertyValue('--keyboard-viewport-height');
+
+      act(() => sendNativeKeyboard({ height: 300, duration: 250 }));
+      expect(made).toHaveLength(2);
+      expect(made[0]?.options).toMatchObject({
+        duration: 250,
+        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      });
+      expect(made[0]?.keyframes.at(-1)).toEqual({ transform: 'translate3d(0, -300px, 0)' });
+      // 끝나기 전에는 높이를 줄이지 않음
+      expect(height()).toBe('');
+      // 움직이는 동안 아래 배경 띠는 움직이는 거리만큼
+      expect(root.style.getPropertyValue('--keyboard-follow-band')).toBe('300px');
+
+      // 끝나기 전에 키보드 높이가 바뀌면 앞 애니메이션을 취소하고 새로 시작
+      act(() => sendNativeKeyboard({ height: 340, duration: 250 }));
+      expect(made[0]?.animation.cancel).toHaveBeenCalled();
+      expect(made).toHaveLength(4);
+
+      await act(async () => {
+        made.slice(2).forEach(({ animation }) => animation.done());
+        await Promise.resolve();
+      });
+      expect(height()).toBe(`${window.innerHeight - 340}px`);
+      expect(frame.querySelector<HTMLElement>('[data-toast-anchor]')!.style.transform).toBe('');
+      expect(root.style.getPropertyValue('--keyboard-follow-band')).toBe('');
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+      frame.remove();
+    }
+  });
+
   it('쉘이 키보드 움직임을 알리면 보이는 높이를 기다리지 않고 그 시간 동안 맞추고, 아직 안 바뀐 보이는 높이로 되돌리지 않음', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     try {

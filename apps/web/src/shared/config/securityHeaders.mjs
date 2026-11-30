@@ -1,6 +1,6 @@
 // @ts-check
 // 모든 응답에 붙이는 보안 헤더(next.config.mjs headers, #558). 빌드 시점의 공개 환경 변수로 출처를 정함
-// CSP는 출처를 다 확인하기 전이라 Report-Only로 위반만 Sentry에 보고, 출처와 무관한 항목만 강제
+// CSP는 강제(#626, Report-Only로 운영 위반 보고를 모은 뒤 전환), 위반은 계속 Sentry에 보고
 
 /** @param {string | undefined} raw */
 const originOf = (raw) => {
@@ -41,11 +41,15 @@ const posthogOrigins = (host) => {
   return assets === origin ? [origin] : [origin, assets];
 };
 
+// Cloudflare Web Analytics(프록시가 페이지에 넣는 수집 스크립트, 기획이 방문 통계로 씀): 스크립트를 받는 곳과 보내는 곳
+const CLOUDFLARE_ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
+const CLOUDFLARE_ANALYTICS_BEACON = 'https://cloudflareinsights.com';
+
 /**
  * @param {Record<string, string | undefined>} env
- * @param {{ report?: boolean }} [options] 보고 주소를 붙일지(기본 붙임)
+ * @param {{ report?: boolean, cloudflareAnalytics?: boolean }} [options] 보고 주소·Cloudflare 분석 허용 여부(기본 둘 다)
  */
-export const buildCspReportOnly = (env, { report = true } = {}) => {
+export const buildCsp = (env, { report = true, cloudflareAnalytics = true } = {}) => {
   const posthog = posthogOrigins(env.NEXT_PUBLIC_POSTHOG_HOST);
   const sentry = originOf(env.NEXT_PUBLIC_SENTRY_DSN);
   const ws = originOf(env.NEXT_PUBLIC_WS_URL);
@@ -58,7 +62,17 @@ export const buildCspReportOnly = (env, { report = true } = {}) => {
       env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? env.NODE_ENV,
     );
   // Next 인라인 스크립트(하이드레이션 데이터)는 nonce 없이 'unsafe-inline'. nonce는 모든 페이지가 동적 렌더가 돼 보류
-  const scriptSrc = ["'self'", "'unsafe-inline'", ...posthog];
+  const cloudflare = cloudflareAnalytics
+    ? { script: [CLOUDFLARE_ANALYTICS_SCRIPT], connect: [CLOUDFLARE_ANALYTICS_BEACON] }
+    : { script: [], connect: [] };
+  // wasm-unsafe-eval: 번들 제목 함께 편집(Automerge, titleCrdt.ts)의 WebAssembly 컴파일만 허용(JS eval은 계속 막음)
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    "'wasm-unsafe-eval'",
+    ...posthog,
+    ...cloudflare.script,
+  ];
   if (env.NODE_ENV === 'development') scriptSrc.push("'unsafe-eval'");
 
   const directives = [
@@ -70,9 +84,11 @@ export const buildCspReportOnly = (env, { report = true } = {}) => {
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
     "media-src 'self'",
-    `connect-src ${["'self'", ws, wsStaging, sentry, ...posthog].filter(Boolean).join(' ')}`,
+    `connect-src ${["'self'", ws, wsStaging, sentry, ...posthog, ...cloudflare.connect].filter(Boolean).join(' ')}`,
     "worker-src 'self' blob:",
     "frame-src 'none'",
+    // 다른 사이트의 iframe 삽입 차단
+    "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -90,16 +106,15 @@ export const securityHeaders = (env) => [
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   },
-  // 출처와 무관해 바로 강제: 다른 사이트의 iframe 삽입, 플러그인, base 태그 바꿔치기 차단(frame-ancestors는 Report-Only에서 무시됨)
-  {
-    key: 'Content-Security-Policy',
-    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
-  },
-  { key: 'Content-Security-Policy-Report-Only', value: buildCspReportOnly(env) },
+  { key: 'Content-Security-Policy', value: buildCsp(env) },
 ];
 
-// 초대 페이지는 보고서의 document-uri에 초대 토큰이 실려 보고 주소 없이 덮어씀(같은 key는 뒤 항목이 적용)
+// 초대 페이지는 주소에 초대 토큰이 있어 보고 주소 없이 덮어씀(같은 key는 뒤 항목이 적용)
+// Cloudflare 분석도 막음(토큰이 든 주소가 방문 통계에 남지 않게, PostHog의 /invite/:token 가림과 같은 기준)
 /** @param {Record<string, string | undefined>} env */
 export const inviteSecurityHeaders = (env) => [
-  { key: 'Content-Security-Policy-Report-Only', value: buildCspReportOnly(env, { report: false }) },
+  {
+    key: 'Content-Security-Policy',
+    value: buildCsp(env, { report: false, cloudflareAnalytics: false }),
+  },
 ];

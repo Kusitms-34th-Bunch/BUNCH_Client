@@ -37,8 +37,12 @@ export type FeedBundle = {
   /** 날짜 글자(예: 「2026년 7월 9일」) */
   date?: string | undefined;
   photos: {
+    /** 서버 사진 id(카드 표지와 상세 첫 사진이 같은 사진인지 대조, 번치 홈 격자 미리 보기는 없음) */
+    id?: string | undefined;
     src: string;
     alt?: string | undefined;
+    /** 사진을 받는 동안 칸 배경에 먼저 보일 이미지(피드 카드로 이미 받은 같은 사진, `withCoverPlaceholder`) */
+    placeholderSrc?: string | undefined;
     /** 이 사진을 pick한 멤버 */
     pickers?: { name: string; imageSrc?: string | undefined }[] | undefined;
   }[];
