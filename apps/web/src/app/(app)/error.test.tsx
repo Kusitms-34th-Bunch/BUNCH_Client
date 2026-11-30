@@ -1,7 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COMMON_MESSAGES } from '@/shared/constants/messages';
 import type * as ChunkReload from './_error/chunkReload';
 import OverlayError from './@overlay/error';
 import AppError from './error';
@@ -29,11 +28,16 @@ afterEach(() => {
 describe('앱 화면 오류', () => {
   it('안내와 두 버튼을 보이고, 오류를 보고하며 초점을 안내로 옮긴다', () => {
     const error = new Error('render bug');
-    render(<AppError error={error} retry={vi.fn()} />);
+    const { container } = render(<AppError error={error} retry={vi.fn()} />);
+    // 느낌표 그래픽은 장식이라 보조기술에서 숨김
+    expect(container.querySelector('svg[viewBox="0 0 72 72"][aria-hidden="true"]')).not.toBeNull();
 
-    const heading = screen.getByRole('heading', { level: 1, name: '화면을 불러오지 못했어요' });
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: '일시적으로 화면을 불러오지 못했어요',
+    });
     expect(heading.getAttribute('aria-describedby')).toBe(
-      screen.getByText(COMMON_MESSAGES.temporaryFailure).id,
+      screen.getByText('아래 버튼을 눌러 다시 시도할 수 있어요').id,
     );
     expect(screen.getByRole('button', { name: '홈으로' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeTruthy();
@@ -83,7 +87,9 @@ describe('앱 화면 오류', () => {
     render(<AppError error={chunkError()} retry={vi.fn()} />);
     expect(page.reloadPage).toHaveBeenCalledTimes(1);
     expect(captureException).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('heading', { name: '화면을 불러오지 못했어요' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: '일시적으로 화면을 불러오지 못했어요' }),
+    ).toBeTruthy();
   });
 
   it('화면 조각 오류에서 다시 시도는 새로고침한다', async () => {
@@ -98,7 +104,7 @@ describe('앱 화면 오류', () => {
 
   it('겹쳐 띄운 화면의 오류도 같은 안내를 화면 전체 덮개로 보인다', () => {
     render(<OverlayError error={new Error('overlay bug')} retry={vi.fn()} />);
-    const heading = screen.getByRole('heading', { name: '화면을 불러오지 못했어요' });
+    const heading = screen.getByRole('heading', { name: '일시적으로 화면을 불러오지 못했어요' });
     expect(heading.closest('[data-screen-overlay]')).not.toBeNull();
   });
 
