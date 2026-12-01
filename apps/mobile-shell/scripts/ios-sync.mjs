@@ -49,7 +49,22 @@ const podInputsHash = () => {
   return hash.digest('hex');
 };
 
-if (process.argv.includes('--clean') || !existsSync('ios')) {
+// 개발 빌드용(`--no-live-activity`): Live Activity를 빼고 만듦(app.config.js, #660)
+// 위젯 확장 타깃은 --no-clean으로 넣고 뺄 수 없어, 지금 ios/와 켜고 끔이 다르면 새로 만듦(Podfile의 exclude로 판단)
+const noLiveActivity = process.argv.includes('--no-live-activity');
+if (noLiveActivity && process.argv.includes('--staging')) {
+  console.error('--staging은 Archive용이라 --no-live-activity와 함께 쓸 수 없어요.');
+  process.exit(1);
+}
+// 옵션이 기준: 셸에 남은 값으로 Archive용 sync가 위젯을 빼지 않게 옵션이 없으면 지움
+if (noLiveActivity) process.env.NO_LIVE_ACTIVITY = '1';
+else delete process.env.NO_LIVE_ACTIVITY;
+const liveActivityChanged =
+  existsSync('ios') &&
+  readOrEmpty('ios/Podfile').toString().includes('use_expo_modules!(exclude: ["expo-widgets"') !==
+    noLiveActivity;
+
+if (process.argv.includes('--clean') || !existsSync('ios') || liveActivityChanged) {
   // 새로 만들 때는 prebuild가 pod install까지 함
   run('pnpm', ['exec', 'expo', 'prebuild', '--platform', 'ios']);
 } else {
@@ -110,6 +125,10 @@ if (staging && !existsSync(XCODE_ENV_LOCAL)) {
     `${XCODE_ENV_LOCAL}이 없어 개발 서버 표시를 넣지 못했어요. pod install을 확인한 뒤 다시 실행하세요.`,
   );
   process.exitCode = 1;
+} else if (noLiveActivity) {
+  console.warn(
+    '개발용: Live Activity를 뺐어요. Archive 전에는 `pnpm ios:sync`(옵션 없음)로 다시 만드세요.',
+  );
 } else {
   console.log(
     staging

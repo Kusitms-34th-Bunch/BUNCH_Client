@@ -4,6 +4,8 @@
 
 apps/web은 Next.js Route Handler(`src/app/api/*/route.ts`)를 BFF로 써서 브라우저와 실제 백엔드 사이에 인증 경계를 둔다. 브라우저는 같은 출처의 BFF만 호출하고, 토큰은 httpOnly 쿠키라 브라우저 코드가 읽거나 다루지 않는다.
 
+- 예외(#660, 결정 기록 033): iOS 쉘의 사진함 백그라운드 업로드는 쉘 네이티브가 WebView 쿠키 저장소에서 access 토큰 쿠키만 읽어 같은 BFF 업로드 경로로 보낸다. 웹 코드는 여전히 토큰을 받지 않는다. 네이티브 요청에는 `Sec-Fetch-Site`가 없어 아래 CSRF 검사를 지난다. 자세한 동작은 `docs/architecture/mobile-shell-bridges.md`의 「사진함 백그라운드 업로드」를 따른다.
+
 ## 백엔드 계약
 
 - 로그인·재발급은 access·refresh 토큰을 응답 본문으로 주고, 인증은 `Authorization: Bearer`로만 받는다. 백엔드는 쿠키와 `Set-Cookie`를 쓰지 않고 CORS도 꺼져 있어 브라우저가 직접 호출할 수 없다.

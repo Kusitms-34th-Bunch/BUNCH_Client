@@ -70,6 +70,16 @@ Xcode에서 서명이나 빌드 로그를 직접 봐야 하면 수동으로 연�
 
 Expo 58의 prebuild는 옵션이 없으면 `ios/`를 지우고 새로 만든다. 그러면 Pods까지 처음부터 다시 컴파일한다. 그래서 `ios:sync`는 기존 폴더에 바뀐 것만 반영한다(`--no-clean`).
 `--no-clean`의 prebuild는 직접 추가한 네이티브 패키지를 감지하지 못해 `pod install`을 건너뛴다. 그래서 스크립트가 `pnpm-lock.yaml`·`ios/Podfile`·`ios/Podfile.properties.json`과 앱 안 네이티브 모듈(`modules/*`)의 `expo-module.config.json`·podspec이 지난 sync 때와 다르면 `pod install`을 실행한다(기록은 `ios/.pods-lock-hash`). pod install이 끝나지 않으면 기록을 지우고 실패로 끝나 다음 sync에서 다시 시도한다. JS 패키지만 바뀌어도 실행되며, 이때 다음 빌드는 약 200초 걸린다.
+Debug 빌드는 Live Activity(#660)를 빼고 만든다.
+`@expo/ui`가 끌어오는 프리컴파일 모듈(`ExpoModulesWorklets`)이 Debug에서 빌드되지 않기 때문이다(2026-12-02 확인).
+개발할 때는 `pnpm ios:sync --no-live-activity`로 `ios/`를 맞춘 뒤 `pnpm ios`나 Xcode **Run**을 쓴다.
+`ios/`가 없을 때 `pnpm ios`를 먼저 실행하면 Live Activity를 넣은 채 만들어진다.
+`ios:sync:clean`도 개발용이면 같은 옵션을 붙인다.
+EAS 개발 빌드(`development` 프로필)는 `eas.json`의 `NO_LIVE_ACTIVITY`로 같게 만든다(EAS 빌드는 미검증).
+이 옵션은 위젯 확장 타깃과 `expo-widgets`·`@expo/ui` 네이티브 연결을 빼고, 앱은 Live Activity 없이 업로드만 한다.
+위젯 확장은 `--no-clean`으로 넣고 뺄 수 없어, 옵션을 켜고 끌 때마다 스크립트가 `ios/`를 새로 만든다(`ios/Podfile`의 `exclude`로 판단).
+`--staging`과는 함께 쓸 수 없고, production EAS 빌드에 `NO_LIVE_ACTIVITY`가 있으면 `app.config.js`가 빌드를 멈춘다.
+Archive 전에는 옵션 없이 `pnpm ios:sync`를 실행한다.
 플러그인·네이티브 패키지를 제거했거나, Expo SDK를 올렸거나(새 네이티브 템플릿은 `ios/`가 있으면 복사되지 않음), `ios/`가 꼬였을 때만 `pnpm ios:sync:clean`으로 새로 만든다. 이때 `ios/.xcode.env.local` 같은 로컬 설정도 지워진다.
 
 | 측정(2026-11-10, Apple M5, Xcode 26.6, 시뮬레이터 Debug) | sync    | 다음 빌드 |

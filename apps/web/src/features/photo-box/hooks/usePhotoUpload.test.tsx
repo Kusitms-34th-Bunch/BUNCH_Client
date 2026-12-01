@@ -42,7 +42,9 @@ const bridge = vi.hoisted(() => ({
 vi.mock('@/shared/bridge/client', () => ({
   isNativeShell: () => bridge.native,
   photoUploadBridge: {
-    isNativeMethodAvailable: () => bridge.methodAvailable,
+    // 쉘 백그라운드 전송(#660)은 lib/shellUpload.test.ts에서 따로 확인하고, 여기서는 웹이 직접 올리는 경로만
+    isNativeMethodAvailable: (method: string) =>
+      method === 'uploadPickedPhotos' ? false : bridge.methodAvailable,
     pickGalleryImages: bridge.pickGalleryImages,
     capturePhoto: bridge.capturePhoto,
     readPickedPhoto: bridge.readPickedPhoto,

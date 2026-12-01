@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, isApiError, normalizeError } from './error';
+import { ApiError, apiErrorFromResponse, isApiError, normalizeError } from './error';
 
 const fakeHttpError = (status: number, data?: unknown) => {
   const error = new Error('Request failed') as Error & {
@@ -79,5 +79,30 @@ describe('isApiError', () => {
   it('narrows only ApiError instances', () => {
     expect(isApiError(new ApiError({ message: 'x', category: 'unknown' }))).toBe(true);
     expect(isApiError(new Error('x'))).toBe(false);
+  });
+});
+
+describe('apiErrorFromResponse', () => {
+  it('classifies a raw failed response the same way as a ky HTTPError', () => {
+    const body = { success: false, data: null, error: { code: 'PHOTO_002', message: '오늘 한도' } };
+    const fromRaw = apiErrorFromResponse(400, body);
+    const fromKy = normalizeError(fakeHttpError(400, body));
+
+    expect(fromRaw).toMatchObject({
+      category: 'validation',
+      status: 400,
+      code: 'PHOTO_002',
+      message: '오늘 한도',
+    });
+    expect({ ...fromRaw, cause: undefined }).toEqual({ ...fromKy, cause: undefined });
+  });
+
+  it('falls back to a status message when the body is not an envelope', () => {
+    expect(apiErrorFromResponse(502, 'bad gateway')).toMatchObject({
+      category: 'server',
+      status: 502,
+      code: undefined,
+      message: 'Request failed with status code 502',
+    });
   });
 });

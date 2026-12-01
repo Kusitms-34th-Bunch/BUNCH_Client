@@ -449,6 +449,74 @@ describe('KeyboardViewport', () => {
     }
   });
 
+  it('끝까지 내려간 본문이 키보드 표식으로 아래 여백이 줄어 커져도, 잘린 만큼 여백을 늘려 위치를 지켰다가 높이를 줄인 뒤 걷음', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const frame = document.createElement('div');
+    frame.setAttribute('data-app-frame', '');
+    frame.innerHTML =
+      '<div data-page-shell><main></main><div data-toast-anchor><textarea aria-label="댓글"></textarea></div></div><div data-safe-area-bottom></div>';
+    document.body.append(frame);
+    const main = frame.querySelector('main')!;
+    // 키보드 표식이 켜지면 아래 여백이 28px 줄어 본문이 커지고 끝 위치가 그만큼 줄어듦(말풍선 진입처럼 끝까지 내려간 상태)
+    let wanted = 815;
+    // 앱 틀 높이를 키보드만큼 줄이면 끝 위치가 그만큼 늘어남
+    const max = () =>
+      (root.hasAttribute('data-keyboard-open') ? 787 : 815) +
+      (Number.parseFloat(main.style.paddingBottom) || 0) +
+      (root.style.getPropertyValue('--keyboard-viewport-height') ? 300 : 0);
+    Object.defineProperty(main, 'scrollTop', {
+      configurable: true,
+      // 브라우저처럼 한 번 잘린 위치는 여백이 다시 늘어도 그대로
+      get: () => (wanted = Math.min(wanted, max())),
+      set: (value: number) => {
+        wanted = Math.min(value, max());
+      },
+    });
+    try {
+      const viewport = stubViewport(window.innerHeight);
+      render(<KeyboardViewport />);
+      frame.querySelector('textarea')!.focus();
+
+      viewport.height = window.innerHeight - 300;
+      act(() => void viewport.dispatchEvent(new Event('resize')));
+      expect(root.hasAttribute('data-keyboard-open')).toBe(true);
+      expect(main.scrollTop).toBe(815);
+      expect(main.style.paddingBottom).toBe('28px');
+
+      await act(() => vi.advanceTimersByTimeAsync(320));
+      expect(main.style.paddingBottom).toBe('');
+      expect(main.scrollTop).toBe(815);
+    } finally {
+      vi.useRealTimers();
+      frame.remove();
+    }
+  });
+
+  it('아래 영역이 키보드를 따라 움직이는 동안 그 안 입력란의 커서를 숨겼다가 끝나면 되돌림', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const frame = document.createElement('div');
+    frame.setAttribute('data-app-frame', '');
+    frame.innerHTML =
+      '<div data-page-shell><main></main><div data-toast-anchor><textarea aria-label="댓글"></textarea></div></div><div data-safe-area-bottom></div>';
+    document.body.append(frame);
+    const input = frame.querySelector('textarea')!;
+    try {
+      const viewport = stubViewport(window.innerHeight);
+      render(<KeyboardViewport />);
+      input.focus();
+
+      viewport.height = window.innerHeight - 300;
+      act(() => void viewport.dispatchEvent(new Event('resize')));
+      expect(input.style.caretColor).toBe('transparent');
+
+      await act(() => vi.advanceTimersByTimeAsync(320));
+      expect(input.style.caretColor).toBe('');
+    } finally {
+      vi.useRealTimers();
+      frame.remove();
+    }
+  });
+
   it('키보드가 열린 채 다른 입력란으로 옮기면 그 입력란만큼만 스크롤함(rAF 시각을 축소량으로 받지 않음)', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     try {

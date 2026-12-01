@@ -22,6 +22,7 @@ import type {
   SocialLoginResult,
   SocialProvider,
   UploadImage,
+  UploadPickedPhotosParams,
 } from './schema';
 
 export {
@@ -70,6 +71,10 @@ export {
   socialProviderSchema,
   STAGING_SHELL_USER_AGENT,
   uploadImageSchema,
+  uploadPickedPhotosParamsSchema,
+  pickedPhotoUploadSchema,
+  MAX_UPLOAD_RESPONSE_BODY,
+  MAX_UPLOAD_THUMBNAIL_DATA_URL,
 } from './schema';
 export type {
   AppleAuthorizationResult,
@@ -102,6 +107,8 @@ export type {
   SocialLoginResult,
   SocialProvider,
   UploadImage,
+  UploadPickedPhotosParams,
+  PickedPhotoUpload,
 } from './schema';
 
 /** 네이티브 구현과 웹 호출부가 공유하는 bridge 메서드 계약 */
@@ -114,6 +121,13 @@ export type AppBridgeMethods = {
   capturePhoto: () => Promise<PickPhotosResult>;
   /** 고른 사진 한 장을 업로드용으로 가공해 돌려줌(긴 변 2560px 이하 JPEG, 위치를 포함한 모든 메타데이터 제거). 모르는 id는 reject */
   readPickedPhoto: (_id: string) => Promise<UploadImage>;
+  /**
+   * 고른 사진 묶음을 쉘이 가공해 백그라운드 전송으로 사진함에 올림(iOS, #660). 넣기 시작하면 바로 `started`, 결과는 `pickedPhotoUpload` 이벤트
+   * 지원하지 않는 환경(안드로이드·브라우저)은 메서드가 없거나 `unsupported`라 웹이 `readPickedPhoto`로 직접 올림
+   */
+  uploadPickedPhotos: (
+    _params: UploadPickedPhotosParams,
+  ) => Promise<{ status: 'started' | 'unsupported' }>;
   /** 업로드가 끝난 사진 정보를 쉘이 놓아 줌(ids를 생략하면 모두). 모르는 id는 무시 */
   releasePickedPhotos: (_ids?: string[]) => Promise<void>;
   /** 이미지 주소들(https, 최대 50개)을 쉘이 내려받아 휴대폰 앨범에 저장. 사진별 성공 여부를 주소 순서대로 돌려주고, 저장 권한이 거부되어 있으면 `denied`. 사진 데이터는 웹으로 넘기지 않음 */
