@@ -31,15 +31,26 @@ type Playable = { play?: () => void; pause?: () => void; [stop: string]: unknown
 const INTERRUPTS = ['stop', 'cancel', 'pause', 'reverse', 'complete'] as const;
 // 첫 재생을 시작 모습에서 멈춰 두고 도착 화면이 그려진 두 프레임 뒤에 이어 감(iOS는 돌아온 피드를 그리기 전에 재생해 첫 프레임이 하얗게 빔, #573)
 // 바로 재생 → 멈춤이라 시작 모습(zoom은 재생 때 적용)이 먼저 보임. 그 사이 다른 조작이 오면 이어 가지 않음. ready가 있으면 그것까지 기다림
-export const playAfterPaint = (animation: Playable, ready?: () => Promise<void>) => {
+// hold: 시작 모습을 처음 그리기 전에 부르고, 돌려준 함수는 이어 가기 직전(또는 중단 때) 부름
+export const playAfterPaint = (
+  animation: Playable,
+  ready?: () => Promise<void>,
+  hold?: () => () => void,
+) => {
   const { play, pause } = animation;
   if (typeof play !== 'function' || typeof pause !== 'function') return;
   let frame = 0;
   let skipped = false;
+  let release: (() => void) | undefined;
+  const releaseHold = () => {
+    release?.();
+    release = undefined;
+  };
   const skip = () => {
     cancelAnimationFrame(frame);
     frame = 0;
     skipped = true;
+    releaseHold();
   };
   animation.play = () => {
     animation.play = play;
@@ -47,18 +58,24 @@ export const playAfterPaint = (animation: Playable, ready?: () => Promise<void>)
     skipped = false;
     play.call(animation);
     pause.call(animation);
+    release = hold?.();
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
         frame = 0;
         if (!ready || skipped) {
-          if (!skipped) play.call(animation);
+          if (!skipped) {
+            releaseHold();
+            play.call(animation);
+          }
           return;
         }
         // 기다리다 실패해도 재생(멈춘 채 나가는 화면이 inert로 굳지 않게)
         void ready()
           .catch(() => undefined)
           .then(() => {
-            if (!skipped) play.call(animation);
+            if (skipped) return;
+            releaseHold();
+            play.call(animation);
           });
       });
     });
@@ -116,6 +133,39 @@ export const heroImageReady = (incoming: HTMLElement | undefined, limitMs: numbe
   return Promise.race([loaded, deadline]).finally(() => clearTimeout(timer));
 };
 // 다른 전환과 같이 나가는 화면은 전환 동안 inert·나가는 화면 표식(초점·상태 바 배경)
+const HERO_COPY = '[data-ssgoi-crossfade]';
+const HERO_SOURCE = '[data-hero-enter-key], [data-hero-exit-key]';
+/**
+ * hero 사본(SSGOI가 카드째 복제) 속 사진을 아직 그리지 못했으면 사본을 숨기고 숨겨진 원본을 그대로 보임(#664)
+ * WebKit은 복제한 img를 디코딩 전 한두 프레임 비워, 카드 바탕(회색)만 보이는 깜빡임이 있었음. 다 그리면 되돌림
+ */
+export const holdHeroCopies = (outgoing: HTMLElement | undefined) => {
+  const copies = [...document.querySelectorAll<HTMLElement>(HERO_COPY)].filter((copy) =>
+    copy.querySelector('img'),
+  );
+  if (!outgoing || copies.length === 0) return () => {};
+  // 나가는 화면의 출발 요소만 보임(도착 화면의 자리는 그대로 숨겨 두 장이 겹쳐 보이지 않게)
+  const sources = [...outgoing.querySelectorAll<HTMLElement>(HERO_SOURCE)].filter(
+    (source) => source.style.opacity === '0',
+  );
+  for (const copy of copies) copy.style.visibility = 'hidden';
+  for (const source of sources) source.style.opacity = '';
+  return () => {
+    for (const copy of copies) copy.style.visibility = '';
+    // 그사이 SSGOI가 전환을 정리해 사본이 빠졌으면 원본을 다시 숨기지 않음
+    if (!copies.some((copy) => copy.isConnected)) return;
+    for (const source of sources) source.style.opacity = '0';
+  };
+};
+const copiesDecoded = (limitMs: number) => {
+  const images = [...document.querySelectorAll<HTMLImageElement>(`${HERO_COPY} img`)];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, limitMs);
+  });
+  const decoded = Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+  return Promise.race([decoded.then(() => undefined), deadline]).finally(() => clearTimeout(timer));
+};
 export const guardHero = ({
   animation,
 }: {
@@ -125,8 +175,14 @@ export const guardHero = ({
   const incoming = animation.select('in').getMotionTracks()[0]?.element;
   // guardPair의 떠나는 화면 표식이 먼저여야 heroImageReady가 되돌아가는 상세 사진을 기다리지 않음
   guardPair(incoming, outgoing?.element, outgoing);
-  playAfterPaint(animation as unknown as Playable, () =>
-    heroImageReady(incoming, HERO_IMAGE_WAIT_MS),
+  playAfterPaint(
+    animation as unknown as Playable,
+    () =>
+      Promise.all([
+        heroImageReady(incoming, HERO_IMAGE_WAIT_MS),
+        copiesDecoded(HERO_IMAGE_WAIT_MS),
+      ]).then(() => undefined),
+    () => holdHeroCopies(outgoing?.element),
   );
 };
 // zoom 프리셋의 나가는 화면은 경계 id로 찾아 다른 전환과 같은 표식
