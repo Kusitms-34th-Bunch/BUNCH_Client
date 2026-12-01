@@ -14,6 +14,8 @@ import { ListMore } from './ListMore';
 import { PrivateBunchNotice } from './PrivateBunchNotice';
 
 export type FollowsTab = 'followers' | 'following';
+const isFollowsTab = (value: unknown): value is FollowsTab =>
+  value === 'followers' || value === 'following';
 
 type BunchFollowsScreenProps = {
   /** 목록 주인 번치 이름(첫 hydration에 내 번치를 아직 모르면 undefined, 목록도 그리지 않음) */
@@ -207,7 +209,9 @@ export function BunchFollowsScreen({
         // 탭 아래 12, 요청 줄과 목록 사이 12(Figma 2500:73493)
         <MenuTabs.Root
           value={tab}
-          onValueChange={(value) => setTab(value as FollowsTab)}
+          onValueChange={(value) => {
+            if (isFollowsTab(value)) setTab(value);
+          }}
           className="gap-s6 pb-s8 flex flex-col"
         >
           <MenuTabs.List aria-label="팔로워·팔로잉" className="px-padding-p8">

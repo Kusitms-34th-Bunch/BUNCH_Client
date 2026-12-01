@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { isWireId, toDomainId } from '@/shared/api/client/ids';
+import { readField } from '@/shared/lib/readField';
 import type { BundleKoks } from '../model/kok';
 import { getBundleKoks, pinPlace, unpinPlace } from '../api/kok';
 import { FEED_MESSAGES } from '../constants/messages';
@@ -54,8 +55,7 @@ export const KOK_SCOPE = { id: 'bundle-kok' };
 export const refreshKoksWhenIdle = (queryClient: QueryClient, viewerId: string | null) => {
   const pendingForViewer = queryClient.isMutating({
     mutationKey: KOK_KEY,
-    predicate: (mutation) =>
-      (mutation.state.variables as { viewerId?: string | null } | undefined)?.viewerId === viewerId,
+    predicate: (mutation) => readField(mutation.state.variables, 'viewerId') === viewerId,
   });
   if (pendingForViewer > 1) return;
   return queryClient.invalidateQueries({ queryKey: feedKeys.koksOf(viewerId) });
