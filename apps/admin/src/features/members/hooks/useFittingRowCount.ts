@@ -8,6 +8,8 @@ const ROW_GAP = 12;
 const ABOVE_FIRST_ROW = 57;
 /** 마지막 행 아래에서 화면 끝까지: 본문·표 아래 여백 4+12+테두리 1, 페이지 번호 위 24·높이 25, 본문 아래 여백 32 */
 const BELOW_LAST_ROW = 98;
+/** 창 크기를 끄는 동안 행 수가 바뀔 때마다 요청하지 않게 멈춘 뒤 한 번만 계산 */
+const RESIZE_SETTLE_MS = 150;
 
 /** 남은 높이에 들어가는 행 수(최소 `min`) */
 export const rowsThatFit = (available: number, min: number) =>
@@ -15,7 +17,7 @@ export const rowsThatFit = (available: number, min: number) =>
 
 /**
  * 표가 페이지 번호까지 스크롤 없이 한 화면에 들어가는 행 수(members.spec.md 「한 페이지 행 수」)
- * 표를 감싼 요소의 위치와 창 높이로 계산, 창 크기가 바뀔 때만 다시 계산(검색 오류 문구처럼 위쪽 내용이 잠깐 늘어도 행 수 유지)
+ * 표를 감싼 요소의 위치와 창 높이로 계산, 창 크기가 바뀔 때와 웹폰트를 다 받은 뒤에만 다시 계산(검색 오류 문구처럼 위쪽 내용이 잠깐 늘어도 행 수 유지)
  * 처음 재기 전에는 null
  */
 export function useFittingRowCount(tableRef: RefObject<HTMLElement | null>, min: number) {
@@ -29,14 +31,20 @@ export function useFittingRowCount(tableRef: RefObject<HTMLElement | null>, min:
       setCount(rowsThatFit(window.innerHeight - firstRowTop - BELOW_LAST_ROW, min));
     };
     measure();
-    let frame = 0;
+    let active = true;
+    // 글자 크기가 바뀌어 위쪽 높이가 달라질 수 있어 웹폰트를 다 받으면 한 번 더 잼
+    void document.fonts?.ready.then(() => {
+      if (active) measure();
+    });
+    let timer = 0;
     const onResize = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(measure, RESIZE_SETTLE_MS);
     };
     window.addEventListener('resize', onResize);
     return () => {
-      cancelAnimationFrame(frame);
+      active = false;
+      window.clearTimeout(timer);
       window.removeEventListener('resize', onResize);
     };
   }, [tableRef, min]);

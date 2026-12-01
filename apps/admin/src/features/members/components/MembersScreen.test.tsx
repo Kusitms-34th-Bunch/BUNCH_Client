@@ -177,4 +177,19 @@ describe('MembersScreen', () => {
     await waitFor(() => expect(rowNames()).toHaveLength(12));
     expect(rowNames()).toContain(firstOnPage);
   });
+
+  it('창을 줄여도 보던 회원이 든 페이지를 지킨다', async () => {
+    // 12행 기준 2페이지: 13명 중 13번째 한 명
+    setWindowHeight(875);
+    const router = renderScreen('/members?page=2');
+    await waitFor(() => expect(rowNames()).toHaveLength(1));
+    const firstOnPage = rowNames()[0];
+
+    // 최소 5행 높이로 줄이면 13번째는 5행 기준 3페이지
+    setWindowHeight(400);
+    fireEvent(window, new Event('resize'));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ page: 3 }));
+    await waitFor(() => expect(rowNames()).toEqual([firstOnPage]));
+  });
 });

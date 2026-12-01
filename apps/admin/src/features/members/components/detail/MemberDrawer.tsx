@@ -114,7 +114,8 @@ export function MemberDrawer({ memberId, actioned, open, onOpenChange }: MemberD
             className={viewMotion}
           />
         )}
-        <Drawer.Body>
+        {/* 오른쪽에서 밀려 들어오는 동안 가로 스크롤바가 잠깐 생기지 않게 */}
+        <Drawer.Body className="overflow-x-clip">
           {/* 화면이 바뀌면 내용을 새로 그려 모션을 다시 재생 */}
           <div key={view} className={viewMotion}>
             {member === undefined && isError ? (

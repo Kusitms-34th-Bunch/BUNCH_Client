@@ -54,7 +54,7 @@ export function MembersScreen() {
   const tableRef = useRef<HTMLDivElement>(null);
   const fittedRows = useFittingRowCount(tableRef, MIN_ROWS_PER_PAGE);
   const params = toMembersParams(search, fittedRows ?? MIN_ROWS_PER_PAGE);
-  const { data, isError } = useQuery({
+  const { data, isError, isPlaceholderData } = useQuery({
     ...membersQueryOptions(params),
     enabled: fittedRows !== null,
   });
@@ -87,7 +87,8 @@ export function MembersScreen() {
   }, [fittedRows, navigate, params.page]);
 
   // 범위를 넘는 페이지(주소 직접 입력, 마지막 페이지의 회원이 빠짐)는 마지막 페이지로
-  const pageCount = data?.pageCount;
+  // 받는 중에 보이는 이전 조건 목록(다른 행 수 기준)의 페이지 수로는 판단하지 않음
+  const pageCount = isPlaceholderData ? undefined : data?.pageCount;
   useEffect(() => {
     if (pageCount === undefined || params.page <= pageCount) return;
     void navigate({
