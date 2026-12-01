@@ -57,7 +57,11 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
       : `${props.total}장 중 ${props.settled}장`;
   const titleColor = props.finished && props.failed > 0 ? fail : white;
   // VoiceOver: 진행 원·기호 대신 읽을 문구(숫자 「5/12」를 슬래시로 읽지 않게)
-  const progressLabel = stale ? detail : `${props.total}장 중 ${props.settled}장 올림`;
+  // 응답받은 수(settled)에는 실패도 들어 있어 올린 수와 실패 수를 나눠 읽음
+  const uploaded = props.settled - props.failed;
+  const progressLabel = stale
+    ? detail
+    : `${props.total}장 중 ${uploaded}장 올림${props.failed > 0 ? `, ${props.failed}장 실패` : ''}`;
   const statusLabel = props.finished ? title : progressLabel;
 
   const thumbnail = (size: number) =>
