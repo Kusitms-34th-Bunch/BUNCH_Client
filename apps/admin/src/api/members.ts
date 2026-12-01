@@ -1,7 +1,6 @@
 // TODO(API 연결 전 임시, #649): 회원 API가 나오면 요청 함수 본문만 실제 요청으로 교체(members.spec.md 「임시 동작」)
 import { suspensionEndDate } from '@/features/members/lib/format';
 import {
-  MEMBERS_PAGE_SIZE,
   REPORT_REASON_LABEL,
   type BunchRole,
   type HistoryItem,
@@ -185,11 +184,11 @@ export async function getMembers(
         ? b.receivedAt.localeCompare(a.receivedAt)
         : a.receivedAt.localeCompare(b.receivedAt),
     );
-  const start = (params.page - 1) * MEMBERS_PAGE_SIZE;
+  const start = (params.page - 1) * params.size;
   return {
-    items: rows.slice(start, start + MEMBERS_PAGE_SIZE),
+    items: rows.slice(start, start + params.size),
     total: rows.length,
-    pageCount: Math.max(1, Math.ceil(rows.length / MEMBERS_PAGE_SIZE)),
+    pageCount: Math.max(1, Math.ceil(rows.length / params.size)),
     tabCounts,
   };
 }

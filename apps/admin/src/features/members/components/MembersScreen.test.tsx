@@ -14,7 +14,15 @@ import { resetFakeMembers } from '@/api/members';
 import { validateMembersSearch } from '../search';
 import { MembersScreen } from './MembersScreen';
 
-beforeEach(resetFakeMembers);
+// 표가 화면 맨 위(테스트 환경은 위치 0)에 있을 때 8행이 들어가는 창 높이: 57 + 8×49 + 7×12 + 98
+const EIGHT_ROWS_HEIGHT = 631;
+const setWindowHeight = (height: number) =>
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+
+beforeEach(() => {
+  resetFakeMembers();
+  setWindowHeight(EIGHT_ROWS_HEIGHT);
+});
 afterEach(cleanup);
 
 // 실제 route와 같은 id(/_admin/members)로 만들어 getRouteApi가 같은 route를 찾게 함
@@ -152,5 +160,21 @@ describe('MembersScreen', () => {
     expect(screen.getByRole('list', { name: '신고 목록' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '회원 상세로' }));
     expect(await screen.findByRole('dialog', { name: '경진' })).toBeInTheDocument();
+  });
+
+  it('창 높이에 맞춰 한 페이지 행 수를 정하고 창을 키우면 보던 회원이 든 페이지로 옮긴다', async () => {
+    const router = renderScreen('/members?page=2');
+    // 8행 기준 2페이지: 13명 중 9~13번째
+    await waitFor(() => expect(rowNames()).toHaveLength(5));
+    const firstOnPage = rowNames()[0];
+
+    // 12행이 들어가는 높이: 57 + 12×49 + 11×12 + 98
+    setWindowHeight(875);
+    fireEvent(window, new Event('resize'));
+
+    // 9번째 회원은 12행 기준 1페이지
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    await waitFor(() => expect(rowNames()).toHaveLength(12));
+    expect(rowNames()).toContain(firstOnPage);
   });
 });

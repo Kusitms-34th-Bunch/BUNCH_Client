@@ -27,12 +27,13 @@ describe('validateMembersSearch', () => {
       page: 3,
     });
     expect(search).toEqual({ tab: 'actioned', reason: 'spam', q: '경진', sort: 'oldest', page: 3 });
-    expect(toMembersParams({})).toEqual({
+    expect(toMembersParams({}, 7)).toEqual({
       tab: 'received',
       reason: 'all',
       q: '',
       sort: 'latest',
       page: 1,
+      size: 7,
     });
   });
 });

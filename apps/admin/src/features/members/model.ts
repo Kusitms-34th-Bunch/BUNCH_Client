@@ -137,6 +137,8 @@ export type MembersParams = {
   q: string;
   sort: 'latest' | 'oldest';
   page: number;
+  /** 한 페이지 행 수(창 높이에 맞춰 계산) */
+  size: number;
 };
 
 export type MembersResult = {
@@ -149,6 +151,7 @@ export type MembersResult = {
 
 export type SuspendInput = { period: SuspensionPeriod; reason: ReportReason; memo: string };
 
-export const MEMBERS_PAGE_SIZE = 8;
+/** 창이 낮아도 한 페이지에 보여 줄 최소 행 수(그보다 낮으면 화면 스크롤) */
+export const MIN_ROWS_PER_PAGE = 5;
 /** 내부 메모 최대 글자 수(9.2.8 로직 3) */
 export const MEMO_MAX_LENGTH = 200;

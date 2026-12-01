@@ -32,11 +32,12 @@ export const validateMembersSearch = (search: Record<string, unknown>): MembersS
   };
 };
 
-/** URL 조건을 요청 값으로(빠진 값은 기본값) */
-export const toMembersParams = (search: MembersSearch): MembersParams => ({
+/** URL 조건과 한 페이지 행 수를 요청 값으로(빠진 값은 기본값) */
+export const toMembersParams = (search: MembersSearch, size: number): MembersParams => ({
   tab: search.tab ?? 'received',
   reason: search.reason ?? 'all',
   q: search.q ?? '',
   sort: search.sort ?? 'latest',
   page: search.page ?? 1,
+  size,
 });

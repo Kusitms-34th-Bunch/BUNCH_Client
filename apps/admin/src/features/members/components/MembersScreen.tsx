@@ -2,9 +2,11 @@ import { PageHeader, toast } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TEMPORARY_ERROR } from '@/lib/messages';
+import { useFittingRowCount } from '../hooks/useFittingRowCount';
 import {
+  MIN_ROWS_PER_PAGE,
   REPORT_REASON_LABEL,
   REPORT_REASONS,
   REPORT_STATUS_LABEL,
@@ -48,8 +50,14 @@ const isReportReason = (value: string): value is ReportReason =>
 export function MembersScreen() {
   const search = routeApi.useSearch();
   const navigate = routeApi.useNavigate();
-  const params = toMembersParams(search);
-  const { data, isError } = useQuery(membersQueryOptions(params));
+  // 한 페이지 행 수는 창 높이에 맞춰 계산, 재기 전에는 요청하지 않음(크기가 바뀌어 두 번 받지 않게)
+  const tableRef = useRef<HTMLDivElement>(null);
+  const fittedRows = useFittingRowCount(tableRef, MIN_ROWS_PER_PAGE);
+  const params = toMembersParams(search, fittedRows ?? MIN_ROWS_PER_PAGE);
+  const { data, isError } = useQuery({
+    ...membersQueryOptions(params),
+    enabled: fittedRows !== null,
+  });
   const checkSearch = useMemberSearchCheck();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -62,6 +70,21 @@ export function MembersScreen() {
   // 탭·필터·검색·정렬을 바꾸면 1페이지로, 나머지 조건은 유지
   const updateSearch = (patch: Partial<MembersSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }) });
+
+  // 창 크기가 바뀌어 행 수가 달라지면 보던 첫 회원이 든 페이지로 옮겨 보던 위치 유지
+  const previousRowsRef = useRef(fittedRows);
+  useEffect(() => {
+    const previous = previousRowsRef.current;
+    previousRowsRef.current = fittedRows;
+    if (previous === null || fittedRows === null || previous === fittedRows) return;
+    const firstIndex = (params.page - 1) * previous;
+    const page = Math.floor(firstIndex / fittedRows) + 1;
+    if (page === params.page) return;
+    void navigate({
+      search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
+      replace: true,
+    });
+  }, [fittedRows, navigate, params.page]);
 
   // 범위를 넘는 페이지(주소 직접 입력, 마지막 페이지의 회원이 빠짐)는 마지막 페이지로
   const pageCount = data?.pageCount;
@@ -140,15 +163,18 @@ export function MembersScreen() {
                   className="w-40"
                 />
               </div>
-              <MembersTable
-                rows={data?.items}
-                failed={isError}
-                selectedId={drawerOpen ? selectedId : null}
-                onSelect={(id) => {
-                  setSelectedId(id);
-                  setDrawerOpen(true);
-                }}
-              />
+              <div ref={tableRef}>
+                <MembersTable
+                  rows={data?.items}
+                  skeletonRows={params.size}
+                  failed={isError}
+                  selectedId={drawerOpen ? selectedId : null}
+                  onSelect={(id) => {
+                    setSelectedId(id);
+                    setDrawerOpen(true);
+                  }}
+                />
+              </div>
             </div>
             {data && data.total > 0 ? (
               <Pagination

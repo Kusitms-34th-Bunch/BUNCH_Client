@@ -6,15 +6,16 @@ import { formatDateTimeParts } from '../lib/format';
 import {
   MEMBER_STATUS_COLOR,
   MEMBER_STATUS_LABEL,
-  MEMBERS_PAGE_SIZE,
   REPORT_REASON_LABEL,
   REPORT_STATUS_COLOR,
   REPORT_STATUS_LABEL,
   type MemberRow,
 } from '../model';
 
-// Figma 회원 표(8273:147324) 열 폭(간격 포함): 접수 일시(남는 폭) · 닉네임 184 · 소속번치 199 · 가입 상태 162 · 신고 사유 199 · 신고 수 63 · 상태 52
-const COLUMNS = '1fr 184px 199px 162px 199px 63px 52px';
+// Figma 회원 표(8273:147324) 열 폭(간격 포함): 접수 일시 191 · 닉네임 184 · 소속번치 199 · 가입 상태 162 · 신고 사유 199 · 신고 수 63 · 상태 52
+// 1440 화면(표 1096px)에서 이 폭 그대로, 더 넓으면 글자 열 4개(일시·닉네임·소속번치·신고 사유)가 나눠 늘어남
+const COLUMNS =
+  'minmax(191px,1fr) minmax(184px,1fr) minmax(199px,1fr) 162px minmax(199px,1fr) 63px 52px';
 /** 신고 수를 빨간 글씨로 강조하는 기준(9.2.3) */
 const ALERT_REPORT_COUNT = 3;
 
@@ -32,12 +33,20 @@ export type MembersTableProps = {
   rows: MemberRow[] | undefined;
   /** 처음 목록을 받지 못함(받은 목록이 없을 때만 스켈레톤 대신 안내) */
   failed?: boolean | undefined;
+  /** 받는 중 Skeleton 행 수(한 페이지 행 수와 같게) */
+  skeletonRows: number;
   selectedId: string | null;
   onSelect: (_id: string) => void;
 };
 
 /** 회원 목록 표(기능명세 9.2.3): 받는 중이면 행 자리 Skeleton, 못 받았거나 0건이면 안내 문구 */
-export function MembersTable({ rows, failed = false, selectedId, onSelect }: MembersTableProps) {
+export function MembersTable({
+  rows,
+  failed = false,
+  skeletonRows,
+  selectedId,
+  onSelect,
+}: MembersTableProps) {
   const header = (
     <Table.Header>
       <Table.HeaderCell>접수 일시</Table.HeaderCell>
@@ -59,7 +68,7 @@ export function MembersTable({ rows, failed = false, selectedId, onSelect }: Mem
       {header}
       {rows === undefined && !failed ? (
         <Table.Body>
-          {Array.from({ length: MEMBERS_PAGE_SIZE }, (_, index) => (
+          {Array.from({ length: skeletonRows }, (_, index) => (
             <Table.Row key={index} variant="text">
               <Table.Cell>
                 <Skeleton className="h-5 w-21" />
