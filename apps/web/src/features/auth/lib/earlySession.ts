@@ -13,7 +13,8 @@ const EARLY_WAIT_MS = 5_000;
  * 앱 화면은 쉘 안에서만 열려(`AppOnlyGate`) `ReactNativeWebView`가 있을 때만 보냄(개발 서버는 확인용으로 허용)
  */
 export const buildEarlySessionScript = (allowOutsideShell: boolean) =>
-  `(function(){try{if(!('ReactNativeWebView' in window)&&!${JSON.stringify(allowOutsideShell)})return;window.${EARLY_SESSION_KEY}=fetch(${JSON.stringify(`/api/${ONBOARDING_PATH}`)},{credentials:'same-origin',headers:{accept:'application/json'}}).then(function(r){return r.status===200?r.json():null}).catch(function(){return null})}catch(e){}})()`;
+  // 넣는 값은 모두 코드 안 상수(따옴표 없는 고정 경로·불리언)라 문자열 그대로 이어 붙임
+  `(function(){try{if(!('ReactNativeWebView' in window)&&!${allowOutsideShell ? 'true' : 'false'})return;window.${EARLY_SESSION_KEY}=fetch('/api/${ONBOARDING_PATH}',{credentials:'same-origin',headers:{accept:'application/json'}}).then(function(r){return r.status===200?r.json():null}).catch(function(){return null})}catch(e){}})()`;
 
 /** 레이아웃에 넣는 스크립트. 가짜 서버 빌드는 서비스 워커가 뜨기 전 요청이 실제 BFF로 새서 null */
 export const EARLY_SESSION_SCRIPT =
