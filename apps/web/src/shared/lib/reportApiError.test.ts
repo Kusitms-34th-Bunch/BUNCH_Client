@@ -1,7 +1,11 @@
 import { ApiError, INVALID_RESPONSE_CODE } from '@app/api-core';
 import { captureException } from '@sentry/nextjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { reportApiError, shouldReportApiError } from '@/shared/lib/reportApiError';
+import {
+  DiscardedResponseError,
+  reportApiError,
+  shouldReportApiError,
+} from '@/shared/lib/reportApiError';
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
@@ -23,6 +27,7 @@ describe('shouldReportApiError', () => {
     ['403', apiError('forbidden', 403)],
     ['네트워크', apiError('network')],
     ['업무 4xx', apiError('validation', 400, 'BUNCH_001')],
+    ['지난 상태라 버린 응답', new DiscardedResponseError('pinned places bunch changed: 2')],
   ])('%s는 보고하지 않는다', (_name, error) => {
     expect(shouldReportApiError(error)).toBe(false);
   });

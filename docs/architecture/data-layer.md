@@ -240,6 +240,9 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
 
 - 보고: 5xx(재시도 뒤), 분류하지 못한 오류(category `unknown`), 응답 계약 위반(code `INVALID_RESPONSE`), `ApiError`가 아닌 코드 결함.
 - 제외: 401·403(세션·권한 흐름이 처리), 네트워크 오류(사용자 환경), 업무 4xx(화면이 안내). 취소된 조회는 TanStack Query가 `onError`를 부르지 않는다.
+- 받는 사이 상태가 바뀌어 일부러 버린 응답(`DiscardedResponseError`)도 제외한다. 예: 콕한 장소를 받는 동안 지금 번치가 바뀜(2026-12-02, Sentry `pinned places bunch changed`).
+  - 코드 결함이 아니라 다시 받기로 이어지는 예상된 경쟁이다. 서버가 저장을 반영하지 않은 실패(가입 반영·기본 번치 전환 확인)는 알아야 하므로 일반 `Error`로 두어 보고한다.
+  - 한계: 서버가 계속 다른 번치의 목록을 주는 결함도 같은 오류라 Sentry에 남지 않는다. 재시도하지 않아 실패 횟수로 구분할 수 없고, 화면에는 넣지 않는다. PostHog `request_failed`의 `unknown` 집계에서만 보인다.
 - `ApiError`는 응답 원문이 들어 있을 수 있는 message 대신 `API <category> <status> <code>` 고정 문구로 보내고, 같은 값으로 fingerprint를 붙여 묶는다. code는 오류 코드 형식(`/^[A-Z][A-Z0-9_]{0,40}$/`)일 때만 쓴다.
 - 화면에서 직접 잡는 실패(공유 실패 등)는 그 화면이 `captureException`을 부른다. mutation을 거치지 않고 API를 부르는 대기열(번들 장소·픽, 제목 문서 불러오기)도 그 hook이 `reportApiError`를 부른다. 제목 문서의 청크 로드 실패는 오프라인이면 보내지 않는다.
 - 번들 실시간 연결(`useBundleRealtime`)은 토큰 발급 실패(`reportApiError` 기준), STOMP ERROR frame, 구독 처리 함수의 예외, 온라인인데 최대 재연결 대기까지 이어진 실패를 보고한다. 붙자마자 끊기는 연결이 반복돼도 종류별로 10분에 한 번만 보내고, ERROR frame·재연결 실패는 frame 본문·헤더·주소·토큰 없이 `Realtime <종류>` 고정 문구와 fingerprint만 쓴다. 처리 함수 예외(`handler`)는 코드 결함이라 원인을 찾도록 원본 오류를 `['realtime', 'handler']` fingerprint로 보내고, 민감 정보는 `beforeSend`(`shared/config/sentry.ts`)가 가린다.
