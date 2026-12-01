@@ -80,6 +80,25 @@ describe('uploadInShell', () => {
     ]);
   });
 
+  it('성공(2xx)인데 응답 본문이 비면 실패가 아니라 id 모르는 추가로 센다(백그라운드 전송으로 끝난 사진)', async () => {
+    startWith([
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: '  ' },
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'b', status: 500, body: '' },
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'c', status: 201, body: '{}' },
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'd', status: 200, body: '<html>' },
+    ]);
+
+    const results = await uploadInShell({
+      bunchId: '1',
+      uploadBatchId: BATCH,
+      photos: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+    });
+
+    expect(results?.[0]).toEqual({ outcome: 'added', photoId: undefined });
+    // 서버 오류와, 본문이 있는데 형식이 틀린 2xx는 그대로 실패
+    expect(results?.slice(1).map((result) => result.outcome)).not.toContain('added');
+  });
+
   it('다른 묶음의 이벤트는 받지 않고, 쉘이 지원하지 않으면 null', async () => {
     startWith([
       {

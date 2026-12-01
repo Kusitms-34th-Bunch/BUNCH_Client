@@ -36,6 +36,10 @@ const toResult = (event: PickedPhotoUpload, photo: PickedPhoto): UploadResult | 
   try {
     return uploadSuccess(parseUploadResponse(event.status, event.body));
   } catch (error) {
+    // 2xx인데 본문이 빈 것만 추가로 셈(앱이 멈춘 사이 백그라운드 전송으로 끝난 경우, id만 모름·목록은 다시 받음)
+    // 본문이 있는데 형식이 틀린 것은 계약 위반이라 그대로 실패
+    const ok = event.status >= 200 && event.status < 300;
+    if (ok && event.body.trim() === '') return { outcome: 'added', photoId: undefined };
     return uploadFailure(error, retry);
   }
 };

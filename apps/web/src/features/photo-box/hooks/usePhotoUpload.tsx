@@ -373,7 +373,9 @@ export function usePhotoUpload(bunchId: string | undefined) {
       photoIds: [
         ...new Set(
           results.flatMap((result) =>
-            result.outcome === 'added' || result.outcome === 'skipped' ? [result.photoId] : [],
+            (result.outcome === 'added' || result.outcome === 'skipped') && result.photoId
+              ? [result.photoId]
+              : [],
           ),
         ),
       ],
