@@ -1,4 +1,4 @@
-import { Gauge, HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityHidden,
   accessibilityLabel,
@@ -7,7 +7,6 @@ import {
   font,
   foregroundStyle,
   frame,
-  gaugeStyle,
   lineLimit,
   monospacedDigit,
   privacySensitive,
@@ -24,6 +23,8 @@ export type UploadActivityProps = {
   finished: boolean;
   /** 위젯 폴더(App Group)에 둔 썸네일 file:// 경로. 없으면 사진 기호 */
   thumbnail?: string;
+  /** 위젯 폴더에 둔 앱 표시(앱 아이콘) file:// 경로. 없으면 비움 */
+  appMark?: string;
 };
 
 /**
@@ -54,7 +55,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
       ? props.failed > 0
         ? '사진함에서 다시 시도할 수 있어요'
         : '사진함에 들어갔어요'
-      : `${props.total}장 중 ${props.settled}장`;
+      : `${props.total}장 중 ${props.settled}장 · 앱을 닫아도 계속 올려요`;
   const titleColor = props.finished && props.failed > 0 ? fail : white;
   // VoiceOver: 진행 원·기호 대신 읽을 문구(숫자 「5/12」를 슬래시로 읽지 않게)
   // 응답받은 수(settled)에는 실패도 들어 있어 올린 수와 실패 수를 나눠 읽음
@@ -84,17 +85,30 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
       />
     );
   // 오래돼도 마지막 진행은 원·막대 모두 그대로 두고 글만 바꿈
-  const ring = (size: number) => (
-    <Gauge
+  // 작은 꽉 찬 원(Figma compact·minimal). 원형 Gauge는 잠금 화면 위젯용 고정 크기라 줄지 않아, 위젯에서 같은 원으로 그려지는 원형 진행으로 그림
+  // labelled: false면 옆 글이 같은 진행을 이미 읽어 원은 읽지 않음(compact)
+  const ring = (size: number, labelled = true) => (
+    <ProgressView
       value={ratio}
       modifiers={[
-        gaugeStyle('circular'),
+        progressViewStyle('circular'),
         tint(brand),
         frame({ width: size, height: size }),
-        accessibilityLabel(progressLabel),
+        labelled ? accessibilityLabel(progressLabel) : accessibilityHidden(true),
       ]}
     />
   );
+  const appMark = (size: number) =>
+    props.appMark ? (
+      <Image
+        uiImage={props.appMark}
+        modifiers={[
+          frame({ width: size, height: size }),
+          clipShape('roundedRectangle', size / 4),
+          accessibilityHidden(true),
+        ]}
+      />
+    ) : null;
   const status = props.finished ? (
     props.failed > 0 ? (
       <Image
@@ -138,21 +152,41 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
     </VStack>
   );
 
+  // 끝난 뒤 compact(Figma): 「12장 올렸어요 ✓」, 일부 실패는 빨간 「2장 못 올렸어요」
+  const finishedCompact = (
+    <HStack spacing={6}>
+      <Text
+        modifiers={[
+          font({ size: 13, weight: 'semibold' }),
+          foregroundStyle(titleColor),
+          lineLimit(1),
+          accessibilityLabel(statusLabel),
+        ]}
+      >
+        {title}
+      </Text>
+      {props.failed > 0 ? null : (
+        <Image systemName="checkmark" color={success} modifiers={[accessibilityHidden(true)]} />
+      )}
+    </HStack>
+  );
+
+  // 잠금 화면·펼친 아일랜드(Figma): 왼쪽 앱 표시, 가운데 글, 오른쪽 사진, 아래 막대(진행 원 없음)
   return {
     banner: (
       <VStack spacing={12} modifiers={[activityBackgroundTint(surface)]}>
         <HStack spacing={10}>
-          {thumbnail(36)}
+          {appMark(28)}
           {texts}
           <Spacer />
-          {status}
+          {thumbnail(36)}
         </HStack>
         {props.finished ? null : bar}
       </VStack>
     ),
     compactLeading: thumbnail(24),
     compactTrailing: props.finished ? (
-      status
+      finishedCompact
     ) : (
       <HStack spacing={6}>
         <Text
@@ -165,12 +199,12 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         >
           {stale ? '…' : `${props.settled}/${props.total}`}
         </Text>
-        {ring(20)}
+        {ring(16, false)}
       </HStack>
     ),
-    minimal: props.finished ? status : ring(22),
-    expandedLeading: thumbnail(36),
-    expandedTrailing: status,
+    minimal: props.finished ? status : ring(18),
+    expandedLeading: appMark(28),
+    expandedTrailing: thumbnail(36),
     expandedBottom: (
       <VStack alignment="leading" spacing={10}>
         {texts}
