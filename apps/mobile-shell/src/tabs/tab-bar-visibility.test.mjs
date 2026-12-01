@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { focusTabBar, reportTabBar, visibleTab } from './tab-bar-visibility.ts';
+import { currentTabLabel, focusTabBar, reportTabBar, visibleTab } from './tab-bar-visibility.ts';
 
 test('지금 탭이 알려 온 값은 탭 바에 바로 적용한다', () => {
   const state = reportTabBar({ focusedTab: 'bunch' }, 'bunch', false, 'feed');
@@ -52,4 +52,11 @@ test('탭별 값을 받은 적 없으면(이전 웹) 탭을 바꿔도 지금 숨
 test('보이는 탭은 탭 바로 바꾼 탭, 바꾼 적 없으면 처음 고른 탭이다', () => {
   assert.equal(visibleTab({}, 'feed'), 'feed');
   assert.equal(visibleTab({ focusedTab: 'photos' }, 'feed'), 'photos');
+});
+
+test('오류 수집의 지금 탭은 탭 바로 바꾼 탭을 먼저 보고, 탭 화면이 아니면 first다(#635)', () => {
+  assert.equal(currentTabLabel(null), 'first');
+  assert.equal(currentTabLabel({ selectedId: 'feed' }), 'feed');
+  // 탭 바로 바꾸면 focusedTab만 바뀌고 selectedId는 처음 요청 그대로
+  assert.equal(currentTabLabel(focusTabBar({ selectedId: 'feed' }, 'bunch')), 'bunch');
 });

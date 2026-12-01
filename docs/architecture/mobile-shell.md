@@ -40,7 +40,7 @@ apps/mobile-shell/
     social-login/             소셜 로그인(social-login*), SDK 콜백 주소(sdk-callback-url)
     links/                    초대 링크 판별(invite-link), 바로 못 연 링크 보관(incoming-link-store)
     clipboard/                클립보드 bridge(clipboard, 입력 검증 clipboard-core)
-    sentry/                   오류 수집 초기화(sentry), 보내기 전 개인정보 지우기(sanitize-sentry-event)
+    sentry/                   오류 수집 초기화(sentry), 보내기 전 개인정보 지우기(sanitize-sentry-event), 쉘 이동 기록(shell-trail·route-pattern)
     파일 하나짜리             screen-switch.ts, permissions.ts, app-version.ts, reduced-motion.ts (테스트는 대상 옆 *.test.mjs)
 ```
 
@@ -153,7 +153,12 @@ packages/bridge/
 - `index.ts`가 앱을 읽기 전에 `src/sentry/sentry.ts`로 SDK를 초기화하고, 루트 레이아웃(`app/_layout.tsx`)을 `Sentry.wrap`으로 감싼다. 개발 모드에서는 전송을 끄며, 배포 빌드와 `EXPO_PUBLIC_SENTRY_DSN`이 있을 때만 수집한다.
 - `apps/mobile-shell/.env.local`에 `EXPO_PUBLIC_DEV_WEB_URL`(개발), `EXPO_PUBLIC_WEB_URL`(Release), `EXPO_PUBLIC_SENTRY_DSN`을 설정한다. 소스맵·네이티브 심볼 업로드용 `SENTRY_AUTH_TOKEN`은 빌드 전용 비밀값이며 `EXPO_PUBLIC_` 접두사를 붙이지 않는다. EAS 빌드에는 별도로 비밀 환경변수를 설정해야 한다.
 - `metro.config.js`는 Sentry Debug ID를 번들·소스맵에 추가하고, `app.json`의 Sentry Expo config plugin은 네이티브 빌드 업로드를 구성한다. `ios/`, `android/` 생성물은 저장소에 추가하지 않는다.
-- 성능 추적·Replay·로그·세션 추적과 breadcrumb를 끈다. JavaScript 이벤트는 사용자·요청·부가 정보를 제거하고 오류 설명·타입·스택을 남긴다. 오류 설명의 URL·이메일·토큰·비밀번호·한국 휴대전화 패턴은 웹과 동일하게 마스킹한다. 패턴 밖 개인정보를 탐지하지 못하므로 오류 메시지에 사용자 원문을 넣지 않는다. 오류가 아닌 경고는 WebView 웹 프로세스 종료 하나다(#611, 고정 문구와 태그 `webview`·`visible`·`background` 구간만, 주소·사용자 정보 없음). **네이티브 크래시는 JavaScript `beforeSend`를 거치지 않는다.** 네이티브 이벤트의 전체 개인정보 제거를 보장하지 않으며 출시 전에 Sentry 서버 측 데이터 정제와 실제 크래시 내용을 점검한다.
+- 성능 추적·Replay·로그는 끈다. 2026-12-01(#635, 1.2.2 빌드부터) 오류 직전 흐름과 영향 범위를 보려고 아래만 켠다. 그 전에는 breadcrumb와 세션 추적도 꺼서, 앱 멈춤(App Hang)이 찍혀도 직전 행동과 몇 명이 겪는지 알 수 없었다.
+  - 이동 기록: 쉘이 직접 남기는 기록(분류 `shell`, 최근 30개)만 둔다. 탭 전환, 앱 앞/뒤 전환, 메모리 경고, WebView 불러오기·주소 이동·불러오기 실패·웹 프로세스 종료다(`src/sentry/shell-trail.ts`). 값은 탭 ID, 앱 상태, 경로 패턴, HTTP 상태 코드뿐이다. 경로 패턴(`/bunches/:id/bundles/:id`, `route-pattern.ts`)은 웹 화면 폴더 이름 허용 목록에 있는 칸만 남기고 나머지(ID·초대 코드)와 쿼리·해시를 지운다. 웹 화면을 추가하면 목록에도 추가하며, 빠지면 `:id`로 보일 뿐 새지는 않는다. 기록 이름도 정해 둔 이벤트 이름만 보낸다. 웹 안의 화면 전환 애니메이션은 쉘이 모르므로 남기지 않고, 주소 이동으로 대신 본다.
+  - 자동 수집 기록(콘솔·네트워크 요청·터치)은 `beforeBreadcrumb`가 버리고, 보내기 직전 `beforeSend`가 쉘 기록만 다시 걸러 정해 둔 값만 담는다. 네이티브 iOS 자동 기록(요청 주소·시스템 이벤트)은 JS 정제를 거치지 않는 네이티브 이벤트에도 붙어 `enableNetworkBreadcrumbs`·`enableAutoBreadcrumbTracking`을 끈다. Android로 넓히면 같은 이유로 `enableActivityLifecycleBreadcrumbs`·`enableNetworkEventBreadcrumbs` 등 Android 자동 기록도 함께 끈다(지금 설정은 iOS만 막음).
+  - 태그: 지금 탭(`tab`), 앱 상태(`app_state`), 보이는 WebView의 경로 패턴(`web_route`).
+  - 세션 추적: 릴리스별로 오류·멈춤을 겪은 세션 비율을 본다. 사용자 정보는 보내지 않는다(`sendDefaultPii: false`).
+- breadcrumb 외의 수집 기준은 그대로다. JavaScript 이벤트는 사용자·요청·부가 정보를 제거하고 오류 설명·타입·스택을 남긴다. 오류 설명의 URL·이메일·토큰·비밀번호·한국 휴대전화 패턴은 웹과 동일하게 마스킹한다. 패턴 밖 개인정보를 탐지하지 못하므로 오류 메시지에 사용자 원문을 넣지 않는다. 오류가 아닌 경고는 WebView 웹 프로세스 종료 하나다(#611, 고정 문구와 태그 `webview`·`visible`·`background` 구간만, 주소·사용자 정보 없음). **네이티브 크래시는 JavaScript `beforeSend`를 거치지 않는다.** 네이티브 이벤트의 전체 개인정보 제거를 보장하지 않으며 출시 전에 Sentry 서버 측 데이터 정제와 실제 크래시 내용을 점검한다.
 - Expo Go에서는 네이티브 크래시 수집을 검증할 수 없다. config plugin 적용 후 개발/배포용 네이티브 앱을 다시 빌드해야 한다. 현재 전송 조건에서는 배포 모드 빌드로 수신을 확인한다.
 - 설치와 설정은 [Sentry Expo 가이드](https://docs.sentry.io/platforms/react-native/guides/expo/), 네이티브 정제 한계는 [이벤트 필터링 문서](https://docs.sentry.io/platforms/react-native/configuration/filtering/)를 참고한다.
 

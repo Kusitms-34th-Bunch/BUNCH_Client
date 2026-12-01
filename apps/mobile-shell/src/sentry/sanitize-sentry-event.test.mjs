@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sanitizeSentryEvent } from './sanitize-sentry-event.ts';
+import { keepShellBreadcrumb, sanitizeSentryEvent } from './sanitize-sentry-event.ts';
 
 test('민감한 값과 부가 데이터를 가리고 오류 설명·타입·스택은 보존한다', () => {
   const event = sanitizeSentryEvent({
@@ -77,5 +77,55 @@ test('메시지 없는 exception을 유지한다', () => {
     sanitizeSentryEvent({ type: undefined, exception: { values: [{ type: 'Error' }] } }).exception
       ?.values,
     [{ type: 'Error' }],
+  );
+});
+
+test('이동 기록은 쉘 기록만 남기고 정해 둔 값만 다시 담는다(#635)', () => {
+  const event = sanitizeSentryEvent({
+    type: undefined,
+    breadcrumbs: [
+      { category: 'console', message: 'token=private' },
+      { category: 'fetch', data: { url: 'https://example.com/?token=private' } },
+      {
+        category: 'shell',
+        message: 'webview_navigate',
+        level: 'info',
+        timestamp: 1,
+        data: {
+          tab: 'bunch',
+          route: '/bunches/:id',
+          url: 'https://example.com/private',
+          status: 500,
+        },
+      },
+    ],
+  });
+  assert.deepEqual(event.breadcrumbs, [
+    {
+      category: 'shell',
+      message: 'webview_navigate',
+      level: 'info',
+      timestamp: 1,
+      data: { tab: 'bunch', route: '/bunches/:id', status: 500 },
+    },
+  ]);
+});
+
+test('자동 수집 기록은 beforeBreadcrumb에서 버린다', () => {
+  assert.equal(keepShellBreadcrumb({ category: 'touch', message: 'button' }), null);
+  assert.equal(keepShellBreadcrumb({ message: 'no category' }), null);
+  assert.equal(
+    keepShellBreadcrumb({ category: 'shell', message: 'https://example.com/private' }),
+    null,
+  );
+  assert.deepEqual(
+    keepShellBreadcrumb({ category: 'shell', message: 'tab', data: { tab: { nested: 1 } } }),
+    {
+      category: 'shell',
+      message: 'tab',
+      level: undefined,
+      timestamp: undefined,
+      data: {},
+    },
   );
 });
