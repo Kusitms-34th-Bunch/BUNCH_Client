@@ -32,6 +32,7 @@ import { authorizeApple, socialLogin } from '../social-login/social-login';
 import { markWebReady, reloadCover } from '../splash/state';
 import { isTabId } from '../tabs/tabs';
 import { tabsStore } from '../tabs/tabs-store';
+import { startPickedPhotoUpload } from '../photos/background-upload';
 import { hapticBridge } from './bridge-haptics';
 import { tabBridge } from './bridge-tabs';
 import { settleSwipeBack } from './swipe-back';
@@ -48,6 +49,13 @@ const appBridge = bridge({
   pickGalleryImages,
   capturePhoto,
   readPickedPhoto,
+  // 고른 사진 묶음을 쉘이 백그라운드 전송으로 올림(iOS, #660). 결과는 모든 WebView에 사진별 이벤트로(웹은 자기 묶음만 받음)
+  uploadPickedPhotos: (params) =>
+    Promise.resolve(
+      startPickedPhotoUpload(params, (event) =>
+        postMessage('pickedPhotoUpload', event, { broadcast: true }),
+      ),
+    ),
   releasePickedPhotos,
   saveImagesToAlbum,
   openAppSettings,

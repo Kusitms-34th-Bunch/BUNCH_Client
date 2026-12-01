@@ -8,6 +8,13 @@
     "userInterfaceStyle": "light",
     "plugins": [
       [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "kr.bunch.app.ExpoWidgetsTarget",
+          "groupIdentifier": "group.kr.bunch.app"
+        }
+      ],
+      [
         "@sentry/react-native/expo",
         {
           "url": "https://sentry.io/",

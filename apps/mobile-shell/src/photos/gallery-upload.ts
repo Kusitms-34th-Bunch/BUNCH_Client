@@ -33,6 +33,8 @@ import {
   getPickedPhoto,
   registerPickedPhoto,
   releasePickedPhotos as releaseStoredPhotos,
+  setPreparedPhoto,
+  type PreparedPhoto,
 } from './picked-photos';
 
 // 선택·촬영 창이 겹쳐 열리지 않게 한 번에 하나만. 이미 열려 있으면 둘째 요청은 취소로 돌려줌
@@ -214,5 +216,96 @@ export async function releasePickedPhotos(ids?: string[]): Promise<void> {
   const released = releaseStoredPhotos(
     ids === undefined ? undefined : pickedPhotoIdsSchema.parse(ids),
   );
-  await deleteCacheFiles(released.map((source) => source.uri));
+  await deleteCacheFiles(
+    released.flatMap((source) =>
+      source.prepared ? [source.uri, source.prepared.uri] : [source.uri],
+    ),
+  );
+}
+
+// 목표 크기 이하가 될 때까지 압축을 높여 가며 JPEG 파일로 저장하고 그 파일을 남김(백그라운드 전송은 파일로 보냄)
+const saveWithinTarget = async (image: ImageRef): Promise<string> => {
+  let uri: string | undefined;
+  try {
+    for (const compress of UPLOAD_QUALITIES) {
+      const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress });
+      if (uri) await deleteCacheFiles([uri]);
+      uri = saved.uri;
+      if (new File(uri).size <= UPLOAD_TARGET_BYTES) return uri;
+    }
+  } catch (error) {
+    // 중간에 실패하면 직전에 저장한 파일이 남지 않게
+    if (uri) await deleteCacheFiles([uri]);
+    throw error;
+  }
+  if (!uri) throw new Error('사진을 읽을 수 없어요.');
+  // 가장 많이 압축해도 목표를 넘으면 그대로(서버가 크기를 다시 확인)
+  return uri;
+};
+
+/**
+ * 백그라운드 업로드용으로 고른 사진을 가공해 JPEG 파일로 남김(가공 규칙은 `readPickedPhoto`와 같음, #660)
+ * 이미 가공했으면 그 파일을 그대로 돌려줘 「다시 시도」가 같은 바이트를 보냄(서버 중복 판별 유지). 파일은 놓아 줄 때 지움
+ */
+export async function preparePickedPhoto(id: string): Promise<PreparedPhoto> {
+  const { uri, width, height, prepared } = getPickedPhoto(pickedPhotoIdSchema.parse(id));
+  if (prepared) return prepared;
+  const originalFileHash = await hashOriginal(uri);
+  const image = await renderFitted(uri, width, height);
+  try {
+    const result: PreparedPhoto = {
+      uri: await saveWithinTarget(image),
+      ...(originalFileHash ? { originalFileHash } : {}),
+      width: image.width,
+      height: image.height,
+    };
+    // 가공 중에 놓아 줬으면(로그아웃 등) 지울 주인이 없으므로 바로 지움
+    if (!setPreparedPhoto(id, result)) {
+      await deleteCacheFiles([result.uri]);
+      throw new Error('고른 사진을 찾을 수 없어요.');
+    }
+    // 다시 시도는 가공 파일만 쓰므로 위치가 들어 있을 수 있는 원본 복사본은 바로 지움
+    await deleteCacheFiles([uri]);
+    return result;
+  } finally {
+    image.release();
+  }
+}
+
+/**
+ * 상태 줄·Live Activity 썸네일(가로 96px JPEG). 웹에는 data URL, 위젯에는 파일로 넘기고 다 쓰면 `release`로 지움
+ * 만들지 못하면 없음(진행은 썸네일 없이 계속)
+ */
+export async function photoThumbnail(
+  uri: string,
+  width: number,
+  height: number,
+): Promise<{ dataUrl: string; uri: string; release: () => void } | undefined> {
+  try {
+    const context = ImageManipulator.manipulate(uri);
+    try {
+      // 긴 변을 96px로(세로로 아주 긴 사진도 계약 상한 안의 작은 이미지가 되게)
+      context.resize(fitLongEdge(width, height, 96) ?? { width: Math.min(width, 96) });
+      const rendered = await context.renderAsync();
+      try {
+        const saved = await rendered.saveAsync({
+          format: SaveFormat.JPEG,
+          compress: 0.6,
+          base64: true,
+        });
+        const release = () => void deleteCacheFiles([saved.uri]);
+        if (!saved.base64) {
+          release();
+          return undefined;
+        }
+        return { dataUrl: `data:image/jpeg;base64,${saved.base64}`, uri: saved.uri, release };
+      } finally {
+        rendered.release();
+      }
+    } finally {
+      context.release();
+    }
+  } catch {
+    return undefined;
+  }
 }
