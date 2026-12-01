@@ -34,6 +34,11 @@ export const reportTabBar = <T extends TabBarVisibilityState>(
 export const visibleTab = (state: TabBarVisibilityState, initialTab: TabId): TabId =>
   state.focusedTab ?? initialTab;
 
+/** 오류 수집에 남길 지금 탭(탭 화면이 아니면 첫 화면 WebView라 `first`, #635) */
+export const currentTabLabel = (
+  state: (TabBarVisibilityState & { selectedId: string }) | null,
+): string => (state ? (state.focusedTab ?? state.selectedId) : 'first');
+
 /**
  * 탭이 바뀌면 그 탭이 마지막으로 알려 온 값으로 탭 바를 맞춤(알려 온 적 없으면 표시)
  * 탭별 값을 한 번도 받지 않았으면(탭 ID를 보내지 않는 이전 웹) 지금 탭 바를 그대로 둠(이전 웹이 보낸 숨김 유지)

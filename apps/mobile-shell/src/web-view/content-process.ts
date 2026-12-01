@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import { AppState } from 'react-native';
 import { isWebReady, reloadCover } from '../splash/state';
+import { shellTrail } from '../sentry/shell-trail';
 import { type TabId } from '../tabs/tabs';
 import { isVisibleWebView } from './visible-web-view';
 
@@ -32,6 +33,8 @@ const backgroundBucket = () => {
  */
 export const handleContentProcessTerminated = (tabId: TabId | undefined, reload: () => void) => {
   const visible = isVisibleWebView(tabId);
+  // 뒤에 오는 오류·멈춤에서도 종료가 있었음을 보이게 이동 기록에도 남김
+  shellTrail.terminated(tabId);
   Sentry.captureMessage('WebView content process terminated', {
     level: 'warning',
     tags: {
