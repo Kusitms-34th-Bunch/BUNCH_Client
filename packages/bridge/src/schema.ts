@@ -126,6 +126,67 @@ export const uploadImageSchema = z.object({
 });
 export type UploadImage = z.infer<typeof uploadImageSchema>;
 
+/** 쉘 백그라운드 업로드 사진별 결과의 응답 본문 상한(서버 envelope은 작음, 넘으면 쉘이 자름) */
+export const MAX_UPLOAD_RESPONSE_BODY = 64 * 1024;
+/** 상태 줄 썸네일(긴 변 96px 안팎 JPEG) data URL 상한 */
+export const MAX_UPLOAD_THUMBNAIL_DATA_URL = 64 * 1024;
+
+const uploadBatchIdSchema = z.string().regex(/^[0-9a-fA-F-]{8,64}$/);
+const domainIdSchema = z.string().regex(/^[0-9]{1,19}$/);
+
+/**
+ * 고른 사진 묶음을 쉘이 차례로 가공해 백그라운드 전송으로 사진함에 올림(iOS, #660)
+ * 웹 JS가 멈춰도(앱을 떠남) 이미 넣은 전송은 OS가 끝까지 보냄. 결과는 `pickedPhotoUpload` 이벤트로 사진별로 알림
+ * 같은 묶음 ID·사진 id로 다시 부르면 쉘이 들고 있는 가공 파일을 그대로 다시 보냄(「다시 시도」, 서버 중복 판별 유지)
+ */
+export const uploadPickedPhotosParamsSchema = z
+  .object({
+    bunchId: domainIdSchema,
+    uploadBatchId: uploadBatchIdSchema,
+    photos: z.array(pickedPhotoSchema).min(1).max(MAX_PICKED_PHOTOS),
+  })
+  .strict();
+export type UploadPickedPhotosParams = z.infer<typeof uploadPickedPhotosParamsSchema>;
+
+/**
+ * 쉘 백그라운드 업로드의 사진별 진행(쉘 → 모든 WebView, 웹은 자기 묶음 ID만 받음)
+ * - `prepared`: 가공을 마치고 전송에 넣음(상태 줄 썸네일, 만들지 못하면 없음)
+ * - `uploaded`: 서버 응답을 받음. 웹이 지금 응답 해석(envelope·오류 코드)으로 결과를 정함
+ * - `failed`: 응답 없이 실패(`network`: 연결·시간 초과, 다시 시도 대상 / `unreadable`: 사진을 읽거나 가공하지 못함)
+ */
+export const pickedPhotoUploadSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('prepared'),
+      uploadBatchId: uploadBatchIdSchema,
+      id: pickedPhotoIdSchema,
+      thumbnail: z
+        .string()
+        .max(MAX_UPLOAD_THUMBNAIL_DATA_URL)
+        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)
+        .optional(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('uploaded'),
+      uploadBatchId: uploadBatchIdSchema,
+      id: pickedPhotoIdSchema,
+      status: z.number().int().min(100).max(599),
+      body: z.string().max(MAX_UPLOAD_RESPONSE_BODY),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('failed'),
+      uploadBatchId: uploadBatchIdSchema,
+      id: pickedPhotoIdSchema,
+      reason: z.enum(['network', 'unreadable']),
+    })
+    .strict(),
+]);
+export type PickedPhotoUpload = z.infer<typeof pickedPhotoUploadSchema>;
+
 /** 앨범에 한 번에 저장할 수 있는 사진 수(선택 모드 최대 선택 수와 같음, 기능명세서 3.3.3) */
 export const MAX_SAVE_IMAGES = MAX_PICKED_PHOTOS;
 
@@ -451,6 +512,7 @@ export const appPostMessageSchema = {
   nativeTabReselect: validator(nativeTabReselectSchema),
   nativeTabLongPress: validator(nativeTabLongPressSchema),
   nativeToastAction: validator(nativeToastActionSchema),
+  pickedPhotoUpload: validator(pickedPhotoUploadSchema),
   pushOpened: validator(pushOpenedSchema),
 };
 
