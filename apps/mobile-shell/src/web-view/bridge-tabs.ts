@@ -9,6 +9,7 @@ import {
   showNativeToastParamsSchema,
   type AppBridgeMethods,
 } from '@app/bridge';
+import { releasePickedPhotos } from '../photos/gallery-upload';
 import { beginContextSwitch, markContextSwitched } from '../screen-switch';
 import { isWebReady, waitForTabWebView } from '../splash/state';
 import { floatingButtonStore } from '../tabs/floating-button-store';
@@ -27,6 +28,8 @@ export const tabBridge = {
     const next = setNativeTabBarParamsSchema.parse(params);
     if (next.hidden) {
       if (tabsStore.get()) {
+        // 로그인 전 화면으로 나감(로그아웃·탈퇴): 고른 사진을 모두 놓아 다음 계정 토큰으로 올라가지 않게(웹의 놓기 요청이 유실돼도, #660)
+        void releasePickedPhotos().catch(() => {});
         // 화면 이동 뒤 비움(탭이 모두 숨은 막대가 한 프레임 보이는 것 방지)
         router.replace('/');
         tabsStore.set(null);

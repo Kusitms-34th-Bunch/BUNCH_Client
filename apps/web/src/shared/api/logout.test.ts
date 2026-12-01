@@ -13,9 +13,19 @@ const order = vi.hoisted((): string[] => []);
 const releasePushDevice = vi.hoisted(() => vi.fn());
 const syncPushDevice = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/lib/native/pushDevice', () => ({ releasePushDevice, syncPushDevice }));
+const shell = vi.hoisted(() => ({ native: false, releasePickedPhotos: vi.fn() }));
+vi.mock('@/shared/bridge/client', () => ({
+  isNativeShell: () => shell.native,
+  photoUploadBridge: {
+    isNativeMethodAvailable: () => true,
+    releasePickedPhotos: shell.releasePickedPhotos,
+  },
+}));
 
 beforeEach(() => {
   clearPendingInvitation();
+  shell.native = false;
+  shell.releasePickedPhotos.mockReset();
   order.length = 0;
   releasePushDevice.mockReset();
   syncPushDevice.mockReset();
@@ -88,5 +98,45 @@ describe('logout(가입·로그인 화면과 MY 공용)', () => {
     server.use(http.post('/api/auth/logout', () => HttpResponse.json({})));
     await logout();
     expect(syncPushDevice).not.toHaveBeenCalled();
+  });
+
+  it('쉘이면 고른 사진을 놓게 하고, 쉘이 답하지 않아도 1초 뒤 로그아웃을 이어 간다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      shell.native = true;
+      shell.releasePickedPhotos.mockReturnValue(new Promise(() => {}));
+      server.use(
+        http.post('/api/auth/logout', () => {
+          order.push('logout');
+          return HttpResponse.json({});
+        }),
+      );
+
+      const pending = logout();
+      await vi.advanceTimersByTimeAsync(999);
+      expect(order).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      await pending;
+
+      expect(shell.releasePickedPhotos).toHaveBeenCalledTimes(1);
+      expect(order).toEqual(['release', 'logout']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('쉘이 바로 놓으면 기다리지 않고 이어 간다', async () => {
+    shell.native = true;
+    shell.releasePickedPhotos.mockResolvedValue(undefined);
+    server.use(
+      http.post('/api/auth/logout', () => {
+        order.push('logout');
+        return HttpResponse.json({});
+      }),
+    );
+
+    await logout();
+
+    expect(order).toEqual(['release', 'logout']);
   });
 });
