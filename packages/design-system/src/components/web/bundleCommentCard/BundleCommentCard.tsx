@@ -2,9 +2,9 @@
 
 import { useId, useRef, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../../utils';
+import { useTextareaAutoHeight } from '../../core/labeledTextField/useTextareaAutoHeight.internal';
 import { ProfileImage } from '../../core/profileImage';
 import inputScale from '../../core/textField/inputScale.module.css';
-import { useTextareaAutoHeight } from '../labeledTextField/useTextareaAutoHeight.internal';
 
 export type BundleCommentCardProps = Omit<
   ComponentProps<'textarea'>,

@@ -10,6 +10,8 @@ export * from './colorBadge';
 export * from './dialog';
 export * from './header';
 export * from './iconButton';
+export * from './labeledTextField';
+export * from './option';
 export * from './pageHeader';
 export * from './profileImage';
 export * from './radio';

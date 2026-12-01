@@ -1,6 +1,6 @@
 'use client';
 
-import { LabeledTextField } from '@app/design-system/web';
+import { LabeledTextField } from '@app/design-system';
 import { useId } from 'react';
 import type { ProfileFieldsState } from '@/shared/hooks/profile/useProfileFields';
 import { closeKeyboard } from '@/shared/lib/keyboard';

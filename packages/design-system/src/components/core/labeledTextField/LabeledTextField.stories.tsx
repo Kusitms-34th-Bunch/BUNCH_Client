@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LabeledTextField, type LabeledTextFieldProps } from './LabeledTextField';
 
 const meta = {
-  title: 'Web/Input/LabeledTextField',
+  title: 'Components/LabeledTextField',
   component: LabeledTextField,
   args: { label: '닉네임', option: 'required', maxLength: 12 },
   decorators: [

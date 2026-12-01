@@ -2,8 +2,8 @@
 
 import { useId, useRef, type ComponentProps } from 'react';
 import { cn } from '../../../utils';
-import inputScale from '../../core/textField/inputScale.module.css';
 import { Option, type OptionVariant } from '../option';
+import inputScale from '../textField/inputScale.module.css';
 import { FieldFooter } from './fieldFooter.internal';
 import { useTextareaAutoHeight } from './useTextareaAutoHeight.internal';
 

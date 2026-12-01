@@ -2,7 +2,7 @@
 
 ## 메타데이터
 
-- 소유 경계: design-system `web`(`@app/design-system/web`으로 import). BUNCH 사용자 앱(web)에서만 쓴다.
+- 소유 경계: design-system `core`(`@app/design-system`으로 import). web과 admin(로그인 입력란 등)이 함께 쓴다. 2026-12-01 #649에서 `web`에서 옮김.
 - Status: 구현됨(Storybook 렌더를 Figma 높이·구조와 대조함. 색·픽셀 대조 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `Labled_Text_Field`(node `796:4808`). Figma 이름의 오탈자(`Labled`)를 바로잡아 코드 이름은 `LabeledTextField`다. Figma `Labled_Text_Field`는 status가 `Default`·`Disabled`뿐이고 안에 든 입력창은 `TextField`의 기본 변형이다. 입력창의 `Focused`·`Filled`·`Editing`은 core `TextField`의 상태이고, 오류·글자 수는 `error`·`maxLength`로 옮겼다(아래 "상태와 동작").
 - 화면설계서: 프로필 작성 화면의 "닉네임" 영역(설계서 프레임 `796:9226`, node `796:6955`).
@@ -82,6 +82,6 @@ iOS WebKit에서는 입력 텍스트를 16px로 렌더링하고 0.875배 축소�
 
 - [x] 사용자 관찰 동작 test 작성
 - [x] 지원 variant·edge state story 작성
-- [x] public export 영향 확인(`yarn gen:index`로 `web` barrel에 `labeledTextField` 추가)
+- [x] public export 영향 확인(`yarn gen:index`로 `web` barrel에 `labeledTextField` 추가, #649에서 `core` barrel로 옮김)
 - [x] 실행 command와 결과: `yarn workspace @app/design-system lint`·`typecheck`·`test`(240 통과, 기존 `icons-bundle` Windows 경로 테스트 2개 실패는 무관)·`gen:index:check`, `node turbo/workflows/check-ds-components.mjs`
 - [x] Storybook 렌더 확인: Figma와 높이 일치(글자 수·오류가 있을 때 96px, 없을 때 72px), 구조·레이아웃 눈 대조. 색·픽셀 단위 대조와 실기기는 미검증

@@ -2,7 +2,7 @@
 
 ## 메타데이터
 
-- 소유 경계: design-system `web`(`@app/design-system/web`으로 import). BUNCH 사용자 앱(web)에서만 쓴다.
+- 소유 경계: design-system `core`(`@app/design-system`으로 import). `LabeledTextField`·`LabeledTextArea`가 core로 옮겨지며 함께 옮김(2026-12-01 #649).
 - Status: 구현됨(Storybook 렌더를 Figma 크기·색과 대조함. 실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `Option`(node `796:4803`). Figma 이름과 코드 이름이 같다. Figma의 `Options=Required` / `Optional`은 `variant`(`required` / `optional`)로 옮겼다.
 - 화면설계서: 프로필 작성 화면에서 닉네임은 필수 입력, 성별·출생연도는 선택 입력으로 쓴다(설계서 프레임 `796:9226`, node `796:6955`·`796:9148`·`796:9142`).
@@ -48,6 +48,6 @@
 
 - [x] 사용자 관찰 동작 test 작성
 - [x] 지원 variant·edge state story 작성
-- [x] public export 영향 확인(`yarn gen:index`로 `web` barrel에 `option` 추가)
+- [x] public export 영향 확인(`yarn gen:index`로 `web` barrel에 `option` 추가, #649에서 `core` barrel로 옮김)
 - [x] 실행 command와 결과: `yarn workspace @app/design-system lint`·`typecheck`·`test`(240 통과, 기존 `icons-bundle` Windows 경로 테스트 2개 실패는 무관)·`gen:index:check`, `node turbo/workflows/check-ds-components.mjs`
 - [x] Storybook 렌더 확인: Figma 크기(`21×16`)와 글자 색(`#454edf`) 대조. 선택 변형 색과 실기기는 미검증

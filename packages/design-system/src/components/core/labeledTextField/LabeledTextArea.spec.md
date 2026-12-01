@@ -2,7 +2,7 @@
 
 ## 메타데이터
 
-- 소유 경계: design-system `web`(`@app/design-system/web`). `LabeledTextField`와 같은 폴더에 둔다. 안내 줄 `fieldFooter.internal.tsx`는 이 컴포넌트만 쓴다.
+- 소유 경계: design-system `core`(`@app/design-system`). 2026-12-01 #649에서 `LabeledTextField`와 같은 폴더라 함께 `web`에서 옮김. 지금은 web만 쓴다(admin 내부 메모는 글자 수 위치·초과 동작이 달라 앱 `MemoField`). `LabeledTextField`와 같은 폴더에 둔다. 안내 줄 `fieldFooter.internal.tsx`는 이 컴포넌트만 쓴다.
 - Status: 구현됨(렌더를 Figma 값과 측정으로 대조함. 실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `Labled_Text_Field`가 쓰인 `Bunch/Create/Description`(node `791:2994` 빈 입력, `791:3022` 입력됨). 화면설계서(node `791:8480`)를 함께 참고했다.
 
@@ -64,6 +64,6 @@ iOS WebKit에서는 입력 텍스트를 16px로 렌더링하고 0.875배 축소�
 
 - [x] 사용자 관찰 동작 test(라벨, 글자 수, 길이 제한, 높이 늘어남, 오류 연결·status, id·className)
 - [x] 지원 상태 story
-- [x] public export 영향 확인(`yarn gen:index`로 `web/labeledTextField/index.ts` 반영)
+- [x] public export 영향 확인(`yarn gen:index`로 `core/labeledTextField/index.ts` 반영)
 - [x] `yarn workspace @app/design-system test`·lint·typecheck, `yarn check:generated` 통과
 - [ ] 렌더 측정, 스크린 리더 낭독, 실기기, 한글 IME는 미검증(화면 구현 뒤 함께 측정)

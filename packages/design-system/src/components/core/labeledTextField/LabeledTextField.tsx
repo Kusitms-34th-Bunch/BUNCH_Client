@@ -2,8 +2,8 @@
 
 import { useId, useState } from 'react';
 import { cn } from '../../../utils';
-import { TextField, type TextFieldProps } from '../../core/textField';
 import { Option, type OptionVariant } from '../option';
+import { TextField, type TextFieldProps } from '../textField';
 
 // 입력창은 자체 투명도, 제목·글자 수·오류 문구는 이 값 적용(각 한 번씩)
 const DISABLED_OPACITY = 'opacity-(--semantic-opacity-disabled)';
