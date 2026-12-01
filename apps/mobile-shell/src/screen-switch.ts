@@ -8,10 +8,6 @@ type ScreenSwitchModule = {
   // 이전 빌드에는 없음
   warmUpTabs?: () => Promise<void>;
   fadeOut?: () => Promise<void>;
-  coverWithBackgroundSnapshot?: (
-    _label: string | null,
-    _capSeconds: number | null,
-  ) => Promise<boolean>;
 };
 
 // 쉘의 네이티브 모듈(modules/screen-switch). Expo Go와 이전 개발 앱에는 없음
@@ -19,10 +15,9 @@ const ScreenSwitch = requireOptionalNativeModule<ScreenSwitchModule>('ScreenSwit
 
 // 덮은 뒤 끝 신호가 오지 않으면(웹이 새 화면을 그리지 못함) 치우는 상한. 네이티브에도 같은 값을 넘김(JS가 멈춰도 치움)
 const COVER_CAP_MS = 3000;
-// 화면 맥락 전환(첫 화면 ↔ 탭 화면, 다시 불러오기)은 새 WebView가 문서·로그인 확인부터 하므로 더 기다림(#611, 실기기 미검증 값)
+// 화면 맥락 전환(첫 화면 ↔ 탭 화면)은 새 WebView가 문서·로그인 확인부터 하므로 더 기다림(#611, 실기기 미검증 값)
 const CONTEXT_CAP_MS = 6000;
 const CONTEXT_LABEL = '화면을 바꾸는 중';
-const RELOAD_LABEL = '화면을 다시 불러오는 중';
 let capTimer: ReturnType<typeof setTimeout> | undefined;
 
 // 상태 바를 숨기면 위 안전 영역이 줄어 웹 레이아웃이 올라갔다 내려옴. 전환 동안(다시 보인 뒤 값이 돌아올 때까지) 웹에 주는 값을 고정
@@ -102,20 +97,6 @@ export const beginContextSwitch = async () => {
 /** 첫 화면 ↔ 탭 화면이 바뀜(쉘의 탭 화면 시작·끝). 덮고 기다리던 전환이면 다음 준비 신호로 걷게 함 */
 export const markContextSwitched = () => {
   if (context === 'waiting') context = 'switched';
-};
-
-/**
- * 보이는 화면의 WebView 웹 프로세스가 끝나 다시 불러옴: 백그라운드로 갈 때 찍어 둔 화면으로 덮고 다 그리면 걷음(#611)
- * 찍어 둔 화면이 없거나(앱을 쓰는 중에 끝남) 오래됐으면 덮지 않음
- */
-export const coverForReload = async () => {
-  if (!ScreenSwitch?.coverWithBackgroundSnapshot || !ScreenSwitch.fadeOut) return false;
-  const covered = await cover(
-    () => ScreenSwitch?.coverWithBackgroundSnapshot?.(RELOAD_LABEL, CONTEXT_CAP_MS / 1000),
-    CONTEXT_CAP_MS,
-  );
-  if (covered) context = 'switched';
-  return covered;
 };
 
 /** 보이는 WebView가 다 그림(appReady): 맥락 전환이 바뀐 뒤면 덮개를 페이드로 걷음 */

@@ -1,5 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { createReadyGate } from './ready-gate';
+import { createReloadCover } from './reload-cover';
 
 // 웹이 도착 화면을 알리지 않아도(JS 오류·느린 네트워크) 스플래시에 갇히지 않게 닫는 시간
 // 세션 확인의 한계(기획 1.1.1, 10초)에 맞춤. 더 짧으면 첫 실행·느린 네트워크에서 스플래시가 먼저 닫혀 웹 로딩 화면이 보임
@@ -53,3 +54,6 @@ export function hideNativeSplash() {
 }
 
 setTimeout(forceWebReady, FALLBACK_MS);
+
+/** 웹 프로세스가 끝나 다시 불러오는 동안 다시 덮는 스플래시(안전장치 시간은 처음 실행과 같음) */
+export const reloadCover = createReloadCover({ fallbackMs: FALLBACK_MS });

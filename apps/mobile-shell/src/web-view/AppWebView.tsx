@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { incomingLinkStore } from '../links/incoming-link-store';
 import { insetsHold } from '../screen-switch';
 import { buildSafeAreaScript } from './safe-area-script';
-import { forceWebReady, markTabWebViewLoading } from '../splash/state';
+import { forceWebReady, markTabWebViewLoading, reloadCover } from '../splash/state';
 import { WebLoadError } from './WebLoadError';
 import { type TabId } from '../tabs/tabs';
 import { tabsStore } from '../tabs/tabs-store';
@@ -140,12 +140,19 @@ export function AppWebView({ uri, tabId, onLoadStart, transparent = false }: App
         attachSwipeBack();
         deliverIncomingLink();
       }}
-      onError={forceWebReady}
-      onHttpError={forceWebReady}
-      // 오래 백그라운드에 있으면 OS가 웹 프로세스를 끝내 화면이 하얗게 남으므로 다시 불러옴(보이는 화면이면 떠날 때 화면으로 덮어 둠, #611)
+      // 로드 실패는 오류 화면이 보이게 스플래시(처음 실행·다시 불러오기)를 바로 닫음. 다시 덮은 스플래시는 보이는 WebView의 실패로만
+      onError={() => {
+        forceWebReady();
+        if (isVisibleWebView(tabId)) reloadCover.end();
+      }}
+      onHttpError={() => {
+        forceWebReady();
+        if (isVisibleWebView(tabId)) reloadCover.end();
+      }}
+      // 오래 백그라운드에 있으면 OS가 웹 프로세스를 끝내 화면이 하얗게 남으므로 다시 불러옴(보이는 화면이면 스플래시로 덮어 둠, #611)
       // iOS는 같은 WebView를 다시 불러오고, Android는 끝난 WebView를 쓸 수 없어 새로 만듦
       onContentProcessDidTerminate={() =>
-        void handleContentProcessTerminated(tabId, () => webViewRef.current?.reload())
+        handleContentProcessTerminated(tabId, () => webViewRef.current?.reload())
       }
       onRenderProcessGone={() => {
         // 보던 화면으로 다시 엶(앱 출처일 때만, 저장하지 않은 입력은 복구하지 않음)

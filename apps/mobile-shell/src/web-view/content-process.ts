@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 import { AppState } from 'react-native';
-import { coverForReload } from '../screen-switch';
+import { isWebReady, reloadCover } from '../splash/state';
 import { type TabId } from '../tabs/tabs';
 import { isVisibleWebView } from './visible-web-view';
 
@@ -27,12 +27,10 @@ const backgroundBucket = () => {
 
 /**
  * iOS가 WebView 웹 프로세스를 끝냄(대개 백그라운드 중 메모리 정리): 원인·빈도를 오류 수집에 남기고 다시 불러옴(#611)
- * 보이는 화면이면 백그라운드로 갈 때 찍어 둔 화면으로 덮었다가 웹이 다 그리면(appReady) 걷음(흰 화면·로딩 대신)
+ * 보이는 화면이면 스플래시로 덮었다가 다시 불러온 웹이 다 그리면(appReady) 걷음(처음 실행 스플래시가 덮고 있으면 그대로)
+ * 찍어 둔 화면은 눌러도 반응이 없고 걷히면 필터·스크롤이 초기화돼, 다시 시작임을 스플래시로 그대로 보여 줌
  */
-export const handleContentProcessTerminated = async (
-  tabId: TabId | undefined,
-  reload: () => void,
-) => {
+export const handleContentProcessTerminated = (tabId: TabId | undefined, reload: () => void) => {
   const visible = isVisibleWebView(tabId);
   Sentry.captureMessage('WebView content process terminated', {
     level: 'warning',
@@ -42,6 +40,6 @@ export const handleContentProcessTerminated = async (
       background: backgroundBucket(),
     },
   });
-  if (visible) await coverForReload();
+  if (visible && isWebReady()) reloadCover.show();
   reload();
 };
