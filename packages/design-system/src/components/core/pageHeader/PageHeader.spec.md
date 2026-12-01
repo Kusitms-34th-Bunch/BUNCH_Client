@@ -2,7 +2,7 @@
 
 ## 메타데이터
 
-- 소유 경계: design-system `web`(`@app/design-system/web`으로 import)
+- 소유 경계: design-system `core`(`@app/design-system`으로 import). web과 admin(관리 화면 제목, 여백은 `className`으로 0)이 함께 쓴다. 2026-12-01 #646에서 `web`에서 옮김. Figma 제목·설명 간격은 `spacing-s3`(6px)인데 구현은 `gap-s2`(4px)로 남아 있다(옮기기만 하고 값은 바꾸지 않음, 사용자 결정)
 - Status: 구현됨(Storybook 렌더를 Figma 스크린샷과 눈으로 대조함. 실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `PageHeader`(node `770:2664`). Figma의 progress·description boolean 조합 4가지를 slot과 선택 prop으로 표현한다.
 
@@ -15,7 +15,7 @@
 
 ### 제공하지 않는 동작
 
-- 진행 표시 자체는 만들지 않는다. 호출자가 `Stepper`를 `progress`로 넘긴다.
+- 진행 표시 자체는 만들지 않는다. 호출자가 `Stepper`(web)를 `progress`로 넘긴다. core story는 web을 import할 수 없어 같은 모양의 자리표시를 쓴다.
 - 뒤로 가기, 오른쪽 버튼 등 상단 바 요소는 `Header`가 맡는다.
 - 아래쪽 padding은 Figma에 없어서 두지 않았다. 본문과의 간격은 호출자가 정한다.
 

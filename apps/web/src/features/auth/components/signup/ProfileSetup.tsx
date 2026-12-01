@@ -1,8 +1,7 @@
 'use client';
 
 import { isApiError } from '@app/api-core';
-import { Button, toast } from '@app/design-system';
-import { PageHeader } from '@app/design-system/web';
+import { Button, PageHeader, toast } from '@app/design-system';
 import { useEffect, useRef, useState } from 'react';
 import type { CheckNickname } from '@/shared/hooks/profile/useNicknameAvailability';
 import { checkNicknameAvailability } from '@/shared/api/nickname';

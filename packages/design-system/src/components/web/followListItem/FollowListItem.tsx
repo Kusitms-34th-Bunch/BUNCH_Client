@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { LineLockSmallIcon } from '../../../icons';
 import { cn } from '../../../utils';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 
 export type FollowListItemProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** 이름(긴 이름은 한 줄 말줄임) */

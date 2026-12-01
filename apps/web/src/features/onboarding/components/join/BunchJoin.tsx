@@ -1,8 +1,7 @@
 'use client';
 
 import { isApiError } from '@app/api-core';
-import { Button, Header, TextField, toast } from '@app/design-system';
-import { PageHeader } from '@app/design-system/web';
+import { Button, Header, PageHeader, TextField, toast } from '@app/design-system';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { replaceTabPath } from '@/shared/bridge/client';

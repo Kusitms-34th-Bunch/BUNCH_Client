@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Stepper } from '../stepper';
 import { PageHeader } from './PageHeader';
 
 const isBefore = (first: Element, second: Element) =>
@@ -24,7 +23,10 @@ describe('PageHeader', () => {
   });
 
   it('진행 표시를 제목 위에 보여 준다', () => {
-    render(<PageHeader title="제목" progress={<Stepper total={3} current={1} />} />);
+    render(
+      // core는 web `Stepper`를 import할 수 없어 같은 역할의 progressbar 자리표시로 확인(#646)
+      <PageHeader title="제목" progress={<div role="progressbar" aria-label="1/3단계" />} />,
+    );
 
     expect(isBefore(screen.getByRole('progressbar'), screen.getByRole('heading'))).toBe(true);
   });

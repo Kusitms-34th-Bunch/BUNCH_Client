@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { LineChevronRightMediumIcon } from '../../../icons';
 import { cn } from '../../../utils';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 
 export type BunchLabelProps = Omit<ComponentProps<'button'>, 'children' | 'type'> & {
   /** 번치 이름(접근성 이름). 길면 한 줄 말줄임 */

@@ -2,9 +2,9 @@
 
 import { useState, type ComponentProps } from 'react';
 import { cn } from '../../../utils';
+import { ProfileImage } from '../../core/profileImage';
 import { BundleInfo, type BundleInfoProps } from '../bundleInfo';
 import { PageCounter } from '../pageCounter';
-import { ProfileImage } from '../profileImage';
 import { PickAvatars } from './PickAvatars.internal';
 
 export type BundlePhotoItem = {

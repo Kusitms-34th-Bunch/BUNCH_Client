@@ -1,6 +1,11 @@
 import type { MouseEvent } from 'react';
-import { Header, LineBellDotLargeIcon, LineBellLargeIcon, Skeleton } from '@app/design-system';
-import { ProfileImage } from '@app/design-system/web';
+import {
+  Header,
+  LineBellDotLargeIcon,
+  LineBellLargeIcon,
+  ProfileImage,
+  Skeleton,
+} from '@app/design-system';
 import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import wordmarkSvg from '@/shared/assets/images/logo/wordmark-dark.svg';

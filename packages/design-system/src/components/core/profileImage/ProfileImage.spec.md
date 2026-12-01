@@ -2,7 +2,7 @@
 
 ## 메타데이터
 
-- 소유 경계: design-system `web`(`@app/design-system/web`으로 import). BUNCH 사용자 앱(web)에서만 쓴다.
+- 소유 경계: design-system `core`(`@app/design-system`으로 import). web과 admin(사이드바 관리자 프로필 40px, 회원 상세 64px)이 함께 쓴다. 2026-12-01 #646에서 `web`에서 옮김.
 - Status: 구현됨(Storybook 렌더를 Figma 스크린샷과 눈으로 대조함. 실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `Profile Image`(node `796:4797`). Figma의 `Default` / `Output` / `DeletedUser` 상태는 `src` 하나로 표현한다(`DeletedUser` 이미지는 쓰는 화면이 넘긴다. 지금은 `features/feed`).
 - 화면설계서: 프로필 작성 화면의 "Profile" 영역(설계서 프레임 `796:9226`, node `796:6629`).
@@ -17,7 +17,7 @@
 
 ### 제공하지 않는 동작
 
-- 카메라 버튼은 그리지 않는다. 설계서가 `Profile Image + Cam Button-S` 두 컴포넌트를 함께 쓰라고 하므로, 화면이 `CameraButton`을 오른쪽 아래(95×90 영역에서 67·62 위치)에 겹쳐 놓는다(`Web/ProfileImage`의 `WithCameraButton` story).
+- 카메라 버튼은 그리지 않는다. 설계서가 `Profile Image + Cam Button-S` 두 컴포넌트를 함께 쓰라고 하므로, 화면이 `CameraButton`을 오른쪽 아래(95×90 영역에서 67·62 위치)에 겹쳐 놓는다(`Web/Button/CameraButton`의 `WithProfileImage` story. core는 web을 import할 수 없어 #646에서 옮김).
 - 기본 이미지 에셋은 갖지 않는다. 호출하는 쪽이 넘긴다.
 - 이미지 선택·촬영·업로드·로딩 상태는 화면이 맡는다. 이미지 등록은 선택 사항이다(설계서).
 
@@ -42,7 +42,7 @@
 ## Styling과 의존성
 
 - 스타일: `bg-surface-secondary`, `rounded-full`. 크기 `size-22.5`·`size-16`·`size-10`·`size-8.5`·`size-6`(90·64·40·34·24px)은 토큰에 없어 기본 scale을 쓴다(`BunchAvatar`와 같은 방식). 테두리가 필요한 곳은 `className`으로 준다. 31px(`BundlePhotoEditor`)처럼 Figma 크기 5종이 아닌 지름은 `className`으로 덮어쓴다. dependency 추가 없음.
-- Storybook state matrix: `Default`, `Picked`, `NoImage`, `Sizes`(5종 × `Default`·`Output`), `WithCameraButton`.
+- Storybook state matrix: `Default`, `Picked`, `NoImage`, `Sizes`(5종 × `Default`·`Output`). 카메라 버튼 조합은 `CameraButton` story에 있다.
 
 ## 확인할 항목
 
@@ -53,6 +53,6 @@
 
 - [x] 사용자 관찰 동작 test 작성
 - [x] 지원 variant·edge state story 작성
-- [x] public export 영향 확인(`yarn gen:index`로 `web` barrel에 `profileImage` 추가)
+- [x] public export 영향 확인(`yarn gen:index`로 `web` barrel에 `profileImage` 추가, #646에서 `core` barrel로 옮김)
 - [x] 실행 command와 결과: `yarn workspace @app/design-system lint`·`typecheck`·`test`(303 통과, 기존 `icons-bundle` Windows 경로 테스트 2개 실패는 무관)·`gen:index:check`, `node turbo/workflows/check-ds-components.mjs`
 - [x] Storybook 렌더 확인(Figma 스크린샷과 눈 대조). Pressed·포커스·픽셀 단위 대조·실기기는 미검증
