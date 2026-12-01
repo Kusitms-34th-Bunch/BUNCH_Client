@@ -30,7 +30,7 @@
 
 ## Public API
 
-- Props: `label`(필수, 접근성 이름), `action`, `onClear`, `clearLabel`(기본 「입력 지우기」), `onEnterKey`, `enterKeyHint`(기본 `done`), `editing`, `disabled`, `value`·`onChange`·`placeholder`(기본 「글, 제목, 내용을 입력해주세요.」) 등 native `input` 속성(`type`·`size`·`ref`·`aria-label` 제외).
+- Props: `label`(필수, 접근성 이름), `action`, `onClear`, `clearLabel`(기본 「입력 지우기」), `onEnterKey`, `enterKeyHint`(기본 `done`), `editing`, `disabled`, `value`·`onChange`·`placeholder`(기본 「글, 제목, 내용을 입력해주세요.」) 등 native `input` 속성(`size`·`ref`·`aria-label` 제외). `type`은 `text`(기본)·`password`만 받는다(2026-12-01 #649, 어드민 로그인 비밀번호).
 - `className`은 입력창 바깥 행에 적용된다.
 - 호출자 소유 책임: 값과 `onClear` 처리, 버튼 영역의 동작·접근성 이름.
 
