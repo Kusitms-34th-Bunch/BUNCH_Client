@@ -13,13 +13,16 @@ export function createReloadCover({
   clearTimer?: (timer: never) => void;
 }) {
   let covering = false;
+  // 마지막으로 걷힌 이유가 다시 그린 신호였는지(실패·안전장치면 false)
+  let endedReady = false;
   let timer: unknown;
   const listeners = new Set<(covering: boolean) => void>();
   const emit = () => listeners.forEach((listener) => listener(covering));
 
-  const end = () => {
+  const end = (reason: 'ready' | 'failed') => {
     if (!covering) return;
     covering = false;
+    endedReady = reason === 'ready';
     clearTimer(timer as never);
     emit();
   };
@@ -29,12 +32,14 @@ export function createReloadCover({
     show: () => {
       if (covering) return;
       covering = true;
-      timer = setTimer(end, fallbackMs);
+      timer = setTimer(() => end('failed'), fallbackMs);
       emit();
     },
-    /** 다시 불러온 웹이 다 그림·로드 실패: 걷음(덮지 않았으면 아무것도 안 함) */
+    /** 다시 불러온 웹이 다 그림(`ready`)·로드 실패(`failed`): 걷음(덮지 않았으면 아무것도 안 함) */
     end,
     isCovering: () => covering,
+    /** 마지막 덮개가 다시 그린 신호로 걷혔는지(걷힌 뒤 「불러왔어요」 알림 여부) */
+    endedReady: () => endedReady,
     /** 덮음·걷음을 알림. 반환값은 구독 해제 */
     subscribe: (listener: (covering: boolean) => void) => {
       listeners.add(listener);

@@ -105,7 +105,7 @@ const appBridge = bridge({
     if (!isVisibleWebView(tabId)) return;
     settleContextSwitch();
     // 웹 프로세스가 끝나 다시 불러오던 화면이 다 그림: 다시 덮은 스플래시를 걷음
-    reloadCover.end();
+    reloadCover.end('ready');
   },
   // 로그인 배경 영상은 iOS 첫 화면에서만 네이티브로(탭 화면 WebView·안드로이드는 false로 웹 영상 사용). 걷기는 항상 받음
   setNativeLoginBackground: (visible) => {

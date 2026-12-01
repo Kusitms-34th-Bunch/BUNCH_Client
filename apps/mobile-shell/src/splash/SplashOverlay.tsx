@@ -135,8 +135,9 @@ export function SplashOverlay({ children }: { children: ReactNode }) {
           ({ finished }) => {
             if (!finished) return;
             setDone(true);
-            // 다시 덮은 스플래시는 다 걷힌 뒤 알림(덮개가 빠지며 바뀌는 초점 읽기에 끊기지 않게)
-            if (cycle > 0) AccessibilityInfo.announceForAccessibility('화면을 불러왔어요');
+            // 다시 덮은 스플래시가 다 그려져 걷혔을 때만 알림(실패면 오류 화면을 그대로 읽게, 초점 읽기에 끊기지 않게 걷힌 뒤)
+            if (cycle > 0 && reloadCover.endedReady())
+              AccessibilityInfo.announceForAccessibility('화면을 불러왔어요');
           },
         );
       }, wait);

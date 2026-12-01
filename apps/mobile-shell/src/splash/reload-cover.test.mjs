@@ -24,8 +24,8 @@ test('덮으면 알리고, 다시 그린 신호에 한 번만 걷는다', () => 
   cover.subscribe((covering) => events.push(covering));
 
   cover.show();
-  cover.end();
-  cover.end();
+  cover.end('ready');
+  cover.end('ready');
 
   assert.deepEqual(events, [true, false]);
   assert.equal(cover.isCovering(), false);
@@ -46,7 +46,7 @@ test('걷은 뒤에는 남은 안전장치가 다음 덮개를 걷지 않는다'
   const cover = createReloadCover({ fallbackMs: 10_000, ...clock });
 
   cover.show();
-  cover.end();
+  cover.end('ready');
   clock.fire();
   cover.show();
 
@@ -58,7 +58,24 @@ test('덮지 않았을 때의 신호(평소 화면 이동의 appReady)는 아무
   const events = [];
   cover.subscribe((covering) => events.push(covering));
 
-  cover.end();
+  cover.end('ready');
 
   assert.deepEqual(events, []);
+});
+
+test('다시 그린 신호로 걷혔을 때만 다 불러왔다고 본다(실패·안전장치는 아님)', () => {
+  const clock = manualClock();
+  const cover = createReloadCover({ fallbackMs: 10_000, ...clock });
+
+  cover.show();
+  cover.end('ready');
+  assert.equal(cover.endedReady(), true);
+
+  cover.show();
+  cover.end('failed');
+  assert.equal(cover.endedReady(), false);
+
+  cover.show();
+  clock.fire();
+  assert.equal(cover.endedReady(), false);
 });

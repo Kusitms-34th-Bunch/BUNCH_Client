@@ -146,12 +146,12 @@ export function AppWebView({ uri, tabId, onLoadStart, transparent = false }: App
       onError={() => {
         shellTrail.error(tabId);
         forceWebReady();
-        if (isVisibleWebView(tabId)) reloadCover.end();
+        if (isVisibleWebView(tabId)) reloadCover.end('failed');
       }}
       onHttpError={(event) => {
         shellTrail.error(tabId, event.nativeEvent.statusCode);
         forceWebReady();
-        if (isVisibleWebView(tabId)) reloadCover.end();
+        if (isVisibleWebView(tabId)) reloadCover.end('failed');
       }}
       // 오래 백그라운드에 있으면 OS가 웹 프로세스를 끝내 화면이 하얗게 남으므로 다시 불러옴(보이는 화면이면 스플래시로 덮어 둠, #611)
       // iOS는 같은 WebView를 다시 불러오고, Android는 끝난 WebView를 쓸 수 없어 새로 만듦
