@@ -1,6 +1,11 @@
 import type { PickedPhotoUpload } from '@app/bridge';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runShellUploadBatch, SHELL_IDLE_MS, uploadInShell } from './shellUpload';
+import {
+  releaseShellPhotos,
+  runShellUploadBatch,
+  SHELL_IDLE_MS,
+  uploadInShell,
+} from './shellUpload';
 import { uploadStatusStore } from './uploadStatus';
 
 type Listener = (_event: PickedPhotoUpload) => void;
@@ -124,6 +129,21 @@ describe('uploadInShell 끊김', () => {
     }
   });
 
+  it('맡았다는 응답이 오지 않아도 사진 결과가 다 정해지면 끝나고 구독을 정리한다', async () => {
+    shell.uploadPickedPhotos.mockImplementation(() => {
+      queueMicrotask(() =>
+        emit({ type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: ok(1) }),
+      );
+      // bridge 시간 제한이 없어 응답이 끝내 오지 않는 경우
+      return new Promise(() => {});
+    });
+
+    await expect(
+      uploadInShell({ bunchId: '1', uploadBatchId: BATCH, photos: [{ id: 'a' }] }),
+    ).resolves.toEqual([{ outcome: 'added', photoId: '1' }]);
+    expect(shell.listeners.size).toBe(0);
+  });
+
   it('결과 기록이 실패해도 업로드는 끝난다', async () => {
     startWith([{ type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: ok(1) }]);
     await expect(
@@ -191,5 +211,20 @@ describe('runShellUploadBatch', () => {
       onAdded: vi.fn(),
     });
     expect(results).toEqual([{ outcome: 'added', photoId: '3' }]);
+  });
+});
+
+describe('releaseShellPhotos', () => {
+  it('다시 시도 대상 중 쉘이 들고 있는 사진만 놓고, 없으면 부르지 않는다', () => {
+    releaseShellPhotos([
+      { kind: 'shell', photo: { id: 'a' } },
+      { kind: 'item', item: { image: new Blob() } },
+      { kind: 'shell', photo: { id: 'c' } },
+    ]);
+    expect(shell.releasePickedPhotos).toHaveBeenCalledWith(['a', 'c']);
+
+    shell.releasePickedPhotos.mockClear();
+    releaseShellPhotos([]);
+    expect(shell.releasePickedPhotos).not.toHaveBeenCalled();
   });
 });

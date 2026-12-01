@@ -2,7 +2,7 @@ import { pickedPhotoUploadSchema, type PickedPhoto, type PickedPhotoUpload } fro
 import { appBridge, photoUploadBridge } from '@/shared/bridge/client';
 import { dataUrlToBlob } from '@/shared/lib/image/dataUrl';
 import { parseUploadResponse } from '../api/photoUpload';
-import { uploadFailure, uploadSuccess, type UploadResult } from './uploadItem';
+import { uploadFailure, uploadSuccess, type RetryTarget, type UploadResult } from './uploadItem';
 import { uploadStatusStore } from './uploadStatus';
 
 /** 쉘이 사진을 백그라운드로 올려 줄 수 있는지(iOS 새 쉘, #660). 아니면 지금처럼 웹이 한 장씩 받아 올림 */
@@ -47,6 +47,12 @@ const thumbnailOf = (event: PickedPhotoUpload) => {
   } catch {
     return null;
   }
+};
+
+/** 다시 시도 대상 중 쉘이 들고 있는 사진(가공 파일)을 놓아 줌. 다시 보내지 않을 때 */
+export const releaseShellPhotos = (targets: readonly RetryTarget[]) => {
+  const ids = targets.flatMap((target) => (target.kind === 'shell' ? [target.photo.id] : []));
+  if (ids.length > 0) void photoUploadBridge.releasePickedPhotos(ids).catch(() => undefined);
 };
 
 /** 화면이 보이는 동안 쉘 이벤트가 이만큼 끊기면 남은 사진을 다시 시도 대상으로 끝냄(직접 올릴 때 한 장 제한 시간 60초의 두 배) */
@@ -124,19 +130,18 @@ export const uploadInShell = async ({
     if (result) settle(photo, result);
   });
   try {
-    let status: 'started' | 'unsupported';
-    try {
-      ({ status } = await photoUploadBridge.uploadPickedPhotos({
-        bunchId,
-        uploadBatchId,
-        photos: [...photos],
-      }));
-    } catch {
-      // 쉘이 맡기 전 거절(계약 검증 실패 등): 직접 올리는 경로로
-      return null;
-    }
-    if (status === 'unsupported') return null;
-    safely(() => onStarted?.());
+    // 맡았다는 응답과 사진 결과를 따로 기다림: 응답이 오지 않아도(bridge 시간 제한 없음) 결과가 다 정해지면 끝냄
+    const handoff = photoUploadBridge
+      .uploadPickedPhotos({ bunchId, uploadBatchId, photos: [...photos] })
+      .then(
+        ({ status }) => status,
+        // 쉘이 맡기 전 거절(계약 검증 실패 등)
+        () => 'rejected' as const,
+      );
+    const first = await Promise.race([handoff, done.then(() => 'settled' as const)]);
+    // 맡기 전 거절·지원 안 함만 직접 올리는 경로로. 결과가 먼저 정해졌으면(이벤트 도착·끊김) 웹이 다시 올리지 않음(중복 방지)
+    if (first === 'rejected' || first === 'unsupported') return null;
+    if (first === 'started') safely(() => onStarted?.());
     await done;
     return photos.map(
       (photo) =>

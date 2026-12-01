@@ -18,7 +18,7 @@ import {
   UPLOAD_LIST_REFRESH_MS,
   uploadResultMessage,
 } from '../lib/photoUpload';
-import { canUploadInShell, runShellUploadBatch } from '../lib/shellUpload';
+import { canUploadInShell, releaseShellPhotos, runShellUploadBatch } from '../lib/shellUpload';
 import {
   attemptUpload,
   readPhoto,
@@ -210,12 +210,8 @@ export function usePhotoUpload(bunchId: string | undefined) {
         retried: true,
         onAdded: () => scheduleListRefresh(targetBunchId),
       }).catch(() => null);
-      if (!shellResults) {
-        // 쉘이 맡지 않으면 다시 보낼 파일이 웹에 없어 「올리지 못한 사진」으로 끝내고 쉘의 가공 파일도 놓아 줌
-        void photoUploadBridge
-          .releasePickedPhotos(photos.map((photo) => photo.id))
-          .catch(() => undefined);
-      }
+      // 쉘이 맡지 않으면 다시 보낼 파일이 웹에 없어 「올리지 못한 사진」으로 끝내고 쉘의 가공 파일도 놓아 줌
+      if (!shellResults) releaseShellPhotos(retryTargets);
       results.push(...(shellResults ?? photos.map((): UploadResult => ({ outcome: 'failed' }))));
     }
     if (items.length > 0) {
@@ -255,6 +251,8 @@ export function usePhotoUpload(bunchId: string | undefined) {
     const retryItems = results.flatMap((result) =>
       result.outcome === 'failed-retryable' ? [result.retry] : [],
     );
+    // 다시 시도를 주지 않는 묶음은 쉘이 다시 보낼 파일로 들고 있던 사진도 놓아 줌(남기면 같은 실행 동안 가공 파일이 쌓임)
+    if (options.retry === false) releaseShellPhotos(retryItems);
     const message = uploadResultMessage(summary);
     // 올린 사진이 없으면 알릴 것이 없음
     if (message === null) return;
