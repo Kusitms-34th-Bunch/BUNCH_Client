@@ -190,6 +190,57 @@ describe('KeyboardViewport', () => {
     }
   });
 
+  it('닫힐 때 본문 스크롤이 줄어든 만큼 내용을 붙잡았다가 아래 영역과 같은 곡선으로 내린다(#653)', () => {
+    const frame = document.createElement('div');
+    frame.setAttribute('data-app-frame', '');
+    frame.innerHTML =
+      '<div data-page-shell><main><div data-content></div></main><div data-toast-anchor="wrapper"></div></div><div data-safe-area-bottom></div>';
+    document.body.append(frame);
+    const made: { element: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions }[] =
+      [];
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      value(this: HTMLElement, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+        made.push({ element: this, keyframes, options });
+        return { cancel: vi.fn(), finished: new Promise(() => {}) };
+      },
+    });
+    try {
+      // 키보드가 떠 있는 동안(높이 변수가 있음) 40, 높이가 늘어나면 남은 내용에 맞춰 30으로 잘림
+      const main = frame.querySelector('main')!;
+      Object.defineProperty(main, 'scrollTop', {
+        configurable: true,
+        get: () => (root.style.getPropertyValue('--keyboard-viewport-height') ? 40 : 30),
+        set: () => {},
+      });
+      stubViewport(window.innerHeight);
+      render(<KeyboardViewport />);
+      act(() => sendNativeKeyboard({ height: 300, duration: 0 }));
+      expect(root.style.getPropertyValue('--keyboard-viewport-height')).not.toBe('');
+
+      const spacer = frame.querySelector<HTMLElement>('[data-safe-area-bottom]')!;
+      vi.spyOn(spacer, 'getBoundingClientRect')
+        .mockReturnValueOnce({ top: 500 } as DOMRect)
+        .mockReturnValueOnce({ top: 800 } as DOMRect);
+      made.length = 0;
+      act(() => sendNativeKeyboard({ height: 0, duration: 250 }));
+
+      const content = frame.querySelector('[data-content]')!;
+      const held = made.find(({ element }) => element === content);
+      expect(held?.keyframes).toEqual([
+        { transform: 'translate3d(0, -10px, 0)' },
+        { transform: 'translate3d(0, 0, 0)' },
+      ]);
+      expect(held?.options).toMatchObject({
+        duration: 250,
+        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      });
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+      frame.remove();
+    }
+  });
+
   it('쉘이 키보드 움직임을 알리면 보이는 높이를 기다리지 않고 그 시간 동안 맞추고, 아직 안 바뀐 보이는 높이로 되돌리지 않음', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     try {

@@ -68,7 +68,8 @@ const Content = ({
   <Drawer.Portal>
     <Drawer.Backdrop
       className={cn(
-        'bg-overlay-dim-subtle fixed inset-0 opacity-[calc(1-var(--drawer-swipe-progress,0))]',
+        // z-40: 겹쳐 뜬 화면(사진 상세 등 z-40) 위에서 열어도 가리지 않게(Dialog와 같은 층)
+        'bg-overlay-dim-subtle fixed inset-0 z-40 opacity-[calc(1-var(--drawer-swipe-progress,0))]',
         `transition-opacity duration-340 ${ease} data-ending-style:duration-240`,
         // 닫히는 동안 두 번째 탭이 아래 화면으로 넘어가지 않게 받음(Base UI 인라인 none을 덮어씀)
         'data-ending-style:pointer-events-auto! data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0',
@@ -77,7 +78,7 @@ const Content = ({
         backdropClassName,
       )}
     />
-    <Drawer.Viewport className="fixed inset-0 flex items-end justify-center">
+    <Drawer.Viewport className="fixed inset-0 z-40 flex items-end justify-center">
       <Drawer.Popup
         {...props}
         data-bottom-sheet=""

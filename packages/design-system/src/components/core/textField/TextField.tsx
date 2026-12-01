@@ -12,6 +12,8 @@ export type TextFieldProps = Omit<
 > & {
   /** 입력창의 접근성 이름. placeholder로 label 대체 불가 */
   label: string;
+  /** 입력 종류. 기본 `text`, `password`면 입력값을 가림(어드민 로그인 비밀번호, #649) */
+  type?: 'text' | 'password' | undefined;
   /** 오른쪽 동작 영역(Figma Button 변형, 예: `Button variant="brandSubtle" size="sm"`). 동작·접근성 이름은 호출자 소유 */
   action?: ReactNode;
   /** 있으면 오른쪽에 지우기 버튼을 둔다(Figma Delete 변형). 누르면 호출하고 값 비우기는 호출자가 한다. 누른 뒤 입력창으로 포커스가 돌아간다. 값이 있을 때의 강한 테두리는 `value`를 주는 controlled 입력 기준 */
@@ -46,6 +48,7 @@ const hasTouchKeyboard = () =>
  */
 export function TextField({
   label,
+  type = 'text',
   action,
   onClear,
   clearLabel = '입력 지우기',
@@ -83,7 +86,7 @@ export function TextField({
     >
       <div className={cn(inputScale.inputSlot, 'relative')}>
         <input
-          type="text"
+          type={type}
           placeholder={placeholder}
           disabled={disabled}
           value={value}

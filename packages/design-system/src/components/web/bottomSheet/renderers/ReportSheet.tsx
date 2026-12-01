@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { cn } from '../../../../utils';
 import { Button } from '../../../core/button';
-import { LabeledTextField } from '../../labeledTextField';
+import { LabeledTextField } from '../../../core/labeledTextField';
 import { RadioButton } from '../../radioButton';
 import { BottomSheet, type BottomSheetRootProps } from '../BottomSheet';
 

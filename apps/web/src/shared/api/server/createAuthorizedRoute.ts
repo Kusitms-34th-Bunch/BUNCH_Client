@@ -3,9 +3,10 @@ import { authCookieNames } from './authCookies';
 import { parseRequestBody } from './requestBody';
 import { toErrorResponse } from './routeError';
 
-export interface AuthorizedRouteContext<Body = unknown, Params = Record<string, string>> {
+export interface AuthorizedRouteContext<Params = Record<string, string>> {
   accessToken: string;
-  body: Body;
+  /** 요청 본문(모양을 모름). 쓰는 route가 직접 검증(타입 인자로 믿지 않음, #647) */
+  body: unknown;
   params: Params;
   request: NextRequest;
 }
@@ -17,8 +18,8 @@ export interface CreateAuthorizedRouteOptions {
 
 type RouteHandlerArgs<Params> = [request: NextRequest, context: { params: Promise<Params> }];
 
-export const createAuthorizedRoute = <Body = unknown, Params = Record<string, string>>(
-  handler: (_ctx: AuthorizedRouteContext<Body, Params>) => Promise<unknown>,
+export const createAuthorizedRoute = <Params = Record<string, string>>(
+  handler: (_ctx: AuthorizedRouteContext<Params>) => Promise<unknown>,
   options: CreateAuthorizedRouteOptions = {},
 ) => {
   return async (...[request, context]: RouteHandlerArgs<Params>): Promise<Response> => {
@@ -36,7 +37,7 @@ export const createAuthorizedRoute = <Body = unknown, Params = Record<string, st
     }
 
     try {
-      const body = (await parseRequestBody(request)) as Body;
+      const body = await parseRequestBody(request);
       const params = await context.params;
       const result = await handler({ accessToken, body, params, request });
 

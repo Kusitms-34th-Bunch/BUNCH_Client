@@ -6,6 +6,7 @@ import { useIntersectionObserver } from 'react-simplikit';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { useHoldScrollOnLeave } from '@/shared/hooks/scroll/useHoldScrollOnLeave';
 import { useScrollInHistory } from '@/shared/hooks/scroll/useScrollInHistory';
+import { readHistoryEntry } from '@/shared/lib/navigation/historyEntry';
 import { scrollPageToTop } from '@/shared/lib/navigation/scrollPageToTop';
 import type { useOpenBundleDetail } from '../hooks/useOpenBundleDetail';
 import type { FeedBundle, FeedViewer } from '../lib/types';
@@ -63,6 +64,12 @@ type FeedScreenProps = {
 // 사진을 바로 받는 위쪽 카드 수(그 아래는 lazy)
 const EAGER_PHOTO_CARDS = 3;
 
+// 떠날 때 이 기록 항목에 스크롤을 저장했으면 뒤로 가기로 돌아온 것(useScrollInHistory, RouteFocus와 같은 기준)
+const readReturnedByHistory = () => {
+  const saved = readHistoryEntry('pageScroll');
+  return typeof saved === 'number' && saved > 0;
+};
+
 export function FeedScreen({
   links,
   viewer,
@@ -95,6 +102,8 @@ export function FeedScreen({
 
   useScrollInHistory(topRef, pages !== undefined);
   useHoldScrollOnLeave(topRef);
+  // 뒤로 가기로 돌아왔는지(떠날 때 스크롤을 이 항목에 저장). 스크롤하며 다시 저장되므로 처음 그릴 때 한 번만 읽음
+  const [returnedByHistory] = useState(readReturnedByHistory);
 
   // 숨긴 광고는 안내를 잠깐 보인 뒤 접혀 사라지고, 피드에 다시 들어와도 없음
   const [hiddenAds, setHiddenAds] = useState(readHiddenAds);
@@ -201,7 +210,7 @@ export function FeedScreen({
         {following.length > 0 ? (
           <>
             <ul className="px-padding-p8 gap-s14 flex flex-col">{following.map(renderEntry)}</ul>
-            {followingDone ? <FeedCaughtUp kind="following" /> : null}
+            {followingDone ? <FeedCaughtUp kind="following" replay={!returnedByHistory} /> : null}
           </>
         ) : null}
         {rest.length > 0 ? (
@@ -258,7 +267,7 @@ export function FeedScreen({
             aria-label={text.allDone}
             className="outline-none"
           >
-            <FeedCaughtUp kind="all" />
+            <FeedCaughtUp kind="all" replay={!returnedByHistory} />
           </div>
         ) : null}
       </div>

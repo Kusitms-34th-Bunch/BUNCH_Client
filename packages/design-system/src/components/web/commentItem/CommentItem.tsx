@@ -7,7 +7,7 @@ import {
 import { cn } from '../../../utils';
 import { ColorBadge, type ColorBadgeColor } from '../../core/colorBadge';
 import { IconButton } from '../../core/iconButton';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 
 export type CommentItemProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** 작성자 닉네임 */

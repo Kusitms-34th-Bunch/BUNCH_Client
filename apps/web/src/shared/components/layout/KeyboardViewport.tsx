@@ -17,6 +17,8 @@ const FOLLOW_MS = 300;
 const FOLLOWERS =
   '[data-app-frame] [data-page-shell] > [data-toast-anchor], [data-app-frame] > [data-safe-area-bottom]';
 const SPACER = '[data-app-frame] > [data-safe-area-bottom]';
+// 키보드가 닫히며 스크롤이 잘릴 수 있는 본문
+const MAINS = '[data-app-frame] main';
 // 쉘 알림과 보이는 높이가 이만큼 안쪽으로 다르면 같은 목표로 보고 처음부터 다시 움직이지 않음
 const SAME_TARGET_PX = 2;
 const FOLLOW_CURVE = [0.2, 0.8, 0.2, 1] as const;
@@ -111,6 +113,13 @@ export function KeyboardViewport() {
       if (target === null) root.removeAttribute('data-keyboard-open');
       else root.setAttribute('data-keyboard-open', '');
       const grow = target === null || (committed !== null && target > committed);
+      // 늘어날 때 본문 스크롤이 남은 내용 높이에 맞춰 바로 잘리면 내용이 한 프레임에 툭 내려옴(#653)
+      const scrolled = grow
+        ? [...document.querySelectorAll<HTMLElement>(MAINS)].map((main) => ({
+            main,
+            top: main.scrollTop,
+          }))
+        : [];
       if (grow) commit(target);
       const end = grow ? 0 : target - (committed ?? window.innerHeight);
       const start = before - (spacer?.getBoundingClientRect().top ?? 0);
@@ -140,6 +149,24 @@ export function KeyboardViewport() {
         const animations = lifted.map((element) =>
           element.animate(keyframes, { duration, easing: FOLLOW_EASING, fill: 'forwards' }),
         );
+        // 잘린 만큼 본문 내용을 제자리에 붙잡았다가 아래 영역과 같은 곡선으로 내려옴(FLIP)
+        // 직계 자식에 transform이 걸리는 동안 그 안의 fixed·sticky 요소는 기준이 바뀜(지금 입력 화면에는 없음)
+        for (const { main, top } of scrolled) {
+          const drop = top - main.scrollTop;
+          if (drop < 1) continue;
+          for (const child of main.children) {
+            if (typeof child.animate !== 'function') continue;
+            animations.push(
+              child.animate(
+                [
+                  { transform: `translate3d(0, ${-drop}px, 0)` },
+                  { transform: 'translate3d(0, 0, 0)' },
+                ],
+                { duration, easing: FOLLOW_EASING },
+              ),
+            );
+          }
+        }
         running = animations;
         // 중간에 다른 목표로 바뀌면(land가 취소) 끝 처리를 하지 않음
         void Promise.all(animations.map((animation) => animation.finished)).then(

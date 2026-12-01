@@ -1,7 +1,7 @@
 'use client';
 
-import { Button, Header } from '@app/design-system';
-import { AdminTransferSheet, PageHeader, ProfileRadioCard } from '@app/design-system/web';
+import { Button, Header, PageHeader } from '@app/design-system';
+import { AdminTransferSheet, ProfileRadioCard } from '@app/design-system/web';
 import Image, { type StaticImageData } from 'next/image';
 import { useId, useState } from 'react';
 import { usePreservedCallback } from 'react-simplikit';

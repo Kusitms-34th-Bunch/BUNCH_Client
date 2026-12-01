@@ -37,14 +37,14 @@ const refreshUnread = (queryClient: QueryClient, bunchId: string) =>
   ]);
 
 /**
- * 알림 열기의 읽음 처리. 화면은 응답을 기다리지 않고 이미 이동하므로 실패해도 알리지 않음
+ * 알림 열기의 읽음 처리와 갈 화면이 남았는지(available). 화면은 최대 0.3초만 기다리고 실패하면 그대로 이동하므로 실패해도 알리지 않음
  * 성공·실패 모두 목록·읽지 않은 수를 다시 받아 서버 값으로 맞춤(캐시를 미리 바꾸지 않음)
  */
 export const useOpenNotificationMutation = (bunchId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (notificationId: string) => openBunchNotification(bunchId, notificationId),
-    // 다시 받기를 기다리지 않음(onSettled를 기다린 뒤에야 성공 처리·화면 이동이 이어짐)
+    // 다시 받기를 기다리지 않음(기다리면 응답 처리·화면 이동이 다시 받기만큼 늦어짐)
     onSettled: () => void refreshUnread(queryClient, bunchId),
   });
 };

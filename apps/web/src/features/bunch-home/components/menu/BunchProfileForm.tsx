@@ -1,12 +1,13 @@
 'use client';
 
-import { Button, ConfirmDialog } from '@app/design-system';
 import {
-  CameraButton,
+  Button,
+  ConfirmDialog,
+  ProfileImage,
   LabeledTextArea,
   LabeledTextField,
-  ProfileImage,
-} from '@app/design-system/web';
+} from '@app/design-system';
+import { CameraButton } from '@app/design-system/web';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { ProfilePhotoField } from '@/shared/components/profile/ProfilePhotoField';

@@ -294,4 +294,12 @@ describe('TextField', () => {
       expect(input.parentElement!.querySelector('[aria-hidden="true"]')).toBeNull();
     });
   });
+
+  it('type=password면 입력값을 가리고 기본은 text다', () => {
+    const { rerender } = render(<TextField label="비밀번호" type="password" />);
+    expect(screen.getByLabelText('비밀번호').getAttribute('type')).toBe('password');
+
+    rerender(<TextField label="비밀번호" />);
+    expect(screen.getByLabelText('비밀번호').getAttribute('type')).toBe('text');
+  });
 });

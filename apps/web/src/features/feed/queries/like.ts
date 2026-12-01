@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { isWireId, toDomainId } from '@/shared/api/client/ids';
+import { readField } from '@/shared/lib/readField';
 import { sharedKeys } from '@/shared/query/keys';
 import type { BundleDetailResponse } from '../model/bundleDetail';
 import type { FeedPage } from '../model/feed';
@@ -69,8 +70,11 @@ const pendingFor = (client: QueryClient, vars: LikeVariables) =>
   client.isMutating({
     mutationKey: LIKE_KEY,
     predicate: (mutation) => {
-      const other = mutation.state.variables as LikeVariables | undefined;
-      return other?.bundleId === vars.bundleId && other.viewerId === vars.viewerId;
+      const other = mutation.state.variables;
+      return (
+        readField(other, 'bundleId') === vars.bundleId &&
+        readField(other, 'viewerId') === vars.viewerId
+      );
     },
   });
 
