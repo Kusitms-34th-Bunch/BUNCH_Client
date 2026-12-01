@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPendingToast, settlePendingToast } from '@/shared/lib/navigation/toastAfterNavigation';
-import { appBridge, galleryBridge, isNativeShell, openTabPath, replaceTabPath } from './client';
+import {
+  appBridge,
+  galleryBridge,
+  isNativeShell,
+  openTabPath,
+  replaceTabPath,
+  takePendingTabPath,
+} from './client';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,6 +26,7 @@ describe('openTabPath', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('브라우저면 주소로 이동한다', async () => {
@@ -52,6 +60,48 @@ describe('openTabPath', () => {
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledTimes(3));
     expect(select).toHaveBeenCalledTimes(1);
+  });
+
+  it('다른 탭 첫 화면에 쿼리가 붙으면 그 탭으로 전환하고, 그 탭이 한 번만 주소를 꺼낸다', async () => {
+    vi.stubGlobal('ReactNativeWebView', { postMessage: vi.fn() });
+    sessionStorage.setItem('bunch-shell-tab', 'feed');
+    const select = vi.spyOn(appBridge, 'selectNativeTab').mockResolvedValue(true);
+    const push = vi.fn();
+
+    openTabPath('/bunch?tab=drafts', push);
+
+    await vi.waitFor(() => expect(select).toHaveBeenCalledWith('bunch'));
+    expect(push).not.toHaveBeenCalled();
+    // 넘긴 탭이 아니면 꺼내지 않고 남겨 둠
+    expect(takePendingTabPath()).toBeNull();
+    sessionStorage.setItem('bunch-shell-tab', 'bunch');
+    expect(takePendingTabPath()).toBe('/bunch?tab=drafts');
+    expect(takePendingTabPath()).toBeNull();
+  });
+
+  it('전환하지 못하면 넘긴 주소를 지우고 지금 탭에서 이동하며, 지난 주소는 꺼내지 않는다', async () => {
+    vi.stubGlobal('ReactNativeWebView', { postMessage: vi.fn() });
+    sessionStorage.setItem('bunch-shell-tab', 'feed');
+    vi.spyOn(appBridge, 'selectNativeTab').mockResolvedValue(false);
+    const push = vi.fn();
+
+    openTabPath('/bunch?tab=drafts', push);
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/bunch?tab=drafts'));
+    sessionStorage.setItem('bunch-shell-tab', 'bunch');
+    expect(takePendingTabPath()).toBeNull();
+
+    localStorage.setItem(
+      'bunch:pending-tab-path',
+      JSON.stringify({ tab: 'bunch', href: '/bunch?tab=drafts', savedAt: Date.now() - 60_000 }),
+    );
+    expect(takePendingTabPath()).toBeNull();
+    // 이 탭 첫 화면이 아닌 주소는 받지 않음
+    localStorage.setItem(
+      'bunch:pending-tab-path',
+      JSON.stringify({ tab: 'bunch', href: 'https://example.com', savedAt: Date.now() }),
+    );
+    expect(takePendingTabPath()).toBeNull();
   });
 });
 

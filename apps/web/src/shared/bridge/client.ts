@@ -124,16 +124,91 @@ export const coverContextSwitch = async (): Promise<void> => {
 // iOS 쉘의 탭 화면 ID(쉘 `src/tabs/tabs.ts`의 TAB_IDS와 같은 값). 탭 첫 화면 경로는 `/${id}`
 const SHELL_TAB_IDS = ['feed', 'photos', 'bunch', 'my'] as const;
 
+// 다른 탭 첫 화면에 쿼리가 붙은 이동(`/bunch?tab=drafts`)을 그 탭 WebView에 넘기는 자리. 탭 WebView들이 같은 저장소를 씀
+const PENDING_TAB_PATH_KEY = 'bunch:pending-tab-path';
+// 전환 직후 그 탭이 보이면 바로 꺼내므로 짧게. 지난 값이 나중에 탭을 열 때 이동시키지 않게
+const PENDING_TAB_PATH_TTL_MS = 10_000;
+
+/** 탭 첫 화면이면 그 탭 ID(`/bunch`, `/bunch?…`). 하위 화면(`/bunch/members`)은 지금 탭에서 여는 화면이라 null */
+const tabRootOf = (href: string) =>
+  SHELL_TAB_IDS.find((tab) => href === `/${tab}` || href.startsWith(`/${tab}?`)) ?? null;
+
 /**
  * 다른 탭의 첫 화면(`/bunch` 등)으로 갈 때 iOS 쉘이면 그 탭으로 전환(탭마다 WebView라 주소 이동은 지금 탭 화면을 바꿈)
+ * 쿼리가 붙었으면(`?tab=drafts`) 전환한 탭이 그 주소로 이동하게 넘김(`takePendingTabPath`, 받는 쪽은 `NativeTabSync`)
  * 전환했으면 true. 쉘이 아니거나 지금 탭이거나 전환하지 못하면 false라 부르는 쪽이 주소 이동
  */
 export const selectShellTabFor = async (href: string): Promise<boolean> => {
-  const id = SHELL_TAB_IDS.find((tab) => href === `/${tab}`);
+  const id = tabRootOf(href);
   // 보이지 않는 탭의 요청은 보내지 않음(사용자가 보던 탭이 바뀌지 않게)
   if (!id || !isNativeShell() || nativeShellTab() === id) return false;
   if (document.visibilityState !== 'visible') return false;
-  return appBridge.selectNativeTab(id).catch(() => false);
+  const handOff = href !== `/${id}`;
+  if (handOff) writePendingTabPath({ tab: id, href, savedAt: Date.now() });
+  const selected = await appBridge.selectNativeTab(id).catch(() => false);
+  if (!selected && handOff) clearPendingTabPath();
+  return selected;
+};
+
+type PendingTabPath = { tab: string; href: string; savedAt: number };
+
+const writePendingTabPath = (value: PendingTabPath) => {
+  try {
+    localStorage.setItem(PENDING_TAB_PATH_KEY, JSON.stringify(value));
+  } catch {
+    // 저장하지 못하면 탭 전환만 됨(그 탭이 보던 화면)
+  }
+};
+
+const clearPendingTabPath = () => {
+  try {
+    localStorage.removeItem(PENDING_TAB_PATH_KEY);
+  } catch {
+    // 지우지 못해도 TTL이 지나면 쓰지 않음
+  }
+};
+
+/**
+ * 이 탭 WebView로 넘겨진 이동 주소를 한 번 꺼냄(없거나 다른 탭 것·지난 것이면 null)
+ * 이 탭의 첫 화면 주소(`/${tab}?…`)만 받음(저장소 값이라 다른 주소로 보내지 않게)
+ */
+export const takePendingTabPath = (): string | null => {
+  const tab = nativeShellTab();
+  if (!tab) return null;
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(PENDING_TAB_PATH_KEY);
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    clearPendingTabPath();
+    return null;
+  }
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('tab' in value) ||
+    !('href' in value) ||
+    !('savedAt' in value) ||
+    typeof value.href !== 'string' ||
+    typeof value.savedAt !== 'number'
+  ) {
+    clearPendingTabPath();
+    return null;
+  }
+  // 지난 값은 어느 탭이 읽든 지움. 다른 탭에 넘긴 값은 그 탭이 꺼내게 둠
+  if (Date.now() - value.savedAt > PENDING_TAB_PATH_TTL_MS) {
+    clearPendingTabPath();
+    return null;
+  }
+  if (value.tab !== tab) return null;
+  clearPendingTabPath();
+  return tabRootOf(value.href) === tab ? value.href : null;
 };
 
 /** 탭 첫 화면으로 가는 이동: iOS 쉘에서 다른 탭이면 그 탭으로 전환, 아니면 `push`로 주소 이동 */
