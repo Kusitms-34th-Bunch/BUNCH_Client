@@ -1,8 +1,12 @@
-// 로그인 화면은 후속 이슈에서 구현. 사이드바 없는 화면 자리만
+import { useNavigate } from '@tanstack/react-router';
+import { LoginForm } from '@/features/auth/components/LoginForm';
+
+/** 로그인 화면(기능명세 9.1): 사이드바 없이 화면 가운데 로그인 카드 */
 export function LoginPage() {
+  const navigate = useNavigate();
   return (
-    <main className="flex min-h-dvh items-center justify-center">
-      <h1 className="typography-title-1-semi-bold text-text-primary">로그인</h1>
+    <main className="bg-surface-primary flex min-h-dvh items-center justify-center">
+      <LoginForm onSuccess={() => void navigate({ to: '/members' })} />
     </main>
   );
 }

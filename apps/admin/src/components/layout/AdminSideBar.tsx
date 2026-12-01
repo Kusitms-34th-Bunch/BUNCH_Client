@@ -8,13 +8,11 @@ import {
 } from '@app/design-system';
 import { SideMenu } from '@app/design-system/admin';
 import { Link, useRouterState } from '@tanstack/react-router';
-import wordmark from '@/assets/images/logo/wordmark-dark.svg';
 import defaultProfile from '@/assets/images/profile/default-profile.svg';
+import { AdminLogo } from '@/components/common/AdminLogo';
 
 const text = {
   navigation: '관리 메뉴',
-  logo: 'BUNCH',
-  admin: 'ADMIN',
   logout: '로그아웃',
 } as const;
 
@@ -53,13 +51,7 @@ export function AdminSideBar({
       <div className="gap-s12 flex flex-col">
         <div className="flex flex-col items-center">
           <div className="gap-s4 px-padding-p10 py-padding-p11 flex w-full items-center">
-            {/* Figma 로고 틀 98×28 안에 워드마크 89×22 */}
-            <span className="flex h-7 w-24.5 items-center justify-center">
-              <img src={wordmark} alt={text.logo} width={89} height={22} />
-            </span>
-            <span className="bg-surface-inversed text-text-inversed typography-caption-1-medium rounded-r2 px-padding-p2 py-padding-p1">
-              {text.admin}
-            </span>
+            <AdminLogo size="sm" />
           </div>
           <hr className="border-border-primary w-62 border-t" />
         </div>
