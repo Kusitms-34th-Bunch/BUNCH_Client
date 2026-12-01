@@ -10,9 +10,17 @@ const notifyNativeTabs = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
 type Listener = (_event: { type: 'meChanged'; from: string }) => void;
 const listeners = vi.hoisted(() => new Set<Listener>());
 const shellTab = vi.hoisted((): { current: string | null } => ({ current: 'bunch' }));
+const pendingTabPath = vi.hoisted((): { current: string | null } => ({ current: null }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/shared/bridge/client', () => ({
   isNativeShell: () => true,
   nativeShellTab: () => shellTab.current,
+  takePendingTabPath: () => {
+    const href = pendingTabPath.current;
+    pendingTabPath.current = null;
+    return href;
+  },
   appBridge: {
     notifyNativeTabs,
     addEventListener: (_name: string, listener: Listener) => {
@@ -33,6 +41,8 @@ const me = (bunchId: string | null, nickname = '경준') => ({
 
 afterEach(() => {
   notifyNativeTabs.mockClear();
+  push.mockClear();
+  pendingTabPath.current = null;
   listeners.clear();
   shellTab.current = 'bunch';
   setVisibility('visible');
@@ -131,5 +141,20 @@ describe('NativeTabSync (iOS 쉘 탭 WebView 사이)', () => {
     client.setQueryData(sharedKeys.me(), me('2'));
     expect(notifyNativeTabs).not.toHaveBeenCalled();
     expect(listeners.size).toBe(0);
+  });
+
+  it('다른 탭이 넘긴 주소는 이 탭이 보일 때 한 번 이동한다(숨은 동안은 두고)', () => {
+    setVisibility('hidden');
+    pendingTabPath.current = '/bunch?tab=drafts';
+    const client = createTestQueryClient();
+    render(<NativeTabSync />, { wrapper: createQueryWrapper(client) });
+    expect(push).not.toHaveBeenCalled();
+
+    setVisibility('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith('/bunch?tab=drafts');
   });
 });

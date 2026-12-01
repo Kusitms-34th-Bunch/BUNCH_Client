@@ -30,7 +30,7 @@ const screenListeners = ({
   route: { name: string };
 }) => ({
   tabPress: () => {
-    if (inExpoGo) void Haptics.selectionAsync().catch(() => {});
+    if (inExpoGo) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (navigation.isFocused()) {
       postMessage('nativeTabReselect', { tab: route.name }, { broadcast: true });
     }

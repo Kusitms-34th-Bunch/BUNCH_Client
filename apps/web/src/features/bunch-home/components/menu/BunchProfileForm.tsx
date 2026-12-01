@@ -65,6 +65,7 @@ export function ProfileForm({
   onBack,
   onSave,
   saving,
+  submitLocked = false,
   takenName,
   prohibited,
   checkName,
@@ -75,6 +76,8 @@ export function ProfileForm({
   onBack: () => void;
   onSave: (_draft: BunchProfileDraft) => void;
   saving: boolean;
+  /** 저장하기만 막음(저장해 둔 값으로 연 뒤 서버 값을 처음 받는 중). 나가기 확인·저장 중 안내는 그대로 */
+  submitLocked?: boolean | undefined;
   takenName: string | null;
   prohibited: ProhibitedValues;
   checkName: CheckNickname | undefined;
@@ -85,7 +88,8 @@ export function ProfileForm({
   const descriptionId = useId();
   const openOverlay = useScreenOverlay();
   // 폼을 연 순간의 값과 버전으로 고정(그 뒤 다시 받은 값으로 바뀌면 입력은 그대로인데 비교·버전만 바뀌어 모르고 덮어씀)
-  const [initial] = useState(latest);
+  // 예외: 아직 아무것도 바꾸지 않았으면 아래에서 새 버전으로 다시 맞춤(저장해 둔 값으로 먼저 연 경우)
+  const [initial, setInitial] = useState(latest);
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [isPrivate, setIsPrivate] = useState(initial.isPrivate);
@@ -126,9 +130,25 @@ export function ProfileForm({
     description !== initial.description ||
     isPrivate !== initial.isPrivate ||
     imageSrc !== initial.imageSrc;
+  // 저장해 둔 값으로 먼저 연 뒤 다른 버전(같은 버전의 새 서명 사진 주소 포함)을 받았고 손대지 않았으면 그 값으로 다시 맞춤
+  // 이름은 공백까지 같을 때만(끝에 막 친 공백을 지우지 않게). 바꾸는 중이면 입력을 지키고 저장 때 최신 버전과 비교함
+  if (
+    (latest.profileVersion !== initial.profileVersion || latest.imageSrc !== initial.imageSrc) &&
+    !changed &&
+    name === initial.name &&
+    !photoPending &&
+    !composing
+  ) {
+    setInitial(latest);
+    setName(latest.name);
+    setDescription(latest.description);
+    setIsPrivate(latest.isPrivate);
+    setImageSrc(latest.imageSrc);
+  }
   const canSave =
     changed &&
     !saving &&
+    !submitLocked &&
     !photoPending &&
     !composing &&
     normalized.length > 0 &&

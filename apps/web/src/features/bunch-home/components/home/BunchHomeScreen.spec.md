@@ -46,7 +46,7 @@
 
 - 화면 데이터는 `BunchHome`이 `useServerBunchHome`으로 받는다. 동작(`switchBunch`·`deleteDraftBundle`·`removeBunch`)은 서버 mutation(`useSwitchBunchMutation`·`useDeleteBundleMutation`·`useDeleteBunchNoticeMutation`)이다. 더보기 메뉴의 역할은 서버 멤버 목록(`useMyBunchMemberships`)으로 정한다. 번치 홈이 그려지면 이 멤버 목록을 미리 받아(`usePrefetchMemberships`, 30초 안에는 다시 받지 않음) 더보기·멤버 관리가 바로 그려지게 한다. 들어간 화면은 멤버 목록을 항상 다시 받아 버전을 맞춘다(#466).
 - 테스트는 가짜 서버(MSW)의 시작 데이터(기본 번치 여행쥬아)로 그린다(`BunchHome.test.tsx`·`BunchHome.server.test.tsx`·`BunchHome.needMembers.test.tsx`).
-- 탭·전환 시트·삭제 대상·접근 불가 안내 대상은 화면 안 상태다. 탭의 처음 값만 주소(`?tab=drafts`)로 정한다. 고른 탭은 이 화면의 history 항목에 번치 id와 함께 적어, 작성 중인 번들 등에서 뒤로 돌아오면(새로고침 포함) 그 탭으로 연다(2026-11-19 QA). 다른 번치로 바꿨거나 새로 들어오면 처음 탭이다.
+- 탭·전환 시트·삭제 대상·접근 불가 안내 대상은 화면 안 상태다. 탭의 처음 값만 주소(`?tab=drafts`)로 정한다. 이미 번치 홈인데 주소가 바뀌면(다른 탭에서 넘긴 `?tab=drafts`, 2026-12-02) 그 기록에 적은 탭, 없으면 주소의 탭으로 맞춘다. 고른 탭은 이 화면의 history 항목에 번치 id와 함께 적어, 작성 중인 번들 등에서 뒤로 돌아오면(새로고침 포함) 그 탭으로 연다(2026-11-19 QA). 다른 번치로 바꿨거나 새로 들어오면 처음 탭이다.
 - 그리드 → 번들 상세의 삭제 확인은 feed feature의 상세 query(`usePrefetchBundleDetail`)를 route(`BunchHomeRoute`)가 넘겨 쓴다. 전환은 격자 칸 ↔ 상세 화면 zoom static이다(상세의 번치 이름 → 번치 홈은 새 화면으로 들어가는 drill, `docs/architecture/motion.md`).
 
 ## 접근성

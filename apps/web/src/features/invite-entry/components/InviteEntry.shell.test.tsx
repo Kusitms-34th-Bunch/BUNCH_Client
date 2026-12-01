@@ -14,6 +14,7 @@ import { InviteEntry } from './InviteEntry';
 const shell = vi.hoisted(() => ({ appReady: vi.fn(() => Promise.resolve()) }));
 vi.mock('@/shared/bridge/client', () => ({
   isNativeShell: () => true,
+  nativeShellTab: () => null,
   appBridge: { appReady: shell.appReady },
 }));
 const push = vi.fn();
@@ -65,7 +66,8 @@ describe('InviteEntry 앱 안', () => {
     renderEntry();
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith('유효하지 않은 링크입니다.'));
-    expect(shell.appReady).toHaveBeenCalled();
+    // 어느 WebView인지(첫 화면은 null) 함께 보내야 쉘이 다시 불러온 화면의 덮개를 걷음
+    expect(shell.appReady).toHaveBeenCalledWith(null);
     expect(replace).not.toHaveBeenCalled();
     expect(readPendingInvitation()).toBeNull();
     expect(screen.getByRole('button', { name: '초대장 확인하기' })).toBeTruthy();

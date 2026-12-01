@@ -34,7 +34,7 @@ export function BunchProfileEdit() {
   const backOr = useBackOr();
   const me = useQuery(myProfileQueryOptions());
   const bunchId = me.data?.bunch?.id;
-  // 저장해 둔 값이 아직 새것이어도 서버에서 다시 받음(그 뒤에 폼을 엶). 번치를 알게 돼 key가 바뀔 때도 받도록 staleTime 0
+  // 저장해 둔 값이 있으면 폼을 바로 열고 뒤에서 서버 값을 다시 받음(손대기 전이면 폼이 새 버전으로 맞춤). 번치를 알게 돼 key가 바뀔 때도 받도록 staleTime 0
   const home = useQuery({ ...bunchHomeQueryOptions(bunchId), staleTime: 0 });
   const profile = home.data ? toEditableBunchProfile(home.data) : undefined;
   const update = useUpdateBunchProfileMutation(bunchId);
@@ -47,10 +47,19 @@ export function BunchProfileEdit() {
 
   const hasNoBunch = me.isSuccess && bunchId === undefined;
   const cannotEdit = profile !== undefined && !profile.canEdit;
+  // 저장해 둔 값으로 연 폼이 서버에서 권한 없음을 받으면 입력이 사라지므로 알림(저장 때 권한 거부와 같은 안내)
+  // 저장본부터 권한이 없어 폼을 연 적이 없으면 알리지 않음
+  const [openedFromCache] = useState(() =>
+    home.data ? toEditableBunchProfile(home.data).canEdit : false,
+  );
+  const lostPermission = cannotEdit && openedFromCache && home.isFetchedAfterMount && !leaving;
   useEffect(() => {
     if (hasNoBunch) router.replace(BUNCH_HOME_PATHS.home);
-    else if (cannotEdit) router.replace(BUNCH_HOME_PATHS.menu);
-  }, [hasNoBunch, cannotEdit, router]);
+    else if (cannotEdit) {
+      if (lostPermission) toastAfterNavigation(BUNCH_HOME_MESSAGES.memberManagePermissionChanged);
+      router.replace(BUNCH_HOME_PATHS.menu);
+    }
+  }, [hasNoBunch, cannotEdit, lostPermission, router]);
 
   // 받은 값이 하나도 없을 때만 오류 화면(다시 받기만 실패하면 입력 중인 폼을 지우지 않음)
   if (loadFailed(me) || loadFailed(home)) {
@@ -67,9 +76,8 @@ export function BunchProfileEdit() {
 
   // 다른 화면으로 보내는 동안은 화면 이동이라 로딩
   if (hasNoBunch || cannotEdit) return <PageLoading />;
-  // 받는 동안은 폼 자리에 스켈레톤(헤더는 실제라 바로 뒤로 갈 수 있음)
-  // 저장해 둔 값(앱 다시 열기)이 있어도 서버에서 새로 받은 뒤 폼을 엶: 폼은 연 순간의 값과 버전으로 저장함
-  if (!profile?.canEdit || !home.isFetchedAfterMount) {
+  // 값이 없을 때만 폼 자리에 스켈레톤(헤더는 실제라 바로 뒤로 갈 수 있음)
+  if (!profile?.canEdit) {
     return (
       <>
         <p role="status" className="sr-only">
@@ -88,6 +96,8 @@ export function BunchProfileEdit() {
     return <BunchHomeError onRetry={() => void home.refetch()} />;
   }
 
+  const awaitingFresh = !home.isFetchedAfterMount && home.isFetching;
+
   const save = ({
     name,
     description,
@@ -96,6 +106,14 @@ export function BunchProfileEdit() {
     expectedProfileVersion,
   }: BunchProfileDraft) => {
     if (expectedProfileVersion === undefined || update.isPending) return;
+    // 서버가 버전 불일치를 거절하는지 명세에 없어, 이미 받은 최신 버전과 다르면 보내지 않고 최신 값으로 다시 엶
+    const latest = home.data?.profileVersion;
+    if (home.isFetchedAfterMount && latest != null && latest !== expectedProfileVersion) {
+      setFormRevision((revision) => revision + 1);
+      setProhibited({});
+      toast(BUNCH_HOME_MESSAGES.profileChangedElsewhere);
+      return;
+    }
     update.mutate(
       { name, introduction: description, isPrivate, image, expectedProfileVersion },
       {
@@ -160,6 +178,8 @@ export function BunchProfileEdit() {
       onSave={save}
       // 저장 성공 뒤 이동이 시작되기 전에도 나가기 확인·다시 저장을 막음
       saving={update.isPending || update.isSuccess || leaving}
+      // 저장해 둔 값으로 연 뒤 서버 값을 처음 받는 동안은 저장하기만 막음(옛 버전으로 보내지 않게, 다시 받기 실패면 풀림)
+      submitLocked={awaitingFresh}
       takenName={takenName}
       prohibited={prohibited}
       checkName={

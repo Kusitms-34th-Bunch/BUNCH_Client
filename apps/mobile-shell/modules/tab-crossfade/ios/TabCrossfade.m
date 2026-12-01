@@ -439,12 +439,15 @@ static void BNInstallTabLongPress(UITabBarController *controller)
         }
         BOOL allowed = original(controller, shouldSelectSelector, tabBar, target);
         // 이동하는 탭과 지금 탭 재선택만(라이브러리가 막은 선택 제외). 햅틱 객체는 처음 누를 때 생성
+        // 선택 햅틱은 너무 약해 Light 충격(꾹 누르기의 Medium보다 약해 구분됨, 2026-12-02 사용자 결정)
         if (allowed || tabBar.selectedViewController == target) {
-          static UISelectionFeedbackGenerator *feedback;
+          static UIImpactFeedbackGenerator *feedback;
           if (!feedback) {
-            feedback = [UISelectionFeedbackGenerator new];
+            feedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+            // 처음 누를 때도 늦거나 약하지 않게 엔진을 깨움
+            [feedback prepare];
           }
-          [feedback selectionChanged];
+          [feedback impactOccurred];
         }
         return allowed;
       }));
