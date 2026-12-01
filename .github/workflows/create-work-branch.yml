@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
 
@@ -75,7 +75,7 @@ jobs:
       - name: Apply issue metadata
         id: metadata
         if: steps.work.outputs.matched == 'true' && steps.base.outputs.found == 'true'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           ISSUE_TITLE: ${{ steps.work.outputs.issue_title }}
           LABEL_NAME: ${{ steps.work.outputs.label }}
@@ -127,7 +127,7 @@ jobs:
 
       - name: Share branch name
         if: steps.work.outputs.matched == 'true' && steps.base.outputs.found == 'true'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           BRANCH_NAME: ${{ steps.work.outputs.branch_name }}
           BASE_BRANCH: ${{ steps.base.outputs.ref }}
@@ -196,7 +196,7 @@ jobs:
       # 예: 기준 브랜치가 workflow 파일을 바꿨으면 GITHUB_TOKEN(workflows 권한 없음)으로는 push가 거부될 수 있음
       - name: Report branch creation failure
         if: failure() && steps.work.outputs.matched == 'true' && (steps.base.outcome == 'failure' || steps.branch.outcome == 'failure')
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           BRANCH_NAME: ${{ steps.work.outputs.branch_name }}
           BASE_BRANCH: ${{ steps.base.outputs.ref }}
@@ -232,7 +232,7 @@ jobs:
 
       - name: Report missing base branch
         if: steps.work.outputs.matched == 'true' && steps.base.outputs.found != 'true'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           BASE_BRANCH: ${{ steps.base.outputs.ref }}
         with:
@@ -252,7 +252,7 @@ jobs:
 
       - name: Report invalid issue form
         if: steps.work.outputs.matched != 'true'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           script: |
             await github.rest.issues.createComment({

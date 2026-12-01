@@ -30,7 +30,7 @@ jobs:
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
       - run: node scripts/select-e2e-apps.mjs --check
@@ -64,14 +64,14 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # 설치 전에 변조 가드(다른 workflow와 같음). develop push가 공유 캐시 범위에 저장하는 job이 됨
       - run: node turbo/workflows/check-suspicious.mjs
 
       - run: corepack enable
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: yarn
@@ -83,7 +83,7 @@ jobs:
 
       # 가짜 서버 웹 빌드의 Next 캐시. develop push가 남긴 캐시를 새 PR이 이어 받음(restore-keys로 소스가 달라도 가장 가까운 것)
       - if: contains(matrix.apps, 'web')
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: apps/web/.next/cache
           key: e2e-next-${{ matrix.name }}-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
@@ -95,7 +95,7 @@ jobs:
 
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.name }}
           path: playwright-report
@@ -103,7 +103,7 @@ jobs:
 
       - name: Upload Playwright results
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.name }}
           path: test-results
