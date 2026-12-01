@@ -42,9 +42,9 @@ function Frame({ bunchId, bundleId }: FrameProps) {
       data-ssgoi-transition={
         fromBubble ? FEED_PATHS.transitionIds.bundleComments : FEED_PATHS.transitionIds.bundle
       }
-      // zoom이 열리는 동안 덮는 피드 카드 복제본(맨 위 사진부터 보임)을 숨김: 이미 댓글 위치인 상세가 카드 자리에서 바로 펼쳐지게
-      // 복제본은 계산된 스타일을 inline으로 받고 zoom 표식이 지워져서 enter 표식이 없는 형제를 important로 숨김
-      className={`bg-surface-primary flex h-full min-h-0 flex-1 flex-col ${fromBubble ? '[&>:not([data-zoom-enter-key])]:invisible!' : ''}`}
+      // 피드 카드 복제본(enter 표식 없는 형제, 스타일을 inline으로 받아 important로 숨김): 열릴 때만 숨겨 댓글 위치의 상세가 바로 펼쳐지게
+      // 접힐 때는 보여서 댓글 화면을 덮고 카드가 제자리로 줄어듦(복제본이 빨리 나타나는 곡선은 AppTransitions)
+      className={`bg-surface-primary flex h-full min-h-0 flex-1 flex-col ${fromBubble ? '[&:not([data-page-leaving])>:not([data-zoom-enter-key])]:invisible!' : ''}`}
     >
       {/* 알 수 없는 focus·section·comment 값은 무시. focus는 말풍선(입력란 초점), section은 댓글 알림(스크롤만), comment는 그 알림의 댓글 ID, via=push는 푸시로 열림 */}
       {/* zoom은 화면 안에서 같은 값의 enter 표식을 정확히 하나 찾음(틀 자신은 찾지 않아 안쪽에 둠, 피드 카드는 exit 표식) */}
