@@ -6,7 +6,7 @@ import Image, { type StaticImageData } from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react';
 import wordmarkSvg from '@/shared/assets/images/login/wordmark.svg';
-import { appBridge, isNativeShell } from '@/shared/bridge/client';
+import { appBridge, isNativeShell, nativeShellTab } from '@/shared/bridge/client';
 import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
 import { useRefocusWhenEnabled } from '@/shared/hooks/overlay/useRefocusWhenEnabled';
 import { copyText } from '@/shared/lib/native/clipboard';
@@ -117,8 +117,9 @@ export function InviteEntry({ token, continueHref }: InviteEntryProps) {
   const check = () => {
     if (submitted.current) return;
     // 앱 안에서 링크로 처음 실행됐으면 접근 가드를 거치지 않아 이 화면에 머물 때 스플래시를 직접 닫음(여러 번 불러도 쉘이 한 번만 처리)
+    // 어느 WebView인지 함께 보내야 쉘이 다시 불러온 화면의 덮개도 걷음(보내지 않으면 10초 안전장치까지 남음)
     const showThisScreen = () => {
-      if (inShell) void appBridge.appReady().catch(() => {});
+      if (inShell) void appBridge.appReady(nativeShellTab()).catch(() => {});
     };
     if (!isInviteToken(token)) {
       showThisScreen();
