@@ -23,3 +23,25 @@
 body {
   font-family: var(--primitive-font-family-pretendard);
 }
+
+/* 상세 패널 안 화면 바꾸기(회원 상세 ↔ 신고 내역): 들어갈 때 오른쪽, 돌아갈 때 왼쪽에서 24px 밀리며 나타남(members.spec.md 「모션」) */
+@keyframes drawer-view-forward {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+@keyframes drawer-view-back {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+
+/* 동작 줄이기 설정이면 이동 없이 투명도만 */
+@keyframes drawer-view-fade {
+  from {
+    opacity: 0;
+  }
+}

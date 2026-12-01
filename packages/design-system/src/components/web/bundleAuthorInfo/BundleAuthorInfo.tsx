@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../../../utils';
 import { ColorBadge } from '../../core/colorBadge';
+import { ProfileImage } from '../../core/profileImage';
 import { BundleParticipants, type BundleParticipant } from '../bundleParticipants';
-import { ProfileImage } from '../profileImage';
 
 type BaseProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** 프로필 이미지(번치 이미지 또는 광고 로고) */

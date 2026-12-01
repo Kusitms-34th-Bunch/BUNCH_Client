@@ -1,8 +1,8 @@
 'use client';
 
 import type { RefObject } from 'react';
-import { Button, Header } from '@app/design-system';
-import { FollowListItem, ProfileImage } from '@app/design-system/web';
+import { Button, Header, ProfileImage } from '@app/design-system';
+import { FollowListItem } from '@app/design-system/web';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import type { FeedMemberBunch, FeedMemberProfile, FeedViewer } from '../../lib/types';

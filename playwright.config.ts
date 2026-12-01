@@ -23,6 +23,9 @@ const adminProjects: Project[] = [
     name: 'admin-chromium',
     testMatch: /admin\/.*\.spec\.ts/,
     use: { ...devices['Desktop Chrome'], baseURL: adminBaseUrl },
+    // dev 서버가 첫 화면에서 디자인 시스템을 컴파일해 처음 그리는 데 오래 걸림(2026-12-01 로컬 첫 렌더 약 13.5초, 다시 불러오면 약 0.9초). web과 같은 기준
+    timeout: 120_000,
+    expect: { timeout: 30_000 },
   },
 ];
 

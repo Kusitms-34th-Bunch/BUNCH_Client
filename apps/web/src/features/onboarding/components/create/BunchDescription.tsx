@@ -1,7 +1,6 @@
 'use client';
 
-import { Badge, Button, toast } from '@app/design-system';
-import { LabeledTextArea, PageHeader } from '@app/design-system/web';
+import { Badge, Button, PageHeader, toast, LabeledTextArea } from '@app/design-system';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';

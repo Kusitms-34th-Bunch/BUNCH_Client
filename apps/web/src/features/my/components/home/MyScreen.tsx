@@ -1,7 +1,13 @@
 'use client';
 
-import { ConfirmDialog, Header, LineChevronRightLargeIcon, toast } from '@app/design-system';
-import { MenuLabel, ProfileImage } from '@app/design-system/web';
+import {
+  ConfirmDialog,
+  Header,
+  LineChevronRightLargeIcon,
+  ProfileImage,
+  toast,
+} from '@app/design-system';
+import { MenuLabel } from '@app/design-system/web';
 import Link from 'next/link';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';

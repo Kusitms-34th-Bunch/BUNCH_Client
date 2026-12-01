@@ -1,7 +1,6 @@
 'use client';
 
-import { Button, Header, Skeleton } from '@app/design-system';
-import { LabeledTextField, PageHeader } from '@app/design-system/web';
+import { Button, Header, PageHeader, Skeleton, LabeledTextField } from '@app/design-system';
 import { useId, useState } from 'react';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';

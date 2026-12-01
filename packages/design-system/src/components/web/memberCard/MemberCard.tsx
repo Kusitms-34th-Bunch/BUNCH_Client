@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../../utils';
+import { ProfileImage } from '../../core/profileImage';
 import { DeleteButton } from '../deleteButton';
-import { ProfileImage } from '../profileImage';
 import { RoleBadge, type RoleBadgeRole } from '../roleBadge';
 
 export type MemberCardProps = Omit<ComponentProps<'div'>, 'children' | 'title'> & {

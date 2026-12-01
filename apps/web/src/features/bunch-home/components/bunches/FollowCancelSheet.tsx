@@ -1,6 +1,7 @@
 'use client';
 
-import { ConfirmSheet, ProfileImage } from '@app/design-system/web';
+import { ProfileImage } from '@app/design-system';
+import { ConfirmSheet } from '@app/design-system/web';
 import type { ScreenOverlayProps } from '@/shared/hooks/overlay/useScreenOverlay';
 
 type FollowCancelSheetProps = ScreenOverlayProps & {

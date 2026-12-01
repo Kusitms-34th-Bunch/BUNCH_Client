@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../../utils';
+import { ProfileImage } from '../../core/profileImage';
 import { Radio } from '../../core/radio';
-import { ProfileImage } from '../profileImage';
 import { RoleBadge, type RoleBadgeRole } from '../roleBadge';
 
 export type ProfileRadioCardProps = Omit<ComponentProps<'input'>, 'type' | 'children'> & {

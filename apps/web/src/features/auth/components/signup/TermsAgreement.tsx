@@ -1,7 +1,7 @@
 'use client';
 
-import { Button } from '@app/design-system';
-import { Label, PageHeader, TermsLabel } from '@app/design-system/web';
+import { Button, PageHeader } from '@app/design-system';
+import { Label, TermsLabel } from '@app/design-system/web';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
