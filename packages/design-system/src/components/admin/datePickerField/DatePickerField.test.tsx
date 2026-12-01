@@ -61,7 +61,11 @@ describe('DatePickerField', () => {
 
     fireEvent.click(input);
     const dialog = await screen.findByRole('dialog', { name: '시작일 달력' });
-    const firstDay = within(dialog).getAllByRole('gridcell')[0]?.querySelector('button');
+    // 달의 첫 칸이 빈 칸(앞 달 자리)인 달도 있어 버튼이 있는 첫 칸을 고름(오늘 날짜에 따라 달라짐)
+    const firstDay = within(dialog)
+      .getAllByRole('gridcell')
+      .map((cell) => cell.querySelector('button'))
+      .find((button) => button !== null);
     if (!firstDay) throw new Error('날짜 버튼 없음');
     fireEvent.click(firstDay);
 

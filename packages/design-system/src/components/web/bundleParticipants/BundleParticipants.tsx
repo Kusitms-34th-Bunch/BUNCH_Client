@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../../utils';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 
 export type BundleParticipant = { name: string; imageSrc?: string | undefined };
 

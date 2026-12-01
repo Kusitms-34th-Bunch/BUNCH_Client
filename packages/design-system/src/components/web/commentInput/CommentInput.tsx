@@ -5,8 +5,8 @@ import {
   GraphicCommentSendPressedIcon,
 } from '../../../icons';
 import { cn } from '../../../utils';
+import { useTextareaAutoHeight } from '../../core/labeledTextField/useTextareaAutoHeight.internal';
 import inputScale from '../../core/textField/inputScale.module.css';
-import { useTextareaAutoHeight } from '../labeledTextField/useTextareaAutoHeight.internal';
 
 export type CommentInputProps = Omit<
   ComponentProps<'form'>,

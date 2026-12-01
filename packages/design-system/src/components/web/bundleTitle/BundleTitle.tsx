@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { LineCalendarSmallIcon, LineMapPinSmallIcon } from '../../../icons';
 import { cn } from '../../../utils';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 
 /** 제목 옆에 겹쳐 보이는 멤버 아바타의 최대 개수(Figma `showAvatar1~8`) */
 export const BUNDLE_TITLE_MAX_AVATARS = 8;

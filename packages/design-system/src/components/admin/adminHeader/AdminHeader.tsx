@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { LineChevronLeftLargeIcon, LineCloseLargeIcon } from '../../../icons';
 import { cn } from '../../../utils';
 import { IconButton } from '../../core/iconButton';
@@ -23,6 +23,8 @@ export type AdminHeaderProps = Omit<ComponentProps<'header'>, 'title' | 'childre
   close?: AdminHeaderAction | undefined;
   /** 제목의 heading 단계. 기본 h2(상세 패널 안의 제목) */
   titleAs?: 'h1' | 'h2' | 'h3' | undefined;
+  /** 제목 요소에 붙일 값(패널이 제목을 접근성 이름으로 쓰고 초점을 옮길 때, 예: `Drawer.Header`) */
+  titleProps?: { id?: string; ref?: Ref<HTMLHeadingElement>; tabIndex?: number } | undefined;
 };
 
 /**
@@ -36,6 +38,7 @@ export const AdminHeader = ({
   back,
   close,
   titleAs: Title = 'h2',
+  titleProps,
   className,
   ...props
 }: AdminHeaderProps) => (
@@ -59,7 +62,12 @@ export const AdminHeader = ({
       ) : null}
       <div className="gap-s7 flex min-w-0 items-end">
         <div className="gap-s3 flex min-w-0 items-end">
-          <Title className="typography-title-1-semi-bold text-text-primary truncate">{title}</Title>
+          <Title
+            {...titleProps}
+            className="typography-title-1-semi-bold text-text-primary truncate outline-none"
+          >
+            {title}
+          </Title>
           {code ? (
             <span className="typography-body-3-regular text-text-quaternary shrink-0">{code}</span>
           ) : null}

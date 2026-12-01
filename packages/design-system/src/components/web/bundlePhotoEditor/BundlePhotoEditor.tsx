@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../../utils';
+import { ProfileImage } from '../../core/profileImage';
 import { DeleteButton } from '../deleteButton';
 import { PageCounter } from '../pageCounter';
-import { ProfileImage } from '../profileImage';
 
 const SIZES = { xs: 'w-32.5', s: 'w-75', m: 'w-82.5' } as const;
 

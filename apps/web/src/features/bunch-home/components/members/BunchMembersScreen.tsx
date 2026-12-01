@@ -2,14 +2,15 @@
 
 import {
   ActionDialog,
-  type ActionDialogAction,
   Header,
   LineAddSmallIcon,
   LineChevronRightSmallIcon,
+  ProfileImage,
   TextButton,
   toast,
+  type ActionDialogAction,
 } from '@app/design-system';
-import { ProfileImage, ProfileListItem } from '@app/design-system/web';
+import { ProfileListItem } from '@app/design-system/web';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';

@@ -4,6 +4,7 @@ export * from './adminHeader';
 export * from './cardList';
 export * from './closeButton';
 export * from './datePickerField';
+export * from './drawer';
 export * from './dropdown';
 export * from './metricCard';
 export * from './pageNumber';

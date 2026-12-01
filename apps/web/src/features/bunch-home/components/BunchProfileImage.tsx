@@ -1,4 +1,4 @@
-import { ProfileImage } from '@app/design-system/web';
+import { ProfileImage } from '@app/design-system';
 import { type CharacterType, defaultBunchImage } from '@/shared/lib/profile/bunchProfile';
 
 type BunchProfileImageProps = {

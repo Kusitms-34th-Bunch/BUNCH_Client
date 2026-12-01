@@ -20,7 +20,7 @@
 
 ## Public API
 
-- Props: `title`(필수), `code`, `badge`, `back`·`close`(`{ onClick, label }`, 없으면 숨김), `titleAs`(`h2` 기본 | `h1` | `h3`), native `<header>` 속성.
+- Props: `title`(필수), `code`, `badge`, `back`·`close`(`{ onClick, label }`, 없으면 숨김), `titleAs`(`h2` 기본 | `h1` | `h3`), `titleProps`(제목 요소의 `id`·`ref`·`tabIndex`. `Drawer.Header`가 패널 이름과 초점 이동에 씀, 2026-12-01 #646. 초점을 받아도 윤곽은 그리지 않음: 누르는 요소가 아니라 화면 읽기 위치만 옮김), native `<header>` 속성.
 - 호출자 소유 책임: 제목·코드 문구, 배지, 버튼 이름 문구, 누르면 할 일.
 
 ## 상태와 동작

@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { FillCircleCheckLargeIcon } from '../../../icons';
 import { cn } from '../../../utils';
 import { ColorBadge } from '../../core/colorBadge';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 
 export type BunchRadioItemProps = Omit<ComponentProps<'input'>, 'type' | 'children'> & {
   /** 번치 이름(라디오 접근성 이름, 긴 이름은 한 줄 말줄임) */

@@ -1,7 +1,7 @@
 'use client';
 
-import { ActionDialog, Button, Header, Skeleton, toast } from '@app/design-system';
-import { ProfileImage, ProfileListItem } from '@app/design-system/web';
+import { ActionDialog, Button, Header, ProfileImage, Skeleton, toast } from '@app/design-system';
+import { ProfileListItem } from '@app/design-system/web';
 import Image, { type StaticImageData } from 'next/image';
 import { useEffect, useId, useRef } from 'react';
 import blockedListEmpty from '@/shared/assets/images/empty/blocked-list-empty.svg';

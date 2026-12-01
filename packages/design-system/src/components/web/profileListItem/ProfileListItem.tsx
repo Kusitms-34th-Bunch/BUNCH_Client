@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { LineDotsIcon } from '../../../icons';
 import { cn } from '../../../utils';
 import { IconButton } from '../../core/iconButton';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 import { RoleBadge, type RoleBadgeRole } from '../roleBadge';
 
 export type ProfileListItemProps = Omit<ComponentProps<'div'>, 'children'> & {

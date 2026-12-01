@@ -1,7 +1,6 @@
 'use client';
 
-import { Button, cn, toast } from '@app/design-system';
-import { PageHeader } from '@app/design-system/web';
+import { Button, PageHeader, cn, toast } from '@app/design-system';
 import Image, { type StaticImageData } from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
