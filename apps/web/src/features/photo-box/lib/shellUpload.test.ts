@@ -1,0 +1,195 @@
+import type { PickedPhotoUpload } from '@app/bridge';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runShellUploadBatch, SHELL_IDLE_MS, uploadInShell } from './shellUpload';
+import { uploadStatusStore } from './uploadStatus';
+
+type Listener = (_event: PickedPhotoUpload) => void;
+const shell = vi.hoisted(() => ({
+  listeners: new Set<(_event: unknown) => void>(),
+  uploadPickedPhotos: vi.fn(),
+  releasePickedPhotos: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('@/shared/bridge/client', () => ({
+  appBridge: {
+    addEventListener: (_name: string, listener: (_event: unknown) => void) => {
+      shell.listeners.add(listener);
+      return () => shell.listeners.delete(listener);
+    },
+  },
+  photoUploadBridge: {
+    isNativeMethodAvailable: () => true,
+    uploadPickedPhotos: shell.uploadPickedPhotos,
+    releasePickedPhotos: shell.releasePickedPhotos,
+  },
+}));
+
+const emit: Listener = (event) => shell.listeners.forEach((listener) => listener(event));
+const BATCH = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const ok = (photoId: number, result = 'STORED') =>
+  JSON.stringify({ success: true, data: { photoId, result }, error: null });
+const fail = (code: string) =>
+  JSON.stringify({ success: false, data: null, error: { code, message: 'x' } });
+const THUMB = `data:image/jpeg;base64,${btoa('\xff\xd8\xff\xe0thumb')}`;
+
+// 쉘이 맡았다고 답한 뒤 이벤트를 차례로 보냄
+const startWith = (events: PickedPhotoUpload[]) =>
+  shell.uploadPickedPhotos.mockImplementation(() => {
+    queueMicrotask(() => events.forEach(emit));
+    return Promise.resolve({ status: 'started' });
+  });
+
+afterEach(() => {
+  shell.listeners.clear();
+  shell.uploadPickedPhotos.mockReset();
+  shell.releasePickedPhotos.mockClear();
+});
+
+describe('uploadInShell', () => {
+  it('쉘이 보낸 응답을 직접 올릴 때와 같은 규칙으로 결과로 바꾸고 고른 순서대로 돌려준다', async () => {
+    startWith([
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'b', status: 400, body: fail('PHOTO_002') },
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: ok(7) },
+      {
+        type: 'uploaded',
+        uploadBatchId: BATCH,
+        id: 'c',
+        status: 200,
+        body: ok(8, 'ALREADY_UPLOADED'),
+      },
+      { type: 'failed', uploadBatchId: BATCH, id: 'd', reason: 'network' },
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'e', status: 401, body: fail('AUTH_001') },
+      { type: 'failed', uploadBatchId: BATCH, id: 'f', reason: 'unreadable' },
+    ]);
+    const photos = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }));
+
+    const results = await uploadInShell({ bunchId: '1', uploadBatchId: BATCH, photos });
+
+    expect(results).toEqual([
+      { outcome: 'added', photoId: '7' },
+      { outcome: 'failed', limited: true, unknown: false },
+      { outcome: 'skipped', photoId: '8' },
+      { outcome: 'failed-retryable', retry: { kind: 'shell', photo: { id: 'd' } } },
+      // 쉘은 토큰을 재발급하지 못해 만료는 다시 시도(웹이 세션을 확인한 뒤)
+      { outcome: 'failed-retryable', retry: { kind: 'shell', photo: { id: 'e' } } },
+      { outcome: 'failed' },
+    ]);
+  });
+
+  it('다른 묶음의 이벤트는 받지 않고, 쉘이 지원하지 않으면 null', async () => {
+    startWith([
+      {
+        type: 'uploaded',
+        uploadBatchId: '11111111-1111-4111-8111-111111111111',
+        id: 'a',
+        status: 201,
+        body: ok(1),
+      },
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: ok(2) },
+    ]);
+    await expect(
+      uploadInShell({ bunchId: '1', uploadBatchId: BATCH, photos: [{ id: 'a' }] }),
+    ).resolves.toEqual([{ outcome: 'added', photoId: '2' }]);
+
+    shell.uploadPickedPhotos.mockResolvedValue({ status: 'unsupported' });
+    await expect(
+      uploadInShell({ bunchId: '1', uploadBatchId: BATCH, photos: [{ id: 'a' }] }),
+    ).resolves.toBeNull();
+  });
+});
+
+describe('uploadInShell 끊김', () => {
+  it('쉘이 맡기 전에 거절하면 null(직접 올리는 경로로)', async () => {
+    shell.uploadPickedPhotos.mockRejectedValue(new Error('invalid'));
+    await expect(
+      uploadInShell({ bunchId: '1', uploadBatchId: BATCH, photos: [{ id: 'a' }] }),
+    ).resolves.toBeNull();
+  });
+
+  it('화면이 보이는 동안 이벤트가 끊기면 남은 사진을 다시 시도 대상으로 끝낸다', async () => {
+    vi.useFakeTimers();
+    try {
+      startWith([{ type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: ok(1) }]);
+      const pending = uploadInShell({
+        bunchId: '1',
+        uploadBatchId: BATCH,
+        photos: [{ id: 'a' }, { id: 'b' }],
+      });
+      await vi.advanceTimersByTimeAsync(SHELL_IDLE_MS);
+      await expect(pending).resolves.toEqual([
+        { outcome: 'added', photoId: '1' },
+        { outcome: 'failed-retryable', retry: { kind: 'shell', photo: { id: 'b' } } },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('결과 기록이 실패해도 업로드는 끝난다', async () => {
+    startWith([{ type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: ok(1) }]);
+    await expect(
+      uploadInShell({
+        bunchId: '1',
+        uploadBatchId: BATCH,
+        photos: [{ id: 'a' }],
+        onResult: () => {
+          throw new Error('render');
+        },
+      }),
+    ).resolves.toEqual([{ outcome: 'added', photoId: '1' }]);
+  });
+});
+
+describe('runShellUploadBatch', () => {
+  it('상태 줄을 받음·결과로 두 칸씩 채우고, 다시 시도할 일이 없는 사진만 쉘이 놓아 주게 한다', async () => {
+    const bunchId = 'shell-status';
+    const progress: number[] = [];
+    const unsubscribe = uploadStatusStore.subscribe(() => {
+      const status = uploadStatusStore.getSnapshot()[bunchId];
+      if (status?.phase === 'uploading') progress.push(status.progress);
+    });
+    startWith([
+      { type: 'prepared', uploadBatchId: BATCH, id: 'a', thumbnail: THUMB },
+      { type: 'uploaded', uploadBatchId: BATCH, id: 'a', status: 201, body: ok(1) },
+      { type: 'prepared', uploadBatchId: BATCH, id: 'b' },
+      { type: 'failed', uploadBatchId: BATCH, id: 'b', reason: 'network' },
+    ]);
+    const onAdded = vi.fn();
+
+    const results = await runShellUploadBatch({
+      targetBunchId: bunchId,
+      uploadBatchId: BATCH,
+      statusBunchId: bunchId,
+      photos: [{ id: 'a' }, { id: 'b' }],
+      retried: false,
+      onAdded,
+    });
+    unsubscribe();
+
+    expect(results?.map((result) => result.outcome)).toEqual(['added', 'failed-retryable']);
+    expect(onAdded).toHaveBeenCalledTimes(1);
+    // 2장 = 4칸: 받음(1/4) → 결과(2/4) → 썸네일 없는 사진은 결과 때 두 칸(4/4)
+    expect(progress).toEqual(expect.arrayContaining([0, 0.25, 0.5, 1]));
+    expect(shell.releasePickedPhotos).toHaveBeenCalledWith(['a']);
+  });
+
+  it('다시 시도에서 이미 있다고 나오면 방금 올라간 것으로 센다', async () => {
+    startWith([
+      {
+        type: 'uploaded',
+        uploadBatchId: BATCH,
+        id: 'a',
+        status: 200,
+        body: ok(3, 'ALREADY_UPLOADED'),
+      },
+    ]);
+    const results = await runShellUploadBatch({
+      targetBunchId: 'retry',
+      uploadBatchId: BATCH,
+      statusBunchId: undefined,
+      photos: [{ id: 'a' }],
+      retried: true,
+      onAdded: vi.fn(),
+    });
+    expect(results).toEqual([{ outcome: 'added', photoId: '3' }]);
+  });
+});

@@ -1,4 +1,5 @@
 import { normalizeError } from '@app/api-core';
+import { isNativeShell, photoUploadBridge } from '@/shared/bridge/client';
 import { releasePushDevice, syncPushDevice } from '@/shared/lib/native/pushDevice';
 import { clearPendingInvitation } from '../lib/pendingInvitation';
 import { bffApi } from './client/bffApi';
@@ -10,6 +11,10 @@ import { bffApi } from './client/bffApi';
 export const logout = async () => {
   // 로그아웃하면 보관 중이던 초대 정보도 지움(기능명세 1.5.1). 서버 요청이 실패해도 이 기기의 값은 지움
   clearPendingInvitation();
+  // 쉘이 아직 가공하지 않은 사진을 다른 계정 토큰으로 올리지 않게 고른 사진을 모두 놓게 함(이미 전송에 넣은 사진은 그대로 감, #660)
+  if (isNativeShell() && photoUploadBridge.isNativeMethodAvailable('releasePickedPhotos')) {
+    void photoUploadBridge.releasePickedPhotos().catch(() => undefined);
+  }
   // 이 기기로 푸시가 가지 않게 서버에서 해제(기능명세 7.5.2 로직 1). 인증이 필요해 세션을 지우기 전에 하고, 실패해도 로그아웃은 계속
   await releasePushDevice();
   try {
