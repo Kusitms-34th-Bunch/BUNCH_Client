@@ -32,6 +32,13 @@ const openDialog = () => {
 };
 
 describe('Dialog', () => {
+  it('draws the popup on the z-40 layer so it stays above screens laid over the page', async () => {
+    render(<Example />);
+    openDialog();
+    const dialog = await screen.findByRole('alertdialog', { name: '사진 초기화' });
+    expect(dialog.classList.contains('z-40')).toBe(true);
+  });
+
   it('connects its accessible title and description and focuses cancel', async () => {
     render(<Example />);
     expect(screen.queryByRole('alertdialog')).toBeNull();

@@ -78,7 +78,7 @@ export function AppUpdateDialog() {
     document.addEventListener('visibilitychange', send);
     return () => document.removeEventListener('visibilitychange', send);
   }, [updateRequired]);
-  // 앱의 다른 덮개(로딩 z-30, 시트·자르기 화면 z-40)보다 위에 그려 「업데이트」를 늘 누를 수 있게 함
+  // 앱의 다른 덮개(로딩·시트·대화상자·자르기·겹쳐 뜬 화면 z-40)보다 위에 그려 「업데이트」를 늘 누를 수 있게 함
   return (
     <>
       {/* 뒤 화면(인트로 등)이 비치지 않게 불투명하게 덮음. 대화상자(z-50) 바로 아래 */}

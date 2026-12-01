@@ -128,20 +128,21 @@ export function IntroMotion({ onNext, onSkip }: IntroMotionProps) {
   return (
     // 브랜드 배경은 AppFrame(미리보기는 오버레이) 하나가 Safe Area까지 칠함. 따로 칠하면 경계가 늦게 따라와 보임
     <PageShell
-      className="@container relative overflow-hidden bg-transparent"
+      // 1 디자인 px(375×812 기준) 단위. 폰은 폭에 맞추고, 태블릿은 Safe Area를 뺀 높이에 다 들어가게(상태 막대 62를 뺀 750) 맞춰 가운데
+      // 자손에서 var()로 쓸 때 cqw가 이 @container 기준으로 풀림(이 요소 자신의 스타일에서 쓰면 상위 기준이 됨)
+      className="tablet:[--u:min(calc(100cqw/375),calc((100svh-var(--safe-area-top)-var(--safe-area-bottom))/750))] @container relative overflow-hidden bg-transparent [--u:calc(100cqw/375)]"
       data-app-background={brand && !leaving ? 'brand' : undefined}
     >
-      {/* 1 디자인 px(375 폭 기준)을 화면 폭에 맞춘 단위. 줄과 Lottie가 같은 좌표를 씀 */}
+      {/* 줄과 Lottie가 같은 좌표(--u)를 씀. 태블릿은 Lottie가 375 폭까지만 그려져 양 끝을 흐리게 */}
       <div
         ref={stageRef}
         // 흐려지는 동안 바깥 배경도 같은 시간·곡선으로 흰색으로 돌아가게 AppFrame에 알림
         data-brand-leaving={leaving ? '' : undefined}
         className={cn(
-          'pointer-events-none absolute left-0 w-full',
+          'pointer-events-none absolute left-0 w-full tablet:left-1/2 tablet:w-[calc(375*var(--u))] tablet:-translate-x-1/2 tablet:mask-[linear-gradient(to_right,transparent,black_calc(16*var(--u)),black_calc(100%-16*var(--u)),transparent)]',
           leaving && 'opacity-0 transition-opacity duration-350 ease-[cubic-bezier(0.45,0,0.55,1)]',
         )}
         style={{
-          ['--u' as string]: 'calc(100cqw / 375)',
           top: `calc(${-STATUS_BAR} * var(--u))`,
           height: 'calc(812 * var(--u))',
         }}
@@ -201,7 +202,8 @@ export function IntroMotion({ onNext, onSkip }: IntroMotionProps) {
           ref={skipRef}
           type="button"
           onClick={onSkip}
-          className="h-s18 focus-visible:outline-border-brand absolute top-0 right-0 w-28 focus-visible:outline-2 focus-visible:-outline-offset-4"
+          // 태블릿은 가운데 둔 무대의 오른쪽 위(Lottie 글자 자리)를 따라감
+          className="h-s18 focus-visible:outline-border-brand tablet:right-[calc(50%-375*var(--u)/2)] tablet:h-[calc(48*var(--u))] tablet:w-[calc(112*var(--u))] absolute top-0 right-0 w-28 focus-visible:outline-2 focus-visible:-outline-offset-4"
         >
           <span className="sr-only">건너뛰기</span>
         </button>

@@ -6,6 +6,9 @@
  */
 @custom-variant active (&:active:not(:where(:root[data-touch-scrolling] *)));
 
+/* 터치 태블릿(아이패드 세로 744×1133~). 높이 조건은 가로로 돌린 폰 브라우저를 빼려고. 웹 앱 틀 폭(globals.css)도 이 변형을 씀 */
+@custom-variant tablet (@media (pointer: coarse) and (min-width: 744px) and (min-height: 744px));
+
 /* 스크롤바를 그리지 않음(데스크톱·개발자 도구에서 막대 자리가 생기지 않게) */
 @utility scrollbar-none {
   scrollbar-width: none;

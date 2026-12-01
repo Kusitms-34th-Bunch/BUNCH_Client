@@ -109,6 +109,8 @@ export const BundlePhoto = ({
             className={cn(
               'bg-surface-secondary relative aspect-4/5 w-full shrink-0 snap-center snap-always overflow-hidden bg-cover bg-center',
               !thumbnail && 'rounded-r10',
+              // 태블릿 피드 카드는 가로로 긴 비율(앱스토어 아이패드 화면 기준 약 5:3)
+              thumbnail && 'tablet:aspect-5/3',
             )}
             style={
               photo.placeholderSrc

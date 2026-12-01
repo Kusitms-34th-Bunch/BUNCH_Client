@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 // 알림 container는 가짜 서버 응답에 기댐(PR의 `--changed`가 handler 변경 때 이 테스트를 고르게)
 import { mockDb } from '@/mocks/db';
 import { MOCK_BUNCH_ID, MOCK_SECOND_BUNCH_ID } from '@/mocks/db/seed';
-import { fail } from '@/mocks/lib/envelope';
+import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
 import { BUNCH_HOME_MESSAGES } from '../../constants/messages';
@@ -119,8 +119,7 @@ describe('BunchNotifications(가짜 서버)', () => {
     );
   });
 
-  it('읽음 처리를 기다리지 않고 바로 이동한다', async () => {
-    // 열기 응답이 오지 않아도 이동
+  it('열기 응답이 늦으면(0.3초 넘음) 기다리지 않고 이동한다(#653)', async () => {
     server.use(
       http.post(
         '/api/bunches/:bunchId/notifications/:notificationId/open',
@@ -133,7 +132,8 @@ describe('BunchNotifications(가짜 서버)', () => {
     const [, bundle] = await cards();
     await user.click(bundle!);
 
-    expect(push).toHaveBeenCalledWith('/bunches/1/bundles/1');
+    expect(push).not.toHaveBeenCalled();
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/bunches/1/bundles/1'));
   });
 
   it('같은 알림을 연달아 눌러도 한 번만 연다', async () => {
@@ -143,17 +143,89 @@ describe('BunchNotifications(가짜 서버)', () => {
     const [, bundle] = await cards();
     await user.dblClick(bundle!);
 
+    await waitFor(() => expect(push).toHaveBeenCalled());
     expect(push).toHaveBeenCalledTimes(1);
   });
 
-  it('갈 화면이 사라진 알림도 바로 이동하고 도착 화면이 안내한다', async () => {
+  it('갈 화면이 사라진 알림은 이동하지 않고 목록에서 안내한다(#653)', async () => {
     const user = userEvent.setup();
     renderList();
 
     const list = await cards();
     await user.click(list[3]!);
 
-    expect(push).toHaveBeenCalled();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('삭제된 번들이에요.'));
+    expect(push).not.toHaveBeenCalled();
+    // 안내 뒤 같은 알림을 다시 누를 수 있음
+    await user.click(list[3]!);
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+  });
+
+  const answerOpen = (body: object, delayMs = 0) =>
+    server.use(
+      http.post('/api/bunches/:bunchId/notifications/:notificationId/open', async () => {
+        if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+        return ok({ notificationId: 1, readAt: '2026-12-01T00:00:00.000Z', ...body });
+      }),
+    );
+
+  it('번들·초안·댓글이 아닌 알림은 available이 false여도 막지 않고 이동한다(#653)', async () => {
+    answerOpen({ available: false, target: null });
+    const user = userEvent.setup();
+    renderList();
+
+    const [candidates] = await cards();
+    await user.click(candidates!);
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('댓글 알림이 available false면 원인을 단정하지 않는 문구로 목록에서 안내한다(#653)', async () => {
+    // 첫 알림(후보)을 댓글 알림으로 바꿈(시드에 댓글 알림 없음)
+    mockDb.update((state) => ({
+      ...state,
+      notifications: state.notifications.map((item, index) =>
+        index === 0
+          ? { ...item, target: { kind: 'BUNDLE_COMMENTS', bunchId: MOCK_BUNCH_ID, bundleId: 1 } }
+          : item,
+      ),
+    }));
+    answerOpen({ available: false, target: null });
+    const user = userEvent.setup();
+    renderList();
+
+    const [comments] = await cards();
+    await user.click(comments!);
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(BUNCH_HOME_MESSAGES.notificationUnavailable),
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('제때 온 열기 응답에 대상이 있으면 그 대상으로 이동한다(#653)', async () => {
+    answerOpen({ available: true, target: { kind: 'MEMBERS', bunchId: MOCK_BUNCH_ID } });
+    const user = userEvent.setup();
+    renderList();
+
+    const [, bundle] = await cards();
+    await user.click(bundle!);
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/bunch/members'));
+  });
+
+  it('응답을 기다리는 사이 화면을 떠나면 이동·안내하지 않는다(#653)', async () => {
+    answerOpen({ available: true, target: null }, 100);
+    const user = userEvent.setup();
+    const { unmount } = renderList();
+
+    const [, bundle] = await cards();
+    await user.click(bundle!);
+    unmount();
+
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(push).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
   });
 
@@ -167,7 +239,7 @@ describe('BunchNotifications(가짜 서버)', () => {
 
     await user.click((await cards())[1]!);
 
-    expect(push).toHaveBeenCalledWith('/bunches/1/bundles/1');
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/bunches/1/bundles/1'));
     // 실패 처리(공통 토스트를 띄울 수 있는 시점)까지 끝난 뒤 확인
     await waitFor(() =>
       expect(
