@@ -80,8 +80,8 @@ const Content = ({ className, children, ...props }: DrawerContentProps) => {
       <Dialog.Backdrop
         data-drawer-scrim=""
         className={cn(
-          // Figma Overlay/overlay-scrim은 검정 40%(#00000066)인데 코드 토큰 overlay-scrim은 60%라 같은 값의 primitive를 씀(토큰 갱신은 web 영향이 있어 별도 결정)
-          'bg-primitive-black-alpha-40 fixed inset-0',
+          // Figma 변수 이름과 같은 토큰(값은 토큰 동기화로 맞춤)
+          'bg-overlay-scrim fixed inset-0',
           motion,
           'data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
         )}

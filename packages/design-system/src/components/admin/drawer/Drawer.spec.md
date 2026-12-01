@@ -47,15 +47,15 @@ Compound 부품(`BottomSheet`와 같은 방식).
 
 ## Styling과 의존성
 
-| Figma 값                                                                   | 토큰·클래스                                                                          |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 패널 폭 660, 높이 화면 전체, `surface-primary`                             | `w-165 h-dvh bg-surface-primary`                                                     |
-| Scrim Figma `Overlay/overlay-scrim` `#00000066`(검정 40%)                  | `bg-primitive-black-alpha-40`(코드 `overlay-scrim` 토큰은 60%라 같은 값의 primitive) |
-| 제목줄 `padding-p16`(32) 좌우·`padding-p10`(20) 위아래                     | `AdminHeader` 그대로                                                                 |
-| 제목줄 ↔ 내용 `spacing-s12`(24), 내용 좌우 32(내용 폭 596)                 | `pt-s12 px-padding-p16`                                                              |
-| 내용 스크롤바: 얇게(Figma에 없음, 2026-12-01 사용자 요청)                  | `scrollbar-thin`                                                                     |
-| 내용 ↔ 하단 영역 `spacing-s14`(32)                                         | `pb-s14`                                                                             |
-| 하단 영역 위 테두리 `border-tertiary` 1px, 좌우 32·위아래 16, 버튼 사이 16 | `border-t border-border-tertiary px-padding-p16 py-padding-p8 gap-s8`                |
+| Figma 값                                                                   | 토큰·클래스                                                           |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 패널 폭 660, 높이 화면 전체, `surface-primary`                             | `w-165 h-dvh bg-surface-primary`                                      |
+| Scrim Figma 변수 `Overlay/overlay-scrim`                                   | `bg-overlay-scrim`                                                    |
+| 제목줄 `padding-p16`(32) 좌우·`padding-p10`(20) 위아래                     | `AdminHeader` 그대로                                                  |
+| 제목줄 ↔ 내용 `spacing-s12`(24), 내용 좌우 32(내용 폭 596)                 | `pt-s12 px-padding-p16`                                               |
+| 내용 스크롤바: 얇게(Figma에 없음, 2026-12-01 사용자 요청)                  | `scrollbar-thin`                                                      |
+| 내용 ↔ 하단 영역 `spacing-s14`(32)                                         | `pb-s14`                                                              |
+| 하단 영역 위 테두리 `border-tertiary` 1px, 좌우 32·위아래 16, 버튼 사이 16 | `border-t border-border-tertiary px-padding-p16 py-padding-p8 gap-s8` |
 
 - 허용되는 dependency: `@base-ui/react`(Dialog). Base UI 타입은 공개하지 않는다.
 - Storybook state matrix: 회원 상세처럼 내용이 긴 패널(하단 버튼 있음), 하단 버튼 없는 패널, 상세 ↔ 신고 내역 바꾸기.
@@ -70,7 +70,7 @@ Compound 부품(`BottomSheet`와 같은 방식).
 - Scrim 누르면 닫기 (제안): 기능명세는 X로만 닫는다. 이용 정지·신고 처리 메모를 쓰다 실수로 닫히지 않게 Scrim을 눌러도 닫지 않는 것을 기본으로 한다. Esc는 키보드 사용자를 위해 닫는다.
 - 첫 초점을 제목에 두기 (제안): Figma·명세에 없음. 닫기 버튼에 두면 화면 읽기 프로그램이 「닫기」부터 읽어 무엇이 열렸는지 알기 어렵다.
 - 모션 값 (제안): 위 「모션」.
-- Scrim 색 (미정): Figma 변수 `Overlay/overlay-scrim`은 40%, 코드 토큰은 60%(web `DeleteButton`·`PickAvatars`도 사용). 토큰을 Figma 값으로 갱신할지 디자이너·사용자 확인 필요. 그 전까지 Drawer만 primitive 40%.
+- Scrim 색 (확정, 2026-12-01 사용자): Figma 변수와 같은 이름의 토큰 `overlay-scrim`을 쓴다. 지금 Figma 값은 40%(`#00000066`), 코드 토큰은 60%로 다르지만 값은 Token Studio 동기화로 맞춘다.
 - 이름 (확정): `core`에 `Drawer`가 없어 접두사 없이 `Drawer`.
 
 ## 검증
