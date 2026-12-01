@@ -17,6 +17,15 @@ import { SuspensionSection, type SuspensionDraft } from './SuspensionSection';
 
 const EMPTY_DRAFT: SuspensionDraft = { period: null, reason: null, memo: '' };
 
+type View = 'detail' | 'reports';
+
+// 패널 안 화면 바꾸기 모션(2026-12-01 사용자 결정): 250ms, 바텀시트와 같은 감속 곡선. 처음 열 때는 Drawer 자체 모션만
+const VIEW_MOTION = {
+  forward:
+    'motion-safe:animate-[drawer-view-forward_250ms_cubic-bezier(0,0,0.35,1)] motion-reduce:animate-[drawer-view-fade_250ms_ease-out]',
+  back: 'motion-safe:animate-[drawer-view-back_250ms_cubic-bezier(0,0,0.35,1)] motion-reduce:animate-[drawer-view-fade_250ms_ease-out]',
+} as const;
+
 const DetailSkeleton = () => (
   <div className="gap-s13 flex flex-col" aria-hidden="true">
     <div className="gap-s5 flex items-center">
@@ -45,7 +54,13 @@ export type MemberDrawerProps = {
  * 닫히면(모션이 끝나면) 화면·입력값을 처음으로 되돌림
  */
 export function MemberDrawer({ memberId, actioned, open, onOpenChange }: MemberDrawerProps) {
-  const [view, setView] = useState<'detail' | 'reports'>('detail');
+  const [view, setView] = useState<View>('detail');
+  const [direction, setDirection] = useState<keyof typeof VIEW_MOTION | null>(null);
+  const goTo = (next: View) => {
+    setDirection(next === 'reports' ? 'forward' : 'back');
+    setView(next);
+  };
+  const viewMotion = direction ? VIEW_MOTION[direction] : undefined;
   const [draft, setDraft] = useState<SuspensionDraft>(EMPTY_DRAFT);
   const { data: member, isError } = useQuery(memberDetailQueryOptions(memberId));
   const suspend = useSuspendMemberMutation();
@@ -78,6 +93,7 @@ export function MemberDrawer({ memberId, actioned, open, onOpenChange }: MemberD
       onOpenChangeComplete={(next) => {
         if (next) return;
         setView('detail');
+        setDirection(null);
         setDraft(EMPTY_DRAFT);
       }}
     >
@@ -87,31 +103,36 @@ export function MemberDrawer({ memberId, actioned, open, onOpenChange }: MemberD
             key="detail"
             title={member?.nickname ?? '회원 상세'}
             close={{ label: '닫기' }}
+            className={viewMotion}
           />
         ) : (
           <Drawer.Header
             key="reports"
             title="신고 내역"
-            back={{ label: '회원 상세로', onClick: () => setView('detail') }}
+            back={{ label: '회원 상세로', onClick: () => goTo('detail') }}
             close={{ label: '닫기' }}
+            className={viewMotion}
           />
         )}
         <Drawer.Body>
-          {member === undefined && isError ? (
-            <p className="typography-body-3-regular text-text-tertiary">{TEMPORARY_ERROR}</p>
-          ) : member === undefined ? (
-            <DetailSkeleton />
-          ) : view === 'detail' ? (
-            <MemberDetailView
-              member={member}
-              onShowReports={() => setView('reports')}
-              suspension={
-                showSuspension ? <SuspensionSection draft={draft} onChange={setDraft} /> : null
-              }
-            />
-          ) : (
-            <MemberReportsView member={member} />
-          )}
+          {/* 화면이 바뀌면 내용을 새로 그려 모션을 다시 재생 */}
+          <div key={view} className={viewMotion}>
+            {member === undefined && isError ? (
+              <p className="typography-body-3-regular text-text-tertiary">{TEMPORARY_ERROR}</p>
+            ) : member === undefined ? (
+              <DetailSkeleton />
+            ) : view === 'detail' ? (
+              <MemberDetailView
+                member={member}
+                onShowReports={() => goTo('reports')}
+                suspension={
+                  showSuspension ? <SuspensionSection draft={draft} onChange={setDraft} /> : null
+                }
+              />
+            ) : (
+              <MemberReportsView member={member} />
+            )}
+          </div>
         </Drawer.Body>
         {view === 'detail' && showSuspension ? (
           <Drawer.Footer>
