@@ -1,8 +1,24 @@
+import type * as designSystem from '@app/design-system';
 import type { ReactElement } from 'react';
+import { toast } from '@app/design-system';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render as baseRender, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type * as authApi from '@/api/auth';
+import { createSession } from '@/api/auth';
 import { LoginForm } from './LoginForm';
+
+// 요청 예외를 만들 수 있게 판정 함수만 감쌈(기본은 실제 임시 판정)
+// 토스트는 호출만 확인
+vi.mock('@app/design-system', async (importOriginal) => ({
+  ...(await importOriginal<typeof designSystem>()),
+  toast: vi.fn(),
+}));
+
+vi.mock('@/api/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof authApi>();
+  return { ...actual, createSession: vi.fn(actual.createSession) };
+});
 
 afterEach(cleanup);
 
@@ -79,6 +95,37 @@ describe('LoginForm', () => {
     fireEvent.click(submitButton());
     await waitFor(() => expect(submitButton()).toBeDisabled());
 
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+  });
+
+  it('요청 중에 두 입력란을 고치면 이전 요청의 불일치 결과를 붙이지 않는다', async () => {
+    render(<LoginForm onSuccess={() => {}} />);
+    fill('capymara', 'wrong');
+
+    fireEvent.click(submitButton());
+    fill('demo', 'demo');
+
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+    expect(screen.queryByText('사용자 이름을 다시 한 번 확인해주세요.')).toBeNull();
+    expect(screen.queryByText('비밀번호를 다시 한 번 확인해주세요.')).toBeNull();
+  });
+
+  it('요청이 예외로 끝나면 입력값을 유지하고 다시 제출할 수 있다', async () => {
+    vi.mocked(createSession).mockRejectedValueOnce(new Error('network'));
+    const onSuccess = vi.fn();
+    render(<LoginForm onSuccess={onSuccess} />);
+    fill('demo', 'demo');
+
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+    expect(toast).toHaveBeenCalledWith('일시적인 오류가 발생했어요. 다시 시도해 주세요.');
+    expect(screen.getByLabelText('사용자 이름')).toHaveValue('demo');
+    expect(screen.getByLabelText('비밀번호')).toHaveValue('demo');
+    expect(screen.getByLabelText('사용자 이름')).toHaveFocus();
+    expect(screen.queryByText('사용자 이름을 다시 한 번 확인해주세요.')).toBeNull();
+
+    fireEvent.click(submitButton());
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
   });
 });

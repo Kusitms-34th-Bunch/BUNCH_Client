@@ -1,5 +1,5 @@
 import { Button, LabeledTextField, toast } from '@app/design-system';
-import { useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AdminLogo } from '@/components/common/AdminLogo';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { useLoginMutation } from '../queries/session';
@@ -35,6 +35,11 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   const login = useLoginMutation();
   // 같은 틱의 두 번째 제출은 state가 반영되기 전이라 ref로 막음(9.1.3 연타 방지)
   const submittingRef = useRef(false);
+  // 요청 중에 입력을 고쳤으면 이전 요청의 불일치 결과를 고친 값에 붙이지 않게 지금 입력값 기억
+  const valuesRef = useRef({ username, password });
+  useEffect(() => {
+    valuesRef.current = { username, password };
+  }, [username, password]);
 
   // 오류 상태에서는 고치기 전까지 누를 수 없음(9.1.4), 요청 중 중복 요청 방지(9.1.3)
   const disabled =
@@ -52,6 +57,8 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             onSuccess();
             return;
           }
+          const current = valuesRef.current;
+          if (current.username !== username || current.password !== password) return;
           // 입력값은 그대로 두고 두 입력란 아래에 오류 문구. 버튼이 꺼져 초점이 사라지지 않게 첫 입력란으로
           setErrors({ username: true, password: true });
           document.getElementById(usernameId)?.focus();
@@ -59,6 +66,9 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         // 네트워크·서버 오류는 입력값을 유지하고 토스트(9.1.3 예외 처리). 꺼졌던 버튼에서 초점이 사라지지 않게 첫 입력란으로
         onError: () => {
           toast(TEMPORARY_ERROR);
+          // 요청 중에 입력을 고치던 중이면 초점을 빼앗지 않음
+          const current = valuesRef.current;
+          if (current.username !== username || current.password !== password) return;
           document.getElementById(usernameId)?.focus();
         },
         onSettled: () => {

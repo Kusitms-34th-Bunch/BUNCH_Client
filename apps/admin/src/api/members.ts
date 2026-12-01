@@ -149,13 +149,22 @@ const findMember = (id: string) => {
   return member;
 };
 
+// 최근 신고가 접수된 번치를 맨 앞으로, 나머지는 소속 순서 유지(MemberRow.bunchNames 계약)
+const reportedBunchFirst = (names: string[], reported: string | undefined) =>
+  reported !== undefined && names.includes(reported)
+    ? [reported, ...names.filter((name) => name !== reported)]
+    : names;
+
 const toRow = (member: FakeMember): MemberRow => {
   const latest = member.reports[0];
   return {
     id: member.id,
     nickname: member.nickname,
     receivedAt: latest?.reportedAt ?? new Date(0).toISOString(),
-    bunchNames: member.bunches.map((bunch) => bunch.name),
+    bunchNames: reportedBunchFirst(
+      member.bunches.map((bunch) => bunch.name),
+      latest?.reporterBunch,
+    ),
     memberStatus: member.memberStatus,
     latestReason: latest?.reason ?? 'etc',
     reportCount: member.reports.length,

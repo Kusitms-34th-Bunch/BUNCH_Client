@@ -36,7 +36,8 @@ export type MembersTableProps = {
   /** 받는 중 Skeleton 행 수(한 페이지 행 수와 같게) */
   skeletonRows: number;
   selectedId: string | null;
-  onSelect: (_id: string) => void;
+  /** 누른 행(이전 조건 목록이 보이는 중에도 그 행의 처리 상태로 상세를 열게 행째 넘김) */
+  onSelect: (_row: MemberRow) => void;
 };
 
 /** 회원 목록 표(기능명세 9.2.3): 받는 중이면 행 자리 Skeleton, 못 받았거나 0건이면 안내 문구 */
@@ -117,7 +118,7 @@ export function MembersTable({
                 </Table.Cell>
                 <Table.Cell className="pe-s10">
                   <Table.RowButton
-                    onClick={() => onSelect(row.id)}
+                    onClick={() => onSelect(row)}
                     className="typography-body-1-semi-bold truncate"
                   >
                     {row.nickname}

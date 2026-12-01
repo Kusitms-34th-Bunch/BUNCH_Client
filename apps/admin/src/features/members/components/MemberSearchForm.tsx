@@ -1,6 +1,6 @@
 import { Button, toast } from '@app/design-system';
 import { SearchBar } from '@app/design-system/admin';
-import { useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 
 const text = {
@@ -38,6 +38,8 @@ export function MemberSearchForm({
   const [checking, setChecking] = useState(false);
   // 폼을 새로 그리지 않고 값만 맞춰 검색·지우기 뒤에도 초점 유지(key로 새로 그리면 초점이 사라짐)
   const [syncedKey, setSyncedKey] = useState(resetKey);
+  // 입력·지우기·조건 변경 때 올려, 그 전에 시작한 검색 결과는 버림
+  const generationRef = useRef(0);
   if (syncedKey !== resetKey) {
     setSyncedKey(resetKey);
     setKeyword(initialKeyword);
@@ -45,6 +47,10 @@ export function MemberSearchForm({
   }
   // 같은 틱의 두 번째 제출 방지(state 반영 전)
   const checkingRef = useRef(false);
+  // resetKey가 바뀐 렌더 직후 세대를 올림(렌더 중 ref 변경 금지, 화면 반영 전에 올려 틈을 없앰)
+  useLayoutEffect(() => {
+    generationRef.current += 1;
+  }, [resetKey]);
 
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,8 +58,11 @@ export function MemberSearchForm({
     if (term === '' || noResult || checkingRef.current) return;
     checkingRef.current = true;
     setChecking(true);
+    const generation = generationRef.current;
     try {
-      if (await checkResult(term)) {
+      const found = await checkResult(term);
+      if (generation !== generationRef.current) return;
+      if (found) {
         onSearch(term);
         return;
       }
@@ -61,6 +70,7 @@ export function MemberSearchForm({
       // 「검색」이 꺼져 초점이 사라지지 않게 입력창으로
       document.getElementById(inputId)?.focus();
     } catch {
+      if (generation !== generationRef.current) return;
       toast(TEMPORARY_ERROR);
     } finally {
       checkingRef.current = false;
@@ -81,10 +91,12 @@ export function MemberSearchForm({
         value={keyword}
         error={noResult ? text.noResult : undefined}
         onChange={(event) => {
+          generationRef.current += 1;
           setKeyword(event.target.value);
           setNoResult(false);
         }}
         onClear={() => {
+          generationRef.current += 1;
           setKeyword('');
           setNoResult(false);
           onClear();

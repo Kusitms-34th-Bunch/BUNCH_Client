@@ -204,4 +204,39 @@ describe('MembersScreen', () => {
 
     expect(router.state.location.search).toEqual({ page: 2 });
   });
+
+  it('검색 확인 중에 지우면 끝난 검색 결과를 반영하지 않는다', async () => {
+    const router = renderScreen();
+    await screen.findByRole('button', { name: '빵돌이' });
+    const input = screen.getByRole('searchbox', { name: '닉네임 검색' });
+
+    fireEvent.change(input, { target: { value: '경진' } });
+    fireEvent.click(screen.getByRole('button', { name: '검색' }));
+    fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }));
+
+    // 확인 요청(400ms)이 끝난 뒤에도 지운 상태 그대로
+    await waitFor(() => expect(screen.getByRole('button', { name: '검색' })).toBeDisabled());
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(router.state.location.search).toEqual({});
+    expect(input).toHaveValue('');
+  });
+
+  it('탭을 바꾼 직후 보이는 이전 탭 행을 누르면 그 행의 처리 상태로 상세를 연다', async () => {
+    renderScreen();
+    await screen.findByRole('button', { name: '경진' });
+
+    fireEvent.click(screen.getByRole('tab', { name: /조치/ }));
+    // 조치 탭 목록이 오기 전, 접수 탭의 행을 누름
+    fireEvent.click(screen.getByRole('button', { name: '경진' }));
+
+    const dialog = await screen.findByRole('dialog', { name: '경진' });
+    expect(within(dialog).getByRole('button', { name: '7일 정지하기' })).toBeInTheDocument();
+  });
+
+  it('소속 번치는 최근 신고가 접수된 번치를 앞에 보인다', async () => {
+    renderScreen();
+    const row = (await screen.findByRole('button', { name: '경진' })).closest('[role="row"]');
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText(/^여행가조/)).toBeInTheDocument();
+  });
 });

@@ -60,7 +60,9 @@ export function MembersScreen() {
   });
   const checkSearch = useMemberSearchCheck();
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 탭을 바꾼 직후 이전 탭 목록이 보이는 동안 누른 행도 그 행의 처리 상태로 상세를 열게 행 기준으로 기억
+  const [selected, setSelected] = useState<{ id: string; actioned: boolean } | null>(null);
+  const selectedId = selected?.id ?? null;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -173,8 +175,8 @@ export function MembersScreen() {
                   skeletonRows={params.size}
                   failed={isError}
                   selectedId={drawerOpen ? selectedId : null}
-                  onSelect={(id) => {
-                    setSelectedId(id);
+                  onSelect={(row) => {
+                    setSelected({ id: row.id, actioned: row.status === 'actioned' });
                     setDrawerOpen(true);
                   }}
                 />
@@ -192,7 +194,7 @@ export function MembersScreen() {
       </div>
       <MemberDrawer
         memberId={selectedId}
-        actioned={params.tab === 'actioned'}
+        actioned={selected?.actioned ?? false}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
       />
