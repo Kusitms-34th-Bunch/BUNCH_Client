@@ -9,7 +9,8 @@
       "environment": "development",
       "pnpm": "11.24.0",
       "env": {
-        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "development"
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "development",
+        "NO_LIVE_ACTIVITY": "1"
       }
     },
     "development-simulator": {
