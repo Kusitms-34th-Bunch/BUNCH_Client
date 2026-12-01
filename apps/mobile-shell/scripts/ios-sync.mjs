@@ -56,7 +56,9 @@ if (noLiveActivity && process.argv.includes('--staging')) {
   console.error('--staging은 Archive용이라 --no-live-activity와 함께 쓸 수 없어요.');
   process.exit(1);
 }
+// 옵션이 기준: 셸에 남은 값으로 Archive용 sync가 위젯을 빼지 않게 옵션이 없으면 지움
 if (noLiveActivity) process.env.NO_LIVE_ACTIVITY = '1';
+else delete process.env.NO_LIVE_ACTIVITY;
 const liveActivityChanged =
   existsSync('ios') &&
   readOrEmpty('ios/Podfile').toString().includes('use_expo_modules!(exclude: ["expo-widgets"') !==
