@@ -64,6 +64,8 @@ export const PHOTO_BOX_MESSAGES = {
   listStale: '최신 사진 목록을 불러오지 못했어요. 사진함을 다시 열어 확인해 주세요.',
   deleteForbidden: '내가 올린 사진만 삭제할 수 있어요.',
   deleteDone: (count: number) => `사진함에서 사진 ${count}장이 삭제되었어요.`,
+  // 바로 사진함으로 돌아간 뒤 삭제가 실패해 사진이 되돌아올 때(앞선 삭제 안내를 바로잡음, #664)
+  deleteReverted: '사진을 삭제하지 못해 다시 사진함에 보여요.',
   dateChanged: '사진 날짜가 변경되었어요.',
   undo: '되돌리기',
   dateForbidden: '내가 올린 사진만 날짜를 바꿀 수 있어요.',

@@ -181,7 +181,7 @@ export function PhotoDetailOverlay({ children }: { children: ReactNode }) {
     };
   }, [covering, reducedMotion]);
 
-  // 닫기: 뒤로 가기는 Next가 이 slot을 바로 비워 언마운트되고, 앱 안 이동(삭제 뒤 사진함 등)은 주소만 바뀜
+  // 닫기: 뒤로 가기(삭제·없는 사진 이탈 포함, #664)는 Next가 이 slot을 바로 비워 언마운트되고, 그 밖의 앱 안 이동은 주소만 바뀜
   // 두 경우 모두 DOM이 붙어 있는 순간 화면을 복제해 흐리게 하고 상세 사진은 칸으로 날려 보냄(prepareClose)
   const skipClose = useRef(false);
   useEffect(() => {
