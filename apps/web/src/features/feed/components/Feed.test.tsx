@@ -555,6 +555,20 @@ describe('Feed', () => {
     expect(renderFeed(OWN).container.querySelector('main')!.scrollTop).toBe(0);
   });
 
+  it('상세에서 뒤로 돌아온 피드는 끝 안내를 다시 재생하지 않고, 새로 들어온 피드는 재생한다(#647)', async () => {
+    // 재생할 때만 안내 글자에 나타나는 모션(또는 보이기 전 투명) 클래스가 붙음
+    const endTextClass = async () => (await screen.findByText('모든 피드를 확인했어요')).className;
+    window.history.replaceState({ pageScroll: 300 }, '');
+    const back = renderFeed(OWN);
+    expect(await endTextClass()).not.toMatch(/animate-|opacity-0/);
+    back.unmount();
+
+    // 탭으로 새로 들어온 피드는 새 history 항목이라 저장값이 없음
+    window.history.pushState(null, '');
+    renderFeed(OWN);
+    expect(await endTextClass()).toMatch(/animate-|opacity-0/);
+  });
+
   it('Strict Mode에서 돌아와도 복원한 스크롤에 붙잡기 값이 겹치지 않는다', async () => {
     configure({ reactStrictMode: true });
     try {

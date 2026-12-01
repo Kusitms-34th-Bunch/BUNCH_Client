@@ -1,6 +1,7 @@
 import { ApiError } from '@app/api-core';
 import { createHttpClient } from '@app/api-core/http';
 import { HTTPError, type KyInstance } from 'ky';
+import { readField } from '../../lib/readField';
 import { NO_SESSION_CODE } from '../sessionCodes';
 
 export interface BrowserApiOptions {
@@ -47,8 +48,8 @@ const transientFailure = async (response: Response) => {
 // 쿠키가 하나도 없다는 재발급 응답인지(비로그인 확정)
 const isNoSession = async (response: Response) => {
   if (response.status !== 401) return false;
-  const body = (await response.json().catch(() => undefined)) as { code?: unknown } | undefined;
-  return body?.code === NO_SESSION_CODE;
+  const body: unknown = await response.json().catch(() => undefined);
+  return readField(body, 'code') === NO_SESSION_CODE;
 };
 
 // 일시 장애가 아니면 다른 탭이 먼저 교체한 새 쿠키가 있는지 확인(있으면 세션 유지). 쿠키가 하나도 없으면 확인하지 않음

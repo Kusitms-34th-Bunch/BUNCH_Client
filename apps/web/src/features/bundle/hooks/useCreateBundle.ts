@@ -7,6 +7,7 @@ import { useRef } from 'react';
 import { apiErrorCode, isDefiniteRejection } from '@/shared/api/client/errorStatus';
 import { createIdempotencyKey } from '@/shared/api/client/idempotencyKey';
 import { clearPhotoBoxSelection } from '@/shared/lib/photos/selectionResume';
+import { readField } from '@/shared/lib/readField';
 import { bunchMembersQueryOptions } from '@/shared/query/bunchMembers';
 import { myProfileQueryOptions } from '@/shared/query/myProfile';
 import { BUNDLE_SELECT_MESSAGES } from '../constants/selectMessages';
@@ -29,8 +30,10 @@ type CreateOptions = {
 
 // PHOTO_004의 detail.missingPhotoIds, 형식이 다르면 빈 목록
 const readMissingPhotoIds = (error: unknown): readonly string[] => {
-  const body = (error as { data?: { error?: { detail?: { missingPhotoIds?: unknown } } } }).data;
-  const ids = body?.error?.detail?.missingPhotoIds;
+  const ids = readField(
+    readField(readField(readField(error, 'data'), 'error'), 'detail'),
+    'missingPhotoIds',
+  );
   return Array.isArray(ids)
     ? ids.filter((id): id is number => typeof id === 'number').map(String)
     : [];

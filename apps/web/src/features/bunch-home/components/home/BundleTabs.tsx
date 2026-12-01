@@ -7,6 +7,7 @@ import {
 import { MenuTabs } from '@app/design-system/web';
 import { useEffect, useRef, useState } from 'react';
 import { readHistoryEntry, writeHistoryEntry } from '@/shared/lib/navigation/historyEntry';
+import { readField } from '@/shared/lib/readField';
 import type { ListMoreQuery } from '../../lib/pages';
 import type { CompletedBundle, DraftBundle } from '../../lib/types';
 import { BUNCH_HOME_MESSAGES } from '../../constants/messages';
@@ -20,15 +21,15 @@ export type BundleTab = 'completed' | 'draft';
 
 // 탭 순서(밀기 방향: 오른쪽 탭으로 가면 새 패널이 오른쪽에서 들어옴)
 const TAB_ORDER: readonly BundleTab[] = ['completed', 'draft'];
+const isBundleTab = (value: unknown): value is BundleTab => TAB_ORDER.some((tab) => tab === value);
 
 // 고른 탭을 이 화면의 history 항목에 번치 id와 함께 둠: 작성 중인 번들 등에서 뒤로 돌아오면 그 탭으로, 새로 들어오면 처음 탭으로
 // 번치 id가 다르면(그사이 번치를 바꿈) 쓰지 않음
 const HISTORY_KEY = 'bunchBundleTab';
 const readHistoryTab = (bunchId: string): BundleTab | undefined => {
-  const saved = readHistoryEntry(HISTORY_KEY) as { bunchId?: unknown; tab?: unknown } | undefined;
-  return saved?.bunchId === bunchId && (saved.tab === 'completed' || saved.tab === 'draft')
-    ? saved.tab
-    : undefined;
+  const saved = readHistoryEntry(HISTORY_KEY);
+  const tab = readField(saved, 'tab');
+  return readField(saved, 'bunchId') === bunchId && isBundleTab(tab) ? tab : undefined;
 };
 const writeHistoryTab = (bunchId: string, tab: BundleTab) => {
   writeHistoryEntry({ [HISTORY_KEY]: { bunchId, tab } });
@@ -83,12 +84,11 @@ export function BundleTabs({
   return (
     <MenuTabs.Root
       value={tab}
-      onValueChange={(value) => {
-        const next = value as BundleTab;
-        if (next === tab) return;
+      onValueChange={(next) => {
+        if (!isBundleTab(next) || next === tab) return;
         slide.begin(TAB_ORDER.indexOf(next) > TAB_ORDER.indexOf(tab) ? 1 : -1);
         setTab(next);
-        writeHistoryTab(bunchId, value as BundleTab);
+        writeHistoryTab(bunchId, next);
       }}
       className="flex flex-1 flex-col"
     >
