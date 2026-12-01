@@ -90,7 +90,8 @@ export function LoginEntry({
         // 네이티브 영상이 Safe Area까지 비치도록 바깥 틀(AppFrame)의 흰 바탕을 걷고 겹침을 그림
         data-app-background={nativeBackground ? 'login-video' : undefined}
         bottom={
-          <div className="px-padding-p8 pb-padding-p7 gap-s4 flex flex-col">
+          // 태블릿은 버튼이 화면 끝까지 늘지 않게 가운데 폭 안(인트로 가이드 버튼과 같은 폭)
+          <div className="px-padding-p8 pb-padding-p7 gap-s4 tablet:mx-auto tablet:max-w-120 flex w-full flex-col">
             {PROVIDERS.map(({ provider, label }, index) => {
               const isPending = pendingProvider === provider;
               return (
@@ -122,7 +123,15 @@ export function LoginEntry({
         {/* 워드마크는 버튼 바로 위(Figma 5878:77389: 워드마크 아래 40, 버튼 간격 8, 버튼 아래 14). 새 디자인은 슬로건 없음 */}
         <div className="px-padding-p8 pb-padding-p18 flex min-h-full flex-col items-center justify-end">
           <h1 className={ENTER_MOTION} style={{ animationDelay: `${WORDMARK_DELAY_MS}ms` }}>
-            <Image src={WORDMARK} alt="Bunch" width={171} height={43} priority />
+            {/* 태블릿은 인트로 가이드 제목처럼 약 1.3배 */}
+            <Image
+              src={WORDMARK}
+              alt="Bunch"
+              width={171}
+              height={43}
+              priority
+              className="tablet:w-56 tablet:h-auto"
+            />
           </h1>
         </div>
       </PageShell>

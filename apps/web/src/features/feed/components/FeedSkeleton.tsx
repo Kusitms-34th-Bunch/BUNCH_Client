@@ -7,7 +7,7 @@ import { LineHeartLargeIcon, LineMessageCircleLargeIcon, Skeleton } from '@app/d
 export function FeedCardSkeleton() {
   return (
     <div aria-hidden="true" className="gap-s5 flex w-full flex-col">
-      <div className="rounded-r10 relative aspect-4/5 w-full overflow-hidden">
+      <div className="rounded-r10 tablet:aspect-5/3 relative aspect-4/5 w-full overflow-hidden">
         <Skeleton shape="block" className="absolute inset-0 size-full" />
         {/* 번치 사진(XS 34px)·이름·게시 시각: BundlePhoto 위쪽과 같은 여백 */}
         <div className="pt-padding-p8 px-padding-p8 gap-s4 absolute inset-x-0 top-0 flex items-center">

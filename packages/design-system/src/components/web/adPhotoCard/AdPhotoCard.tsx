@@ -53,10 +53,11 @@ const TOP_SCRIM = 'linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0))';
 const BOTTOM_SCRIM =
   'linear-gradient(to top, rgba(0,0,0,0.6) 27.864%, rgba(0,0,0,0.5) 51.302%, rgba(0,0,0,0.08) 85.006%, rgba(0,0,0,0) 98.116%)';
 
-const frame = 'rounded-r10 relative aspect-4/5 w-full overflow-hidden';
+// 태블릿은 피드 카드(BundlePhoto 썸네일)와 같은 5:3
+const frame = 'rounded-r10 relative aspect-4/5 tablet:aspect-5/3 w-full overflow-hidden';
 
 /**
- * 광고(BUNCH SPOT) 사진 카드(Figma `Ad Photo Card`, `State=Default·Hidden`): 번들 사진 카드와 같은 4:5·모서리 24
+ * 광고(BUNCH SPOT) 사진 카드(Figma `Ad Photo Card`, `State=Default·Hidden`): 번들 사진 카드와 같은 4:5(태블릿 5:3)·모서리 24
  * 위쪽 로고·배지·홍보 문구·콕하기·더보기, 아래쪽 장소 이름·소개·위치·태그. 숨김이면 체크 모션과 안내 글자만
  * 기존 `Ad Card`와는 별개. 외부 링크 동작은 Figma·명세에 없어 사진은 누를 수 없음
  */
