@@ -15,6 +15,9 @@ const text = {
   submit: '로그인 하기',
 } as const;
 
+// Figma Labled_Text_Field: 아래 안내 줄 18px을 늘 비워 둬 한 칸 96px. 오류 문구가 생겨도 칸 높이가 그대로라 아래 칸이 움직이지 않음
+const FIELD_ROW_CLASS = 'min-h-24';
+
 // 공백만 입력하면 빈 값(기능명세 9.1.2)
 const isBlank = (value: string) => value.trim().length === 0;
 
@@ -76,7 +79,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       <h1 className="sr-only">{text.heading}</h1>
       <AdminLogo size="lg" />
       <div className="gap-s6 flex flex-col">
-        {/* 오류 문구 자리(18px)를 미리 비워 둬 오류가 나도 카드 높이가 그대로(Figma 196px) */}
+        {/* 입력란 두 개 영역은 Figma 196px 고정이라 오류가 나도 버튼 위치가 그대로 */}
         <div className="gap-s2 flex h-49 flex-col">
           <LabeledTextField
             id={usernameId}
@@ -86,6 +89,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             placeholder={text.usernamePlaceholder}
             value={username}
             error={errors.username ? text.usernameError : undefined}
+            className={FIELD_ROW_CLASS}
             onChange={(event) => {
               setUsername(event.target.value);
               setErrors((prev) => ({ ...prev, username: false }));
@@ -99,6 +103,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             placeholder={text.passwordPlaceholder}
             value={password}
             error={errors.password ? text.passwordError : undefined}
+            className={FIELD_ROW_CLASS}
             onChange={(event) => {
               setPassword(event.target.value);
               setErrors((prev) => ({ ...prev, password: false }));
