@@ -79,7 +79,7 @@ jobs:
             echo "### 시각 비교 결과가 기준과 달라요"
             echo ""
             echo "- [리포트 내려받기]($REPORT_URL) → 압축을 풀고 \`index.html\`에서 바뀐 화면(expected·actual·diff)을 확인"
-            echo "- 의도한 변경이면 PR에 \`VISUAL\` 라벨을 달아 기준을 갱신한 뒤 다음 push에서 확인(머지 뒤에는 Actions에서 \`Visual\`을 \`update\`로 실행해도 됨)"
+            echo "- 의도한 변경이면 PR에 \`VISUAL\` 라벨을 달아 기준을 갱신하고, 봇 커밋의 workflow를 승인해 다시 확인(머지 뒤에는 Actions에서 \`Visual\`을 \`update\`로 실행해도 됨)"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # 기준 갱신은 두 job: 만들기(읽기 권한, 설치·빌드·브라우저)와 push(쓰기 권한, 저장소 코드 실행 없음)
@@ -144,6 +144,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      # 갱신이 끝나면 PR의 VISUAL 라벨을 뗌(다시 달면 다시 돎)
+      pull-requests: write
     steps:
       # 만들기 job이 쓴 커밋 그대로(그사이 브랜치가 움직였으면 아래 push가 거부됨). 토큰은 .git에 남기지 않음
       - uses: actions/checkout@v5
@@ -182,8 +184,7 @@ jobs:
           mkdir -p "$target"
           cp -R "$dir/." "$target/"
       # 저장소 훅(husky)과 자격 증명 도우미를 끄고 커밋·push. 바뀐 것이 없으면 커밋하지 않음
-      # GITHUB_TOKEN push는 다른 workflow를 다시 띄우지 않음. 옛 실행을 다시 돌려도 옛 커밋이라, PR 비교는 다음 push에서 확인
-      # 라벨은 다시 달아야 다시 돌므로(labeled 이벤트) 갱신 뒤 떼어 두면 됨
+      # 봇이 push한 커밋의 workflow는 PR에서 「awaiting approval」로 멈춤. 커밋이 기준 PNG뿐인지 보고 승인하면 비교가 다시 돎
       - name: Commit baselines
         env:
           BRANCH: ${{ needs.update-build.outputs.branch }}
@@ -201,3 +202,11 @@ jobs:
           git -c core.hooksPath=/dev/null commit -m "test: 시각 비교 기준 이미지 갱신"
           # 원격 브랜치가 만든 시점의 커밋 그대로일 때만(그사이 push·force-push로 움직였으면 거부)
           git -c core.hooksPath=/dev/null -c credential.helper= push --force-with-lease="$BRANCH:$BASE_SHA" "https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git" "HEAD:$BRANCH"
+      # 라벨로 돌았으면 떼어 둠(기준이 그대로여도). 다시 갱신하려면 다시 달면 됨
+      - name: Remove VISUAL label
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh api -X DELETE "repos/${REPOSITORY}/issues/${PR_NUMBER}/labels/VISUAL" || echo "VISUAL 라벨이 이미 없음"
