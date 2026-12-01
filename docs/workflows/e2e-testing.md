@@ -67,7 +67,11 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
 - 허용 차이는 픽셀의 0.1%(`maxDiffPixelRatio`)이고, 시각 비교는 재시도하지 않는다. 다시 찍어 통과하면 흔들리는 화면을 숨기기 때문이다.
 - 시간·무작위로 그림이 바뀌는 스토리는 스토리 `tags`에 `skip-visual`을 넣어 뺀다.
 - 기준 이미지는 `e2e/visual/__screenshots__/{OS}/{프로젝트}/`에 둔다. 글꼴 렌더링이 OS마다 달라 CI와 같은 `linux`만 커밋한다(`.gitignore`). 맥에서 돌리면 `darwin` 기준이 따로 생겨 로컬 비교에만 쓴다.
-- PR 비교와 기준 갱신은 `visual.yml`이 맡는다(`docs/workflows/ci.md`). 화면을 의도해 바꿨거나 새 스토리·화면을 더해 기준이 없으면 비교가 실패한다. 그때 Actions에서 `Visual`을 작업 브랜치로 `update`를 켜고 실행해 linux 기준을 커밋한 뒤, 다음 push에서 비교를 확인한다. 로컬의 `yarn e2e:visual:update`는 내 OS 기준만 바꾼다.
+- PR 비교와 기준 갱신은 `visual.yml`이 맡는다(`docs/workflows/ci.md`). 화면을 의도해 바꿨거나 새 스토리·화면을 더해 기준이 없으면 비교가 실패한다. 그때 PR에 `visual:update` 라벨을 달아 linux 기준을 커밋한 뒤, 다음 push(빈 커밋도 됨)에서 비교를 확인한다. 라벨은 달 때마다 한 번 돌므로 갱신 뒤 떼어 둔다. 수동 실행 버튼은 기본 브랜치에 workflow가 있어야 보여서, 머지 전에는 라벨을 쓴다.
+  - 라벨은 triage 권한부터 달 수 있어 쓰기 push를 일으키는 권한 하한이 수동 실행(write)보다 낮다. 지금은 라벨을 다는 사람이 모두 write 권한자라는 전제로 둔다. 커밋 내용은 그 브랜치 코드가 만든 PNG뿐이고 fast-forward만 한다.
+  - 기준은 PR head에서 만들고 비교는 merge 커밋에서 한다. develop에 화면 변경이 들어간 뒤 갱신한 기준으로도 비교가 실패하면, develop을 받아 head를 올린 뒤 라벨을 다시 단다.
+  - `visual.yml`의 감시 경로(web·design-system·`e2e/visual` 등)를 건드리지 않은 PR은 라벨을 달아도 돌지 않는다.
+- linux 기준은 CI와 같은 Playwright 컨테이너에서만 만든다(라벨·수동 실행). 리눅스 호스트에서 `yarn e2e:visual:update`를 돌리면 커밋 대상인 `linux` 폴더에 저장되지만 글꼴·렌더링 환경이 CI와 달라 비교가 어긋나므로 커밋하지 않는다. 맥에서는 `darwin` 기준만 바뀐다.
 - 두 브랜치가 각각 기준을 갱신하면 같은 이미지에서 충돌이 난다. 먼저 머지된 쪽을 develop에서 받은 뒤, 나중 브랜치에서 `update`를 다시 실행한다.
 - 시각은 화면·스토리 모두 고정한다. 오늘을 기준으로 그리는 스토리(날짜 바꾸기 시트)도 날마다 달라지지 않는다.
 
