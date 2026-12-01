@@ -64,6 +64,34 @@ const extractCode = (data: unknown) => {
 
 export type ErrorMessageOverrides = Record<string, string>;
 
+/**
+ * HTTP 실패 응답(상태 코드와 읽은 본문)을 `ApiError`로. ky를 거치지 않은 응답(앱 쉘의 백그라운드 업로드 등)도 같은 분류·코드로 다루려고 공개
+ */
+export const apiErrorFromResponse = (
+  status: number,
+  data: unknown,
+  {
+    fallbackMessage = `Request failed with status code ${status}`,
+    messageOverrides,
+    cause,
+  }: {
+    fallbackMessage?: string | undefined;
+    messageOverrides?: ErrorMessageOverrides | undefined;
+    cause?: unknown;
+  } = {},
+): ApiError => {
+  const code = extractCode(data);
+  const override = code ? messageOverrides?.[code] : undefined;
+  return new ApiError({
+    message: override ?? extractMessage(data, fallbackMessage),
+    category: categoryFromStatus(status),
+    status,
+    code,
+    data,
+    cause,
+  });
+};
+
 export const normalizeError = (
   error: unknown,
   messageOverrides?: ErrorMessageOverrides,
@@ -71,16 +99,9 @@ export const normalizeError = (
   if (isApiError(error)) return error;
 
   if (isHTTPError(error)) {
-    const status = error.response.status;
-    const code = extractCode(error.data);
-    const override = code ? messageOverrides?.[code] : undefined;
-
-    return new ApiError({
-      message: override ?? extractMessage(error.data, error.message),
-      category: categoryFromStatus(status),
-      status,
-      code,
-      data: error.data,
+    return apiErrorFromResponse(error.response.status, error.data, {
+      fallbackMessage: error.message,
+      messageOverrides,
       cause: error,
     });
   }
