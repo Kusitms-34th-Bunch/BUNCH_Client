@@ -54,3 +54,7 @@ docs/specs/bunch-prd.md
 apps/web/lighthouse-baseline.json
 .lighthouseci/
 /lighthouse.md
+
+# 시각 비교 기준 이미지는 CI와 같은 linux만 커밋(맥 등에서 만든 것은 로컬 비교용)
+e2e/visual/__screenshots__/*
+!e2e/visual/__screenshots__/linux/
