@@ -1,0 +1,192 @@
+name: Visual
+
+on:
+  # 화면을 바꿀 수 있는 경로가 바뀐 PR에서만(필수 체크 아님)
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/design-system/**'
+      - 'e2e/visual/**'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - 'yarn.lock'
+      - '.yarnrc.yml'
+      - '.github/workflows/visual.yml'
+  # 기준 이미지 갱신은 사람이 브랜치를 골라 실행(update). 끄고 실행하면 비교만
+  workflow_dispatch:
+    inputs:
+      update:
+        description: 이 브랜치의 기준 이미지를 다시 만들어 커밋
+        type: boolean
+        default: false
+
+concurrency:
+  group: visual-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Visual (compare)
+    if: github.event_name == 'pull_request' || !inputs.update
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 기준 이미지와 같은 글꼴·브라우저가 든 이미지. 태그는 @playwright/test(.yarnrc.yml catalog)와 같아야 함(e2e.yml과 같은 값)
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+    steps:
+      - uses: actions/checkout@v5
+      - run: node turbo/workflows/check-suspicious.mjs
+      - run: corepack enable
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --immutable
+      # 가짜 서버 웹 운영 빌드의 Next 캐시. PR 범위 캐시는 PR을 닫으면 지워져, develop에서 e2e.yml이 남긴 같은 빌드 캐시도 이어 받음
+      - uses: actions/cache@v5
+        with:
+          path: apps/web/.next/cache
+          key: visual-next-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          restore-keys: |
+            visual-next-${{ hashFiles('yarn.lock') }}-
+            e2e-next-chromium-${{ hashFiles('yarn.lock') }}-
+      # e2e/visual만 바뀐 PR은 e2e.yml이 건너뛰어(select-e2e-apps) 여기서 타입 검사
+      - run: yarn e2e:typecheck
+      - run: yarn e2e:visual
+      # expected·actual·diff를 담은 HTML 리포트(바뀐 화면이 의도한 것이면 update로 기준을 갱신)
+      - name: Upload visual report
+        id: report
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: visual-report
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+      # 실행 요약에 리포트 주소를 남겨 PR 체크에서 바로 찾게(내려받아 index.html을 열면 expected·actual·diff)
+      - name: Link visual report
+        if: failure() && steps.report.outputs.artifact-url != ''
+        env:
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+        run: |
+          {
+            echo "### 시각 비교 결과가 기준과 달라요"
+            echo ""
+            echo "- [리포트 내려받기]($REPORT_URL) → 압축을 풀고 \`index.html\`에서 바뀐 화면(expected·actual·diff)을 확인"
+            echo "- 의도한 변경이면 Actions에서 \`Visual\`을 이 브랜치로 \`update\`를 켜고 실행한 뒤 다음 push에서 확인"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # 기준 갱신은 두 job: 만들기(읽기 권한, 설치·빌드·브라우저)와 push(쓰기 권한, 저장소 코드 실행 없음)
+  # 의존성 install script·빌드 플러그인·webServer가 같은 runner에서 쓰기 토큰에 닿지 못하게 job 경계로 나눔(sync-design-tokens.yml과 같음)
+  update-build:
+    name: Visual (update baselines · build)
+    # 태그 ref로 실행하면 빌드를 다 돈 뒤 push에서 실패하므로 브랜치만
+    if: github.event_name == 'workflow_dispatch' && inputs.update && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+    outputs:
+      sha: ${{ github.sha }}
+    steps:
+      # 보호 브랜치에는 커밋하지 않음(작업 브랜치에서 실행). 실제 통제는 branch protection
+      - if: github.ref_name == 'main' || github.ref_name == 'develop'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          echo "기준 이미지는 작업 브랜치에서 갱신한다(받은 브랜치: $BRANCH)"
+          exit 1
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: node turbo/workflows/check-suspicious.mjs
+      - run: corepack enable
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --immutable
+      # 가짜 서버 웹 운영 빌드의 Next 캐시. PR 범위 캐시는 PR을 닫으면 지워져, develop에서 e2e.yml이 남긴 같은 빌드 캐시도 이어 받음
+      - uses: actions/cache@v5
+        with:
+          path: apps/web/.next/cache
+          key: visual-next-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          restore-keys: |
+            visual-next-${{ hashFiles('yarn.lock') }}-
+            e2e-next-chromium-${{ hashFiles('yarn.lock') }}-
+      # 지운·이름 바꾼 스토리의 옛 기준이 남지 않게 비우고 전부 다시 만듦
+      - run: rm -rf e2e/visual/__screenshots__/linux
+      - run: yarn e2e:visual:update
+      - uses: actions/upload-artifact@v6
+        with:
+          name: visual-baselines
+          path: e2e/visual/__screenshots__/linux
+          if-no-files-found: error
+          retention-days: 1
+
+  update-push:
+    name: Visual (update baselines · push)
+    needs: update-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # 만들기 job이 쓴 커밋 그대로(그사이 브랜치가 움직였으면 아래 push가 거부됨). 토큰은 .git에 남기지 않음
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.update-build.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: visual-baselines
+          path: ${{ runner.temp }}/visual-baselines
+      # 받은 것이 PNG 일반 파일(링크·다른 종류 없음)이고 크기가 정상일 때만 기준 폴더를 바꿈
+      - name: Place baselines
+        run: |
+          dir="$RUNNER_TEMP/visual-baselines"
+          target=e2e/visual/__screenshots__/linux
+          if [ -n "$(find "$dir" -mindepth 1 ! -type d ! -type f)" ] || [ -n "$(find "$dir" -type f ! -name '*.png')" ]; then
+            echo "Artifact must contain only regular PNG files."
+            exit 1
+          fi
+          # 파일 단위로 검사(리눅스는 폴더 자체가 4KB로 잡혀 폴더 크기로는 빈 파일을 못 거름)
+          if [ "$(find "$dir" -type f | wc -l)" -eq 0 ] || [ -n "$(find "$dir" -type f -size 0)" ]; then
+            echo "Artifact must contain non-empty PNG files."
+            exit 1
+          fi
+          size=$(du -sk "$dir" | cut -f1)
+          if [ "$size" -gt 204800 ]; then
+            echo "Unexpected baseline size: ${size}KB."
+            exit 1
+          fi
+          # 받는 자리(상위 경로 포함)가 링크로 저장소 밖을 가리키면 runner의 다른 파일을 덮을 수 있어 멈춤
+          if [ "$(realpath -m "$target")" != "$PWD/$target" ]; then
+            echo "$target must resolve inside the repository."
+            exit 1
+          fi
+          rm -rf "$target"
+          mkdir -p "$target"
+          cp -R "$dir/." "$target/"
+      # 저장소 훅(husky)과 자격 증명 도우미를 끄고 커밋·push. 바뀐 것이 없으면 커밋하지 않음
+      # GITHUB_TOKEN push는 다른 workflow를 다시 띄우지 않음. 옛 실행을 다시 돌려도 옛 커밋이라, PR 비교는 다음 push에서 확인
+      - name: Commit baselines
+        env:
+          BRANCH: ${{ github.ref_name }}
+          BASE_SHA: ${{ needs.update-build.outputs.sha }}
+          REPOSITORY: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A e2e/visual/__screenshots__/linux
+          if git diff --cached --quiet; then
+            echo "바뀐 기준 이미지 없음"
+            exit 0
+          fi
+          git -c core.hooksPath=/dev/null commit -m "test: 시각 비교 기준 이미지 갱신"
+          # 원격 브랜치가 만든 시점의 커밋 그대로일 때만(그사이 push·force-push로 움직였으면 거부)
+          git -c core.hooksPath=/dev/null -c credential.helper= push --force-with-lease="$BRANCH:$BASE_SHA" "https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git" "HEAD:$BRANCH"

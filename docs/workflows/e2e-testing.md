@@ -53,6 +53,29 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
 - 로그인 없이 읽기만 하고 운영 데이터를 바꾸지 않는다. 로그인 뒤 화면은 테스트용 로그인 방법을 백엔드와 정한 뒤 추가한다(#413).
 - 2026-11-16 로컬에서 운영 주소로 3개 모두 통과(16.9초).
 
+### 시각 비교
+
+동작은 맞는데 화면이 깨지는 회귀를 스크린샷 비교로 잡는다(#656). `yarn e2e:visual`은 기존 E2E 프로젝트 대신 시각 비교 프로젝트만 돌린다(`E2E_VISUAL=1`).
+
+| 프로젝트           | 대상                                                                                 | 크기                 |
+| ------------------ | ------------------------------------------------------------------------------------ | -------------------- |
+| `visual-storybook` | design-system 스토리 전체(어드민 제외), 컴포넌트 제목 하나가 테스트 하나             | 393×852              |
+| `visual-phone`     | 가짜 서버 웹의 피드·사진함·사진 상세와 날짜 바꾸기 시트·번치 홈·인트로·가이드·로그인 | 393×852              |
+| `visual-tablet`    | 위와 같은 화면                                                                       | 1032×1376(iPad 세로) |
+
+- 엔진은 chromium 하나다. 터치 기기로 띄워 `tablet:` 변형이 켜지고, 동작 줄이기·`ko-KR`·`Asia/Seoul`로 고정한다. 화면 spec은 시각을 2026-12-01 12:00(KST)로 고정하고, 보이는 사진·글꼴을 받은 뒤 찍으며, 재생 중인 영상은 가린다(`e2e/visual/stabilize.ts`).
+- 허용 차이는 픽셀의 0.1%(`maxDiffPixelRatio`)이고, 시각 비교는 재시도하지 않는다. 다시 찍어 통과하면 흔들리는 화면을 숨기기 때문이다.
+- 시간·무작위로 그림이 바뀌는 스토리는 스토리 `tags`에 `skip-visual`을 넣어 뺀다.
+- 기준 이미지는 `e2e/visual/__screenshots__/{OS}/{프로젝트}/`에 둔다. 글꼴 렌더링이 OS마다 달라 CI와 같은 `linux`만 커밋한다(`.gitignore`). 맥에서 돌리면 `darwin` 기준이 따로 생겨 로컬 비교에만 쓴다.
+- PR 비교와 기준 갱신은 `visual.yml`이 맡는다(`docs/workflows/ci.md`). 화면을 의도해 바꿨거나 새 스토리·화면을 더해 기준이 없으면 비교가 실패한다. 그때 Actions에서 `Visual`을 작업 브랜치로 `update`를 켜고 실행해 linux 기준을 커밋한 뒤, 다음 push에서 비교를 확인한다. 로컬의 `yarn e2e:visual:update`는 내 OS 기준만 바꾼다.
+- 두 브랜치가 각각 기준을 갱신하면 같은 이미지에서 충돌이 난다. 먼저 머지된 쪽을 develop에서 받은 뒤, 나중 브랜치에서 `update`를 다시 실행한다.
+- 시각은 화면·스토리 모두 고정한다. 오늘을 기준으로 그리는 스토리(날짜 바꾸기 시트)도 날마다 달라지지 않는다.
+
+```bash
+yarn e2e:visual          # Storybook 정적 빌드 → 비교
+yarn e2e:visual:update   # 내 OS 기준 이미지 만들기·갱신
+```
+
 ## Writing tests
 
 - locator는 `getByRole`, `getByLabel`, `getByText`, `getByTestId` 순으로 사용한다.
@@ -96,4 +119,4 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
 | `app-update`       | 버전을 알리지 않는 이전 쉘로 진입. 업데이트 필요 / 지금 정책                                                                                                                            | 닫을 수 없는 업데이트 모달과 App Store 이동, 지금 정책에서는 모달 없음                                                                                                                               | WebKit(서비스 워커를 거친 요청을 가로채지 못해 건너뜀), 실제 쉘 버전 보고                                                                                                       |
 
 - 화면 간 navigation, route guard, mutation 후 이동처럼 unit test로 증명하기 어려운 흐름을 우선한다.
-- screenshot 기반 검증을 추가할 때는 browser·viewport·font·data·animation을 고정할 수 있을 때만 사용한다. 기준 이미지 갱신 절차와 안정화 근거를 함께 남긴다.
+- screenshot 기반 검증을 추가할 때는 browser·viewport·font·data·animation을 고정할 수 있을 때만 사용한다. 기준 이미지 갱신 절차와 안정화 근거를 함께 남긴다. 화면을 추가하면 위 「시각 비교」의 대상 목록도 고친다.
