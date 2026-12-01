@@ -99,6 +99,33 @@ describe('NativeTabBarVisibility (iOS 쉘)', () => {
     expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('');
   });
 
+  it('탭 밖 화면에 가 있는 동안 숨기기 전 값을 붙잡아, 돌아온 탭 화면이 탭 바 없는 여백으로 그려지지 않게 하고 쉘이 값을 돌려주면 놓는다', async () => {
+    const style = document.documentElement.style;
+    style.setProperty('--native-safe-area-bottom', '83px');
+    pathname.current = '/feed';
+    const { rerender } = render(<NativeTabBarVisibility />);
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('');
+
+    pathname.current = '/bunches/3/bundles/901';
+    rerender(<NativeTabBarVisibility />);
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('83px');
+
+    // 탭 밖에서 쉘이 탭 바를 빼고, 돌아온 순간에는 아직 줄어든 값이어도 붙잡은 값 유지
+    await act(async () => {
+      style.setProperty('--native-safe-area-bottom', '34px');
+      await Promise.resolve();
+    });
+    pathname.current = '/feed';
+    rerender(<NativeTabBarVisibility />);
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('83px');
+
+    await act(async () => {
+      style.setProperty('--native-safe-area-bottom', '83px');
+      await Promise.resolve();
+    });
+    expect(style.getPropertyValue('--native-tab-bar-held-bottom')).toBe('');
+  });
+
   it('놓기 전에 다시 열면 줄어든 값이 아니라 붙잡던 값을 잇고, 쉘이 돌려주지 않으면 2초 뒤 놓는다', async () => {
     // 프레임은 위 beforeEach의 즉시 실행을 그대로 씀
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
