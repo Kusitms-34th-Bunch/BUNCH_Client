@@ -4,6 +4,7 @@ import {
   LineAlertMediumIcon,
   LineMapPinMediumIcon,
   LineUserMediumIcon,
+  ProfileImage,
 } from '@app/design-system';
 import { SideMenu } from '@app/design-system/admin';
 import { Link, useRouterState } from '@tanstack/react-router';
@@ -91,11 +92,11 @@ export function AdminSideBar({
         <hr className="border-border-primary w-62 border-t" />
         <div className="px-s10 py-s11 gap-s4 flex w-full items-center justify-between">
           <div className="gap-s4 flex min-w-0 items-center">
-            <img
+            {/* 바로 옆 계정명이 같은 정보라 장식(alt 비움). 테두리는 Figma `Profile Image` 인스턴스 값 */}
+            <ProfileImage
+              size="S"
               src={profileImageSrc ?? defaultProfile}
-              // 바로 옆 계정명이 같은 정보라 장식
-              alt=""
-              className="border-border-tertiary size-10 shrink-0 rounded-full border object-cover"
+              className="border-border-tertiary border"
             />
             <p className="typography-body-1-semi-bold text-text-secondary truncate">
               {accountName}
