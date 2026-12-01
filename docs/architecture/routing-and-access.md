@@ -38,6 +38,9 @@ route는 raw API 요청, domain mutation, 복잡한 form state, 재사용 UI 구
 ## 로그인·가입 상태 가드 (web)
 
 - `(app)` layout의 `AuthGate`(`features/auth`)가 서버가 알려 준 가입 상태(`GET /members/me/onboarding`)로 화면 접근을 판단하고 `router.replace`로 보낸다. 판단 규칙은 `lib/accessPolicy.ts`의 순수 함수이며, 근거와 한계는 `docs/decisions/records/019-client-auth-gate.md`를 따른다.
+  - 첫 문서는 이 가입 상태 요청을 JS 번들보다 먼저 시작한다(#658, `features/auth/lib/earlySession.ts`). `(app)` layout의 인라인 스크립트가 쉘 안(`window.ReactNativeWebView`, 개발 서버는 브라우저도)일 때 요청을 보내 결과를 전역에 둔다. 세션 쿼리는 처음 한 번만 그 결과를 꺼내 쓴다.
+  - 200 본문만 쓰고 클라이언트 요청과 같은 envelope 해제·스키마 검사를 거친다. 계약을 어기면 클라이언트 요청과 같은 오류로 다시 시도 화면이 뜨고, 다시 시도는 일반 요청이다. 그 밖의 상태(401 등)·네트워크 오류, 5초 안에 오지 않은 응답은 `null`로 두어 클라이언트가 다시 요청하게 해 재발급 흐름을 지킨다(비로그인·access 만료면 세션 요청이 1회 늘어남). 선행 값을 꺼낸 뒤 쿼리가 취소되거나(약관 저장의 `cancelQueries`, 개발 StrictMode 재마운트) 5초가 지나도 선행 요청은 끝까지 가고 클라이언트가 한 번 더 보내 2회가 된다. 가짜 서버 빌드는 서비스 워커가 뜨기 전 요청이 실제 BFF로 새서 넣지 않는다.
+  - `<link rel="preload" as="fetch">`는 WebKit이 preload 응답을 재사용하지 않아(로컬 시험에서 요청 2회) 쓰지 않는다. CSP는 Next 하이드레이션 스크립트 때문에 이미 `'unsafe-inline'`을 허용한다. 나중에 nonce 방식으로 바꾸면 이 스크립트에도 nonce를 넘겨야 한다(없으면 조용히 막히고 기존 요청으로 동작).
 - 새 route는 기본으로 「가입을 마친 사용자만」이다. 가입 전 화면(`/intro`, `/login`, `/signup/*`)의 예외는 `accessPolicy.ts`에서만 정한다.
 - 공개 route는 `(app)` 그룹 밖에 둔다. `/invite/[token]`(초대 링크 진입 페이지)은 앱 밖(카카오톡 등)에서 들어온 비로그인 사용자도 봐야 해서 `AuthGate`·`AppFrame` 밖에 있고, 자체 layout(`app/invite/layout.tsx`)에 폰트·`QueryProvider`·`Toaster`·`NativeTabBarVisibility`(iOS 탭 바 숨김)만 둔다(`OverlayProvider`·`PendingToast`·`RouteFocus` 없음). 이 페이지에서 `(app)` 안으로 이동하면 그곳의 가드가 로그인 여부를 판별한다(`docs/workflows/invite-link-entry.md`).
 - 보관된 초대(`shared/lib/pendingInvitation.ts`)가 있으면 가입 완료 사용자가 로그인·가입 화면에서 이동할 도착지가 번치 홈이 아니라 초대 진입(`/onboarding/join/enter`)이다. 접근을 넓히거나 막지는 않고 도착지만 바꾼다(`resolvePostLoginPath`의 `hasPendingInvitation`).

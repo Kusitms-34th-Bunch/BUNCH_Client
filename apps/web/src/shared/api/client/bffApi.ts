@@ -20,8 +20,23 @@ export const requestData = async <Schema extends ZodType>(
   context: string,
 ): Promise<z.infer<Schema>> => {
   try {
-    const data = stableSignedUrls(unwrapEnvelope(await request.json()));
-    return parseOrThrow<Schema>(schema, data, context);
+    return parseData(await request.json(), schema, context);
+  } catch (error) {
+    throw normalizeError(error);
+  }
+};
+
+/**
+ * 이미 받은 BFF 응답 본문(JSON)을 `requestData`와 같은 규칙으로 검사해 반환. 실패는 `ApiError`로 던짐
+ * 클라이언트를 거치지 않고 먼저 받은 응답(첫 진입의 세션 확인)에 씀
+ */
+export const parseData = <Schema extends ZodType>(
+  json: unknown,
+  schema: Schema,
+  context: string,
+): z.infer<Schema> => {
+  try {
+    return parseOrThrow<Schema>(schema, stableSignedUrls(unwrapEnvelope(json)), context);
   } catch (error) {
     throw normalizeError(error);
   }
