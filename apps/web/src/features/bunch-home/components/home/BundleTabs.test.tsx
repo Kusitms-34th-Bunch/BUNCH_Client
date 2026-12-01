@@ -55,6 +55,24 @@ describe('BundleTabs 탭 유지', () => {
       'true',
     );
   });
+
+  it('이미 번치 홈인데 새 기록 항목의 주소로 처음 탭이 바뀌면(다른 탭에서 넘긴 ?tab=drafts) 그 탭을 보인다', () => {
+    const props = {
+      bunchId: 'bunch-3',
+      completedBundles: [],
+      draftBundles: [],
+      onDeleteDraft: vi.fn(),
+    };
+    const { rerender } = render(<BundleTabs {...props} initialTab="completed" />);
+    // Next push는 layout effect 전에 새 기록 항목(아직 적힌 탭 없음)을 만듦
+    window.history.pushState(null, '');
+    rerender(<BundleTabs {...props} initialTab="draft" />);
+
+    expect(screen.getByRole('tab', { name: '작성 중인 번들' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
 });
 
 const stubAnimate = () => {
@@ -114,6 +132,32 @@ describe('BundleTabs 탭 전환 밀기', () => {
     await user.click(screen.getByRole('tab', { name: '작성 중인 번들' }));
 
     expect(calls).toHaveLength(0);
+    expect(screen.getByRole('tab', { name: '작성 중인 번들' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('뒤로 가기로 주소의 처음 탭이 바뀌면 그 기록 항목에 적어 둔 탭을 보인다', async () => {
+    const user = userEvent.setup();
+    const props = {
+      bunchId: 'bunch-4',
+      completedBundles: [],
+      draftBundles: [],
+      onDeleteDraft: vi.fn(),
+    };
+    const { rerender } = render(<BundleTabs {...props} initialTab="completed" />);
+    // 이 항목에서 작성 중인 번들을 고름(이 항목에 적힘)
+    await user.click(screen.getByRole('tab', { name: '작성 중인 번들' }));
+    const saved: unknown = window.history.state;
+    // ?tab=drafts로 이동한 새 항목에서 완성된 번들을 고름
+    window.history.pushState(null, '');
+    rerender(<BundleTabs {...props} initialTab="draft" />);
+    await user.click(screen.getByRole('tab', { name: '완성된 번들' }));
+    // 뒤로 가기: 앞 항목(작성 중인 번들을 적어 둠)으로 돌아옴
+    window.history.replaceState(saved, '');
+    rerender(<BundleTabs {...props} initialTab="completed" />);
+
     expect(screen.getByRole('tab', { name: '작성 중인 번들' })).toHaveAttribute(
       'aria-selected',
       'true',

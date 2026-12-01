@@ -5,8 +5,9 @@ import {
   LinePhotoMediumIcon,
 } from '@app/design-system';
 import { MenuTabs } from '@app/design-system/web';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readHistoryEntry, writeHistoryEntry } from '@/shared/lib/navigation/historyEntry';
+import { readField } from '@/shared/lib/readField';
 import type { ListMoreQuery } from '../../lib/pages';
 import type { CompletedBundle, DraftBundle } from '../../lib/types';
 import { BUNCH_HOME_MESSAGES } from '../../constants/messages';
@@ -20,15 +21,15 @@ export type BundleTab = 'completed' | 'draft';
 
 // 탭 순서(밀기 방향: 오른쪽 탭으로 가면 새 패널이 오른쪽에서 들어옴)
 const TAB_ORDER: readonly BundleTab[] = ['completed', 'draft'];
+const isBundleTab = (value: unknown): value is BundleTab => TAB_ORDER.some((tab) => tab === value);
 
 // 고른 탭을 이 화면의 history 항목에 번치 id와 함께 둠: 작성 중인 번들 등에서 뒤로 돌아오면 그 탭으로, 새로 들어오면 처음 탭으로
 // 번치 id가 다르면(그사이 번치를 바꿈) 쓰지 않음
 const HISTORY_KEY = 'bunchBundleTab';
 const readHistoryTab = (bunchId: string): BundleTab | undefined => {
-  const saved = readHistoryEntry(HISTORY_KEY) as { bunchId?: unknown; tab?: unknown } | undefined;
-  return saved?.bunchId === bunchId && (saved.tab === 'completed' || saved.tab === 'draft')
-    ? saved.tab
-    : undefined;
+  const saved = readHistoryEntry(HISTORY_KEY);
+  const tab = readField(saved, 'tab');
+  return readField(saved, 'bunchId') === bunchId && isBundleTab(tab) ? tab : undefined;
 };
 const writeHistoryTab = (bunchId: string, tab: BundleTab) => {
   writeHistoryEntry({ [HISTORY_KEY]: { bunchId, tab } });
@@ -76,6 +77,15 @@ export function BundleTabs({
   useEffect(() => {
     writeHistoryTab(bunchId, firstTab.current);
   }, [bunchId]);
+  // 이미 번치 홈인데 주소의 처음 탭이 바뀌면(다른 탭에서 넘긴 `?tab=drafts`·뒤로 가기) 그 기록의 탭, 없으면 주소의 탭으로
+  // 같은 화면이라 다시 그려지지 않아 상태가 남음. Next가 기록을 바꾼 뒤(layout effect) 읽어야 새 항목을 봄
+  const shownInitialTab = useRef(initialTab);
+  useLayoutEffect(() => {
+    if (shownInitialTab.current === initialTab) return;
+    shownInitialTab.current = initialTab;
+    // 누른 전환이 아니라 화면 이동이라 좌우 밀기 없이 바로 바꿈
+    setTab(readHistoryTab(bunchId) ?? initialTab);
+  }, [initialTab, bunchId]);
   const gridRef = useRef<HTMLUListElement>(null);
   // 탭 전환: 패널이 밑줄과 같은 방향으로 좌우로 밀림(화면설계서 3의 75ms 디졸브 대신, motion.md)
   const panelsRef = useRef<HTMLDivElement>(null);
@@ -83,12 +93,11 @@ export function BundleTabs({
   return (
     <MenuTabs.Root
       value={tab}
-      onValueChange={(value) => {
-        const next = value as BundleTab;
-        if (next === tab) return;
+      onValueChange={(next) => {
+        if (!isBundleTab(next) || next === tab) return;
         slide.begin(TAB_ORDER.indexOf(next) > TAB_ORDER.indexOf(tab) ? 1 : -1);
         setTab(next);
-        writeHistoryTab(bunchId, value as BundleTab);
+        writeHistoryTab(bunchId, next);
       }}
       className="flex flex-1 flex-col"
     >

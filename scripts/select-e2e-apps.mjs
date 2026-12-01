@@ -7,8 +7,16 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 const ADMIN = ['apps/admin/', 'e2e/admin/'];
 const WEB = ['apps/web/', 'e2e/web/', 'e2e/mock-server/', 'e2e/production/'];
-// E2E와 무관(쉘은 mobile-e2e.yml). PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
-const NONE = ['apps/mobile-shell/', 'docs/', '.agents/', '.claude/', '.codex/'];
+// E2E와 무관(쉘은 mobile-e2e.yml, 시각 비교는 visual.yml). PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
+const NONE = [
+  'apps/mobile-shell/',
+  'docs/',
+  '.agents/',
+  '.claude/',
+  '.codex/',
+  'e2e/visual/',
+  '.github/workflows/visual.yml',
+];
 
 /** 바뀐 파일 목록 → 돌릴 앱 목록. 모르는 경로(공통 패키지·루트 설정 등)는 둘 다 */
 export const selectE2eApps = (files) => {
@@ -41,6 +49,10 @@ const check = () => {
   assert.deepEqual(selectE2eApps(['packages/design-system/src/index.ts']), ['admin', 'web']);
   assert.deepEqual(selectE2eApps(['yarn.lock']), ['admin', 'web']);
   assert.deepEqual(selectE2eApps(['apps/mobile-shell/app.json', 'docs/a.md']), []);
+  assert.deepEqual(
+    selectE2eApps(['e2e/visual/screens.spec.ts', '.github/workflows/visual.yml']),
+    [],
+  );
   assert.deepEqual(toMatrix(['admin']), [
     { name: 'chromium', apps: 'admin', projects: '--project=admin-chromium' },
   ]);

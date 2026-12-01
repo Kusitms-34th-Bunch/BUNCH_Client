@@ -1,6 +1,6 @@
-import { normalizeError } from '@app/api-core';
+import { apiErrorFromResponse, normalizeError } from '@app/api-core';
 import { PHOTO_SOURCE_TYPES, type PhotoSourceType } from '@app/bridge';
-import { bffApi, requestData } from '@/shared/api/client/bffApi';
+import { bffApi, parseData, requestData } from '@/shared/api/client/bffApi';
 import { photoUploadResponseSchema } from '../model/photos';
 
 // 쉘이 준 값이라도 서버가 거절할 값(형식·범위 밖)은 필드를 빼고 올림(한 필드 때문에 사진 업로드가 실패하지 않게 함)
@@ -79,4 +79,21 @@ export const uploadPhoto = async ({
   } catch (error) {
     throw normalizeError(error);
   }
+};
+
+/**
+ * 앱 쉘이 백그라운드로 보낸 업로드의 응답(상태 코드·본문)을 `uploadPhoto`와 같은 규칙으로 해석(#660)
+ * 성공이면 같은 응답 스키마로 검증해 돌려주고, 실패는 같은 분류·코드의 `ApiError`로 던짐
+ */
+export const parseUploadResponse = (status: number, body: string) => {
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    json = undefined;
+  }
+  if (status >= 200 && status < 300) {
+    return parseData(json, photoUploadResponseSchema, 'photo upload');
+  }
+  throw apiErrorFromResponse(status, json ?? body);
 };

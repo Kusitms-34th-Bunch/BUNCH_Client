@@ -11,6 +11,9 @@ if (!apps.every((app) => app === 'admin' || app === 'web')) {
   throw new Error(`E2E_APPS는 admin·web을 쉼표로 구분해 지정(받은 값: ${process.env.E2E_APPS})`);
 }
 const runs = (app: 'admin' | 'web') => apps.includes(app);
+// 시각 비교(e2e/visual)만 돌림: design-system 스토리와 조합된 화면(폰·태블릿). 기존 E2E 프로젝트는 빼고(yarn e2e:visual)
+const visual = process.env.E2E_VISUAL === '1';
+const storybookBaseUrl = 'http://127.0.0.1:6106';
 
 type Project = NonNullable<PlaywrightTestConfig['projects']>[number];
 type WebServer = Extract<
@@ -23,6 +26,9 @@ const adminProjects: Project[] = [
     name: 'admin-chromium',
     testMatch: /admin\/.*\.spec\.ts/,
     use: { ...devices['Desktop Chrome'], baseURL: adminBaseUrl },
+    // dev 서버가 첫 화면에서 디자인 시스템을 컴파일해 처음 그리는 데 오래 걸림(2026-12-01 로컬 첫 렌더 약 13.5초, 다시 불러오면 약 0.9초). web과 같은 기준
+    timeout: 120_000,
+    expect: { timeout: 30_000 },
   },
 ];
 
@@ -43,6 +49,41 @@ const webProjects: Project[] = [
     use: { ...devices['iPhone 15'], baseURL: webBaseUrl },
     timeout: 120_000,
     expect: { timeout: 30_000 },
+  },
+];
+
+// 화면 크기만 바꾸고 엔진은 chromium 하나(기준 이미지를 한 벌로). 터치 기기로 띄워 태블릿 변형(pointer: coarse)이 켜지게
+// 동작 줄이기로 전환·Lottie를 멈춤 장면에 두고, 시각·언어를 고정
+const visualUse = (width: number, height: number, baseURL = webBaseUrl) => ({
+  ...devices['Desktop Chrome'],
+  viewport: { width, height },
+  deviceScaleFactor: 1,
+  isMobile: true,
+  hasTouch: true,
+  reducedMotion: 'reduce' as const,
+  locale: 'ko-KR',
+  timezoneId: 'Asia/Seoul',
+  baseURL,
+});
+
+const visualProjects: Project[] = [
+  {
+    name: 'visual-storybook',
+    testMatch: /visual\/storybook\.spec\.ts/,
+    use: visualUse(393, 852, storybookBaseUrl),
+  },
+  {
+    name: 'visual-phone',
+    testMatch: /visual\/screens\.spec\.ts/,
+    use: visualUse(393, 852),
+    timeout: 120_000,
+  },
+  {
+    // iPad Pro 13 세로(CSS px)
+    name: 'visual-tablet',
+    testMatch: /visual\/screens\.spec\.ts/,
+    use: visualUse(1032, 1376),
+    timeout: 120_000,
   },
 ];
 
@@ -75,16 +116,42 @@ const webServer: WebServer = {
   timeout: 300_000,
 };
 
+// design-system Storybook 정적 빌드(yarn e2e:visual이 먼저 만듦)를 그대로 띄움
+const storybookServer: WebServer = {
+  command:
+    'yarn workspace @app/design-system exec vite preview --outDir storybook-static --host 127.0.0.1 --port 6106 --strictPort',
+  url: storybookBaseUrl,
+  // 떠 있는 옛 빌드를 쓰면 스토리 목록(새 index.json)과 화면이 어긋나 재사용하지 않음
+  reuseExistingServer: false,
+  stdout: 'ignore',
+  stderr: 'pipe',
+  timeout: 60_000,
+};
+
 export default defineConfig({
   testDir: './e2e',
+  expect: {
+    toHaveScreenshot: {
+      // 기준 이미지는 OS별 폴더(글꼴 렌더링이 달라 맥·리눅스가 섞이면 늘 다름). 커밋은 CI와 같은 linux만(.gitignore)
+      pathTemplate: '{testDir}/visual/__screenshots__/{platform}/{projectName}/{arg}{ext}',
+      // 글자 가장자리 안티에일리어싱 정도만 허용(픽셀의 0.1%)
+      maxDiffPixelRatio: 0.001,
+    },
+  },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // 재시도 1회: 불안정한 테스트를 숨기지 않으면서 한 번의 일시 실패는 넘김(2회는 실패 시간만 늘림)
-  retries: process.env.CI ? 1 : 0,
+  // 시각 비교는 재시도하지 않음(다시 찍어 통과하면 흔들리는 화면을 숨김)
+  retries: process.env.CI && !visual ? 1 : 0,
   // 러너 4코어에 코어 수만큼 워커 4개(가짜 DB는 브라우저마다 따로라 테스트끼리 섞이지 않음)
   // 로컬 CI 설정 2회 반복 232개 흔들림 0(2026-11-25), CI에서 느려지거나 흔들리면 3개로
   ...(process.env.CI ? { workers: 4 } : {}),
-  reporter: process.env.CI ? 'github' : 'list',
+  // 시각 비교는 expected·actual·diff를 보려고 CI에서도 HTML 리포트를 남김
+  reporter: process.env.CI
+    ? visual
+      ? [['github'], ['html', { open: 'never' }]]
+      : 'github'
+    : 'list',
   use: {
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
@@ -98,8 +165,12 @@ export default defineConfig({
           use: { ...devices['Pixel 7'], baseURL: productionBaseUrl },
         },
       ]
-    : [...(runs('admin') ? adminProjects : []), ...(runs('web') ? webProjects : [])],
+    : visual
+      ? visualProjects
+      : [...(runs('admin') ? adminProjects : []), ...(runs('web') ? webProjects : [])],
   webServer: productionBaseUrl
     ? []
-    : [...(runs('admin') ? [adminServer] : []), ...(runs('web') ? [webServer] : [])],
+    : visual
+      ? [webServer, storybookServer]
+      : [...(runs('admin') ? [adminServer] : []), ...(runs('web') ? [webServer] : [])],
 });

@@ -137,29 +137,42 @@ const photoHero = hero(
 // 시간·곡선: 기본 spring은 약 0.2초에 90%라 빠르게 느껴져, 바로 출발하되 90%를 약 0.25초로 늦춘 450ms 감속 곡선(#568)
 const ZOOM_MS = 450;
 const ZOOM_EASING = [0.3, 0.7, 0.4, 1] as const;
+// 접힐 때 카드 복제본이 나타나는 시간(말풍선): 기본은 접히는 내내 서서히 나타나 댓글 화면이 끝까지 비침(2026-12-02 실기기 녹화)
+const ZOOM_COVER_MS = 150;
+type ZoomParams = Parameters<ReturnType<typeof guardZoom>>[0];
+type ZoomOptions = { waitPhoto?: boolean; quickCover?: boolean };
 const tuneZoom =
-  (opening: boolean, behindIds: readonly string[], frontId: string, waitPhoto: boolean) =>
-  (params: Parameters<ReturnType<typeof guardZoom>>[0]) => {
+  (opening: boolean, behindIds: readonly string[], frontId: string, options: ZoomOptions) =>
+  (params: ZoomParams) => {
     params.animation.set({ integrator: cubicBezierIntegrator(ZOOM_MS, ZOOM_EASING) });
-    guardZoom(opening, behindIds, frontId, waitPhoto)(params);
+    // 복제본 투명도 트랙(@ssgoi/core 7.4.1 static zoom, 이 경로에서는 투명도만 움직임). 올릴 때 role 이름·경로 다시 확인
+    if (!opening && options.quickCover) {
+      for (const track of params.animation.select('tile').getMotionTracks()) {
+        if (track.motion.role === 'shared-media-source')
+          track.set({ integrator: cubicBezierIntegrator(ZOOM_COVER_MS, ZOOM_EASING) });
+      }
+    }
+    guardZoom(opening, behindIds, frontId, options.waitPhoto)(params);
   };
-const zoomOver = (behindIds: readonly string[], frontId: string, waitPhoto = false) =>
+const zoomOver = (behindIds: readonly string[], frontId: string, options: ZoomOptions = {}) =>
   zoom(
     { type: 'static' },
     {
       override: {
-        forward: tuneZoom(true, behindIds, frontId, waitPhoto),
-        backward: tuneZoom(false, behindIds, frontId, waitPhoto),
+        forward: tuneZoom(true, behindIds, frontId, options),
+        backward: tuneZoom(false, behindIds, frontId, options),
       },
     },
   );
-const feedCommentsZoom = zoomOver([MAIN_TAB_PATHS.feed], FEED_PATHS.transitionIds.bundleComments);
+const feedCommentsZoom = zoomOver([MAIN_TAB_PATHS.feed], FEED_PATHS.transitionIds.bundleComments, {
+  quickCover: true,
+});
 // 번치 탭·다른 번치 프로필 격자 → 번들 상세: 인스타 프로필 그리드 → 게시물(SSGOI showcase Instagram 「Grid → Post」 zoom static)
 // 열 때 상세 첫 사진 디코드까지 기다림(재생 직후 큰 사진을 처음 그리며 앞부분을 건너뛰지 않게, pageGuards guardZoom)
 const bunchGridZoom = zoomOver(
   [BUNCH_HOME_PATHS.home, BUNCH_HOME_PATHS.transitionIds.otherBunch],
   FEED_PATHS.transitionIds.bundle,
-  true,
+  { waitPhoto: true },
 );
 const sheetOver = (behindId: string) =>
   sheet(

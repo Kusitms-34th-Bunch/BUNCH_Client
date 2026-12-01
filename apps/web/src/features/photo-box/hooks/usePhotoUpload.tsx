@@ -4,6 +4,7 @@
 import type { PickPhotosResult } from '@app/bridge';
 import { toast } from '@app/design-system';
 import { useEffect, useRef } from 'react';
+import { getMyProfile } from '@/shared/api/myProfile';
 import { isNativeShell, photoUploadBridge } from '@/shared/bridge/client';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useMountedRef } from '@/shared/hooks/useMountedRef';
@@ -17,10 +18,12 @@ import {
   UPLOAD_LIST_REFRESH_MS,
   uploadResultMessage,
 } from '../lib/photoUpload';
+import { canUploadInShell, releaseShellPhotos, runShellUploadBatch } from '../lib/shellUpload';
 import {
   attemptUpload,
   readPhoto,
   skipPhoto,
+  type RetryTarget,
   type UploadItem,
   type UploadResult,
 } from '../lib/uploadItem';
@@ -183,20 +186,46 @@ export function usePhotoUpload(bunchId: string | undefined) {
   };
 
   // 결과 토스트의 「다시 시도」: 네트워크 실패만 같은 묶음 ID로 다시 올리고 이 사진들의 결과를 다시 알림
+  // 쉘이 백그라운드로 보낸 사진은 쉘이 들고 있는 같은 파일로 다시 보내고, 웹이 받아 둔 파일은 지금처럼 웹이 보냄
   const retryFailed = async (
     targetBunchId: string,
     uploadBatchId: string,
-    retryItems: UploadItem[],
+    retryTargets: RetryTarget[],
     options: FinishOptions,
   ) => {
-    const results = await runUploadBatch({
-      targetBunchId,
-      uploadBatchId,
-      statusBunchId: options.statusLine ? targetBunchId : undefined,
-      sources: retryItems,
-      load: (item) => Promise.resolve(item),
-      retried: true,
-    });
+    const statusBunchId = options.statusLine ? targetBunchId : undefined;
+    const photos = retryTargets.flatMap((target) =>
+      target.kind === 'shell' ? [target.photo] : [],
+    );
+    const items = retryTargets.flatMap((target) => (target.kind === 'item' ? [target.item] : []));
+    const results: UploadResult[] = [];
+    if (photos.length > 0) {
+      // 쉘 전송은 토큰을 재발급하지 못하므로 웹 요청으로 세션을 먼저 확인(만료면 이때 재발급)
+      await getMyProfile().catch(() => undefined);
+      const shellResults = await runShellUploadBatch({
+        targetBunchId,
+        uploadBatchId,
+        statusBunchId,
+        photos,
+        retried: true,
+        onAdded: () => scheduleListRefresh(targetBunchId),
+      }).catch(() => null);
+      // 쉘이 맡지 않으면 다시 보낼 파일이 웹에 없어 「올리지 못한 사진」으로 끝내고 쉘의 가공 파일도 놓아 줌
+      if (!shellResults) releaseShellPhotos(retryTargets);
+      results.push(...(shellResults ?? photos.map((): UploadResult => ({ outcome: 'failed' }))));
+    }
+    if (items.length > 0) {
+      results.push(
+        ...(await runUploadBatch({
+          targetBunchId,
+          uploadBatchId,
+          statusBunchId,
+          sources: items,
+          load: (item) => Promise.resolve(item),
+          retried: true,
+        })),
+      );
+    }
     finish(targetBunchId, uploadBatchId, results, options);
   };
 
@@ -220,8 +249,10 @@ export function usePhotoUpload(bunchId: string | undefined) {
       void invalidatePhotosOf(targetBunchId);
     }
     const retryItems = results.flatMap((result) =>
-      result.outcome === 'failed-retryable' ? [result.retryItem] : [],
+      result.outcome === 'failed-retryable' ? [result.retry] : [],
     );
+    // 다시 시도를 주지 않는 묶음은 쉘이 다시 보낼 파일로 들고 있던 사진도 놓아 줌(남기면 같은 실행 동안 가공 파일이 쌓임)
+    if (options.retry === false) releaseShellPhotos(retryItems);
     const message = uploadResultMessage(summary);
     // 올린 사진이 없으면 알릴 것이 없음
     if (message === null) return;
@@ -311,15 +342,30 @@ export function usePhotoUpload(bunchId: string | undefined) {
 
     const uploadBatchId = createUploadBatchId();
     // 상태 줄을 쓰면 사진을 받을 때와 결과가 나올 때 진행을 기록함(빈 선택은 알릴 것이 없어 시작하지 않음)
-    const results = await runUploadBatch({
-      targetBunchId,
-      uploadBatchId,
-      statusBunchId: options.statusLine && picked.photos.length > 0 ? targetBunchId : undefined,
-      sources: picked.photos,
-      load: readPhoto,
-      skip: skipPhoto,
-      retried: false,
-    });
+    const statusBunchId =
+      options.statusLine && picked.photos.length > 0 ? targetBunchId : undefined;
+    // 새 iOS 쉘은 백그라운드 전송으로 올림(앱을 떠나도 이어짐, #660). 지원하지 않거나 맡기지 못하면 지금처럼 웹이 올림
+    const shellResults = canUploadInShell()
+      ? await runShellUploadBatch({
+          targetBunchId,
+          uploadBatchId,
+          statusBunchId,
+          photos: picked.photos,
+          retried: false,
+          onAdded: () => scheduleListRefresh(targetBunchId),
+        }).catch(() => null)
+      : null;
+    const results =
+      shellResults ??
+      (await runUploadBatch({
+        targetBunchId,
+        uploadBatchId,
+        statusBunchId,
+        sources: picked.photos,
+        load: readPhoto,
+        skip: skipPhoto,
+        retried: false,
+      }));
     finish(targetBunchId, uploadBatchId, results, options);
     return {
       status: 'done',

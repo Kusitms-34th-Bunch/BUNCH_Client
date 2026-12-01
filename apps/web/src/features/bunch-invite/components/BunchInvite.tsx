@@ -6,10 +6,10 @@ import {
   LineAlertSmallIcon,
   LineCloseLargeIcon,
   LineCopyLargeIcon,
+  PageHeader,
   TextField,
   toast,
 } from '@app/design-system';
-import { PageHeader } from '@app/design-system/web';
 import { captureException } from '@sentry/nextjs';
 import { useRouter } from 'next/navigation';
 import { useId } from 'react';

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOCK_BUNCH_ID, MOCK_SECOND_BUNCH_ID } from '@/mocks/db/seed';
 // 가짜 서버가 세션의 지금 번치를 돌려주는 동작에 기댐
 import '@/mocks/server';
+import { DiscardedResponseError } from '@/shared/lib/reportApiError';
 import { sharedKeys } from '@/shared/query/keys';
 import { createTestQueryClient } from '@/shared/query/testing';
 import { ALL_MEMBERS } from '../lib/types';
@@ -23,7 +24,8 @@ describe('pinnedPlacesQueryOptions', () => {
     client.setQueryData(sharedKeys.me(), { stale: false });
     const options = pinnedPlacesQueryOptions(String(MOCK_SECOND_BUNCH_ID), ALL_MEMBERS);
 
-    await expect(client.fetchInfiniteQuery(options)).rejects.toThrow('pinned places bunch changed');
+    // 일부러 버린 응답이라 오류 보고에서 빠지는 종류로 던짐
+    await expect(client.fetchInfiniteQuery(options)).rejects.toBeInstanceOf(DiscardedResponseError);
     expect(client.getQueryData(options.queryKey)).toBeUndefined();
     expect(client.getQueryState(sharedKeys.me())?.isInvalidated).toBe(true);
   });

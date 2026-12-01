@@ -52,6 +52,13 @@ const openSheet = () => {
 };
 
 describe('BottomSheet', () => {
+  it('draws the viewport on the z-40 layer so it stays above screens laid over the page', async () => {
+    render(<Example />);
+    openSheet();
+    const sheet = await screen.findByRole('dialog', { name: '번치 전환하기' });
+    expect(sheet.parentElement?.classList.contains('z-40')).toBe(true);
+  });
+
   it('opens as a modal dialog named by its title and described by its description', async () => {
     render(<Example />);
     expect(screen.queryByRole('dialog')).toBeNull();

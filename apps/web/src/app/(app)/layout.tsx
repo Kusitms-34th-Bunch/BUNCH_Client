@@ -5,6 +5,7 @@ import { AppInstallGuide, AppOnlyGate } from '@/features/app-install-guide/compo
 import { AppUpdateDialog } from '@/features/app-update/components';
 import { AuthGate } from '@/features/auth/components/AuthGate';
 import { INTRO_PATH, LOGIN_PATH } from '@/features/auth/constants/paths';
+import { EARLY_SESSION_SCRIPT } from '@/features/auth/lib/earlySession';
 import { PushOpenNavigator } from '@/features/bunch-home/components/notifications/PushOpenNavigator';
 import { BUNCH_HOME_PATHS } from '@/features/bunch-home/constants/paths';
 import { NativeTabBarVisibility } from '@/features/main-navigation/components/NativeTabBarVisibility';
@@ -52,6 +53,11 @@ export default function AppLayout({
 }) {
   return (
     <QueryProvider>
+      {/* 첫 문서에서 JS 번들보다 먼저 세션 확인을 시작(AuthGate가 기다리는 응답, #658). 문서를 받을 때 한 번만 실행 */}
+      {EARLY_SESSION_SCRIPT ? (
+        // 빌드 때 정해지는 고정 문자열(사용자 입력 없음)
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SESSION_SCRIPT }} />
+      ) : null}
       <OverlayProvider>
         <style>{pretendardFontStyle}</style>
         <AppOnlyGate fallback={<AppInstallGuide />}>

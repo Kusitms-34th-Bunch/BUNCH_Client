@@ -2,10 +2,19 @@ import { INVALID_RESPONSE_CODE, isApiError } from '@app/api-core';
 import { captureException } from '@sentry/nextjs';
 
 /**
+ * 받은 응답이 이미 지난 상태라 일부러 버린 실패(예: 받는 사이 지금 번치가 바뀜). 코드 결함이 아니라 보고하지 않음
+ * 다시 받기로 이어지는 예상된 경쟁에만 씀. 서버가 저장을 반영하지 않은 경우처럼 알아야 하는 실패에는 쓰지 않음
+ */
+export class DiscardedResponseError extends Error {
+  override name = 'DiscardedResponseError';
+}
+
+/**
  * 개발팀이 알아야 하는 오류인지(docs/architecture/data-layer.md 「오류 보고」)
- * 보고: 5xx(재시도 뒤)·분류 못 한 오류·응답 계약 위반·ApiError가 아닌 코드 결함 / 제외: 401·403·네트워크·업무 4xx(화면이 안내)
+ * 보고: 5xx(재시도 뒤)·분류 못 한 오류·응답 계약 위반·ApiError가 아닌 코드 결함 / 제외: 401·403·네트워크·업무 4xx(화면이 안내)·버린 응답
  */
 export const shouldReportApiError = (error: unknown) => {
+  if (error instanceof DiscardedResponseError) return false;
   if (!isApiError(error)) return true;
   if (error.category === 'server' || error.category === 'unknown') return true;
   return error.category === 'validation' && error.code === INVALID_RESPONSE_CODE;

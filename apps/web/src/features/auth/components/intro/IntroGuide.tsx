@@ -124,10 +124,19 @@ export function IntroGuide({ onDone }: { onDone: () => void }) {
   return (
     <PageShell
       bottom={
-        <div ref={bottomRef} className="px-padding-p8 h-s16 flex items-center justify-between">
+        // 태블릿은 점을 가운데 두고 그 아래 넓은 버튼(양 끝으로 벌어지지 않게 가운데 폭 안)
+        <div
+          ref={bottomRef}
+          className="px-padding-p8 h-s16 tablet:mx-auto tablet:h-auto tablet:max-w-120 tablet:flex-col tablet:gap-s4 tablet:pb-padding-p8 flex w-full items-center justify-between"
+        >
           {/* Figma Indicator: 점 묶음 둘레 10px */}
           <PaginationIndicator total={PAGES.length} current={page + 1} className="p-2.5" />
-          <Button size="md" variant="primary" onClick={() => void next().catch(() => {})}>
+          <Button
+            size="md"
+            variant="primary"
+            className="tablet:w-full"
+            onClick={() => void next().catch(() => {})}
+          >
             {page === LAST ? '시작하기' : '다음'}
           </Button>
         </div>
@@ -150,7 +159,8 @@ export function IntroGuide({ onDone }: { onDone: () => void }) {
         <h1
           ref={titleRef}
           tabIndex={-1}
-          className="typography-title-1-bold text-text-primary shrink-0 text-center focus:outline-none"
+          // 태블릿은 커진 그림에 맞춰 제목도 키움(24px보다 큰 글자 토큰이 없어 같은 행간 비율로 지정)
+          className="typography-title-1-bold text-text-primary tablet:text-[32px] tablet:leading-10.25 shrink-0 text-center focus:outline-none"
         >
           {current.title[0]} <br />
           {current.title[1]}
@@ -161,13 +171,15 @@ export function IntroGuide({ onDone }: { onDone: () => void }) {
         </p>
         {/* 앱 화면 예시라 문구가 뜻을 전함. 모서리가 투명한 그림이라 그림자는 모양을 따르는 drop-shadow */}
         {/* Figma 그림자(0 4 26 18%)는 토큰이 없어 가장 가까운 navi-bar 그림자 */}
+        {/* 미리 줄여 둔 public webp를 그대로 쓰고 모션이 img 요소를 직접 다뤄 next/image를 쓰지 않음 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           ref={imageRef}
           src={current.image}
           alt=""
           draggable={false}
-          className="min-h-0 w-58.25 max-w-full flex-1 object-contain object-top drop-shadow-(--shadow-navi-bar)"
+          // 태블릿은 화면 폭에 비례해 키움(높이가 모자라면 object-contain이 줄임)
+          className="tablet:w-[45%] min-h-0 w-58.25 max-w-full flex-1 object-contain object-top drop-shadow-(--shadow-navi-bar)"
         />
       </div>
     </PageShell>

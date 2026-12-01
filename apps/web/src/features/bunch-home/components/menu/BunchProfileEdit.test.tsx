@@ -8,6 +8,8 @@ import { mockDb } from '@/mocks/db';
 import { MOCK_BUNCH_ID, MOCK_MY_MEMBER_ID } from '@/mocks/db/seed';
 import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
+import { getMyProfile } from '@/shared/api/myProfile';
+import { sharedKeys } from '@/shared/query/keys';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
 import { getBunchHome } from '../../api/bunchHome';
 import { BUNCH_HOME_PATHS } from '../../constants/paths';
@@ -304,7 +306,7 @@ describe('BunchProfileEditScreen', () => {
     expect(screen.queryAllByText('사용할 수 없는 번치 이름이에요')).toHaveLength(0);
   });
 
-  it('폼을 연 뒤 받은 값이 바뀌어도 입력·비교·저장 버전은 연 때 그대로다', async () => {
+  it('손대기 전에 새 버전을 받으면 그 값과 버전으로 다시 맞춘다(저장해 둔 값으로 먼저 연 경우)', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <BunchProfileEditScreen
@@ -313,6 +315,33 @@ describe('BunchProfileEditScreen', () => {
         onSave={onSave}
       />,
     );
+    rerender(
+      <BunchProfileEditScreen
+        initial={{ ...privateBunch, name: '새이름', profileVersion: 2 }}
+        onBack={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+    expect(screen.getByRole('textbox', { name: '번치 이름' })).toHaveProperty('value', '새이름');
+    expect(saveButton()).toHaveProperty('disabled', true);
+
+    await user.click(screen.getByRole('radio', { name: '공개' }));
+    await user.click(saveButton());
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ name: '새이름', expectedProfileVersion: 2 }),
+    );
+  });
+
+  it('바꾸는 중에 새 버전을 받으면 입력·비교·저장 버전은 연 때 그대로다', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <BunchProfileEditScreen
+        initial={{ ...privateBunch, profileVersion: 1 }}
+        onBack={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+    await user.click(screen.getByRole('radio', { name: '공개' }));
     // 다른 기기에서 이름이 바뀐 값을 뒤에서 다시 받음
     rerender(
       <BunchProfileEditScreen
@@ -325,9 +354,7 @@ describe('BunchProfileEditScreen', () => {
       'value',
       '퇴근런클럽',
     );
-    expect(saveButton()).toHaveProperty('disabled', true);
 
-    await user.click(screen.getByRole('radio', { name: '공개' }));
     await user.click(saveButton());
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ expectedProfileVersion: 1 }));
   });
@@ -545,20 +572,74 @@ describe('BunchProfileEdit', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('저장해 둔 값(앱 다시 열기)이 있어도 서버에서 새로 받은 값으로 연다', async () => {
+  it('저장해 둔 값이 있으면 스켈레톤 없이 바로 열고, 서버에서 새 버전을 받으면 그 값으로 맞춘다', async () => {
     makeMeOwner();
     const client = createTestQueryClient();
     const fresh = await getBunchHome(String(MOCK_BUNCH_ID));
-    // 지난번 저장본의 옛 이름
+    // 지난번 저장본의 옛 이름(그 뒤 다른 곳에서 저장돼 버전이 오름)
     client.setQueryData(['bunch-home', String(MOCK_BUNCH_ID), 'profile'], {
       ...fresh,
       bunch: { ...fresh.bunch, name: '옛이름' },
+      profileVersion: (fresh.profileVersion ?? 1) - 1,
     });
+    client.setQueryData(sharedKeys.me(), await getMyProfile());
     render(<BunchProfileEdit />, { wrapper: createQueryWrapper(client) });
 
-    expect(await screen.findByRole('textbox', { name: '번치 이름' })).toHaveProperty(
-      'value',
-      '여행쥬아',
+    expect(screen.getByRole('textbox', { name: '번치 이름' })).toHaveProperty('value', '옛이름');
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: '번치 이름' })).toHaveProperty(
+        'value',
+        '여행쥬아',
+      ),
+    );
+  });
+
+  it('저장해 둔 옛 버전으로 고치던 중 서버에서 새 버전을 받으면, 보내지 않고 최신 값으로 다시 열어 알린다', async () => {
+    makeMeOwner();
+    const client = createTestQueryClient();
+    const fresh = await getBunchHome(String(MOCK_BUNCH_ID));
+    client.setQueryData(['bunch-home', String(MOCK_BUNCH_ID), 'profile'], {
+      ...fresh,
+      bunch: { ...fresh.bunch, name: '옛이름' },
+      profileVersion: (fresh.profileVersion ?? 1) - 1,
+    });
+    client.setQueryData(sharedKeys.me(), await getMyProfile());
+    const put = vi.fn();
+    // 서버 응답을 손으로 풀어 받기 전·후를 나눔
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('/api/bunches/:bunchId/home', async () => {
+        await gate;
+        return ok(fresh);
+      }),
+      http.put('/api/bunches/:bunchId/profile', () => {
+        put();
+        return ok(null);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<BunchProfileEdit />, { wrapper: createQueryWrapper(client) });
+
+    // 서버 값을 처음 받기 전에는 고쳐도 저장하기가 막혀 있음
+    await user.click(screen.getByRole('radio', { name: '공개' }));
+    expect(saveButton()).toHaveProperty('disabled', true);
+    release();
+    await waitFor(() => expect(saveButton()).toHaveProperty('disabled', false));
+    // 고치던 입력은 지킴(새 버전으로 바꾸지 않음)
+    expect(screen.getByRole('textbox', { name: '번치 이름' })).toHaveProperty('value', '옛이름');
+
+    await user.click(saveButton());
+
+    expect(put).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith('일시적인 오류가 발생했어요. 다시 시도해 주세요');
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: '번치 이름' })).toHaveProperty(
+        'value',
+        '여행쥬아',
+      ),
     );
   });
 

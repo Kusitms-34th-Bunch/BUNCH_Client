@@ -84,7 +84,8 @@ function PageLoadingOverlay({ visible }: { visible: boolean }) {
       tabIndex={-1}
       data-page-loading={visible ? 'visible' : 'blocking'}
       className={cn(
-        'fixed inset-0 z-30 flex items-center justify-center outline-none',
+        // 겹쳐 뜬 화면(사진 상세 z-40) 위에서도 보이게 같은 층(나중에 붙는 포털이 위)
+        'fixed inset-0 z-40 flex items-center justify-center outline-none',
         visible && 'bg-overlay-dim-subtle',
       )}
     >

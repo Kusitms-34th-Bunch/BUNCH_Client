@@ -3,6 +3,7 @@ import type { components } from '@app/api-core/generated';
 import { z } from 'zod';
 import { bffApi, requestData } from '@/shared/api/client/bffApi';
 import { toDomainId } from '@/shared/api/client/ids';
+import { releasePickedPhotosOnSignOut } from '@/shared/api/logout';
 import { isSafeImageUrl } from '@/shared/lib/image/safeImageUrl';
 import { clearPendingInvitation } from '@/shared/lib/pendingInvitation';
 
@@ -70,5 +71,7 @@ export const withdraw = async (appleAuthorizationCode?: string) => {
   );
   // 보관 중인 초대 정보도 로그아웃과 같이 지움(기능명세 1.5.1)
   clearPendingInvitation();
+  // 로그아웃과 같이 쉘이 고른 사진을 놓게 함(쿠키를 지우기 전, 다음 계정 토큰으로 올라가지 않게)
+  await releasePickedPhotosOnSignOut();
   await bffApi.post('auth/logout').catch(() => undefined);
 };

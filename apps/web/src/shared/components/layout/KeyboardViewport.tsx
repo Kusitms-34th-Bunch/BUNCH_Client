@@ -17,6 +17,8 @@ const FOLLOW_MS = 300;
 const FOLLOWERS =
   '[data-app-frame] [data-page-shell] > [data-toast-anchor], [data-app-frame] > [data-safe-area-bottom]';
 const SPACER = '[data-app-frame] > [data-safe-area-bottom]';
+// 키보드가 열리고 닫히며 스크롤이 잘릴 수 있는 본문
+const MAINS = '[data-app-frame] main';
 // 쉘 알림과 보이는 높이가 이만큼 안쪽으로 다르면 같은 목표로 보고 처음부터 다시 움직이지 않음
 const SAME_TARGET_PX = 2;
 const FOLLOW_CURVE = [0.2, 0.8, 0.2, 1] as const;
@@ -75,16 +77,28 @@ export function KeyboardViewport() {
     const lift = (offset: number) => {
       for (const element of lifted) element.style.transform = `translate3d(0, ${offset}px, 0)`;
     };
-    // 열리는 동안 본문을 미리 스크롤할 수 있게 줄어들 만큼 임시로 늘린 아래 여백(높이를 줄인 뒤 걷음)
-    let roomed: { main: HTMLElement; previous: string } | null = null;
+    // 열리는 동안 임시로 늘린 본문 아래 여백(높이를 줄인 뒤 걷음, 같은 본문에 두 번 늘릴 수 있어 거꾸로 되돌림)
+    let roomed: { main: HTMLElement; previous: string }[] = [];
+    const addRoom = (main: HTMLElement, extra: number) => {
+      roomed.push({ main, previous: main.style.paddingBottom });
+      const current = Number.parseFloat(getComputedStyle(main).paddingBottom) || 0;
+      main.style.paddingBottom = `${current + extra}px`;
+    };
+    // 본문을 미리 스크롤할 수 있게 줄어들 만큼 여백을 늘림
     const makeRoom = (shrink: number) => {
       const active = document.activeElement;
       if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) return;
       const main = active.closest('main');
-      if (!main) return;
-      roomed = { main, previous: main.style.paddingBottom };
-      const current = Number.parseFloat(getComputedStyle(main).paddingBottom) || 0;
-      main.style.paddingBottom = `${current + shrink}px`;
+      if (main) addRoom(main, shrink);
+    };
+    // 따라 움직이는 동안 숨긴 입력란 커서(iOS가 움직이는 입력창과 다른 자리에 커서를 그리는 것으로 추정)
+    let caretHidden: { input: HTMLElement; previous: string } | null = null;
+    const hideCaret = () => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) return;
+      if (!lifted.some((element) => element.contains(active))) return;
+      caretHidden = { input: active, previous: active.style.caretColor };
+      active.style.caretColor = 'transparent';
     };
     const land = () => {
       for (const animation of running) animation.cancel();
@@ -95,8 +109,10 @@ export function KeyboardViewport() {
         element.style.willChange = '';
       }
       lifted = [];
-      if (roomed) roomed.main.style.paddingBottom = roomed.previous;
-      roomed = null;
+      for (const { main, previous } of roomed.reverse()) main.style.paddingBottom = previous;
+      roomed = [];
+      if (caretHidden) caretHidden.input.style.caretColor = caretHidden.previous;
+      caretHidden = null;
     };
     // 높이는 한 번만 바꾸고 아래 영역은 지금 보이는 자리에서 transform으로 따라감(FLIP, 매 프레임 높이를 바꾸면 끊김, #605)
     // 줄어들 때는 끝에(본문 아래가 키보드보다 먼저 잘리지 않게), 늘어날 때는(닫힘·낮아진 키보드) 먼저 바꿈
@@ -107,10 +123,31 @@ export function KeyboardViewport() {
       cancelAnimationFrame(heightFrame);
       const spacer = document.querySelector(SPACER);
       const before = spacer?.getBoundingClientRect().top ?? 0;
+      const grow = target === null || (committed !== null && target > committed);
+      // 열릴 때 아래 여백이 줄어 본문이 커지면, 끝까지 내려가 있던 본문(말풍선 진입 등)은 위치가 잘려 내용이 툭 내려옴
+      // 잘리기 전 위치를 재 두고 잘린 만큼 여백을 늘려 붙잡음(앞 움직임의 여백을 걷어도 같게, 높이를 줄인 뒤 걷음)
+      const held = grow
+        ? []
+        : [...document.querySelectorAll<HTMLElement>(MAINS)].map((main) => ({
+            main,
+            top: main.scrollTop,
+          }));
       land();
       if (target === null) root.removeAttribute('data-keyboard-open');
       else root.setAttribute('data-keyboard-open', '');
-      const grow = target === null || (committed !== null && target > committed);
+      for (const { main, top } of held) {
+        const cut = top - main.scrollTop;
+        if (cut < 1) continue;
+        addRoom(main, cut);
+        main.scrollTop = top;
+      }
+      // 늘어날 때 본문 스크롤이 남은 내용 높이에 맞춰 바로 잘리면 내용이 한 프레임에 툭 내려옴(#653)
+      const scrolled = grow
+        ? [...document.querySelectorAll<HTMLElement>(MAINS)].map((main) => ({
+            main,
+            top: main.scrollTop,
+          }))
+        : [];
       if (grow) commit(target);
       const end = grow ? 0 : target - (committed ?? window.innerHeight);
       const start = before - (spacer?.getBoundingClientRect().top ?? 0);
@@ -125,6 +162,7 @@ export function KeyboardViewport() {
       root.style.setProperty(BAND_VAR, `${Math.ceil(Math.abs(end - start))}px`);
       for (const element of lifted) element.style.willChange = 'transform';
       lift(start);
+      hideCaret();
       // 본문 안 입력란이 열림 내내 키보드 뒤에 있다가 끝에 튀지 않게 줄어들 만큼 미리 스크롤
       // 본문이 아직 줄지 않아 스크롤할 범위가 없을 수 있어 그만큼 아래 여백을 먼저 늘림
       if (!grow) {
@@ -140,6 +178,24 @@ export function KeyboardViewport() {
         const animations = lifted.map((element) =>
           element.animate(keyframes, { duration, easing: FOLLOW_EASING, fill: 'forwards' }),
         );
+        // 잘린 만큼 본문 내용을 제자리에 붙잡았다가 아래 영역과 같은 곡선으로 내려옴(FLIP)
+        // 직계 자식에 transform이 걸리는 동안 그 안의 fixed·sticky 요소는 기준이 바뀜(지금 입력 화면에는 없음)
+        for (const { main, top } of scrolled) {
+          const drop = top - main.scrollTop;
+          if (drop < 1) continue;
+          for (const child of main.children) {
+            if (typeof child.animate !== 'function') continue;
+            animations.push(
+              child.animate(
+                [
+                  { transform: `translate3d(0, ${-drop}px, 0)` },
+                  { transform: 'translate3d(0, 0, 0)' },
+                ],
+                { duration, easing: FOLLOW_EASING },
+              ),
+            );
+          }
+        }
         running = animations;
         // 중간에 다른 목표로 바뀌면(land가 취소) 끝 처리를 하지 않음
         void Promise.all(animations.map((animation) => animation.finished)).then(

@@ -36,12 +36,11 @@ test('읽지 않은 알림을 열면 그 번들로 가고, 모두 읽으면 헤�
   await expect(page.getByRole('link', { name: '알림', exact: true })).toBeVisible();
 });
 
-test('지운 번들을 가리키는 알림은 볼 수 없다는 화면으로 간다', async ({ page }) => {
+// 열기 응답(available: false)으로 알아 이동하지 않고 알림 목록에서 안내(#653)
+test('지운 번들을 가리키는 알림은 이동하지 않고 알림 목록에서 안내한다', async ({ page }) => {
   await page.goto('/bunch/notifications');
   await page.getByRole('button', { name: /^번들에 좋아요가 달렸어요/ }).click();
 
-  await expect(page).toHaveURL(/\/bunches\/1\/bundles\/9999$/);
-  await expect(
-    page.getByRole('heading', { name: '삭제되었거나 볼 수 없는 내용이에요', level: 1 }),
-  ).toBeVisible();
+  await expect(page.getByText('삭제된 번들이에요.')).toBeVisible();
+  await expect(page).toHaveURL(/\/bunch\/notifications$/);
 });

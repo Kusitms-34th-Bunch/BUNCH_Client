@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `core`(모든 앱이 쓴다).
 - Status: 구현됨(Storybook 렌더를 Figma 값과 대조함. 실기기·스크린 리더 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `TextField`(node `720:3803`). 변형(`varient`, Figma 철자) 3종 × 상태 5종이고, 이를 조합한 `Labled_Text_Field`(node `796:4808`)는 `web`의 `LabeledTextField`다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `TextField`(node `720:3803`). 변형(`varient`, Figma 철자) 3종 × 상태 5종이고, 이를 조합한 `Labled_Text_Field`(node `796:4808`)는 `core`의 `LabeledTextField`다.
 
 ## 목적과 범위
 
@@ -30,7 +30,7 @@
 
 ## Public API
 
-- Props: `label`(필수, 접근성 이름), `action`, `onClear`, `clearLabel`(기본 「입력 지우기」), `onEnterKey`, `enterKeyHint`(기본 `done`), `editing`, `disabled`, `value`·`onChange`·`placeholder`(기본 「글, 제목, 내용을 입력해주세요.」) 등 native `input` 속성(`type`·`size`·`ref`·`aria-label` 제외).
+- Props: `label`(필수, 접근성 이름), `action`, `onClear`, `clearLabel`(기본 「입력 지우기」), `onEnterKey`, `enterKeyHint`(기본 `done`), `editing`, `disabled`, `value`·`onChange`·`placeholder`(기본 「글, 제목, 내용을 입력해주세요.」) 등 native `input` 속성(`size`·`ref`·`aria-label` 제외). `type`은 `text`(기본)·`password`만 받는다(2026-12-01 #649, 어드민 로그인 비밀번호).
 - `className`은 입력창 바깥 행에 적용된다.
 - 호출자 소유 책임: 값과 `onClear` 처리, 버튼 영역의 동작·접근성 이름.
 

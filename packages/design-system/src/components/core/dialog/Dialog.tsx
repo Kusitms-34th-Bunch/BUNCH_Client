@@ -40,9 +40,10 @@ const Content = ({ className, backdropClassName, children, ref, ...props }: Dial
   return (
     <AlertDialog.Portal>
       {/* 모달 모션(BunchMood.spec): 딤 100ms 페이드 인, 닫힘은 패널과 같은 100ms 페이드 아웃 */}
+      {/* z-40: 겹쳐 뜬 화면(사진 상세 등 z-40) 위에서 열어도 가리지 않게. 같은 층에서는 나중에 붙는 포털이 위 */}
       <AlertDialog.Backdrop
         className={cn(
-          'bg-overlay-dim-subtle fixed inset-0 transition-opacity duration-100 ease-[cubic-bezier(0,0,0.15,1)] data-ending-style:opacity-0 data-ending-style:ease-[cubic-bezier(0.35,0,1,1)] data-starting-style:opacity-0 motion-reduce:transition-none',
+          'bg-overlay-dim-subtle fixed inset-0 z-40 transition-opacity duration-100 ease-[cubic-bezier(0,0,0.15,1)] data-ending-style:opacity-0 data-ending-style:ease-[cubic-bezier(0.35,0,1,1)] data-starting-style:opacity-0 motion-reduce:transition-none',
           backdropClassName,
         )}
       />
@@ -64,7 +65,7 @@ const Content = ({ className, backdropClassName, children, ref, ...props }: Dial
           popupRef.current
         }
         className={cn(
-          'bg-surface-primary rounded-r9 fixed top-1/2 left-1/2 flex max-h-[min(640px,calc(100dvh-32px))] w-77.75 max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto outline-none',
+          'bg-surface-primary rounded-r9 fixed top-1/2 left-1/2 z-40 flex max-h-[min(640px,calc(100dvh-32px))] w-77.75 max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto outline-none',
           // 패널: 중앙에서 scale 1.3→1·opacity 0→1 200ms, 닫힘은 크기 유지·100ms 페이드 아웃
           // 닫히는 동안 버튼을 다시 눌러 동작이 두 번 실행되지 않게 막음
           'transition-[scale,opacity] duration-200 ease-[cubic-bezier(0.03,0.4,0.1,1)] data-ending-style:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-ending-style:ease-[cubic-bezier(0.35,0,1,1)] data-starting-style:scale-130 data-starting-style:opacity-0 motion-reduce:transition-none',

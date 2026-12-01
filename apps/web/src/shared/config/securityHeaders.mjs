@@ -62,6 +62,7 @@ export const buildCsp = (env, { report = true, cloudflareAnalytics = true } = {}
       env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? env.NODE_ENV,
     );
   // Next 인라인 스크립트(하이드레이션 데이터)는 nonce 없이 'unsafe-inline'. nonce는 모든 페이지가 동적 렌더가 돼 보류
+  // nonce로 바꾸면 (app) layout의 세션 선행 요청 스크립트(earlySession, #658)에도 nonce를 넘겨야 함(없으면 조용히 막히고 기존 요청으로 동작)
   const cloudflare = cloudflareAnalytics
     ? { script: [CLOUDFLARE_ANALYTICS_SCRIPT], connect: [CLOUDFLARE_ANALYTICS_BEACON] }
     : { script: [], connect: [] };

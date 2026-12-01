@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { DiscardedResponseError } from '@/shared/lib/reportApiError';
 import { sharedKeys } from '@/shared/query/keys';
 import { getPinnedPlaces, removePinnedPlace } from '../api/pinnedPlaces';
 import { PLACES_MESSAGES } from '../constants/messages';
@@ -15,7 +16,7 @@ export const pinnedPlacesQueryOptions = (bunchId: string, memberId: string) =>
       // 실패로 두고 내 정보를 다시 받아 key가 새 번치로 옮겨가게 함(다른 기기에서 번치를 바꾼 경우)
       if (page.bunchId !== bunchId) {
         void client.invalidateQueries({ queryKey: sharedKeys.me() });
-        throw new Error(`pinned places bunch changed: ${page.bunchId}`);
+        throw new DiscardedResponseError(`pinned places bunch changed: ${page.bunchId}`);
       }
       return page;
     },

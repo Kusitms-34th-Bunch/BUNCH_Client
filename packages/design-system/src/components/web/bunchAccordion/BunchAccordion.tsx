@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { LineChevronDownMediumIcon, LineChevronUpMediumIcon } from '../../../icons';
 import { cn } from '../../../utils';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 
 // 열고 닫는 전환 시간(Figma 화면 설계서 MY 탈퇴하기: Smart Animate, Ease out, 200ms)
 const PANEL_DURATION_MS = 200;

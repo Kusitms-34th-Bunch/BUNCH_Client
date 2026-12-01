@@ -18,6 +18,13 @@
   --safe-area-right: var(--native-safe-area-right, env(safe-area-inset-right, 0px));
 }
 
+/* 태블릿(design-system tablet 변형)은 앱 틀을 화면 폭에 맞춤. 폰·데스크톱 브라우저는 430px 유지 */
+:root {
+  @variant tablet {
+    --app-max-width: 100%;
+  }
+}
+
 /* 코드로 준 초점(quietFocus)은 터치 기기(iOS가 테두리를 그림)에서 키 입력 전까지 테두리를 감춤
    층 밖에 두어 컴포넌트의 focus-visible 유틸리티보다 우선. 키보드로 돌아온 데스크톱은 그대로 보임 */
 @media (pointer: coarse) {

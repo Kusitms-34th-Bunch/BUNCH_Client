@@ -1,7 +1,6 @@
 'use client';
 
-import { Button, Checkbox, cn, Header } from '@app/design-system';
-import { PageHeader } from '@app/design-system/web';
+import { Button, Checkbox, Header, PageHeader, cn } from '@app/design-system';
 import { useEffect, useId, useState } from 'react';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';

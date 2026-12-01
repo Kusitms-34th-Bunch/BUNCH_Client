@@ -21,6 +21,8 @@ type BunchProfileEditScreenProps = {
   onSave: (_draft: BunchProfileDraft) => void;
   /** 저장 요청 중(저장하기를 막음) */
   saving?: boolean | undefined;
+  /** 저장하기만 막음(서버 값을 처음 받는 중) */
+  submitLocked?: boolean | undefined;
   /** 저장 때 서버가 이미 쓰는 이름이라고 거절한 이름(입력란에 사용 중으로 보임) */
   takenName?: string | null | undefined;
   /** 저장 때 서버가 금칙어로 거부한 이름·소개(입력란 아래 안내, 기능명세 5.5.5) */
@@ -40,6 +42,7 @@ export function BunchProfileEditScreen({
   onBack,
   onSave,
   saving = false,
+  submitLocked = false,
   takenName = null,
   prohibited = NO_PROHIBITED,
   checkName,
@@ -73,6 +76,7 @@ export function BunchProfileEditScreen({
       onBack={onBack}
       onSave={onSave}
       saving={saving}
+      submitLocked={submitLocked}
       takenName={takenName}
       prohibited={prohibited}
       checkName={checkName}

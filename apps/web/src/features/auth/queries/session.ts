@@ -3,7 +3,8 @@ import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { readPendingInvitation } from '@/shared/lib/pendingInvitation';
 import { sharedKeys } from '@/shared/query/keys';
 import { DEFAULT_STALE_TIME } from '@/shared/query/queryClient';
-import { getOnboarding } from '../api/onboarding';
+import { getOnboarding, readOnboarding } from '../api/onboarding';
+import { takeEarlySession } from '../lib/earlySession';
 import { type PostLoginDestinations, resolvePostLoginPath } from '../lib/postLoginPath';
 
 /**
@@ -15,6 +16,9 @@ export const sessionQueryOptions = () =>
   queryOptions({
     queryKey: sharedKeys.session(),
     queryFn: async ({ signal }) => {
+      // 첫 문서가 먼저 받은 200 응답이 있으면 그것으로(#658). 401·오류(null)는 아래에서 다시 요청해 재발급 흐름을 탐
+      const early = await takeEarlySession(signal);
+      if (early != null) return readOnboarding(early);
       try {
         return await getOnboarding(signal);
       } catch (error) {

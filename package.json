@@ -24,6 +24,8 @@
     "e2e:report": "playwright show-report",
     "e2e:install": "playwright install chromium webkit",
     "e2e:typecheck": "tsc -p e2e/tsconfig.json --noEmit",
+    "e2e:visual": "yarn workspace @app/design-system build-storybook && E2E_VISUAL=1 playwright test",
+    "e2e:visual:update": "yarn e2e:visual --update-snapshots",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "gen:feature-index": "node turbo/workflows/gen-feature-barrels.mjs",

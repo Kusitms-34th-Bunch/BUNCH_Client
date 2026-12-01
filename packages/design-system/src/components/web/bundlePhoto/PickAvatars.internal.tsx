@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { mergeRefs, useIntersectionObserver } from 'react-simplikit';
 import type { BundlePhotoItem } from './BundlePhoto';
 import { cn } from '../../../utils';
-import { ProfileImage } from '../profileImage';
+import { ProfileImage } from '../../core/profileImage';
 import pickMotion from './pickMotion.module.css';
 
 // 접힌 상태: 앞 사람일수록 진하고 오른쪽 위로 2px·1px씩 비껴 쌓임(Figma `PickAvatar`), 1~2명이면 그 수만큼
