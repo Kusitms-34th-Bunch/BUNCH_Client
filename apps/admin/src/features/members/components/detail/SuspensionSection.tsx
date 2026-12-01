@@ -1,7 +1,8 @@
 import { Button, LineAlertSmallIcon } from '@app/design-system';
 import { Dropdown } from '@app/design-system/admin';
 import { useId } from 'react';
-import { formatFullDate, suspensionEndDate } from '../../lib/format';
+import { suspensionEndDate } from '@/lib/date';
+import { formatFullDate } from '../../lib/format';
 import {
   MEMO_MAX_LENGTH,
   REPORT_REASON_LABEL,

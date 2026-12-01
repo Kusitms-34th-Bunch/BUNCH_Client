@@ -41,7 +41,7 @@
 - `src/routes`는 TanStack Router 파일 기반 route 정의와 route-level 설정만 담당한다.
 - `src/pages`는 화면을 조립하고, 사용자 행동 단위 로직은 `src/features`에 둔다.
 - 공용 UI는 `src/components`, API 호출은 `src/api`, 재사용 유틸리티는 `src/lib`에 둔다.
-- 기능의 query key(`features/<feature>/queries/keys.ts`)와 `queryOptions`·mutation hook(`queries/<리소스>.ts`)은 feature에 두고, 요청 함수는 `src/api/<리소스>.ts`에서 불러온다. 화면은 `queryClient`를 직접 다루지 않는다. 요청·응답 타입은 그 리소스를 쓰는 feature가 하나일 때 feature `model.ts`에 두고 `src/api`가 가져다 쓰며, 두 feature 이상이 쓰면 `src/api` 쪽으로 옮긴다(2026-12-01 #649).
+- 기능의 query key(`features/<feature>/queries/keys.ts`)와 `queryOptions`·mutation hook(`queries/<리소스>.ts`)은 feature에 두고, 요청 함수는 `src/api/<리소스>.ts`에서 불러온다. 화면은 `queryClient`를 직접 다루지 않는다. 요청·응답 타입(서버 계약)은 요청 함수와 같은 `src/api/<리소스>.ts`에 두고, feature는 그것을 가져다 쓴다. 의존은 `features → api` 한 방향이며 `src/api`는 `features`를 가져오지 않는다. 화면 문구·색·화면 상수는 feature `model.ts`에 둔다. api와 feature가 함께 쓰는 순수 함수는 `src/lib`에 둔다(2026-12-01 #649 리뷰).
 - 관리 화면 틀(사이드바 + 본문)은 `src/components/layout`의 `AdminLayout`이 맡고, 경로 없는 layout route `src/routes/_admin.tsx`에서 한 번만 쓴다. `_admin` 아래 화면은 `<main>`을 만들지 않고 틀이 만든다. `/login`처럼 사이드바가 없는 화면은 `_admin` 밖에 두고 자기 `<main>`을 둔다(2026-12-01 #646).
 - 새로운 공통화는 실제 두 곳 이상에서 필요해진 뒤에 한다.
 - route 파일에는 path, search validation, loader·prefetch, access control과 page 연결만 둔다. 화면 조립은 `pages`, 사용자 행동 단위는 `features`가 소유한다.

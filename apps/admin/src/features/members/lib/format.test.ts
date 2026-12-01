@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatFullDate, suspensionEndDate } from './format';
+import { suspensionEndDate } from '@/lib/date';
+import { formatDateTime, formatFullDate } from './format';
 
 describe('format', () => {
   it('일시를 「MM.DD HH:MM」로 보여 준다', () => {
