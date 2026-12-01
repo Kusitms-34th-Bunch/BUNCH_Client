@@ -192,4 +192,16 @@ describe('MembersScreen', () => {
     await waitFor(() => expect(router.state.location.search).toEqual({ page: 3 }));
     await waitFor(() => expect(rowNames()).toEqual([firstOnPage]));
   });
+
+  it('검색하지 않은 입력을 지우면 보던 페이지를 유지한다', async () => {
+    const router = renderScreen('/members?page=2');
+    await waitFor(() => expect(rowNames()).toHaveLength(5));
+
+    fireEvent.change(screen.getByRole('searchbox', { name: '닉네임 검색' }), {
+      target: { value: '경' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }));
+
+    expect(router.state.location.search).toEqual({ page: 2 });
+  });
 });

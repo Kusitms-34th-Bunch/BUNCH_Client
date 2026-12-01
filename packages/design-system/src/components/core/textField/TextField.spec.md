@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `core`(모든 앱이 쓴다).
 - Status: 구현됨(Storybook 렌더를 Figma 값과 대조함. 실기기·스크린 리더 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `TextField`(node `720:3803`). 변형(`varient`, Figma 철자) 3종 × 상태 5종이고, 이를 조합한 `Labled_Text_Field`(node `796:4808`)는 `web`의 `LabeledTextField`다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `TextField`(node `720:3803`). 변형(`varient`, Figma 철자) 3종 × 상태 5종이고, 이를 조합한 `Labled_Text_Field`(node `796:4808`)는 `core`의 `LabeledTextField`다.
 
 ## 목적과 범위
 

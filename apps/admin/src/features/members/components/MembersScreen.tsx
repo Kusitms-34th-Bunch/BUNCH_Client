@@ -137,7 +137,10 @@ export function MembersScreen() {
               // 결과 유무는 모든 탭 합계 기준(members.spec.md 「확인할 항목」)
               checkResult={(keyword) => checkSearch({ ...params, q: keyword, page: 1 })}
               onSearch={(keyword) => updateSearch({ q: keyword, page: undefined })}
-              onClear={() => updateSearch({ q: undefined, page: undefined })}
+              // 반영한 검색어가 있을 때만 검색 전 조건으로(검색하지 않은 입력을 지울 때는 보던 페이지 유지)
+              onClear={() => {
+                if (search.q) updateSearch({ q: undefined, page: undefined });
+              }}
             />
           </div>
           <div className="gap-s12 flex flex-col items-center">
