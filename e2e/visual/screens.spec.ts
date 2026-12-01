@@ -43,6 +43,8 @@ test.describe('로그인한 멤버', () => {
   test('번치 홈', async ({ page }) => {
     await page.goto('/bunch');
     await expect(page.getByRole('heading', { name: '여행쥬아' })).toBeVisible();
+    // 프로필은 먼저 그려지고 번들 목록은 따로 받아 그 사이 스켈레톤이 보임(받는 동안만 상태 문구가 있음)
+    await expect(page.getByText('번들을 불러오는 중이에요')).toHaveCount(0);
     await snap(page, 'bunch-home');
   });
 });
