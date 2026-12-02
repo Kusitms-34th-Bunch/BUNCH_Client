@@ -67,17 +67,20 @@ export type UploadStartOptions = {
  * 한 번 올리기의 결과
  * - `unavailable`: 쉘이 없거나 이전 쉘이라 올리지 못함(안내는 띄움), `failed`: 선택창을 열지 못함, `canceled`: 고르지 않음·권한 거부
  * - `done`: 올렸음. `photoIds`는 사진함에 들어간 사진(새로 저장·합쳐짐·내가 이미 올린 같은 사진)의 id를 고른 순서대로, `failed`는 올리지 못한 수
+ * - `unidentified`: 사진함에는 있지만 id를 모르는 수(쉘 백그라운드 전송의 빈 응답 본문 등)
  */
 export type UploadStartResult = {
   status: 'unavailable' | 'failed' | 'canceled' | 'done';
   photoIds: string[];
   failed: number;
+  unidentified: number;
 };
 
 const nothingUploaded = (status: UploadStartResult['status']): UploadStartResult => ({
   status,
   photoIds: [],
   failed: 0,
+  unidentified: 0,
 });
 
 type FinishOptions = Pick<UploadStartOptions, 'retry' | 'failuresOnly' | 'statusLine'>;
@@ -380,6 +383,9 @@ export function usePhotoUpload(bunchId: string | undefined) {
         ),
       ],
       failed: results.filter((result) => result.outcome.startsWith('failed')).length,
+      unidentified: results.filter(
+        (result) => (result.outcome === 'added' || result.outcome === 'skipped') && !result.photoId,
+      ).length,
     };
   };
 

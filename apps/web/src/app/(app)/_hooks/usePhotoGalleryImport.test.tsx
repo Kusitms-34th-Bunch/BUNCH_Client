@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DraftPhoto } from '@/features/bundle/lib/types';
+import type * as PhotoUpload from '@/features/photo-box/hooks/usePhotoUpload';
 import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { BUNDLE_MESSAGES } from '@/features/bundle/constants/messages';
 import { PHOTO_BOX_MESSAGES } from '@/features/photo-box/constants/messages';
@@ -38,6 +39,22 @@ vi.mock('@/shared/bridge/client', () => ({
     openAppSettings: bridge.openAppSettings,
   },
 }));
+
+// 쉘 백그라운드 전송의 결과(id 모름)를 직접 주려고 올리기 결과만 바꿔 끼움. 비우면 실제 올리기
+const uploadResult = vi.hoisted(() => ({
+  current: undefined as PhotoUpload.UploadStartResult | undefined,
+}));
+vi.mock('@/features/photo-box/hooks/usePhotoUpload', async (importOriginal) => {
+  const actual = await importOriginal<typeof PhotoUpload>();
+  return {
+    ...actual,
+    usePhotoUpload: (id: string | undefined) => {
+      const real = actual.usePhotoUpload(id);
+      const fixed = uploadResult.current;
+      return fixed ? { start: () => Promise.resolve(fixed) } : real;
+    },
+  };
+});
 
 const bunchId = String(MOCK_BUNCH_ID);
 
@@ -109,6 +126,7 @@ const render = (options: {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  uploadResult.current = undefined;
   bridge.readPickedPhoto.mockImplementation((id: string) => Promise.resolve(imageOf(id)));
   bridge.releasePickedPhotos.mockResolvedValue(undefined);
 });
@@ -379,5 +397,30 @@ describe('usePhotoGalleryImport', () => {
     const [next] = replacePhotos.mock.calls[0]!;
     expect(next).toHaveLength(19);
     expect(next.at(-1)?.sourcePhotoId).toBe('9001');
+  });
+
+  it('id를 모르는 사진(쉘 백그라운드 전송의 빈 응답)이 있으면 아는 사진만 붙이고 번들에 못 붙였다고 알린다', async () => {
+    uploadResult.current = { status: 'done', photoIds: ['9001'], failed: 0, unidentified: 1 };
+    const { result, replacePhotos } = render({});
+
+    act(() => result.current.importFromGallery(5));
+
+    await waitFor(() => expect(replacePhotos).toHaveBeenCalledTimes(1));
+    expect(replacePhotos).toHaveBeenCalledWith(
+      [draftPhoto('draft-1', '1'), expect.objectContaining({ sourcePhotoId: '9001' })],
+      { partialAdd: true, requested: undefined },
+    );
+    expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.photosChangeFailed);
+  });
+
+  it('올라간 사진의 id를 하나도 모르면 붙이지 않고 번들에 못 붙였다고 알린다', async () => {
+    uploadResult.current = { status: 'done', photoIds: [], failed: 0, unidentified: 2 };
+    const { result, replacePhotos } = render({});
+
+    act(() => result.current.importFromGallery(5));
+
+    await waitFor(() => expect(result.current.importing).toBeUndefined());
+    expect(replacePhotos).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.photosChangeFailed);
   });
 });
