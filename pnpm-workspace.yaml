@@ -36,6 +36,8 @@ catalog:
   rolldown: ^1.2.0
   storybook: ^10.5.2
   typescript: ~6.0.3
+  # 타입 검사 CLI만 TS 7. 같은 typescript 패키지라 pnpm이 높은 버전의 tsc를 연결(tsserver·API는 TS 6, 결정 036)
+  '@typescript/native': npm:typescript@^7.0.2
   vite: ^8.1.5
   vitest: ^4.1.10
   zod: ^4.6.5

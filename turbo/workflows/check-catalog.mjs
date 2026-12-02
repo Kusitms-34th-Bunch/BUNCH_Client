@@ -28,6 +28,7 @@ const CATALOG_DEPENDENCIES = new Set([
   'rolldown',
   'storybook',
   'typescript',
+  '@typescript/native',
   'vite',
   'vitest',
 ]);
