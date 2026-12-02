@@ -35,7 +35,7 @@
   - 404 `INVITE_001`(없음·만료·폐기, 구분하지 않음): 토스트 「유효하지 않은 링크입니다.」, 이동하지 않고 보관하지 않는다.
   - 그 밖(네트워크·서버): 토스트 「일시적인 오류가 발생했어요. 다시 시도해 주세요」, 다시 누를 수 있다.
 - 「앱 설치하기」: Figma대로 활성 모양(검정 `primary`, 2026-11-24 색상 변경으로 회색 `secondary`에서 변경)이다. 외부 주소로 가는 동작이라 링크(`ButtonLink`, `<a href>`)이고 같은 탭에서 App Store 앱 페이지(`APP_STORE_URL`, `https://apps.apple.com/app/id6834488511`)를 연다(기능명세 2.7.1, 인앱 브라우저의 새 탭 차단을 피함). iPhone·iPad가 아니면(Android·PC, iPadOS는 Mac처럼 알려 터치 지점 수로 구분) 링크 대신 같은 모양의 버튼으로 그리고, 누르면 토스트 「지금은 iOS 앱만 지원해요.」(기획 원문 없는 임시 문구)를 띄운다. 서버·hydration은 링크로 그린다.
-- 앱 안(쉘 WebView, `isNativeShell`): 유니버셜 링크로 앱이 열려 쉘이 이 경로를 연 경우다. 「앱 설치하기」를 그리지 않고(서버·hydration은 앱 밖으로 그린 뒤 사라짐), iOS 시스템 탭 바는 layout의 `NativeTabBarVisibility`가 숨긴다. 누르지 않아도 한 번 바로 확인한다. 성공하면 `router.replace`로 이어 가서 뒤로 가기로 돌아와 다시 확인되지 않는다. 실패(무효·형식 오류·일시 오류)는 토스트를 띄우고 이 화면에 머물며 「초대장 확인하기」로 다시 시도할 수 있고, 처음 실행이면 접근 가드를 거치지 않아 이 화면이 앱 스플래시를 닫는다(`appBridge.appReady`).
+- 앱 안(쉘 WebView, `isNativeShell`): 유니버셜 링크로 앱이 열려 쉘이 이 경로를 연 경우다. 진입 화면 자체를 숨긴 채 확인한다. 서버·hydration은 앱 밖 화면(설치 버튼)으로 그려지므로, route의 인라인 스크립트가 문서를 읽는 중 `<html data-native-shell>`을 남기고 진입 화면(`main`)은 첫 페인트부터 숨는다(#686). 확인이 1초를 넘기면 `PageLoading`은 진입 화면 밖에서 보인다. 숨긴 동안은 body 배경(흰색)이 보이고, bfcache로 복원되면 자동 확인을 다시 하지 않아 진입 화면을 보인다. JS가 뜨지 않으면(번들 로드·hydration 실패) 진입 화면이 숨은 채 남는다(한계). iOS 시스템 탭 바는 layout의 `NativeTabBarVisibility`가 숨긴다. 누르지 않아도 한 번 바로 확인한다. 성공하면 `router.replace`로 이어 가서 뒤로 가기로 돌아와 다시 확인되지 않는다. 실패(무효·형식 오류·일시 오류)는 진입 화면을 보이고(`data-shown`) 토스트를 띄우며 이 화면에 머물고 「초대장 확인하기」로 다시 시도할 수 있고, 처음 실행이면 접근 가드를 거치지 않아 이 화면이 앱 스플래시를 닫는다(`appBridge.appReady`).
 - Smart App Banner: route metadata의 `itunes`(`appId`, 「열기」가 앱에 넘기는 `appArgument` = 이 초대 링크). iPhone·iPad Safari에서만 Safari가 그린다(모양 변경 불가, 인앱 브라우저·앱 WebView에는 없음).
 - 동작 줄이기: `@media (prefers-reduced-motion: reduce)`에서 이동 없이 투명도 변화만 재생한다.
 - 토스트: 두 버튼이 있는 하단 영역에 `data-toast-anchor="wrapper"`를 달아 토스트가 버튼 영역 바로 위 4px에 뜬다(로그인 화면과 같은 방식).
@@ -63,7 +63,7 @@
 
 ## 검증
 
-- [x] 관련 test: `InviteEntry.test.tsx`(두 버튼과 색 클래스, 앱 설치하기 연결과 iOS가 아닌 기기 안내, 토스트 앵커, 유효·무효·형식 오류·일시 오류, 중복 탭, 확인 중 안내, CSS 모션 클래스·숨김 클래스 없음·장식 aria-hidden), `InviteEntry.shell.test.tsx`(앱 안: 설치 버튼 숨김, 자동 확인 한 번, replace, 실패 시 머묾·스플래시 닫기), `api/invitation.test.ts`
+- [x] 관련 test: `InviteEntry.test.tsx`(두 버튼과 색 클래스, 앱 설치하기 연결과 iOS가 아닌 기기 안내, 토스트 앵커, 유효·무효·형식 오류·일시 오류, 중복 탭, 확인 중 안내, CSS 모션 클래스·숨김 클래스 없음·장식 aria-hidden), `InviteEntry.shell.test.tsx`(앱 안: 설치 버튼 숨김, 자동 확인 한 번, replace, 확인 중 숨김, 실패 시 보임·머묾·스플래시 닫기, 쉘 표시 스크립트), `api/invitation.test.ts`
 - [ ] Figma와 실제 렌더 비교(레이아웃·색·모션), 375·390px과 큰 화면, 가로 넘침: 하지 못함(브라우저 확인 도구 없음)
 - [ ] 키보드·초점, 스크린 리더 낭독: 하지 못함
 - [ ] 실기기(카카오톡 인앱 브라우저·Safari): 하지 못함
