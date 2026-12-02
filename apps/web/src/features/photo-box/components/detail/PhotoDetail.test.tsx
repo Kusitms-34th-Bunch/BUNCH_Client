@@ -145,6 +145,17 @@ describe('PhotoDetail', () => {
     expect(replace).toHaveBeenCalledWith(PHOTO_BOX_PATHS.list);
   });
 
+  it('사진함 위에 겹쳐 연 상세는 나갈 때 사진함 주소로 replace하지 않고 한 번만 뒤로 간다(#664)', async () => {
+    render(<PhotoDetail photoId={firstId} inOverlay />);
+    await loaded();
+
+    screenProps?.onLeave();
+    screenProps?.onLeave();
+
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('화면에서 사진을 삭제해 목록에서 사라져도 「삭제된 사진이에요」 안내와 이동을 따로 하지 않는다', async () => {
     render(<PhotoDetail photoId={firstId} />);
     await loaded();

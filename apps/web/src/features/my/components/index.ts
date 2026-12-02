@@ -3,6 +3,7 @@
 
 export { AdminTransferRoute } from './withdrawal/AdminTransferRoute';
 export { MyRoute } from './home/MyRoute';
+export { MyTabSkeleton } from './home/MyTabSkeleton';
 export { NotificationSettingsRoute } from './notifications/NotificationSettingsRoute';
 export { ProfileEditRoute } from './profile/ProfileEditRoute';
 export { TermsAndPrivacyRoute } from './terms/TermsAndPrivacyRoute';

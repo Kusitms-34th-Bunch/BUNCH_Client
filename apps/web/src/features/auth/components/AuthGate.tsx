@@ -28,6 +28,11 @@ const readHasPendingInvitation = () => readPendingInvitation() !== null;
 type AuthGateProps = {
   /** 가입을 마친 사용자의 도착 화면 경로(다른 feature 소유라 route가 전달) */
   destinations: PostLoginDestinations;
+  /**
+   * 로그인 확인 중에 빈 화면 대신 그릴 탭 첫 화면 스켈레톤과 그 경로(route가 조합, #664)
+   * 데이터 없는 모양이라 확인 전에도 그림. 누를 수 없게 막고 iOS 쉘이 탭 전환 시점으로 읽는 표식(data-tab-skeleton)을 붙임
+   */
+  pendingSkeleton?: { paths: readonly string[]; element: ReactNode } | undefined;
   children: ReactNode;
 };
 
@@ -38,7 +43,7 @@ type AuthGateProps = {
  * 비로그인(401)은 `sessionQueryOptions`가 `null`로 주고, 그 밖의 실패는 안내와 다시 시도(어디로 보낼지 모르므로 화면을 열지 않음)
  * 상태가 바뀌는 동작(로그인·약관 저장·가입 완료)은 `sharedKeys.session()`을 새 상태로 맞춰야 이 판단이 갱신됨(무효화 또는 캐시 갱신)
  */
-export function AuthGate({ destinations, children }: AuthGateProps) {
+export function AuthGate({ destinations, pendingSkeleton, children }: AuthGateProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { data, isFetching, isPending, refetch } = useQuery(sessionQueryOptions());
@@ -187,6 +192,18 @@ export function AuthGate({ destinations, children }: AuthGateProps) {
     (redirectTo && !leavingSignup && !leavingLogin) ||
     (session.kind === 'member' && !ownerReady && !leavingLogin)
   ) {
+    if (!redirectTo && pendingSkeleton?.paths.includes(pathname)) {
+      return (
+        <>
+          <p role="status" className="sr-only">
+            로그인 상태를 확인하는 중이에요
+          </p>
+          <div inert data-tab-skeleton="" className="contents">
+            {pendingSkeleton.element}
+          </div>
+        </>
+      );
+    }
     return (
       <>
         <p role="status" className="sr-only">

@@ -3,7 +3,7 @@
 import { ApiError } from '@app/api-core';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageLoading } from '@/shared/components/loading/PageLoading';
 import { useBackOr } from '@/shared/hooks/useBackOr';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
@@ -28,15 +28,26 @@ const toOriginalSrcMap = (
 type PhotoDetailProps = {
   /** route에서 형식을 검증한 사진 id. 형식이 틀렸으면 undefined */
   photoId: string | undefined;
+  /** 사진함 위에 겹쳐 연 상세(@overlay). 나갈 때 뒤로 감 */
+  inOverlay?: boolean | undefined;
 };
 
 /**
  * `/photos/[photoId]` 사진 상세: 사진 데이터와 동작을 가져와 화면에 연결
  * 없는 사진(삭제됨·잘못된 id)은 「삭제된 사진이에요」 토스트 뒤 사진함으로 이동
  */
-export function PhotoDetail({ photoId }: PhotoDetailProps) {
+export function PhotoDetail({ photoId, inOverlay = false }: PhotoDetailProps) {
   const router = useRouter();
   const backOr = useBackOr();
+  // 겹쳐 연 상세에서는 사진함 주소로 replace·push해도 Next가 이동하지 않아(#664) 쌓인 사진함으로 뒤로 감
+  // 뒤로 가기는 두 번 부르면 사진함보다 더 뒤로 가므로 한 번만(겹친 상세는 늘 push로 열려 돌아갈 기록이 있음)
+  const left = useRef(false);
+  const leave = useCallback(() => {
+    if (left.current) return;
+    left.current = true;
+    if (inOverlay) router.back();
+    else router.replace(PHOTO_BOX_PATHS.list);
+  }, [inOverlay, router]);
   const { state, actions } = usePhotoBox();
   const data = state.kind === 'ready' ? state.data : undefined;
   const currentYear = useCurrentYear();
@@ -82,27 +93,27 @@ export function PhotoDetail({ photoId }: PhotoDetailProps) {
   const unavailable = state.kind === 'error' || state.kind === 'no-bunch';
 
   useEffect(() => {
-    if (unavailable) router.replace(PHOTO_BOX_PATHS.list);
-  }, [unavailable, router]);
+    if (unavailable) leave();
+  }, [unavailable, leave]);
 
   useEffect(() => {
     if (!goneOnServer) return;
     toastAfterNavigation(PHOTO_BOX_MESSAGES.deletedPhoto);
     void invalidatePhotos();
-    router.replace(PHOTO_BOX_PATHS.list);
-  }, [goneOnServer, invalidatePhotos, router]);
+    leave();
+  }, [goneOnServer, invalidatePhotos, leave]);
 
   useEffect(() => {
     if (!vanished || ownChange.current) return;
     toastAfterNavigation(PHOTO_BOX_MESSAGES.deletedPhoto);
-    router.replace(PHOTO_BOX_PATHS.list);
-  }, [vanished, router]);
+    leave();
+  }, [vanished, leave]);
 
   useEffect(() => {
     if (!missing) return;
     toastAfterNavigation(PHOTO_BOX_MESSAGES.deletedPhoto);
-    router.replace(PHOTO_BOX_PATHS.list);
-  }, [missing, router]);
+    leave();
+  }, [missing, leave]);
 
   // 삭제로 사진이 사라진 직후에는 마지막 화면을 유지해 로딩으로 바뀌는 깜빡임 없이 이탈 흐름(토스트·이동)이 이어지게 함
   const [lastPhotos, setLastPhotos] = useState(photosWithOriginal);
@@ -136,7 +147,7 @@ export function PhotoDetail({ photoId }: PhotoDetailProps) {
       actions={guardedActions}
       // 직접 주소로 들어와 돌아갈 기록이 없으면 사진함으로 이동
       onBack={() => backOr(PHOTO_BOX_PATHS.list)}
-      onLeave={() => router.replace(PHOTO_BOX_PATHS.list)}
+      onLeave={leave}
       // 넘길 때마다 Next 이동 없이 주소만 맞춰 새로고침·공유가 현재 사진을 가리키게 함
       onPhotoChange={(id) => {
         setCurrentId(id);

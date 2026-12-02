@@ -10,6 +10,7 @@ import { PushOpenNavigator } from '@/features/bunch-home/components/notification
 import { BUNCH_HOME_PATHS } from '@/features/bunch-home/constants/paths';
 import { NativeTabBarVisibility } from '@/features/main-navigation/components/NativeTabBarVisibility';
 import { NativeTabSync } from '@/features/main-navigation/components/NativeTabSync';
+import { MAIN_TAB_PATHS } from '@/features/main-navigation/constants/tabs';
 import { ONBOARDING_PATHS } from '@/features/onboarding/constants/paths';
 import { AppFrame } from '@/shared/components/layout/AppFrame';
 import { KeyboardViewport } from '@/shared/components/layout/KeyboardViewport';
@@ -20,6 +21,7 @@ import { pretendardFontStyle } from '../fonts/pretendard';
 import { AppTransitions } from './AppTransitions';
 import { PendingToast } from './PendingToast';
 import { RouteFocus } from './RouteFocus';
+import { TabPendingSkeleton } from './TabPendingSkeleton';
 
 // 일반 화면 틀(폭·Safe Area·높이) — 전체 화면 캔버스 화면은 이 group 밖에 배치
 // AppOnlyGate: 이 group의 화면은 앱 쉘 안에서만 열고 브라우저에서는 앱 설치 안내(초대장 /invite는 group 밖이라 그대로 열림)
@@ -41,6 +43,8 @@ const DESTINATIONS = {
   bunchStart: ONBOARDING_PATHS.start,
   inviteEntry: ONBOARDING_PATHS.joinBunchEnter,
 };
+// 로그인 확인 중에 스켈레톤을 그리는 탭 첫 화면(TabPendingSkeleton, #664)
+const TAB_SKELETON_PATHS: readonly string[] = Object.values(MAIN_TAB_PATHS);
 // 로그아웃·탈퇴·세션 만료 뒤 도착하는 로그인 전 화면
 const SIGNED_OUT_PATHS = [INTRO_PATH, LOGIN_PATH];
 
@@ -62,7 +66,10 @@ export default function AppLayout({
         <style>{pretendardFontStyle}</style>
         <AppOnlyGate fallback={<AppInstallGuide />}>
           <AppFrame>
-            <AuthGate destinations={DESTINATIONS}>
+            <AuthGate
+              destinations={DESTINATIONS}
+              pendingSkeleton={{ paths: TAB_SKELETON_PATHS, element: <TabPendingSkeleton /> }}
+            >
               {/* 사진 상세처럼 위에 겹쳐 띄운 화면(overlay)이 있는 동안 뒤 화면은 inert(data-overlay-under) */}
               <div data-overlay-under="" className="contents">
                 <AppTransitions>{children}</AppTransitions>

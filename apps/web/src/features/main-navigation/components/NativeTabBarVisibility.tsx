@@ -19,9 +19,9 @@ const HELD_BOTTOM = '--native-tab-bar-held-bottom';
 const HOLD_RELEASE_MS = 2000;
 
 /**
- * 시트·대화상자로 탭 바를 숨기는 동안 아래 Safe Area를 숨기기 전 값으로 붙잡음
- * 쉘이 탭 바 높이를 빼면 본문이 늘어 가운데 내용(빈 상태)이 내려가고, 닫으면 다시 올라가는 흔들림 방지. 값이 돌아온 뒤 놓음
- * 탭 경로에서 연 시트·대화상자·선택 모드만 대상(경로가 바뀌는 겹친 사진 상세는 뒤 화면이 가려져 제외)
+ * 탭 바를 숨기는 동안 아래 Safe Area를 숨기기 전 값으로 붙잡음(시트·대화상자·선택 모드, 탭 밖 화면에 가 있는 동안)
+ * 시트: 쉘이 탭 바 높이를 빼면 본문이 늘어 가운데 내용(빈 상태)이 내려가고, 닫으면 다시 올라가는 흔들림 방지
+ * 탭 밖 화면: 돌아온 탭 화면이 탭 바 없는 여백으로 스크롤을 복원해 맨 아래 위치가 잘렸다 올라가는 것 방지. 값이 돌아온 뒤 놓음
  */
 function useHoldBottomWhileHidden(hold: boolean) {
   // 놓기를 기다리는 중이면 그 값과 취소 함수(바로 다시 열면 이미 줄어든 값이 아니라 붙잡던 값을 이어 씀)
@@ -76,7 +76,10 @@ export function NativeTabBarVisibility({ exitPaths = [] }: { exitPaths?: readonl
   const pathname = usePathname();
   const modalOpen = useModalOpen(HIDE_TAB_BAR_SELECTOR);
   const exiting = exitPaths.includes(pathname);
-  useHoldBottomWhileHidden(isNativeShell() && !exiting && tabPaths.includes(pathname) && modalOpen);
+  // 탭 밖 화면은 이 값을 쓰지 않아(탭 화면 (main) 레이아웃만 씀) 머무는 동안 붙잡아도 그 화면에는 영향 없음
+  useHoldBottomWhileHidden(
+    isNativeShell() && !exiting && (!tabPaths.includes(pathname) || modalOpen),
+  );
 
   useEffect(() => {
     if (!isNativeShell() || !exiting) return;

@@ -7,15 +7,16 @@
 static const NSTimeInterval kTabCrossfadeDuration = 0.08;
 // 들어오는 탭 WebView를 기다리는 최대 시간. 다시 붙은 WebView는 약 60ms 빈 화면이라 그린 뒤 페이드
 static const NSTimeInterval kWebViewPaintTimeout = 0.15;
-// 웹이 아직 다 그리지 않은 탭(`data-app-ready` 없음)은 그때까지 지금 화면을 둠(빈 흰 화면 대신, #608)
-static const NSTimeInterval kWebViewReadyTimeout = 0.6;
+// 웹이 아직 아무것도 그리지 않은 탭은 그릴 때까지 지금 화면을 둠(빈 흰 화면 대신, #608)
+// 로그인 확인 중이면 웹이 탭 스켈레톤(`[data-tab-skeleton]`)을 그려 그때 바로 바꿈(#664)
+static const NSTimeInterval kWebViewReadyTimeout = 0.3;
 // 기다리는 전환을 애니메이션 없이 바로 끝냄. 기다리는 동안 다른 탭을 누르면 부름(연달아 누른 탭이 버려지지 않게, #587)
 static void (^BNFinishWaitingTransition)(void) = nil;
 // 기다리는 전환의 번호(겹친 전환이 남의 끝내기를 지우지 않게)
 static NSUInteger BNWaitingTransitionId = 0;
 static NSString *const kWebViewPaintScript =
-    @"const ready = () => document.documentElement.hasAttribute('data-app-ready');"
-    @"if (!ready()) await new Promise((r) => { const end = Date.now() + 600;"
+    @"const ready = () => document.documentElement.hasAttribute('data-app-ready') || document.querySelector('[data-tab-skeleton]') !== null;"
+    @"if (!ready()) await new Promise((r) => { const end = Date.now() + 300;"
     @"  const t = setInterval(() => { if (ready() || Date.now() > end) { clearInterval(t); r(); } }, 30); });"
     @"await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))";
 
@@ -120,8 +121,8 @@ static WKWebView *BNFindWebView(UIView *view)
              completionHandler:^(__unused id result, __unused NSError *error) {
                fade();
              }];
-  // 상한: 다 그린 탭은 0.15초(전과 같음), 아직이면 0.6초
-  [webView evaluateJavaScript:@"document.documentElement.hasAttribute('data-app-ready')"
+  // 상한: 다 그렸거나 스켈레톤을 그린 탭은 0.15초, 아직이면 0.3초
+  [webView evaluateJavaScript:@"document.documentElement.hasAttribute('data-app-ready') || document.querySelector('[data-tab-skeleton]') !== null"
                       inFrame:nil
                inContentWorld:WKContentWorld.defaultClientWorld
             completionHandler:^(id result, __unused NSError *error) {

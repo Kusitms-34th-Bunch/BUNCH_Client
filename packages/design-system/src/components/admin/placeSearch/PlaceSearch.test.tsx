@@ -373,4 +373,42 @@ describe('PlaceSearch', () => {
     );
     expect(screen.getByRole('button', { name: '직접 입력하기' })).toHaveProperty('disabled', true);
   });
+
+  it('고르면 고른 장소를 낭독하고, 다시 입력하면 비우며, Esc로 되돌리면 다시 낭독한다', async () => {
+    const Controlled = () => {
+      const [query, setQuery] = useState('');
+      const [selected, setSelected] = useState<PlaceSearchResult | null>(null);
+      return (
+        <PlaceSearch
+          {...COPY}
+          query={query}
+          onQueryChange={setQuery}
+          status={query ? 'results' : 'idle'}
+          results={RESULTS}
+          selected={selected}
+          onSelect={setSelected}
+          formatSelectedLabel={(name) => `${name} 선택됨`}
+        />
+      );
+    };
+    render(<Controlled />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('combobox', { name: '장소검색' });
+
+    await user.type(input, '플로디');
+    await user.click(screen.getByRole('option', { name: /연남점/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('플로디스튜디오 연남점 선택됨'),
+    );
+
+    // 다시 입력한 뒤 비우면 검색 패널이 닫혀 선택 알림 자리가 보이는데, 지난 선택이 남지 않아야 함
+    await user.type(input, '성');
+    await user.clear(input);
+    expect(screen.getByRole('status').textContent).toBe('');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('플로디스튜디오 연남점 선택됨'),
+    );
+  });
 });

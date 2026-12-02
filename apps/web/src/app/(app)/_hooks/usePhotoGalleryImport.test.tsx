@@ -26,10 +26,20 @@ const bridge = vi.hoisted(() => ({
   readPickedPhoto: vi.fn(),
   releasePickedPhotos: vi.fn(),
   openAppSettings: vi.fn(),
+  uploadPickedPhotos: vi.fn(),
+  listeners: new Set<(_event: unknown) => void>(),
 }));
 vi.mock('@/shared/bridge/client', () => ({
   isNativeShell: () => true,
+  // 쉘 백그라운드 전송의 사진별 결과 이벤트
+  appBridge: {
+    addEventListener: (_name: string, listener: (_event: unknown) => void) => {
+      bridge.listeners.add(listener);
+      return () => bridge.listeners.delete(listener);
+    },
+  },
   photoUploadBridge: {
+    uploadPickedPhotos: bridge.uploadPickedPhotos,
     isNativeMethodAvailable: () => true,
     pickGalleryImages: bridge.pickGalleryImages,
     capturePhoto: bridge.capturePhoto,
@@ -71,6 +81,20 @@ const picked = (...ids: string[]) => ({
   photos: ids.map((id) => ({ id })),
 });
 
+// 쉘이 백그라운드 전송을 맡고 사진별 응답(HTTP 상태·본문)을 보냄. 빈 본문 2xx는 앱이 멈춘 사이 끝난 전송
+const shellResponds = (responses: Record<string, string>) =>
+  bridge.uploadPickedPhotos.mockImplementation(({ uploadBatchId }: { uploadBatchId: string }) => {
+    queueMicrotask(() => {
+      for (const [id, body] of Object.entries(responses)) {
+        const event = { type: 'uploaded', uploadBatchId, id, status: 201, body };
+        bridge.listeners.forEach((listener) => listener(event));
+      }
+    });
+    return Promise.resolve({ status: 'started' });
+  });
+const storedBody = (photoId: number) =>
+  JSON.stringify({ success: true, data: { photoId, result: 'STORED' }, error: null });
+
 // 올릴 때마다 서버가 정해 주는 사진함 사진 id(9001부터). 실패시킬 순번은 따로 받음
 const serveUploads = (failAt: number[] = []) => {
   let calls = 0;
@@ -109,6 +133,9 @@ const render = (options: {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  bridge.listeners.clear();
+  // 기본은 쉘이 맡지 않음(웹이 직접 올림)
+  bridge.uploadPickedPhotos.mockResolvedValue({ status: 'unsupported' });
   bridge.readPickedPhoto.mockImplementation((id: string) => Promise.resolve(imageOf(id)));
   bridge.releasePickedPhotos.mockResolvedValue(undefined);
 });
@@ -379,5 +406,32 @@ describe('usePhotoGalleryImport', () => {
     const [next] = replacePhotos.mock.calls[0]!;
     expect(next).toHaveLength(19);
     expect(next.at(-1)?.sourcePhotoId).toBe('9001');
+  });
+
+  it('id를 모르는 사진(쉘 백그라운드 전송의 빈 응답)이 있으면 아는 사진만 붙이고 번들에 못 붙였다고 알린다', async () => {
+    bridge.pickGalleryImages.mockResolvedValue(picked('p1', 'p2'));
+    shellResponds({ p1: storedBody(9001), p2: '' });
+    const { result, replacePhotos } = render({});
+
+    act(() => result.current.importFromGallery(5));
+
+    await waitFor(() => expect(replacePhotos).toHaveBeenCalledTimes(1));
+    expect(replacePhotos).toHaveBeenCalledWith(
+      [draftPhoto('draft-1', '1'), expect.objectContaining({ sourcePhotoId: '9001' })],
+      { partialAdd: true, requested: undefined },
+    );
+    expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.photosChangeFailed);
+  });
+
+  it('올라간 사진의 id를 하나도 모르면 붙이지 않고 번들에 못 붙였다고 알린다', async () => {
+    bridge.pickGalleryImages.mockResolvedValue(picked('p1', 'p2'));
+    shellResponds({ p1: '', p2: '' });
+    const { result, replacePhotos } = render({});
+
+    act(() => result.current.importFromGallery(5));
+
+    await waitFor(() => expect(result.current.importing).toBeUndefined());
+    expect(replacePhotos).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.photosChangeFailed);
   });
 });

@@ -70,6 +70,8 @@ export const BundlePhoto = ({
   ...props
 }: BundlePhotoProps) => {
   const [current, setCurrent] = useState(0);
+  // 불러오지 못한 주소의 사진은 숨겨 iOS 깨진 이미지 표시(파란 물음표) 대신 칸 바탕을 보임. 새 주소를 받으면 다시 보임
+  const [failedSrcs, setFailedSrcs] = useState<readonly string[]>([]);
   const thumbnail = variant === 'thumbnail';
   const total = photos.length;
   const cover = thumbnail && (info || author);
@@ -125,7 +127,11 @@ export const BundlePhoto = ({
               decoding={heroKey && index === 0 ? undefined : 'async'}
               loading={index === 0 && priority !== false ? undefined : 'lazy'}
               fetchPriority={index === 0 && priority ? 'high' : undefined}
-              className="absolute inset-0 size-full object-cover"
+              data-failed={failedSrcs.includes(photo.src) || undefined}
+              onError={() =>
+                setFailedSrcs((list) => (list.includes(photo.src) ? list : [...list, photo.src]))
+              }
+              className="absolute inset-0 size-full object-cover data-failed:opacity-0"
             />
             {cover && index === 0 && author ? (
               // 화면 순서대로 사진 버튼보다 먼저 초점이 오게 앞에 둠. 그라데이션 위로 z-10
