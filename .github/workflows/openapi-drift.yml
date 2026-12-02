@@ -33,7 +33,7 @@ jobs:
       lines: ${{ steps.diff.outputs.lines }}
       sha: ${{ steps.base.outputs.sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.BASE_BRANCH }}
           persist-credentials: false
@@ -141,7 +141,7 @@ jobs:
 
       - name: diff 업로드
         if: steps.diff.outputs.drift == 'true'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: openapi-drift-diff
           path: ${{ runner.temp }}/openapi-drift.diff
@@ -155,7 +155,7 @@ jobs:
           cp "$GENERATED_PATH" "$RUNNER_TEMP/openapi-sync/openapi.ts"
           cp "$RUNNER_TEMP/openapi-drift-summary.md" "$RUNNER_TEMP/openapi-sync/summary.md"
       - if: steps.diff.outputs.drift == 'true'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: openapi-sync
           path: ${{ runner.temp }}/openapi-sync
@@ -182,12 +182,12 @@ jobs:
           fi
 
       # drift가 비교한 커밋 그대로. 토큰은 .git에 남기지 않음
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.drift.outputs.sha }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: openapi-sync
           path: ${{ runner.temp }}/openapi-sync
