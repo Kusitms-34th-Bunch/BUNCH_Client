@@ -96,6 +96,22 @@ describe('handleBffRequest 로그인·로그아웃', () => {
     const [, init] = fetchMock.mock.calls[0] ?? [];
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer old-token');
   });
+
+  it('로그아웃 백엔드 응답 본문은 읽지 않고 취소한다(연결을 바로 놓아 줌)', async () => {
+    const upstream = new Response('{"success":true,"data":null,"error":null}');
+    const cancel = vi.spyOn(upstream.body!, 'cancel');
+    fetchMock.mockResolvedValueOnce(upstream);
+    const response = await handleBffRequest(
+      request('/api/auth/logout', {
+        method: 'POST',
+        headers: sameOrigin,
+        cookie: `${ADMIN_TOKEN_COOKIE}=old-token`,
+      }),
+      ENV,
+    );
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+  });
 });
 
 describe('handleBffRequest 중계', () => {

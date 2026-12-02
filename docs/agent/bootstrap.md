@@ -39,6 +39,10 @@
 - PR 리뷰·inline comment 게시: `docs/workflows/pr-review.md`, `review-pr`
 - 이슈·브랜치·PR 라벨 자동화: `docs/conventions/git.md`
 - CI 파이프라인·workflow 실패 대응: `docs/workflows/ci.md`
+- 시크릿 스캔·변조 가드·CODEOWNERS·저장소 관리자 보안 설정: `docs/workflows/ci-security.md`
+- Lighthouse 측정(PR·운영): `docs/workflows/lighthouse.md`
+- Chromatic·Storybook 배포·디자인 토큰 동기화 workflow: `docs/workflows/ci-design-system.md`
+- 정적 분석(SonarQube Cloud)·code scanning 차단: `docs/workflows/static-analysis.md`, 필수 체크는 `docs/workflows/ci.md`
 - 디자인 시스템 컴포넌트: `docs/architecture/design-system-components.md`
 - 아이콘 생성 파이프라인: `docs/architecture/design-system-icons.md`
 - 네이티브 쉘·web↔native bridge: `docs/architecture/mobile-shell.md`(WebView·Safe Area, 네이티브 UI, 기능별 bridge는 `mobile-shell-*.md`), 실행·실기기 확인은 `docs/workflows/mobile-testing.md`, 배포 빌드는 `mobile-release-build.md`, 쉘 E2E는 `mobile-e2e.md`

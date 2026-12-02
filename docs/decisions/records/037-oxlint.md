@@ -1,6 +1,6 @@
 # 037: lint를 ESLint에서 oxlint로 옮긴다
 
-- 상태: proposed
+- 상태: accepted(2026-12-02 #685 머지)
 - 기록일: 2026-12-02
 - 구현 상태(2026-12-02 #684): 루트·web·admin·design-system·api-core·bridge의 lint를 oxlint 1.94(타입 기반 규칙은 oxlint-tsgolint 7.0)로 바꾸고 ESLint 설정을 지웠다. 모바일 쉘은 Expo lint 대상이라 바꾸지 않았다.
 - 선행: [035](./035-pnpm-workspace.md)(pnpm), [036](./036-typescript-7-typecheck.md)(TS 7, tsgolint가 같은 컴파일러를 씀)

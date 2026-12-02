@@ -176,7 +176,12 @@ const logout = async (request: Request, env: BffEnv) => {
   const token = readCookie(request, ADMIN_TOKEN_COOKIE);
   if (token) {
     const headers = new Headers({ authorization: `Bearer ${token}` });
-    await backendFetch(env, '/api/v1/admin/auth/logout', { method: 'POST', headers });
+    const upstream = await backendFetch(env, '/api/v1/admin/auth/logout', {
+      method: 'POST',
+      headers,
+    });
+    // 결과는 쓰지 않지만 본문을 취소해 백엔드 연결을 바로 놓아 줌(헤더를 받은 뒤엔 타이머가 끊지 못함). 취소가 실패해도 쿠키는 지움
+    await upstream.body?.cancel().catch(() => undefined);
   }
   return Response.json(
     { success: true, data: null, error: null },

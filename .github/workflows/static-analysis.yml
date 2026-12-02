@@ -1,0 +1,74 @@
+name: Static Analysis
+
+# SonarQube Cloud 스캔: develop 대상 PR과 develop의 새 코드 취약점·버그·보안 hotspot을 알림(막지 않음, 막는 체크는 CodeQL)
+# 범위는 sonar-project.properties, 설정은 docs/workflows/static-analysis.md
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # secretless 분석: GitHub OIDC 토큰을 SonarQube Cloud의 30분짜리 프로젝트 토큰으로 바꿈(저장소에 토큰 secret 없음)
+      id-token: write
+
+    steps:
+      # Dependabot 실행과 fork PR(OIDC 토큰을 받지 못함)은 건너뜀. 취약 의존성은 Dependabot alerts가 봄
+      - name: Check event
+        id: settings
+        env:
+          DEPENDABOT: ${{ github.actor == 'dependabot[bot]' }}
+          FORK: ${{ github.event.pull_request.head.repo.fork == true }}
+        run: |
+          if [ "$DEPENDABOT" = "true" ] || [ "$FORK" = "true" ]; then
+            echo "::notice::Dependabot 실행과 fork PR은 정적 분석을 건너뜁니다."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          # 새 코드 판정(blame)에 전체 이력이 필요
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 스캐너가 받는 분석기 플러그인을 실행마다 다시 받지 않게 함
+      - name: Cache SonarQube packages
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      # 저장소에 연결된 프로젝트의 임시 토큰을 SONAR_TOKEN 환경 변수로 내보냄. 연결·조직 설정이 없으면 실패
+      # 이 단계 뒤에는 PR 코드를 실행하는 단계(설치·빌드·스크립트)를 두지 않음(토큰이 이후 단계 환경 변수에 남음)
+      - name: SonarQube Cloud auth
+        id: sonar
+        if: steps.settings.outputs.ready == 'true'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
+      # Gate 결과는 기다리지 않음: PR의 SonarQube Cloud check·댓글로 확인
+      - name: SonarQube Cloud scan
+        if: steps.settings.outputs.ready == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.sonar.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar.outputs.project-key }}

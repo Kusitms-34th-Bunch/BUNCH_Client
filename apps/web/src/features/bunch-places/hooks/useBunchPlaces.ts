@@ -25,14 +25,19 @@ export function useBunchPlaces(bunchId: string) {
   const [selectedId, setSelectedId] = useState(() => readHistoryMember() ?? ALL_MEMBERS);
   // 칩을 바꿔 새 목록을 받는 동안 보던 목록과 칩을 유지
   const [isSwitching, startSwitch] = useTransition();
+  // 칩을 한 번이라도 바꿨는지: 받는 중 스켈레톤은 처음 들어왔을 때만(칩 전환 중에 칩 줄이 스켈레톤으로 바뀌어 초점을 잃지 않게)
+  const [switched, setSwitched] = useState(false);
   const {
     data: pages,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
     isFetching,
+    isFetchedAfterMount,
     dataUpdatedAt,
   } = useSuspenseInfiniteQuery(pinnedPlacesQueryOptions(bunchId, selectedId));
+  // 받아 둔 목록을 보인 채 들어와 다시 받는지(첫 렌더 값 고정). 들어온 뒤의 다시 받기(앱 복귀 등)는 스켈레톤으로 바꾸지 않음
+  const [refetchingOnEntry] = useState(isFetching);
   // 칩·개수는 첫 쪽 기준(쪽마다 같은 값), 카드는 쪽을 이어 붙이고 쪽 사이에 겹친 카드는 한 번만(받는 사이 콕이 빠져 밀린 경우)
   const first = pages.pages[0];
   const data = (() => {
@@ -117,10 +122,20 @@ export function useBunchPlaces(bunchId: string) {
   const shownId =
     selectedId !== ALL_MEMBERS && data.selectedMemberId === undefined ? ALL_MEMBERS : selectedId;
 
+  // 받아 둔 목록이 비었는데 들어온 뒤 아직 다시 받는 중: 다른 탭에서 콕했을 수 있어 빈 상태 대신 받는 중으로 보임
+  const checkingEmpty =
+    refetchingOnEntry &&
+    !switched &&
+    data.places.length === 0 &&
+    !hasNextPage &&
+    isFetching &&
+    !isFetchedAfterMount;
+
   return {
     members: data.members,
     counts,
-    places: data.places.filter((place) => !hidden.has(place.id)),
+    checking: checkingEmpty,
+    places: checkingEmpty ? undefined : data.places.filter((place) => !hidden.has(place.id)),
     selectedId: shownId,
     restored,
     // 칩을 바꾸면 남은 되돌리기는 초점 대상이 아님(돌아왔을 때 칩에서 카드로 초점이 넘어가지 않게)
@@ -128,6 +143,7 @@ export function useBunchPlaces(bunchId: string) {
       writeHistoryMember(memberId);
       startSwitch(() => {
         setSelectedId(memberId);
+        setSwitched(true);
         setRestored(undefined);
       });
     },
