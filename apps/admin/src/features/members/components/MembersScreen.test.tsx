@@ -190,6 +190,28 @@ describe('MembersScreen', () => {
     );
   });
 
+  it('해제 요청 중에는 취소·Esc로 닫히지 않고 성공하면 Drawer까지 닫는다', async () => {
+    renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: '야르렁' }));
+    const dialog = await screen.findByRole('dialog', { name: '야르렁' });
+    fireEvent.click(await within(dialog).findByRole('button', { name: '이용 정지 해제' }));
+    const confirm = await screen.findByRole('alertdialog');
+    fireEvent.click(within(confirm).getByRole('button', { name: '해제하기' }));
+
+    await waitFor(() =>
+      expect(within(confirm).getByRole('button', { name: '취소' })).toBeDisabled(),
+    );
+    fireEvent.keyDown(confirm, { key: 'Escape' });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    // 확인창 뒤 Drawer는 화면 읽기에서 숨겨져 있어 역할 대신 DOM으로 확인
+    expect(dialog).toBeInTheDocument();
+
+    await waitFor(() => expect(document.querySelector('[role=dialog]')).toBeNull(), {
+      timeout: 3000,
+    });
+  });
+
   it('해제 확인창에서 취소하면 상태를 그대로 둔다', async () => {
     renderScreen();
     fireEvent.click(await screen.findByRole('button', { name: '야르렁' }));

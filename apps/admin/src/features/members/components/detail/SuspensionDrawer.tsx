@@ -166,6 +166,7 @@ export function SuspensionDrawer({
               className="flex-1"
               onClick={() => {
                 if (!model.unsuspend) return;
+                closeAfterConfirmRef.current = false;
                 setConfirmText({
                   title: model.unsuspend.title,
                   description: model.unsuspend.description,
@@ -181,7 +182,11 @@ export function SuspensionDrawer({
         {confirmText ? (
           <ConfirmDialog
             open={confirmOpen}
-            onOpenChange={setConfirmOpen}
+            // 요청 중에는 취소·Esc로 닫지 않음(성공 뒤 닫힘 순서가 어긋나 Drawer가 남거나 다음 취소에 함께 닫힘)
+            onOpenChange={(next) => {
+              if (!next && (unsuspending || requestingRef.current)) return;
+              setConfirmOpen(next);
+            }}
             onOpenChangeComplete={(next) => {
               if (next) return;
               setConfirmText(null);
@@ -194,6 +199,7 @@ export function SuspensionDrawer({
             cancelLabel="취소"
             confirmLabel="해제하기"
             confirmDisabled={unsuspending}
+            cancelDisabled={unsuspending}
             onConfirm={confirmUnsuspend}
             // Drawer 안에 포개 열어도 뒤 화면(Drawer 포함)을 딤 처리, Figma 6-3은 Drawer 아래·위 모두 Overlay/overlay-scrim
             backdropWhenNested
