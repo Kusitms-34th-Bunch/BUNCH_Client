@@ -60,7 +60,7 @@
       "expo-apple-authentication"
     ],
     "ios": {
-      "buildNumber": "1",
+      "buildNumber": "2",
       "config": { "usesNonExemptEncryption": false },
       "supportsTablet": true,
       "requireFullScreen": true,
