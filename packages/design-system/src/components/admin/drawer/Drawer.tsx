@@ -21,7 +21,10 @@ export type DrawerRootProps = {
   onOpenChangeComplete?: ((_open: boolean) => void) | undefined;
   children: ReactNode;
 };
-export type DrawerContentProps = ComponentProps<'div'>;
+export type DrawerContentProps = ComponentProps<'div'> & {
+  /** 닫힌 뒤 초점을 보낼 요소. 없거나 null을 돌려주면 연 요소로 되돌림(Base UI 기본) */
+  finalFocus?: (() => HTMLElement | null | undefined) | undefined;
+};
 export type DrawerHeaderProps = Omit<AdminHeaderProps, 'close' | 'titleAs' | 'titleProps'> & {
   /** 닫기 버튼(필수: Scrim을 눌러도 닫히지 않아 마우스 사용자의 닫기 수단). `onClick`을 빼면 패널을 닫음 */
   close: { label: string; onClick?: (() => void) | undefined };
@@ -71,7 +74,7 @@ const Root = ({ open, onOpenChange, onOpenChangeComplete, children }: DrawerRoot
   </DrawerContext>
 );
 
-const Content = ({ className, children, ...props }: DrawerContentProps) => {
+const Content = ({ className, children, finalFocus, ...props }: DrawerContentProps) => {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -92,6 +95,8 @@ const Content = ({ className, children, ...props }: DrawerContentProps) => {
         aria-modal="true"
         // 첫 초점은 제목: 무엇이 열렸는지 먼저 읽히게(Drawer.spec 「확인할 항목」)
         initialFocus={titleRef}
+        // 연 요소가 닫히는 사이 사라질 수 있으면(목록 갱신) 호출자가 다른 자리를 고름
+        finalFocus={finalFocus ? () => finalFocus() ?? true : undefined}
         onKeyDownCapture={(event) => {
           blockKeysWhileClosing(event);
           props.onKeyDownCapture?.(event);

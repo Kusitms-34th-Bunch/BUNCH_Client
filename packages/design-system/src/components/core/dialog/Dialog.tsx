@@ -14,7 +14,9 @@ export type DialogRootProps = {
   children: ReactNode;
 };
 export type DialogContentProps = ComponentProps<'div'> & {
-  backdropClassName?: string;
+  backdropClassName?: string | undefined;
+  /** 다른 대화상자(Drawer 등) 안에 포개 열 때도 딤을 그림. Base UI는 포개진 대화상자의 딤을 기본으로 그리지 않음 */
+  backdropWhenNested?: boolean | undefined;
 };
 export type DialogMediaProps = ComponentProps<'div'>;
 export type DialogTitleProps = ComponentProps<'h2'>;
@@ -35,13 +37,21 @@ const Root = ({ open, onOpenChange, onOpenChangeComplete, children }: DialogRoot
   </AlertDialog.Root>
 );
 
-const Content = ({ className, backdropClassName, children, ref, ...props }: DialogContentProps) => {
+const Content = ({
+  className,
+  backdropClassName,
+  backdropWhenNested,
+  children,
+  ref,
+  ...props
+}: DialogContentProps) => {
   const popupRef = useRef<HTMLDivElement>(null);
   return (
     <AlertDialog.Portal>
       {/* 모달 모션(BunchMood.spec): 딤 100ms 페이드 인, 닫힘은 패널과 같은 100ms 페이드 아웃 */}
       {/* z-40: 겹쳐 뜬 화면(사진 상세 등 z-40) 위에서 열어도 가리지 않게. 같은 층에서는 나중에 붙는 포털이 위 */}
       <AlertDialog.Backdrop
+        forceRender={backdropWhenNested}
         className={cn(
           'bg-overlay-dim-subtle fixed inset-0 z-40 transition-opacity duration-100 ease-[cubic-bezier(0,0,0.15,1)] data-ending-style:opacity-0 data-ending-style:ease-[cubic-bezier(0.35,0,1,1)] data-starting-style:opacity-0 motion-reduce:transition-none',
           backdropClassName,
@@ -163,6 +173,10 @@ export type ConfirmDialogProps = Omit<DialogRootProps, 'children'> & {
   onCancel?: () => void;
   appearance?: 'solid' | 'text';
   confirmDisabled?: boolean;
+  /** 다른 대화상자(Drawer 등) 안에서 열 때도 뒤를 딤 처리(어드민 Drawer 위 확인창) */
+  backdropWhenNested?: boolean | undefined;
+  /** 딤 색 바꾸기(어드민은 Figma `Overlay/overlay-scrim`) */
+  backdropClassName?: string | undefined;
 };
 export const ConfirmDialog = ({
   title,
@@ -175,6 +189,8 @@ export const ConfirmDialog = ({
   onCancel,
   appearance = 'solid',
   confirmDisabled,
+  backdropWhenNested,
+  backdropClassName,
   open,
   onOpenChange,
   onOpenChangeComplete,
@@ -187,7 +203,7 @@ export const ConfirmDialog = ({
       onOpenChange(nextOpen);
     }}
   >
-    <Content>
+    <Content backdropWhenNested={backdropWhenNested} backdropClassName={backdropClassName}>
       {/* 이미지가 있으면 Figma Profile (Side by Side): 이미지·제목·설명 사이 6, 내용 폭 273이라 좌우 19 */}
       {image ? <Media className="mx-4.75">{image}</Media> : null}
       <Title className={image ? 'pt-s3 px-4.75' : undefined}>{title}</Title>

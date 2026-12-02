@@ -160,4 +160,33 @@ describe('Drawer', () => {
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: '경진' })),
     );
   });
+
+  it('finalFocus를 주면 닫힌 뒤 그 요소로 초점을 보낸다', async () => {
+    const Focus = () => {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>행</button>
+          <p tabIndex={-1}>전체 3개</p>
+          <Drawer.Root open={open} onOpenChange={setOpen}>
+            <Drawer.Content
+              finalFocus={() => document.querySelector<HTMLElement>('p[tabindex="-1"]')}
+            >
+              <Drawer.Header title="상세" close={{ label: '닫기' }} />
+            </Drawer.Content>
+          </Drawer.Root>
+        </>
+      );
+    };
+    render(<Focus />);
+    const row = screen.getByRole('button', { name: '행' });
+    row.focus();
+    fireEvent.click(row);
+    await screen.findByRole('dialog');
+
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('전체 3개')));
+  });
 });
