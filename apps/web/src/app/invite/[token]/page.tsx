@@ -26,7 +26,9 @@ type InvitePageProps = { params: Promise<{ token: string }> };
  */
 export async function generateMetadata({ params }: InvitePageProps): Promise<Metadata> {
   const { token } = await params;
-  const bunchName = await readInvitationBunchName(token);
+  // 형식이 아닌 값은 백엔드에 묻지 않음(로그인 없이 열리는 주소라 아무 값으로 조회를 반복하지 못하게)
+  const validToken = isInviteToken(token);
+  const bunchName = validToken ? await readInvitationBunchName(token) : null;
   const title = bunchName ? `${bunchName}에 초대받았어요` : DEFAULT_TITLE;
 
   return {
@@ -36,7 +38,7 @@ export async function generateMetadata({ params }: InvitePageProps): Promise<Met
     referrer: 'no-referrer',
     // iPhone·iPad Safari 위쪽의 앱 배너(Smart App Banner, Safari가 그리고 설치 여부에 따라 「열기」·「보기」). 인앱 브라우저·앱 WebView에는 뜨지 않음
     // 「열기」는 이 초대 링크를 앱에 넘겨 유니버셜 링크와 같은 흐름으로 염. 형식이 아닌 토큰은 넘기지 않음(앱은 안내 없이 화면을 유지하므로 웹에서 무효 안내)
-    itunes: isInviteToken(token)
+    itunes: validToken
       ? { appId: APP_STORE_APP_ID, appArgument: `${INVITE_LINK_ORIGIN}/invite/${token}` }
       : { appId: APP_STORE_APP_ID },
     openGraph: { type: 'website', title, description: DESCRIPTION, images: [OG_IMAGE] },

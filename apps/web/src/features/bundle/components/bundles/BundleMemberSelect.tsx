@@ -1,7 +1,7 @@
 'use client';
 
-import { Button, Header } from '@app/design-system';
-import { ChipButton, ProfileListItem } from '@app/design-system/web';
+import { Button, Header, ChipButton } from '@app/design-system';
+import { ProfileListItem } from '@app/design-system/web';
 import { useRouter } from 'next/navigation';
 import type { PhotoBoxMember } from '@/shared/lib/photos/types';
 import { NoBunch } from '@/features/photo-box/components/NoBunch';

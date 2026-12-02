@@ -267,3 +267,19 @@ describe('PhotoDetailSlide 틀 높이', () => {
     expect(frame().style.height).toBe('calc(100cqw / 2)');
   });
 });
+
+describe('PhotoDetailSlide 올린 멤버 배지', () => {
+  it('사진함에서 사진이 날아오는 동안(오버레이 표식)에는 배지를 숨기는 클래스를 둔다', () => {
+    const { container } = render(
+      <PhotoDetailSlide
+        photo={{ ...photo('/badge.jpg'), uploaderIds: ['m1'] }}
+        members={[{ id: 'm1', name: '민지' }]}
+        chromeHidden={false}
+        current
+      />,
+    );
+    const badges = container.querySelector('[data-photo-badges]');
+    expect(badges?.textContent).toContain('민지');
+    expect(badges?.className).toContain('in-data-hero-flying:opacity-0');
+  });
+});

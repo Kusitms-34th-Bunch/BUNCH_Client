@@ -47,6 +47,26 @@ const stubObservers = () => {
 };
 
 describe('BundlePhoto', () => {
+  it('미리보기 주소가 상세 원본 주소로 바뀌어도 칸을 새로 만들지 않고 같은 이미지의 주소만 바꾼다(디코딩 전 빈 프레임 방지)', () => {
+    const { container, rerender } = render(
+      <BundlePhoto variant="detail" photos={[{ src: 'cover.jpg', alt: '사진' }]} heroKey="b-1" />,
+    );
+    const before = container.querySelector('img');
+    rerender(
+      <BundlePhoto
+        variant="detail"
+        photos={[
+          { src: 'original.jpg', alt: '사진', placeholderSrc: 'cover.jpg' },
+          { src: 'b.jpg' },
+        ]}
+        heroKey="b-1"
+      />,
+    );
+    const after = container.querySelector('img');
+    expect(after).toBe(before);
+    expect(after?.getAttribute('src')).toBe('original.jpg');
+  });
+
   it.each([
     [undefined, null, null],
     [true, null, 'high'],

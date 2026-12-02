@@ -15,14 +15,10 @@ export const Off: Story = {};
 
 export const On: Story = { args: { defaultChecked: true } };
 
-export const Disabled: Story = { args: { disabled: true } };
-
-/** Figma 4상태(비활성·기본 × 꺼짐·켜짐) */
+/** Figma 2상태(꺼짐·켜짐). 비활성은 `ToggleListItem`의 Disabled */
 export const States: Story = {
   render: () => (
-    <div className="gap-s6 grid grid-cols-2 justify-items-start">
-      <Toggle aria-label="비활성 꺼짐" disabled />
-      <Toggle aria-label="비활성 켜짐" disabled defaultChecked />
+    <div className="gap-s6 flex flex-col items-start">
       <Toggle aria-label="꺼짐" />
       <Toggle aria-label="켜짐" defaultChecked />
     </div>

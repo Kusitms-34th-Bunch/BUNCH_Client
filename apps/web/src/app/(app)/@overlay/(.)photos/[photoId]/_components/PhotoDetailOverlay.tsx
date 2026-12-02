@@ -11,6 +11,7 @@ import {
   HERO_CLOSE_MS,
   HERO_EASING,
   HERO_OPEN_MS,
+  popBadges,
   prepareHero,
 } from './overlayHero';
 
@@ -60,6 +61,12 @@ const prepareClose = (overlay: HTMLElement) => {
     element.removeAttribute('data-hero-exit-key');
     // 사진이 칸으로 날아갈 때만 복제본의 사진을 숨김(짝이 없으면 사진까지 함께 흐려짐)
     if (pair) element.style.visibility = 'hidden';
+  }
+  // 사진이 날아가면 올린 멤버 배지만 제자리에 남아 흐려지지 않게 함께 숨김
+  if (pair) {
+    for (const badges of ghost.querySelectorAll<HTMLElement>('[data-photo-badges]')) {
+      badges.style.visibility = 'hidden';
+    }
   }
   // 칸은 숨기지 않음(복사본이 그 위에 내려앉아 구멍이 보이지 않음)
   const startFly = pair ? prepareHero(pair, 'close') : undefined;
@@ -154,6 +161,8 @@ export function PhotoDetailOverlay({ children }: { children: ReactNode }) {
       if (!pair) return;
       const { source, target } = pair;
       hide(target);
+      // 날아오는 사진이 배지 자리를 덮으므로 내려앉을 때까지 배지를 숨김(PhotoDetailSlide)
+      overlay.dataset.heroFlying = '';
       // 날아가는 동안 뒤 사진함을 나가는 화면으로 표시: 상세의 원본 교체를 끝날 때까지 미루고(PhotoDetailSlide, 두 장 겹침 방지)
       // 누른 칸 뒤에 같은 사진을 깔아 숨긴 칸이 비지 않게 함(PhotoCell, #587)
       if (under) under.dataset.pageLeaving = '';
@@ -168,6 +177,8 @@ export function PhotoDetailOverlay({ children }: { children: ReactNode }) {
       });
       void fly.finished.then(() => {
         show(source, target);
+        delete overlay.dataset.heroFlying;
+        if (!cancelled) popBadges(overlay);
         if (under) delete under.dataset.pageLeaving;
       });
     });
@@ -175,6 +186,7 @@ export function PhotoDetailOverlay({ children }: { children: ReactNode }) {
       cancelled = true;
       fly?.cancel();
       overlay.style.opacity = '';
+      delete overlay.dataset.heroFlying;
       show(pair?.source, pair?.target);
       clearTimeout(markTimer);
       if (under) delete under.dataset.pageLeaving;

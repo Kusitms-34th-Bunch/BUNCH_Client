@@ -154,10 +154,13 @@ export function PhotoDetailSlide({ photo, members, chromeHidden, current }: Phot
           ))}
         {uploaders.length > 0 ? (
           <div
+            data-photo-badges=""
             className={cn(
               'top-s6 right-s8 gap-s4 absolute flex flex-col items-end',
               // 한 번 누르거나 확대하면 서서히 숨김(Figma 사진 상세: 200ms, 0, 0, 0.35, 1)
               'transition-opacity duration-200 ease-[cubic-bezier(0,0,0.35,1)] motion-reduce:transition-none',
+              // 사진함에서 사진이 날아오는 동안은 숨겼다가 내려앉으면 나타남(날아오는 사진에 가려졌다 다시 보이지 않게)
+              'in-data-hero-flying:opacity-0 in-data-hero-flying:transition-none',
               chromeHidden ? 'opacity-0' : 'opacity-100',
             )}
           >

@@ -1,6 +1,6 @@
 import type { BunchesParams, MembersParams } from '@/api/suspensions/types';
 import type { SuspensionStatus } from '@/api/types';
-import { pickSearchId } from '@/lib/searchParams';
+import { pickSearchId, pickSearchPage } from '@/lib/searchParams';
 import type { SuspensionTab } from './model';
 
 /** URL에 남기는 목록 조건(members.spec.md 「사용자 흐름과 route」). 기본값은 URL에서 빠짐 */
@@ -18,7 +18,6 @@ export type SuspensionsSearch = {
 
 /** route 경계에서 검사, 잘못된 값은 기본값(빠짐)으로 처리 */
 export const validateSuspensionsSearch = (search: Record<string, unknown>): SuspensionsSearch => {
-  const page = Number(search.page);
   // 라우터는 주소의 값을 JSON으로 읽어 숫자만 있는 검색어(?q=123)가 숫자로 들어옴
   const q =
     typeof search.q === 'string' || typeof search.q === 'number' ? String(search.q).trim() : '';
@@ -30,7 +29,7 @@ export const validateSuspensionsSearch = (search: Record<string, unknown>): Susp
     q: q === '' ? undefined : q,
     // 해제 임박순은 정지 중에서만(기능명세 9.2.3 로직 4)
     sort: search.sort === 'releaseSoon' && status === 'suspended' ? 'releaseSoon' : undefined,
-    page: Number.isInteger(page) && page > 1 ? page : undefined,
+    page: pickSearchPage(search.page),
     open: pickSearchId(search.open),
     // 신고 내역부터 보여 주기는 열 대상이 있을 때만
     view: search.view === 'reports' && pickSearchId(search.open) ? 'reports' : undefined,

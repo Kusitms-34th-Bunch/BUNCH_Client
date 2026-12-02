@@ -46,6 +46,9 @@ const whenPageVisible = (run: () => void) => {
 
 export type UploadSource = 'album' | 'camera';
 
+/** 선택기가 올라와 화면을 덮는 데 걸리는 시간. 그 뒤에 준비 중 줄을 깔아 고르기 전에는 보이지 않게 함 */
+export const PREPARE_AFTER_PICKER_MS = 600;
+
 /** 번들 작성 화면의 「내 갤러리에서 가져오기」처럼 사진함 올리기를 다른 흐름에서 쓸 때의 옵션 */
 export type UploadStartOptions = {
   /** 선택창에서 고를 수 있는 최대 장수(기본은 쉘 기본값 50장) */
@@ -328,8 +331,14 @@ export function usePhotoUpload(bunchId: string | undefined) {
     }
 
     // 선택기가 닫히는 순간 상태 줄이 바로 보이게 미리 깔아 둠(선택 결과는 원본을 받는 몇 초 뒤에 옴, #669)
-    // 이 호출이 깐 줄만 정리함(같은 번치에서 두 번 열어 바로 취소돼도 앞 선택창의 줄은 남김)
-    const prepared = options.statusLine === true && uploadStatusStore.prepare(targetBunchId);
+    // 선택기가 올라와 화면을 덮은 뒤에 깔아 고르기 전에는 보이지 않게 함(#678). 이 호출이 깐 줄만 정리함
+    let prepared = false;
+    const prepareTimer =
+      options.statusLine === true
+        ? window.setTimeout(() => {
+            prepared = uploadStatusStore.prepare(targetBunchId);
+          }, PREPARE_AFTER_PICKER_MS)
+        : undefined;
     try {
       let picked: PickPhotosResult;
       try {
@@ -394,6 +403,7 @@ export function usePhotoUpload(bunchId: string | undefined) {
       };
     } finally {
       // 묶음이 시작되지 않고 끝났으면(취소·거부·오류·빈 선택) 깔아 둔 줄을 지움
+      window.clearTimeout(prepareTimer);
       if (prepared) uploadStatusStore.cancelPrepare(targetBunchId);
     }
   };

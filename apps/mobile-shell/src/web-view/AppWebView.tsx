@@ -21,7 +21,7 @@ import { buildSafeAreaScript } from './safe-area-script';
 import { attachSwipeBack } from './swipe-back';
 import { shellUserAgentName } from './user-agent';
 import { floatingButtons, isVisibleWebView } from './visible-web-view';
-import { blocksBackNavigation, isAppWebUrl } from './web-url';
+import { blocksBackNavigation, canOpenExternally, isAppWebUrl } from './web-url';
 import { WebLoadError } from './WebLoadError';
 
 /** 쉘의 모든 화면이 쓰는 WebView. 출처 제한·Safe Area·뒤로가기·오류 화면 설정 포함 */
@@ -178,7 +178,10 @@ export function AppWebView({ uri, tabId, onLoadStart, transparent = false }: App
         if (linkPath && request.url === toAppWebUrl(linkPath)) incomingLinkStore.clear(linkPath);
         // 외부 페이지의 네이티브 브리지 접근 방지를 위해 앱 출처만 내부 이동 허용
         if (isAppWebUrl(request.url, WEB_URL)) return true;
-        Linking.openURL(request.url).catch(() => {});
+        // iOS는 페이지 안 frame 요청도 여기로 와서, 사용자가 누르지 않은 frame 이동으로는 앱 밖을 열지 않음
+        if (request.isTopFrame !== false && canOpenExternally(request.url)) {
+          Linking.openURL(request.url).catch(() => {});
+        }
         return false;
       }}
       renderError={() => <WebLoadError onRetry={() => webViewRef.current?.reload()} />}
