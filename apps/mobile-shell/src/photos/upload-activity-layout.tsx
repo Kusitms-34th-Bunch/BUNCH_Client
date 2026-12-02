@@ -2,7 +2,6 @@ import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swif
 import {
   accessibilityHidden,
   accessibilityLabel,
-  activityBackgroundTint,
   aspectRatio,
   clipShape,
   font,
@@ -38,13 +37,13 @@ export type UploadActivityProps = {
  */
 function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnvironment) {
   'widget';
-  // 디자인 토큰 값(확장은 CSS 변수를 못 읽어 값으로): surface-brand, text-inversed, icon-success, system-fail-text
+  // 강조색만 디자인 토큰 값(확장은 CSS 변수를 못 읽어 값으로): surface-brand, icon-success, system-fail-text
   const brand = '#454edf';
-  const white = '#ffffff';
   const success = '#26e26a';
   const fail = '#f04d29';
-  // 잠금 화면 카드 바탕(surface-inversed-strong). 라이트 잠금 화면에서도 흰 글자가 보이게 직접 깜
-  const surface = '#121212';
+  // 바탕은 칠하지 않아 시스템 기본, 글자도 시스템 기본 색이라 바탕에 맞춰 바뀜(#675). 실패 색만 고정
+  const primary = { type: 'hierarchical', style: 'primary' } as const;
+  const secondary = { type: 'hierarchical', style: 'secondary' } as const;
 
   const stale = environment.isStale === true && !props.finished;
   const ratio = props.total > 0 ? props.settled / props.total : 0;
@@ -61,7 +60,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         ? '사진함에서 다시 시도할 수 있어요'
         : '사진함에 들어갔어요'
       : `${props.total}장 중 ${props.settled}장`;
-  const titleColor = props.finished && props.failed > 0 ? fail : white;
+  const titleColor = props.finished && props.failed > 0 ? fail : primary;
   // VoiceOver: 진행 원·기호 대신 읽을 문구(숫자 「5/12」를 슬래시로 읽지 않게)
   // 응답받은 수(settled)에는 실패도 들어 있어 올린 수와 실패 수를 나눠 읽음
   const uploaded = props.settled - props.failed;
@@ -89,8 +88,11 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
     ) : (
       <Image
         systemName="photo.on.rectangle"
-        color={white}
-        modifiers={[frame({ width: size, height: size }), accessibilityHidden(true)]}
+        modifiers={[
+          frame({ width: size, height: size }),
+          foregroundStyle(secondary),
+          accessibilityHidden(true),
+        ]}
       />
     );
   // 오래돼도 마지막 진행은 원·막대 모두 그대로 두고 글만 바꿈
@@ -157,7 +159,12 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         {title}
       </Text>
       <Text
-        modifiers={[font({ size: 12 }), foregroundStyle(white), monospacedDigit(), lineLimit(1)]}
+        modifiers={[
+          font({ size: 12 }),
+          foregroundStyle(secondary),
+          monospacedDigit(),
+          lineLimit(1),
+        ]}
       >
         {detail}
       </Text>
@@ -184,16 +191,19 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
   );
 
   // 잠금 화면·펼친 아일랜드(Figma): 왼쪽 앱 표시, 가운데 글, 오른쪽 사진, 아래 막대(진행 원 없음)
-  // 잠금 화면 카드는 시스템이 여백을 주지 않아 Figma 카드 안쪽 여백 16px을 직접 둠
+  const row = (
+    <HStack spacing={10}>
+      {appMark(28)}
+      {texts}
+      <Spacer />
+      {thumbnail(36)}
+    </HStack>
+  );
+  // 잠금 화면 카드는 시스템이 여백을 주지 않아 Figma 카드 안쪽 여백 16px을 직접 둠. 바탕은 칠하지 않아 시스템 재질
   return {
     banner: (
-      <VStack spacing={12} modifiers={[padding({ all: 16 }), activityBackgroundTint(surface)]}>
-        <HStack spacing={10}>
-          {appMark(28)}
-          {texts}
-          <Spacer />
-          {thumbnail(36)}
-        </HStack>
+      <VStack spacing={12} modifiers={[padding({ all: 16 })]}>
+        {row}
         {props.finished ? null : bar}
       </VStack>
     ),
@@ -205,7 +215,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         <Text
           modifiers={[
             font({ size: 13, weight: 'semibold' }),
-            foregroundStyle(white),
+            foregroundStyle(primary),
             monospacedDigit(),
             accessibilityLabel(progressLabel),
           ]}
@@ -216,11 +226,16 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
       </HStack>
     ),
     minimal: props.finished ? status : ring(22),
-    // 펼친 아일랜드도 Figma처럼 「앱 표시 | 글 | 사진」 한 줄, 그 아래 막대
-    expandedLeading: appMark(28),
-    expandedCenter: texts,
-    expandedTrailing: thumbnail(36),
-    expandedBottom: props.finished ? null : bar,
+    // 펼친 아일랜드도 「앱 표시 | 글 | 사진」 한 줄과 막대를 아래 영역에 함께 둠
+    // 양옆 영역은 카메라 옆(위), 가운데는 카메라 아래라 나눠 두면 한 줄로 맞지 않음(시뮬레이터 확인)
+    // 아일랜드 아래 모서리가 크게 둥글어 막대 끝이 잘리지 않게 옆·아래 여백을 둠
+    // 위는 카메라 자리라 줄일 수 없어 아래 여백을 넉넉히 둬 위아래 간격을 맞춤
+    expandedBottom: (
+      <VStack spacing={10} modifiers={[padding({ horizontal: 8, bottom: 14 })]}>
+        {row}
+        {props.finished ? null : bar}
+      </VStack>
+    ),
   };
 }
 
