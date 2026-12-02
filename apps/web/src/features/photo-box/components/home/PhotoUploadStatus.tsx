@@ -16,6 +16,7 @@ import {
   UPLOAD_STATUS_TIMING,
   type UploadStatus,
   uploadFillCeiling,
+  uploadFillValue,
 } from '../../lib/uploadStatus';
 
 // 시간·곡선은 한 곳(lib/uploadStatus)에서 정하고 CSS 변수로 넘김
@@ -161,7 +162,7 @@ function UploadFill({ status }: { status: UploadStatus }) {
   const fillRef = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
   const ceiling = uploadFillCeiling(status);
-  const real = status.phase === 'complete' ? 1 : status.progress;
+  const real = uploadFillValue(status);
   const tau = status.phase === 'complete' ? UPLOAD_FILL_FINISH_MS : UPLOAD_FILL_CREEP_MS;
   const paint = () => {
     if (fillRef.current)

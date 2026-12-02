@@ -328,7 +328,8 @@ export function usePhotoUpload(bunchId: string | undefined) {
     }
 
     // 선택기가 닫히는 순간 상태 줄이 바로 보이게 미리 깔아 둠(선택 결과는 원본을 받는 몇 초 뒤에 옴, #669)
-    if (options.statusLine) uploadStatusStore.prepare(targetBunchId);
+    // 이 호출이 깐 줄만 정리함(같은 번치에서 두 번 열어 바로 취소돼도 앞 선택창의 줄은 남김)
+    const prepared = options.statusLine === true && uploadStatusStore.prepare(targetBunchId);
     try {
       let picked: PickPhotosResult;
       try {
@@ -393,7 +394,7 @@ export function usePhotoUpload(bunchId: string | undefined) {
       };
     } finally {
       // 묶음이 시작되지 않고 끝났으면(취소·거부·오류·빈 선택) 깔아 둔 줄을 지움
-      if (options.statusLine) uploadStatusStore.cancelPrepare(targetBunchId);
+      if (prepared) uploadStatusStore.cancelPrepare(targetBunchId);
     }
   };
 

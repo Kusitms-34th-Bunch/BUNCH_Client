@@ -550,6 +550,30 @@ describe('usePhotoUpload 업로드 상태 줄', () => {
     expect(statusOf()).toBeUndefined();
   });
 
+  it('같은 번치에서 한 번 더 열어 바로 취소돼도 앞 선택창의 준비 중 줄은 남긴다', async () => {
+    let resolvePick: (_value: { status: 'canceled' }) => void = () => {};
+    bridge.pickGalleryImages
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolvePick = resolve;
+        }),
+      )
+      .mockResolvedValueOnce({ status: 'canceled' });
+    const { result } = render();
+
+    let first: Promise<unknown> = Promise.resolve();
+    act(() => {
+      first = result.current.start('album', { statusLine: true });
+    });
+    await waitFor(() => expect(isPreparingUpload(statusOf())).toBe(true));
+    await act(() => result.current.start('album', { statusLine: true }));
+    expect(isPreparingUpload(statusOf())).toBe(true);
+
+    resolvePick({ status: 'canceled' });
+    await act(() => first);
+    expect(statusOf()).toBeUndefined();
+  });
+
   it('올리는 동안 전체·끝난 장수와 첫 사진 썸네일을 기록하고, 끝나면 결과 문구를 남기며 토스트는 띄우지 않는다', async () => {
     bridge.pickGalleryImages.mockResolvedValue(pickedAlbum('p1', 'p2'));
     let release: () => void = () => {};

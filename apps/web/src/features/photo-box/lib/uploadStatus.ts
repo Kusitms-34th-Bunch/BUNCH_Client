@@ -152,9 +152,10 @@ export const uploadStatusStore = {
   /**
    * 선택기를 열 때 상태 줄을 「준비 중」(장수 모름, `total` 0)으로 미리 깔아 둠(#669)
    * 선택기가 화면을 덮어 보이지 않다가 닫히는 순간 바로 보임. 올리는 중이거나 완료 문구가 떠 있으면 그 줄을 그대로 둠(취소해도 남게)
+   * 새로 깔았으면 true. 깐 호출만 `cancelPrepare`를 부름
    */
-  prepare: (bunchId: string) => {
-    if (entries.has(bunchId)) return;
+  prepare: (bunchId: string): boolean => {
+    if (entries.has(bunchId)) return false;
     entries.set(bunchId, {
       status: {
         phase: 'uploading',
@@ -170,6 +171,7 @@ export const uploadStatusStore = {
       removeTimer: undefined,
     });
     emit();
+    return true;
   },
   /** 준비 중으로 깔아 둔 줄을 묶음이 시작되지 않았으면 지움(취소·권한 거부·선택기 오류) */
   cancelPrepare: (bunchId: string) => {
@@ -289,7 +291,7 @@ export const UPLOAD_FILL_CREEP_MS = 2500;
 /** 끝났을 때 남은 부분을 채우는 속도. 결과 문구가 나가기 시작하는 시점(fill) 전에 거의 다 참 */
 export const UPLOAD_FILL_FINISH_MS = 250;
 
-/** 진행 바가 다가갈 상한. 끝나야 1이고, 그 전에는 지금 칸을 다 채우지 않음 */
+/** 진행 바가 다가갈 상한. 끝나야 1이고(실패가 섞여도 처리가 끝났으니 1, 실패는 결과 문구가 알림), 그 전에는 지금 칸을 다 채우지 않음 */
 export const uploadFillCeiling = (status: UploadStatus) => {
   if (status.phase === 'complete') return 1;
   if (status.total === 0) return PREPARING_CEILING;
@@ -302,3 +304,10 @@ export const uploadFillCeiling = (status: UploadStatus) => {
 /** 보이는 값을 상한 쪽으로 `elapsedMs`만큼 옮김. 가까울수록 느려지고, 상한이 더 낮아져도 뒤로 가지 않음 */
 export const approachFill = (shown: number, ceiling: number, elapsedMs: number, tauMs: number) =>
   ceiling <= shown ? shown : ceiling - (ceiling - shown) * Math.exp(-elapsedMs / tauMs);
+
+/** 동작 줄이기에서 보일 값(앞섬 없이 실제 진행). 마지막 칸은 끝나야 채움 */
+export const uploadFillValue = (status: UploadStatus) => {
+  if (status.phase === 'complete') return 1;
+  if (status.total === 0) return 0;
+  return Math.min(status.progress, 1 - 1 / (status.total * 2));
+};

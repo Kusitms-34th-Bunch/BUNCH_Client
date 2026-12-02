@@ -5,6 +5,7 @@ import {
   UPLOAD_STATUS_COLLAPSE_AT,
   UPLOAD_STATUS_TIMING,
   uploadFillCeiling,
+  uploadFillValue,
   uploadStatusStore,
 } from './uploadStatus';
 
@@ -237,5 +238,21 @@ describe('approachFill(#669)', () => {
     // 마지막 칸 결과까지 와도 끝나기 전에는 1이 아님
     expect(uploadFillCeiling({ ...uploadingStatus, progress: 1 })).toBeLessThan(1);
     expect(uploadFillCeiling({ ...uploadingStatus, phase: 'complete' } as never)).toBe(1);
+  });
+
+  it('동작 줄이기 값은 실제 진행이고, 마지막 칸은 끝나야 채운다', () => {
+    const base = {
+      phase: 'uploading' as const,
+      id: 1,
+      total: 4,
+      done: 4,
+      steps: 8,
+      progress: 1,
+      thumbnailUrl: undefined,
+    };
+    expect(uploadFillValue({ ...base, progress: 0.5 })).toBe(0.5);
+    expect(uploadFillValue(base)).toBe(7 / 8);
+    expect(uploadFillValue({ ...base, total: 0 })).toBe(0);
+    expect(uploadFillValue({ ...base, phase: 'complete' } as never)).toBe(1);
   });
 });
