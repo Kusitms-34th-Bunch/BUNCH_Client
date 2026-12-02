@@ -140,7 +140,7 @@ CI의 E2E job은 Playwright 공식 이미지(`mcr.microsoft.com/playwright:v<버
 - 분석 범위: `develop` 대상 PR과 `develop` push에서 돈다. `main` 대상 릴리스 PR은 Free 플랜에서 분석되지 않고, develop에서 이미 본 변경이라 돌리지 않는다.
 - 알림만 하는 이유: 머지 차단은 CodeQL이 맡고, SonarQube는 같은 영역을 다른 규칙으로 한 번 더 알린다(2026-12-03 결정). Gate 결과를 기다리지 않아 job은 스캔이 끝나면 통과하고, Gate 결과는 SonarQube Cloud GitHub App의 PR check·댓글로 본다. 그 check도 필수로 두지 않는다.
 - 막는 체크로 올릴 때: Gate를 직접 만들 수 있는 플랜이 먼저 필요하다. 그 뒤 스캔에 `sonar.qualitygate.wait=true`를 넣고 job을 필수 체크로 지정한다. 이때 fork PR은 건너뛰지 말고 실패시켜야 하고(건너뛰면 통과로 표시돼 우회 경로가 됨), `sonar-project.properties`의 제외 경로가 판정을 바꾸므로 CODEOWNERS에 따로 적는다.
-- 분석 방식: CI 분석이다. 자동 분석(Automatic Analysis)은 모노레포와 커버리지를 지원하지 않고, 자동 분석이 켜져 있으면 CI 분석이 실패한다(2026-12-03 공식 문서 기준).
+- 분석 방식: CI 분석이다. 자동 분석(Automatic Analysis)은 모노레포와 커버리지를 지원하지 않고, 자동 분석이 켜져 있으면 CI 분석이 실패한다(2026-12-03 공식 문서 기준). 의존성을 설치하지 않고 스캔해서, tsconfig가 `extends`하는 `@app/ts-config`·`expo/tsconfig.base`를 찾지 못했다는 분석 경고가 나온다. 분석은 계속되지만 타입 정보를 쓰는 규칙 일부가 덜 정확하다. 고치려면 인증 단계 앞에 `pnpm install --frozen-lockfile --ignore-scripts`를 둔다(후속).
 - 인증: 저장소에 토큰 secret을 두지 않는 secretless 분석이다. job이 GitHub OIDC 토큰을 받아(`id-token: write`) `sonarqube-auth-action`이 이 저장소에 연결된 프로젝트의 30분짜리 토큰으로 바꾸고, 조직 키·프로젝트 키도 이 action이 넘긴다. 이 저장소의 어떤 workflow·브랜치든 같은 토큰을 받을 수 있다(아래 「변조 가드와 CODEOWNERS」).
 - 건너뛰기: Dependabot이 시작한 실행(`github.actor`)과 fork PR(OIDC 토큰을 받지 못함)은 건너뛴다. 건너뛰어도 job은 통과로 표시되니, 분석 여부는 실행 로그의 notice로 본다. 프로젝트 연결이나 secretless 설정이 빠지면 인증 단계가 실패한다.
 - 스캔 action은 다른 서드파티 action처럼 커밋 SHA로 고정한다.
