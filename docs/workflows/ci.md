@@ -136,6 +136,8 @@ CI의 E2E job은 Playwright 공식 이미지(`mcr.microsoft.com/playwright:v<버
 
 의존성 취약점은 workflow로 따로 스캔하지 않는다. 저장소를 공개로 돌리면 Dependabot alerts와 security updates를 무료로 쓸 수 있어(`.github/dependabot.yml`) 같은 취약점 DB를 중복해서 보게 된다.
 
+Dependabot 버전 업데이트는 공개 14일이 지난 버전만 연다(`cooldown`). pnpm 11은 공개 1일이 안 된 버전을 설치하지 않아(`minimum-release-age` 기본값) 갓 나온 버전 PR은 CI 설치에서 실패하기 때문이다. 정확히 고정한 도구(`oxlint`·`oxlint-tsgolint`·`oxfmt`·`@playwright/test`)는 버전 업데이트에서 빼고 사람이 올린다. oxlint는 규칙 대조(결정 037), oxfmt는 포맷 결과, `@playwright/test`는 E2E 컨테이너 이미지 태그를 함께 바꿔야 하기 때문이다. `cooldown`은 버전 업데이트에만 적용되고 보안 업데이트(security updates)는 바로 열린다.
+
 ## 변조 가드와 CODEOWNERS
 
 저장소가 탈취된 계정으로 변조되는 공급망 공격을 막기 위한 두 겹이다. 폴더를 열거나 `install`·`dev`·`lint`를 돌리는 것만으로 코드가 실행되게 만드는 변경이 대상이다.
