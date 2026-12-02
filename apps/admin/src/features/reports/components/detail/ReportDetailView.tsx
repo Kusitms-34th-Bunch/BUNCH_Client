@@ -1,6 +1,6 @@
 import { LineChevronRightSmallIcon, TextButton } from '@app/design-system';
 import { useId, type ReactNode, type Ref } from 'react';
-import type { ReportDetail } from '@/api/reports';
+import type { ReportDetail } from '@/api/reports/types';
 import { formatDateTime } from '@/lib/format';
 import { REPORT_REASON_LABEL } from '@/lib/reportLabels';
 import { AccumulationSection, SUSPENSION_THRESHOLD } from './AccumulationSection';

@@ -1,4 +1,4 @@
-// TODO(API 연결 전 임시, #661): 번치 API가 나오면 요청 함수 본문만 실제 요청으로 교체(members.spec.md 「임시 동작」)
+// TODO(API 연결 전 임시, #661): 번치 가짜 요청. API가 나오면 api.ts에 실제 요청을 쓰고 이 파일을 지움(members.spec.md 「임시 동작」)
 import { suspensionEndDate } from '@/lib/date';
 import type {
   HistoryItem,
@@ -7,58 +7,10 @@ import type {
   ReportReason,
   ReportStatus,
   Suspension,
-  SuspensionPeriod,
-  SuspensionSort,
   SuspensionStatus,
-} from './types';
-import { FAKE_REASON_TEXT, filterAndSortSuspensions, paginate, wait } from './fake';
-
-export type BunchStatus = 'active' | 'suspended';
-
-/** 목록 한 줄(정지 이력이 있는 번치 한 곳당 한 줄, 화면설계서 6-4) */
-export type BunchRow = {
-  id: string;
-  name: string;
-  adminNickname: string;
-  bunchStatus: BunchStatus;
-  /** 정지 중이면 지금 정지, 해제됐으면 마지막 정지 */
-  suspension: Suspension;
-  /** 해제됐으면 해제 일시(ISO), 정지 중이면 null */
-  releasedAt: string | null;
-};
-
-export type BunchDetail = {
-  id: string;
-  name: string;
-  profileImageUrl?: string | undefined;
-  /** 개설 일시(ISO) */
-  createdAt: string;
-  bunchStatus: BunchStatus;
-  suspension: Suspension | null;
-  lastSuspension: PastSuspension | null;
-  suspensionCount: number;
-  /** 정지 사유에 함께 보이는 번들 누적 신고 횟수 */
-  accumulatedCount: number;
-  adminNickname: string;
-  memberCount: number;
-  /** 이 번치의 번들에 접수된 신고(최신순) */
-  reports: ReportItem[];
-  duplicateCount: number;
-  selfDeletedCount: number;
-  history: HistoryItem[];
-};
-
-export type BunchesParams = {
-  status: SuspensionStatus;
-  q: string;
-  sort: SuspensionSort;
-  page: number;
-  size: number;
-};
-
-export type BunchesResult = { items: BunchRow[]; total: number; pageCount: number };
-
-export type SuspendBunchInput = { period: SuspensionPeriod; reason: ReportReason; memo: string };
+} from '../types';
+import type { BunchRow, BunchDetail, BunchesParams, BunchesResult } from './types';
+import { FAKE_REASON_TEXT, filterAndSortSuspensions, paginate, wait } from '../fake';
 
 const SEEDS: { name: string; admin: string; days: number | null; reason: ReportReason }[] = [
   { name: '빵순이들', admin: '야르렁', days: 30, reason: 'spam' },

@@ -3,13 +3,13 @@ import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ReportRow } from '@/api/reports';
+import type { ReportRow } from '@/api/reports/types';
+import { reportsQueryOptions, useReportSearchCheck } from '@/api/reports/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_REASON_LABEL, REPORT_STATUS_LABEL, TARGET_LABEL } from '@/lib/reportLabels';
-import { reportsQueryOptions, useReportSearchCheck } from '@/queries/reports';
 import {
   EMPTY_FILTER_TEXT,
   EMPTY_TAB_TEXT,

@@ -1,4 +1,4 @@
-import type { ReportAction, ReportDetail } from '@/api/reports';
+import type { ReportAction, ReportDetail } from '@/api/reports/types';
 import type { SuspensionPeriod } from '@/api/types';
 import { formatDateTimeParts } from '@/lib/format';
 

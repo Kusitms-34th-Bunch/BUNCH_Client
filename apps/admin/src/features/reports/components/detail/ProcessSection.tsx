@@ -1,6 +1,6 @@
 import { Button, DescriptionRadioCard } from '@app/design-system';
 import { useId } from 'react';
-import type { ReportDetail } from '@/api/reports';
+import type { ReportDetail } from '@/api/reports/types';
 import type { SuspensionPeriod } from '@/api/types';
 import { MemoField } from '@/components/common/MemoField';
 import { MEMO_MAX_LENGTH, type ProcessDraft } from '../../lib/processDraft';

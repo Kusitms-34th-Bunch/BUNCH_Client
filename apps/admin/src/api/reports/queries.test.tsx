@@ -3,10 +3,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
-import { resetFakeReports } from '@/api/reports';
+import { resetFakeReports } from '@/api/reports/fakeReports';
 import { createQueryClient } from '@/providers/queryClient';
 import { reportsKeys } from './keys';
-import { useReportDetail } from './reports';
+import { useReportDetail } from './queries';
 
 const setup = () => {
   const queryClient = createQueryClient({ queries: { retry: false } });

@@ -1,7 +1,7 @@
 import { Button, LabeledTextField } from '@app/design-system';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useLoginMutation } from '@/api/auth/queries';
 import { AdminLogo } from '@/components/common/AdminLogo';
-import { useLoginMutation } from '@/queries/session';
 
 const text = {
   heading: '로그인',

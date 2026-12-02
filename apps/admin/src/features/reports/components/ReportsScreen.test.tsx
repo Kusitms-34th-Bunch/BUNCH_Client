@@ -11,7 +11,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
-import { resetFakeReports } from '@/api/reports';
+import { resetFakeReports } from '@/api/reports/fakeReports';
 import { createQueryClient } from '@/providers/queryClient';
 import { validateReportsSearch } from '../search';
 import { ReportsScreen } from './ReportsScreen';

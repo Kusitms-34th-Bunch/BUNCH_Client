@@ -1,4 +1,4 @@
-import type { ReportResult, ReportsParams } from '@/api/reports';
+import type { ReportResult, ReportsParams } from '@/api/reports/types';
 import type { ReportReason, ReportStatus, ReportTarget } from '@/api/types';
 import { pickSearchId } from '@/lib/searchParams';
 import { REPORT_REASONS, REPORT_RESULTS, REPORT_STATUSES, REPORT_TARGETS } from './model';

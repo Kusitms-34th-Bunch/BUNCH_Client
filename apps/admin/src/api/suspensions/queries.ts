@@ -5,17 +5,20 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { BunchesParams, MembersParams } from '@/api/suspensions/types';
 import type { SuspensionStatus } from '@/api/types';
 import {
   getBunchDetail,
   getBunches,
   removeBunchSuspension,
-  type BunchesParams,
-} from '@/api/bunches';
-import { getMemberDetail, getMembers, removeSuspension, type MembersParams } from '@/api/members';
-import { getSuspensionCounts } from '@/api/suspensions';
+  getMemberDetail,
+  getMembers,
+  removeSuspension,
+  getSuspensionCounts,
+} from '@/api/suspensions/api';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import { reportsKeys, suspensionKeys } from './keys';
+import { reportsKeys } from '../reports/keys';
+import { suspensionKeys } from './keys';
 
 // 검색 확인으로 받은 목록을 바로 다시 받지 않게 잠깐 새것으로 봄(해제 뒤에는 invalidate가 바로 다시 받음)
 const LIST_STALE_MS = 5_000;

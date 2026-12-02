@@ -1,16 +1,16 @@
 import { Button, ColorBadge, Dialog, Skeleton, toast } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useEffect, useRef, useState } from 'react';
-import { AutoClosedError, type ReportDetail } from '@/api/reports';
-import { isMemoOverLimit } from '@/lib/memo';
-import { TEMPORARY_ERROR } from '@/lib/messages';
-import { REPORT_STATUS_COLOR, REPORT_STATUS_LABEL } from '@/lib/reportLabels';
 import {
   useProcessReportMutation,
   useRefreshReportLists,
   useReportDetail,
   useUnhideReportMutation,
-} from '@/queries/reports';
+} from '@/api/reports/queries';
+import { AutoClosedError, type ReportDetail } from '@/api/reports/types';
+import { isMemoOverLimit } from '@/lib/memo';
+import { TEMPORARY_ERROR } from '@/lib/messages';
+import { REPORT_STATUS_COLOR, REPORT_STATUS_LABEL } from '@/lib/reportLabels';
 import { EMPTY_PROCESS_DRAFT, MEMO_MAX_LENGTH, type ProcessDraft } from '../../lib/processDraft';
 import {
   confirmText,

@@ -10,8 +10,8 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { resetFakeBunches } from '@/api/bunches';
-import { resetFakeMembers } from '@/api/members';
+import { resetFakeBunches } from '@/api/suspensions/fakeBunches';
+import { resetFakeMembers } from '@/api/suspensions/fakeMembers';
 import { createQueryClient } from '@/providers/queryClient';
 import { validateSuspensionsSearch } from '../search';
 import { MembersScreen } from './MembersScreen';

@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { createSession, type LoginInput } from '@/api/auth';
+import type { LoginInput } from '@/api/auth/types';
+import { createSession } from '@/api/auth/api';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 
 /**

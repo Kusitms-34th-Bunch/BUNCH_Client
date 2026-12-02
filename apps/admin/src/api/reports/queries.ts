@@ -8,17 +8,16 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import {
-  AutoClosedError,
   getPendingReportCount,
   getReportDetail,
   getReports,
   processReport,
   unhideReport,
-  type ProcessReportInput,
-  type ReportsParams,
-} from '@/api/reports';
+} from '@/api/reports/api';
+import { AutoClosedError, type ProcessReportInput, type ReportsParams } from '@/api/reports/types';
 import { AUTO_CLOSED_TEXT, TEMPORARY_ERROR } from '@/lib/messages';
-import { reportsKeys, suspensionKeys } from './keys';
+import { suspensionKeys } from '../suspensions/keys';
+import { reportsKeys } from './keys';
 
 // 검색 확인으로 받은 목록을 바로 다시 받지 않게 잠깐 새것으로 봄
 const LIST_STALE_MS = 5_000;

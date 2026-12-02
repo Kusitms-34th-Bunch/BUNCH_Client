@@ -2,13 +2,13 @@ import { Button, ConfirmDialog, Skeleton, toast } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   bunchDetailQueryOptions,
   memberDetailQueryOptions,
   useUnsuspendBunchMutation,
   useUnsuspendMemberMutation,
-} from '@/queries/suspensions';
+} from '@/api/suspensions/queries';
+import { TEMPORARY_ERROR } from '@/lib/messages';
 import type { SuspensionTab } from '../../model';
 import { bunchDetailModel, memberDetailModel } from '../../lib/detailModel';
 import { SuspensionDetailView } from './SuspensionDetailView';
