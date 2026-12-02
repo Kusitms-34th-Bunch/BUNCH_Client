@@ -11,8 +11,8 @@ on:
       - 'e2e/visual/**'
       - 'playwright.config.ts'
       - 'package.json'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/visual.yml'
   # 머지 뒤에는 Actions에서 브랜치를 골라 실행해도 됨(update). 끄고 실행하면 비교만
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
     if: (github.event_name == 'pull_request' && github.event.action != 'labeled') || (github.event_name == 'workflow_dispatch' && !inputs.update)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # 기준 이미지와 같은 글꼴·브라우저가 든 이미지. 태그는 @playwright/test(.yarnrc.yml catalog)와 같아야 함(e2e.yml과 같은 값)
+    # 기준 이미지와 같은 글꼴·브라우저가 든 이미지. 태그는 @playwright/test(pnpm-workspace.yaml catalog)와 같아야 함(e2e.yml과 같은 값)
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
     steps:
@@ -46,19 +46,19 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
-      - run: yarn install --immutable
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # 가짜 서버 웹 운영 빌드의 Next 캐시. PR 범위 캐시는 PR을 닫으면 지워져, develop에서 e2e.yml이 남긴 같은 빌드 캐시도 이어 받음
       - uses: actions/cache@v5
         with:
           path: apps/web/.next/cache
-          key: visual-next-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          key: visual-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
           restore-keys: |
-            visual-next-${{ hashFiles('yarn.lock') }}-
-            e2e-next-chromium-${{ hashFiles('yarn.lock') }}-
+            visual-next-${{ hashFiles('pnpm-lock.yaml') }}-
+            e2e-next-chromium-${{ hashFiles('pnpm-lock.yaml') }}-
       # e2e/visual만 바뀐 PR은 e2e.yml이 건너뛰어(select-e2e-apps) 여기서 타입 검사
-      - run: yarn e2e:typecheck
-      - run: yarn e2e:visual
+      - run: pnpm e2e:typecheck
+      - run: pnpm e2e:visual
       # expected·actual·diff를 담은 HTML 리포트(바뀐 화면이 의도한 것이면 라벨로 기준을 갱신)
       - name: Upload visual report
         id: report
@@ -117,19 +117,19 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
-      - run: yarn install --immutable
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # 가짜 서버 웹 운영 빌드의 Next 캐시. PR 범위 캐시는 PR을 닫으면 지워져, develop에서 e2e.yml이 남긴 같은 빌드 캐시도 이어 받음
       - uses: actions/cache@v5
         with:
           path: apps/web/.next/cache
-          key: visual-next-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          key: visual-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
           restore-keys: |
-            visual-next-${{ hashFiles('yarn.lock') }}-
-            e2e-next-chromium-${{ hashFiles('yarn.lock') }}-
+            visual-next-${{ hashFiles('pnpm-lock.yaml') }}-
+            e2e-next-chromium-${{ hashFiles('pnpm-lock.yaml') }}-
       # 지운·이름 바꾼 스토리의 옛 기준이 남지 않게 비우고 전부 다시 만듦
       - run: rm -rf e2e/visual/__screenshots__/linux
-      - run: yarn e2e:visual:update
+      - run: pnpm e2e:visual:update
       - uses: actions/upload-artifact@v6
         with:
           name: visual-baselines

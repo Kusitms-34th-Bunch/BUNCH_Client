@@ -9,8 +9,8 @@ on:
       - 'e2e/storybook/**'
       - 'playwright.config.ts'
       - 'package.json'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/chromatic.yml'
 
 concurrency:
@@ -36,17 +36,17 @@ jobs:
       - name: Suspicious file guard
         run: node turbo/workflows/check-suspicious.mjs
 
-      # setup-node의 yarn 캐시가 Yarn 4를 찾도록 Corepack 선활성화
+      # setup-node의 pnpm 캐시가 packageManager의 pnpm을 찾도록 Corepack 선활성화
       - run: corepack enable
 
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
+          cache: pnpm
 
-      - run: yarn install --immutable
+      - run: pnpm install --frozen-lockfile
       # TurboSnap이 쓰는 모듈 그래프(preview-stats.json)를 함께 만듦
-      - run: yarn workspace @app/design-system build-storybook --stats-json
+      - run: pnpm --filter @app/design-system build-storybook --stats-json
 
       - uses: actions/upload-artifact@v6
         with:
@@ -101,7 +101,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 브라우저가 든 이미지. 태그는 @playwright/test(.yarnrc.yml catalog)와 같아야 함(visual.yml과 같은 값)
+    # 브라우저가 든 이미지. 태그는 @playwright/test(pnpm-workspace.yaml catalog)와 같아야 함(visual.yml과 같은 값)
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
     steps:
@@ -113,11 +113,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
-      - run: yarn install --immutable
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v7
         with:
           name: storybook-static
           path: packages/design-system/storybook-static
       # 스토리마다 axe 검사(WCAG 2.2 A·AA). 알려진 대비 부족 색 조합은 e2e/storybook/a11y.spec.ts에서 넘김
-      - run: yarn e2e:storybook-a11y
+      - run: pnpm e2e:storybook-a11y

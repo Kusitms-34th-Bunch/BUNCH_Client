@@ -8,8 +8,8 @@ on:
       - 'apps/web/**'
       - 'packages/**'
       - 'package.json'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/actions/setup/**'
       - '.github/workflows/lighthouse.yml'
       - 'scripts/report-lighthouse.mjs'
@@ -19,8 +19,8 @@ on:
       - 'apps/web/**'
       - 'packages/**'
       - 'package.json'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/actions/setup/**'
       - '.github/workflows/lighthouse.yml'
       - 'scripts/report-lighthouse.mjs'
@@ -64,7 +64,7 @@ jobs:
       LIGHTHOUSE_URLS: ${{ matrix.urls }}
 
     steps:
-      # git 인증이 필요 없어 토큰을 남기지 않음(아래 `yarn dlx`가 lockfile 밖 의존성을 받아 실행하므로)
+      # git 인증이 필요 없어 토큰을 남기지 않음(아래 `pnpm dlx`가 lockfile 밖 의존성을 받아 실행하므로)
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -81,15 +81,15 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: apps/web/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**') }}
-          restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**') }}
+          restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       # 타입 검사는 CI의 Lint & Typecheck job이 함
       - name: Build web
         env:
           NEXT_SKIP_TYPECHECK: 'true'
           NEXT_PUBLIC_API_MOCKING: ${{ matrix.mocking }}
-        run: yarn workspace @app/web build
+        run: pnpm --filter @app/web build
 
       # 실제 백엔드 없이 모든 요청에 401(로그인 전)만 주는 API. 아래 기동 확인이 이 응답까지 봄
       # 측정 인프라 실패는 체크를 실패시키지 않고 댓글로 알림
@@ -100,7 +100,7 @@ jobs:
           API_BASE_URL: http://127.0.0.1:3399
         run: |
           node -e "require('node:http').createServer((req, res) => { res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ success: false, data: null, error: { code: 'AUTH_001', message: 'unauthorized' } })); }).listen(3399, '127.0.0.1')" &
-          yarn workspace @app/web exec next start --hostname 127.0.0.1 --port 3300 > next-start.log 2>&1 &
+          pnpm --filter @app/web exec next start --hostname 127.0.0.1 --port 3300 > next-start.log 2>&1 &
           # 페이지 HTML은 API를 부르지 않으므로 stub의 401도 함께 확인(stub이 없으면 오류 화면이 정상 점수처럼 저장됨)
           set -- $LIGHTHOUSE_URLS
           for _ in $(seq 1 60); do
@@ -123,7 +123,7 @@ jobs:
         # 페이지마다 따로 재서(--additive) 한 페이지가 열리지 않아도 나머지는 측정, 빠진 페이지는 보고에 표시
         run: |
           for url in $LIGHTHOUSE_URLS; do
-            yarn dlx @lhci/cli@0.15.1 collect --url="$url" --numberOfRuns=1 --additive \
+            pnpm dlx @lhci/cli@0.15.1 collect --url="$url" --numberOfRuns=1 --additive \
               --settings.locale=ko --settings.disableFullPageScreenshot || echo "측정 실패: $url"
           done
 
