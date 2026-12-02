@@ -20,4 +20,7 @@
 - 주석은 코드·타입·이름으로 이미 알 수 있는 내용이면 쓰지 않는다. 남기는 주석도 기본 2줄 이내로 쓴다.
 - 2줄을 넘는 주석은 외부 제약(스펙, 브라우저 동작, 백엔드 계약), 출처가 있는 측정값, 실제로 디버깅 비용이 들었던 함정 중 하나를 설명할 때만 허용한다. 그 외의 긴 설명(변경 이력, 검토했던 대안, 이번 작업의 근거)은 커밋 메시지 본문이나 PR 설명으로 보내고, 코드에는 그곳을 가리키는 한 줄만 남긴다.
 - 남기는 주석은 "~한다/~된다" 같은 문장형이 아니라 "~처리", "~방지", "~적용"처럼 명사형으로 끝맺는다.
-- 명사형 끝맺음은 ESLint 규칙 `bunch/comment-noun-ending`(`packages/lint-config/rules/`)이 검사한다. 편집기, 커밋(`lint-staged`), CI `lint`에서 같은 규칙이 돈다. 한글 뒤 `다`로 끝나는 주석 줄을 막으므로 `바다`처럼 `다`로 끝나는 명사도 걸린다. 이때는 표현을 바꾼다.
+- 명사형 끝맺음은 oxlint JS 플러그인 규칙 `bunch/comment-noun-ending`(`packages/lint-config/rules/`)이 검사한다. 편집기, 커밋(`lint-staged`), CI `lint`에서 같은 규칙이 돈다. 한글 뒤 `다`로 끝나는 주석 줄을 막으므로 `바다`처럼 `다`로 끝나는 명사도 걸린다. 이때는 표현을 바꾼다.
+- lint는 oxlint로 돈다(결정 기록 037). 공용 규칙은 `packages/lint-config/oxlint/`의 프리셋, workspace별 설정은 각 `.oxlintrc.json`에 둔다. 저장소 자체 규칙은 `packages/lint-config/rules/`(`bunch/*`)와 web import 경계 `apps/web/lint/import-boundaries.mjs`(`web/*`)에 두고, 새 규칙은 단위 테스트와 함께 추가한다.
+- 규칙을 끌 때는 필요한 줄에만 `// oxlint-disable-next-line <규칙 이름>`을 달고 끄는 이유를 같은 줄 `--` 뒤나 바로 위 주석에 적는다. 규칙 이름은 oxlint 이름(`typescript/`·`react/`·`jsx-a11y/`·`nextjs/`)을 쓴다. 더 이상 필요 없는 disable은 lint가 경고한다.
+- import 순서는 lint 규칙이 아니라 oxfmt `sortImports`가 저장·커밋 때 맞춘다.

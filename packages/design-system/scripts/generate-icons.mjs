@@ -6,7 +6,7 @@ import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from 'oxfmt';
 
-const GENERATED_TAG = '// @generated — run `yarn icons:build` to update';
+const GENERATED_TAG = '// @generated — run `pnpm icons:build` to update';
 // 저장소 포맷 설정(oxfmt Node API는 설정 파일을 찾지 않아 직접 읽어 넘김, ignorePatterns는 파일 목록용이라 제외)
 const { ignorePatterns: _ignored, ...FORMAT_OPTIONS } = JSON.parse(
   await readFile(resolve(import.meta.dirname, '../../../.oxfmtrc.json'), 'utf8'),
@@ -442,7 +442,7 @@ const main = async () => {
       process.stderr.write(
         ['Icon files are out of date.', ...changedFiles, ...staleFiles].join('\n'),
       );
-      process.stderr.write('\nRun `yarn workspace @app/design-system icons:build`.\n');
+      process.stderr.write('\nRun `pnpm --filter @app/design-system icons:build`.\n');
       process.exitCode = 1;
       return;
     }

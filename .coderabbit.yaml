@@ -27,8 +27,6 @@ reviews:
   suggested_labels: true
 
   path_filters:
-    - '!**/.yarn/**'
-    - '!**/.pnp.*'
     - '!**/node_modules/**'
     - '!**/.next/**'
     - '!**/.turbo/**'
@@ -41,7 +39,7 @@ reviews:
     - '!packages/api-core/src/generated/**'
     - '!**/*.snap'
     - '!**/*.{png,jpg,jpeg,gif,webp,ico,avif,mp4,webm,mp3,ogg}'
-    - '!yarn.lock'
+    - '!pnpm-lock.yaml'
 
   path_instructions:
     - path: 'apps/web/src/app/**'
@@ -107,7 +105,7 @@ reviews:
     - path: '.github/**'
       instructions: |
         GitHub Actions와 issue·PR 자동화를 검토한다.
-        trigger, 최소 permissions, secret 노출, Yarn script·파일 경로·label·template id의 실제 존재 여부와 재실행 안전성을 확인한다.
+        trigger, 최소 permissions, secret 노출, pnpm script·파일 경로·label·template id의 실제 존재 여부와 재실행 안전성을 확인한다.
 
     - path: 'turbo/**'
       instructions: |
@@ -147,7 +145,7 @@ reviews:
 
   tools:
     eslint:
-      enabled: true
+      enabled: false
     markdownlint:
       enabled: true
     gitleaks:

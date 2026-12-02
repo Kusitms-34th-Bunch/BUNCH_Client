@@ -27,9 +27,9 @@
 - **secret 노출**: 서버 전용 값(API 키, 내부 URL, 토큰)이 client component, 브라우저 번들, 커밋된 파일로 새지 않는가. `NEXT_PUBLIC_`, `VITE_` 접두사가 실제로 공개해도 되는 값에만 붙는가.
 - **IDOR**: URL·payload의 id 값을 서버가 요청자 소유인지 검증 없이 그대로 조회·수정에 쓰지 않는가.
 - **외부 요청**: 사용자가 제어하는 값으로 서버가 임의 URL을 요청하지 않는가(SSRF), fetch 대상 origin이 고정·검증되는가.
-- **의존성**: 새로 추가한 패키지가 유지보수되는 저장소인지, 알려진 취약점이 있는지 확인한다. `yarn npm audit` 같은 도구 결과를 근거로 남긴다. 모든 CVE가 실제로 도달 가능한 것은 아니다 — 취약한 코드 경로가 우리 코드에서 실제로 호출되는지 확인하고, 도달 불가능하면 근거와 함께 심각도를 낮춘다.
+- **의존성**: 새로 추가한 패키지가 유지보수되는 저장소인지, 알려진 취약점이 있는지 확인한다. `pnpm npm audit` 같은 도구 결과를 근거로 남긴다. 모든 CVE가 실제로 도달 가능한 것은 아니다 — 취약한 코드 경로가 우리 코드에서 실제로 호출되는지 확인하고, 도달 불가능하면 근거와 함께 심각도를 낮춘다.
 
-- **저장소 변조·공급망**: `package.json`의 `scripts`, `.vscode/`, `.github/`, 설정 파일(`eslint.config.*` 등)처럼 폴더를 열거나 install·dev·lint를 돌릴 때 실행되는 경로가 코드 오너 리뷰 없이 바뀌지 않는가. 이 경로는 `.github/CODEOWNERS`와 `yarn check:suspicious`가 다룬다(`docs/workflows/ci.md`의 "변조 가드와 CODEOWNERS").
+- **저장소 변조·공급망**: `package.json`의 `scripts`, `.vscode/`, `.github/`, 설정 파일(`.oxlintrc.json(c)`·`oxlint.config.*`(하위 폴더도 중첩 설정으로 실행)·lint JS 플러그인 등)처럼 폴더를 열거나 install·dev·lint를 돌릴 때 실행되는 경로가 코드 오너 리뷰 없이 바뀌지 않는가. 이 경로는 `.github/CODEOWNERS`와 `pnpm check:suspicious`가 다룬다(`docs/workflows/ci.md`의 "변조 가드와 CODEOWNERS").
 
 ## Anti-pattern
 

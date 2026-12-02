@@ -14,9 +14,9 @@ description: 저장소 script와 문서 기준으로 GitHub Actions, issue·PR �
 
 1. event와 branch 조건이 의도한 범위에서만 실행되는지 확인한다.
 2. permissions는 최소 권한이고 token·secret을 log·output·커밋에 노출하지 않는지 확인한다.
-3. workflow가 실제 존재하는 Yarn script·파일 경로·label·template id를 참조하는지 확인한다.
+3. workflow가 실제 존재하는 pnpm script·파일 경로·label·template id를 참조하는지 확인한다.
 4. issue title·branch·label·PR close 처리가 재실행해도 안전하고 실패를 숨기지 않는지 확인한다.
-5. CI 검증이 local `yarn verify` 또는 범위별 명령과 모순되지 않는지 확인한다.
+5. CI 검증이 local `pnpm verify` 또는 범위별 명령과 모순되지 않는지 확인한다.
 
 ## 출력
 

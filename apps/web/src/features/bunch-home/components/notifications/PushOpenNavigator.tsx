@@ -66,6 +66,8 @@ export function PushOpenNavigator() {
       taking.current = false;
       if (again.current) {
         again.current = false;
+        // 끝난 뒤에만 다시 부르는 재귀라 초기화 전 접근이 아님(oxlint react/immutability 오탐)
+        // oxlint-disable-next-line react/immutability
         void take();
       }
     }

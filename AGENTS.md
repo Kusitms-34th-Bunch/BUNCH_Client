@@ -4,17 +4,17 @@
 
 ## 저장소 정체
 
-- Package manager: Yarn 4 PnP (`apps/mobile-shell`만 pnpm 예외, `docs/decisions/records/003-mobile-shell-pnpm-exception.md`)
-- Apps: `apps/web` (Next.js App Router), `apps/admin` (Vite + TanStack Router), `apps/mobile-shell` (Expo 네이티브 쉘, Yarn workspace 밖)
+- Package manager: pnpm 11 workspace(`pnpm-workspace.yaml`, 결정 기록 `docs/decisions/records/035-pnpm-workspace.md`). `apps/mobile-shell`은 같은 pnpm이지만 Expo 설정이 따로라 자체 workspace
+- Apps: `apps/web` (Next.js App Router), `apps/admin` (Vite + TanStack Router), `apps/mobile-shell` (Expo 네이티브 쉘, 루트 workspace 밖)
 - Shared packages: `packages/api-core`, `packages/design-system`, `packages/bridge` (web↔mobile-shell 타입 계약)
 - Shared config: `packages/lint-config`, `packages/ts-config`
 - Generator: `turbo/generators`
 
 ## 주요 명령
 
-- `yarn dev`(web 개발 서버), `yarn build`, `yarn lint`, `yarn typecheck`, `yarn test`, `yarn format:check`
-- `yarn verify`는 변조 가드·생성물·catalog·agent docs·boundaries 확인과 위 검증을 한 번에 실행합니다. 변경 범위별 선택 기준은 `docs/workflows/verification.md`를 확인합니다.
-- `yarn check:agent-docs`는 agent 문서와 skill adapter의 동기화를 확인합니다. E2E는 `yarn e2e`입니다.
+- `pnpm dev`(web 개발 서버), `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check`
+- `pnpm verify`는 변조 가드·생성물·catalog·agent docs·boundaries 확인과 위 검증을 한 번에 실행합니다. 변경 범위별 선택 기준은 `docs/workflows/verification.md`를 확인합니다.
+- `pnpm check:agent-docs`는 agent 문서와 skill adapter의 동기화를 확인합니다. E2E는 `pnpm e2e`입니다.
 
 ## 소통
 
@@ -52,7 +52,7 @@
 ## 작업 기준
 
 - 문서가 비어 있으면 기존 코드와 현재 저장소 설정을 먼저 확인하고 추측하지 않습니다.
-- Yarn 4 PnP만 사용하며 `npm`, `pnpm`, `npx`를 사용하지 않습니다.
+- pnpm만 사용하며 `npm`, `npx`, `yarn`을 사용하지 않습니다.
 - apps는 다른 app을 의존하지 않고, shared package는 app을 의존하지 않습니다.
 - 새 규칙은 적절한 `docs/` 하위 문서에 추가하고 이 파일은 라우팅만 유지합니다.
 - 기존 사용자 변경을 보존하고, 요청 범위 밖 변경을 되돌리지 않습니다.

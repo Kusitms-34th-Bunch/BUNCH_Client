@@ -7,10 +7,12 @@
 /turbo/ @KyeongJooni @Hyochan02
 /scripts/ @KyeongJooni @Hyochan02
 
-/.yarnrc.yml @KyeongJooni @Hyochan02
+pnpm-workspace.yaml @KyeongJooni @Hyochan02
 /.gitignore @KyeongJooni @Hyochan02
-/yarn.config.cjs @KyeongJooni @Hyochan02
-/eslint.config.* @KyeongJooni @Hyochan02
+/patches/ @KyeongJooni @Hyochan02
+.oxlintrc.json @KyeongJooni @Hyochan02
+/packages/lint-config/ @KyeongJooni @Hyochan02
+/apps/web/lint/ @KyeongJooni @Hyochan02
 /turbo.json @KyeongJooni @Hyochan02
 package.json @KyeongJooni @Hyochan02
 

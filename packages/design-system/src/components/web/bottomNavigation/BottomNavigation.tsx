@@ -36,10 +36,8 @@ export type BottomNavigationProps<Id extends string = string> = Omit<
   /** 반투명 글라스 효과(기본 false), 디자인 외 제안은 결정 기록 011 참고 */
   glass?: boolean;
   /** 기본 button의 선택 콜백, `renderItem` 사용 시 호출 제외 */
-  // eslint-disable-next-line unused-imports/no-unused-vars -- 함수 type의 매개변수 이름은 문서용
   onItemSelect?: (id: Id) => void;
   /** 항목 렌더링 재정의(예: 링크), 기본 요소는 button */
-  // eslint-disable-next-line unused-imports/no-unused-vars -- 함수 type의 매개변수 이름은 문서용
   renderItem?: (item: BottomNavigationItem<Id>, state: BottomNavigationItemState) => ReactNode;
 };
 

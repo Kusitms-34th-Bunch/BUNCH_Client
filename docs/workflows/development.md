@@ -59,7 +59,7 @@
 
 1. 동시 구현 요청을 받으면 작업별 목표·수정 경로·선행 작업·검증 범위를 먼저 나눈다. 토큰·공개 계약·생성기·의존성처럼 공통 기반이 필요한 작업은 먼저 확정하고, 이를 사용하는 구현을 뒤에 진행한다.
 2. 각 작업의 worktree를 `docs/conventions/git.md`의 "작업 시작과 병렬 세션"에 따라 준비한다. 현재 폴더의 미커밋 변경은 그대로 보존하며 자동 이동·stash·commit하지 않는다.
-3. 각 세션은 자기 worktree에서 구현·검증한다. 공통 파일(`package.json`, `yarn.lock`, 토큰 원본, 생성 스크립트, 공통 문서)은 담당 세션 하나를 정한다. 생성 export는 각 작업의 생성 명령으로 갱신하고 통합 시 다시 생성한다. 다른 세션의 폴더를 직접 수정하지 않는다.
+3. 각 세션은 자기 worktree에서 구현·검증한다. 공통 파일(`package.json`, `pnpm-lock.yaml`, 토큰 원본, 생성 스크립트, 공통 문서)은 담당 세션 하나를 정한다. 생성 export는 각 작업의 생성 명령으로 갱신하고 통합 시 다시 생성한다. 다른 세션의 폴더를 직접 수정하지 않는다.
 4. 현재 메인 세션이 담당하는 작업은 해당 폴더에서 계속하고, 나머지 작업만 아래 "별도 세션 실행과 링크" 절차로 시작한다. 실행할 수 없으면 경로와 아래 시작 지시문을 제공하고, 현재 세션에서 가능한 독립 작업을 계속한다. worktree 생성만으로 별도 세션 실행이나 컨텍스트 공유가 완료됐다고 쓰지 않는다.
 5. 통합 담당 세션을 정해 선행 작업 순서대로 반영하고, 생성물과 영향을 받는 consumer를 다시 검증한다. 각 브랜치의 통과 결과로 통합 검증을 대신하지 않는다. commit·push·PR·merge는 각각 기존 실행 승인 기준을 따른다.
 
@@ -82,23 +82,23 @@
 Codex 또는 Claude Code CLI가 설치·인증된 환경에서는 저장소 루트의 다음 명령으로 별도 세션을 시작한다. 인자는 실제 절대 경로로 치환한다. 메인 세션은 자신이 쓰는 CLI를 `--agent`로 명시한다. Codex 세션은 `codex`, Claude Code 세션은 `claude`를 쓴다. `--agent`를 생략하면 `codex`로 실행한다.
 
 ```sh
-yarn agent:session --agent codex '<worktree 절대 경로>' '<인계문 절대 경로>'
-yarn agent:session --agent claude '<worktree 절대 경로>' '<인계문 절대 경로>'
+pnpm agent:session --agent codex '<worktree 절대 경로>' '<인계문 절대 경로>'
+pnpm agent:session --agent claude '<worktree 절대 경로>' '<인계문 절대 경로>'
 ```
 
 - 공통: 스크립트는 별도 worktree 루트와 작업 브랜치(develop·main·master·detached HEAD 제외)를 확인하고, 인계문을 shell 없이 stdin으로 전달한다. 설치·브랜치 생성·commit·push·PR·merge는 실행하지 않는다. sandbox·권한·hook 우회 옵션은 사용하지 않는다.
-- 호출한 폴더의 PnP 설정이 전파되지 않도록 자식 프로세스의 `NODE_OPTIONS`·`NODE_PATH`·`PROJECT_CWD`·`INIT_CWD`·`BERRY_BIN_FOLDER`를 비운다. 각 worktree는 자신의 Yarn 설치를 사용한다. 중단 신호(SIGINT·SIGTERM)는 CLI에 전달한다.
+- 호출한 폴더의 패키지 매니저 실행 정보가 전파되지 않도록 자식 프로세스의 `NODE_OPTIONS`·`NODE_PATH`·`INIT_CWD`를 비운다. 각 worktree는 자신의 pnpm 설치를 사용한다. 중단 신호(SIGINT·SIGTERM)는 CLI에 전달한다.
 - Codex: `codex exec --cd <경로> --sandbox workspace-write --json -`을 실행한다. `thread.started`에서 받은 실제 ID로 세션 딥링크(`codex://threads/<ID>`)와 `codex resume <ID>`를 출력하고, `turn.completed`를 받고 실패 이벤트가 없을 때만 성공으로 본다. `error` 이벤트는 문서에 의미가 없어 실패로 취급한다. 사용 한도 초과는 `error` 뒤에 `turn.failed`와 종료 코드 1로 온다. 복구 가능한 경고가 `error`로 오는지는 확인하지 못했다.
-- Claude Code: worktree를 작업 폴더로 `claude -p --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompts none --allowedTools <검증용 yarn 명령>`을 실행한다(`--permission-prompts`는 Claude Code v2.1.259 이상, [비대화형 실행 문서](https://code.claude.com/docs/en/headless) 기준). `system/init` 이벤트의 `session_id`로 `claude --resume <ID>`를 출력한다. 재개는 해당 worktree에서 한다. 공식 형식이 확인되지 않은 딥링크는 만들지 않는다.
+- Claude Code: worktree를 작업 폴더로 `claude -p --output-format stream-json --verbose --permission-mode acceptEdits --permission-prompts none --allowedTools <검증용 pnpm 명령>`을 실행한다(`--permission-prompts`는 Claude Code v2.1.259 이상, [비대화형 실행 문서](https://code.claude.com/docs/en/headless) 기준). `system/init` 이벤트의 `session_id`로 `claude --resume <ID>`를 출력한다. 재개는 해당 worktree에서 한다. 공식 형식이 확인되지 않은 딥링크는 만들지 않는다.
 - Claude Code 성공 판정: 종료 코드 0이고 `result` 이벤트가 `is_error: false`, `terminal_reason: completed`이며 세션 ID가 `init`과 같을 때만 성공이다. 인증 실패도 `result.subtype`이 `success`로 오므로 `subtype`만으로 판단하지 않는다. 세션 ID·`result` 누락, 중단(공식 문서 기준 SIGTERM은 `result` 없이 종료 코드 143)도 실패다. 권한 거부는 건수만 알리고 성공·실패 판정은 바꾸지 않는다.
-- Claude Code 권한: `acceptEdits`는 파일 편집과 함께 `mkdir`·`mv`·`cp` 같은 흔한 파일 명령도 자동 승인한다([권한 모드 문서](https://code.claude.com/docs/en/permission-modes) 기준). 그 밖의 명령은 검증용 yarn 명령만 스크립트의 `CLAUDE_ALLOWED_TOOLS`에 정확한 형태로 미리 허용하고, 나머지는 비대화형이라 자동 거부된다. 허용 목록의 정본은 이 스크립트다. 이 목록은 명령 이름을 제한할 뿐 코드 실행을 막지 못한다. 같은 세션이 `acceptEdits`로 `package.json`의 scripts나 검사 스크립트를 고친 뒤 허용된 명령으로 실행할 수 있고, 이 실행기는 Codex의 `--sandbox workspace-write` 같은 OS 샌드박스를 켜지 않는다. 신뢰하는 인계문에서만 사용한다. `--dangerously-skip-permissions`와 `bypassPermissions`는 쓰지 않는다. 거부된 명령은 통합 담당이 처리한다.
+- Claude Code 권한: `acceptEdits`는 파일 편집과 함께 `mkdir`·`mv`·`cp` 같은 흔한 파일 명령도 자동 승인한다([권한 모드 문서](https://code.claude.com/docs/en/permission-modes) 기준). 그 밖의 명령은 검증용 pnpm 명령만 스크립트의 `CLAUDE_ALLOWED_TOOLS`에 정확한 형태로 미리 허용하고, 나머지는 비대화형이라 자동 거부된다. 허용 목록의 정본은 이 스크립트다. 이 목록은 명령 이름을 제한할 뿐 코드 실행을 막지 못한다. 같은 세션이 `acceptEdits`로 `package.json`의 scripts나 검사 스크립트를 고친 뒤 허용된 명령으로 실행할 수 있고, 이 실행기는 Codex의 `--sandbox workspace-write` 같은 OS 샌드박스를 켜지 않는다. 신뢰하는 인계문에서만 사용한다. `--dangerously-skip-permissions`와 `bypassPermissions`는 쓰지 않는다. 거부된 명령은 통합 담당이 처리한다.
 - 실행 도구가 반환한 프로세스 ID로 진행과 종료 코드를 추적한다. 인계문에 CLI가 낸 세션 ID·재개 명령·실행 상태를 덧붙인다. 재개는 해당 worktree에서 하고, 실행 중인 세션을 동시에 재개하지 않는다.
 - 자동 생성한 링크·명령은 같은 로컬 환경에서 접근하는 용도다. 팀 공유에는 이슈·PR과 짧은 인계문을 사용한다. 링크 열기 성공이나 프로세스 시작을 구현 완료로 간주하지 않으며, 결과·종료 코드·변경 diff와 검증을 통합 담당이 확인한다.
 - CLI 미설치·인증·모델 미지원·sandbox·hook·네트워크 실패는 실행 실패로 보고한다. 선택한 CLI가 실패해도 다른 CLI로 자동 전환하지 않는다. 권한을 우회하거나 같은 작업을 자동으로 여러 번 시작하지 않는다. 계정에서 지원하지 않는 모델을 자동으로 바꾸거나 전역 설정을 수정하지 않는다. 이 비대화형 실행에서 추가 권한이나 질문이 필요하면 통합 담당이 처리한다.
 
 앱에서 새 채팅을 여는 도구가 있으면 Codex는 `codex://new`에 `URLSearchParams`로 인코딩한 `path`(worktree 절대 경로)·`prompt`(짧은 인계문)를 넣을 수도 있다. 이 링크는 입력창만 채우며 자동 전송하지 않는다. 기존 세션 링크와 새 채팅 링크를 구분하고, 자동 작업 시작에는 위 CLI 경로를 사용한다. Claude Code는 공식으로 확인된 딥링크가 없어 CLI 재개 명령만 쓴다. [Codex 딥링크 문서](https://developers.openai.com/codex/app/commands), [Codex 비대화형 실행 문서](https://developers.openai.com/codex/noninteractive)를 참고한다.
 
-실행 스크립트 변경은 `node --test .agents/scripts/start-work-session.test.mjs`와 대상 ESLint·oxfmt, `yarn check:agent-docs`로 검증한다. 이 테스트는 실제 AI 세션을 실행하지 않고 두 CLI의 출력에서 판정에 쓰는 필드만 남긴 이벤트로 성공·실패 판정을 확인한다. 실제 CLI 동작은 임시 저장소의 worktree에서 파일 변경 없는 짧은 세션으로 따로 확인한다.
+실행 스크립트 변경은 `node --test .agents/scripts/start-work-session.test.mjs`와 대상 oxlint·oxfmt, `pnpm check:agent-docs`로 검증한다. 이 테스트는 실제 AI 세션을 실행하지 않고 두 CLI의 출력에서 판정에 쓰는 필드만 남긴 이벤트로 성공·실패 판정을 확인한다. 실제 CLI 동작은 임시 저장소의 worktree에서 파일 변경 없는 짧은 세션으로 따로 확인한다.
 
 ## Figma·스크린샷 구현
 

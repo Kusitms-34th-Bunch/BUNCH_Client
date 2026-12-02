@@ -20,7 +20,7 @@ export const RadioCard = ({ className, title, description, ...props }: RadioCard
   const id = useId();
 
   return (
-    // eslint-disable-next-line jsx-a11y/label-has-associated-control -- 글자가 탐색 깊이(2)보다 아래라 생기는 오탐, Radio와 글자 모두 label 안
+    // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- 글자가 탐색 깊이(2)보다 아래라 생기는 오탐, Radio와 글자 모두 label 안
     <label
       className={cn(
         'press-scale-large bg-surface-secondary px-padding-p8 py-s9 gap-s7 rounded-r4 relative isolate flex w-full cursor-pointer touch-manipulation items-center',

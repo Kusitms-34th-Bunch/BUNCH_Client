@@ -1,8 +1,9 @@
+import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
 import { requireOptionalNativeModule } from 'expo';
 import { File } from 'expo-file-system';
-import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
 import { Platform } from 'react-native';
 import type { UploadActivityProps } from './upload-activity-layout';
+import { UPLOAD_ACTIVITY_URL } from './upload-activity-link';
 import { APP_MARK_PNG_BASE64 } from './upload-activity-mark';
 import {
   addPhotos,
@@ -11,7 +12,6 @@ import {
   settlePhoto,
   type UploadProgress,
 } from './upload-batch';
-import { UPLOAD_ACTIVITY_URL } from './upload-activity-link';
 
 // 갱신이 이만큼 끊기면(앱이 완전히 멈춤) 시스템이 오래된 내용으로 보고 레이아웃이 「앱으로 돌아오면…」으로 바꿈
 const STALE_AFTER_MS = 20_000;

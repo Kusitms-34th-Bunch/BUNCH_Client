@@ -80,7 +80,7 @@ description: 현재 변경을 검토해 저장소 규칙에 맞는 한국어 Con
 
 - 포함: `path/...`
 - 이유: 독립적인 변경 목적
-- 검증: `yarn ...`
+- 검증: `pnpm ...`
 
 ```bash
 git add -- path/...

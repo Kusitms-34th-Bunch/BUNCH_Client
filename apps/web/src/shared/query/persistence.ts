@@ -117,6 +117,8 @@ export const queryPersister: Persister = {
     return storagePersister.persistClient(owned);
   },
   restoreClient: async () => {
+    // tsgolint 오탐(단언을 빼면 owner 접근이 TS2339). PersistedClient에 owner를 더한 타입으로 읽음
+    // oxlint-disable-next-line typescript/no-unnecessary-type-assertion
     const client = (await storagePersister.restoreClient()) as OwnedClient | undefined;
     if (!client) return client;
     restoredOwner = client.owner ?? null;

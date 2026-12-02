@@ -26,7 +26,7 @@ const capture = () => {
   return seen;
 };
 const profilePart = async (form: FormData | undefined) =>
-  JSON.parse(await (form?.get('profile') as Blob).text()) as Record<string, unknown>;
+  JSON.parse(await ((form as FormData).get('profile') as Blob).text()) as Record<string, unknown>;
 
 describe('updateBunchProfile', () => {
   it('새 사진이면 profile JSON과 photo 파트를 보내고, 이름·소개는 다듬어 보낸다', async () => {
@@ -42,7 +42,7 @@ describe('updateBunchProfile', () => {
       imageAction: 'REPLACE',
       expectedProfileVersion: 3,
     });
-    expect((seen.form?.get('photo') as File).type).toBe('image/jpeg');
+    expect(((seen.form as FormData).get('photo') as File).type).toBe('image/jpeg');
   });
 
   it('기본 이미지면 photo 파트를 보내지 않는다', async () => {

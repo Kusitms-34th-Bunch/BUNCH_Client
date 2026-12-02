@@ -129,7 +129,7 @@ function PhotoCard({ photo }: { photo: number }) {
       }}
     >
       {/* 미리 줄여 둔 public webp라 next/image 변환이 필요 없음 */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* oxlint-disable-next-line nextjs/no-img-element */}
       <img
         src={`/images/intro/photo-${photo}.webp`}
         alt=""

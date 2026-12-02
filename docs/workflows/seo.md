@@ -23,5 +23,5 @@
 
 ## Verification
 
-- metadata를 바꾼 route는 `yarn workspace @app/web typecheck`로 확인한다.
+- metadata를 바꾼 route는 `pnpm --filter @app/web typecheck`로 확인한다.
 - 배포 전에는 production URL의 title, description, canonical, OG preview와 robots·sitemap 응답을 확인한다.

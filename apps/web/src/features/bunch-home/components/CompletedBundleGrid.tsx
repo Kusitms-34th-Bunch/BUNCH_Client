@@ -105,7 +105,7 @@ function CoverImage({ src, alt, lazy }: { src: string; alt: string; lazy: boolea
   const loaded = loadedSrc === src || shownCovers.has(src);
   return (
     // 데이터 주소·외부 이미지를 그대로 쓰므로 next/image 최적화 대상이 아님
-    // eslint-disable-next-line @next/next/no-img-element
+    // oxlint-disable-next-line nextjs/no-img-element
     <img
       ref={(img) => {
         // 이미 받아 둔 사진(캐시)은 load 전에 끝나 있어 바로 보임

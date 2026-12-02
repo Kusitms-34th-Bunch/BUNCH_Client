@@ -33,7 +33,7 @@ const denied = [
   'git add -u',
   'git add *',
   'git -C apps/web add .',
-  'yarn lint && git add -A',
+  'pnpm lint && git add -A',
   'git commit -a -m "fix: x"',
   'git commit -am "fix: x"',
   'git reset --hard HEAD~1',
@@ -73,8 +73,8 @@ const allowed = [
   'git stash list',
   'git stash apply',
   'git branch -d merged-branch',
-  'yarn verify',
-  'yarn workspace @app/web test',
+  'pnpm verify',
+  'pnpm --filter @app/web test',
 ];
 
 for (const command of denied) {
@@ -89,16 +89,14 @@ for (const command of allowed) {
   });
 }
 
-// 작업 위치가 하위 폴더여도 hook이 실행되므로(루트 기준 경로), pnpm 예외를 작업 위치로도 판정
-test('쉘 폴더에서는 경로 없는 pnpm을 허용한다', () => {
+test('저장소 어디서나 pnpm을 허용하고 npm·yarn은 막는다', () => {
+  assert.equal(isDenied('pnpm install', '/repo/apps/web'), false);
+  assert.equal(isDenied('pnpm --filter @app/web test', '/repo'), false);
   assert.equal(isDenied('pnpm test', '/repo/apps/mobile-shell'), false);
-  assert.equal(isDenied('pnpm exec tsc --noEmit', '/repo/apps/mobile-shell/src'), false);
-});
-
-test('쉘 밖 폴더에서는 pnpm·npm을 막는다', () => {
-  assert.equal(isDenied('pnpm install', '/repo/apps/web'), true);
   assert.equal(isDenied('npm install', '/repo'), true);
-  assert.equal(isDenied('pnpm install', '/repo/apps/mobile-shell-old'), true);
+  assert.equal(isDenied('yarn install', '/repo/apps/mobile-shell'), true);
+  assert.equal(isDenied('npx eslint .', '/repo'), true);
+  assert.equal(isDenied('cd apps/web && yarn test', '/repo'), true);
 });
 
 function isEditDenied(filePath, newString) {

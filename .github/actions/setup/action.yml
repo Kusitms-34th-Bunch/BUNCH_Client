@@ -1,18 +1,18 @@
 name: Setup workspace
-description: Corepack → Node·Yarn 캐시 → 의존성 설치(변조 가드는 호출하는 workflow가 먼저 실행)
+description: Corepack → Node·pnpm 캐시 → 의존성 설치(변조 가드는 호출하는 workflow가 먼저 실행)
 
 runs:
   using: composite
   steps:
-    # setup-node의 yarn 캐시가 Yarn 4를 찾도록 Corepack 선활성화
+    # setup-node의 pnpm 캐시가 packageManager의 pnpm을 찾도록 Corepack 선활성화
     - shell: bash
       run: corepack enable
 
     - uses: actions/setup-node@v6
       with:
         node-version: 24
-        cache: yarn
+        cache: pnpm
 
     - name: Install dependencies
       shell: bash
-      run: yarn install --immutable
+      run: pnpm install --frozen-lockfile

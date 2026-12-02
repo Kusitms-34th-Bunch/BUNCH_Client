@@ -1,7 +1,7 @@
 name: Lighthouse Production
 
 # 운영 배포(Web Deploy)가 끝난 뒤 운영 주소를 측정하고 릴리스 PR에 남김(docs/workflows/ci.md 「운영 측정」)
-# 배포 workflow와 실행을 나눔: lockfile 밖 도구(`yarn dlx`)가 배포 실행의 캐시(main 범위)·artifact에 닿지 않게 하고,
+# 배포 workflow와 실행을 나눔: lockfile 밖 도구(`pnpm dlx`)가 배포 실행의 캐시(main 범위)·artifact에 닿지 않게 하고,
 # 배포 동시 실행 그룹을 측정이 점유하지 않게 함. workflow_run은 기본 브랜치(develop)의 이 파일로 develop 범위에서 실행
 on:
   workflow_run:
@@ -33,13 +33,12 @@ jobs:
       LIGHTHOUSE_URLS: >-
         https://app.bunch.kr/invite/lighthouse-check
     steps:
-      # 보고 스크립트와 Yarn 버전 파일만 받음(저장소 코드를 설치·실행하지 않음)
+      # 보고 스크립트와 package.json(pnpm 버전)만 받음(저장소 코드를 설치·실행하지 않음)
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: |
             package.json
-            .yarnrc.yml
             scripts/report-lighthouse.mjs
           sparse-checkout-cone-mode: false
 
@@ -55,7 +54,7 @@ jobs:
         continue-on-error: true
         run: |
           for url in $LIGHTHOUSE_URLS; do
-            yarn dlx @lhci/cli@0.15.1 collect --url="$url" --numberOfRuns="$LIGHTHOUSE_RUNS" --additive \
+            pnpm dlx @lhci/cli@0.15.1 collect --url="$url" --numberOfRuns="$LIGHTHOUSE_RUNS" --additive \
               --settings.locale=ko --settings.disableFullPageScreenshot || echo "측정 실패: $url"
           done
 

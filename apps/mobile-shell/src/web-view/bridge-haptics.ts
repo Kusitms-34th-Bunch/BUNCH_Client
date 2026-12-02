@@ -1,6 +1,6 @@
+import { hapticKindSchema, type AppBridgeMethods } from '@app/bridge';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
-import { hapticKindSchema, type AppBridgeMethods } from '@app/bridge';
 
 /** 탭 선택·끌기 시작·화면 사건 햅틱 bridge 처리 */
 export const hapticBridge = {

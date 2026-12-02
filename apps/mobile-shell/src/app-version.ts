@@ -1,5 +1,5 @@
-import Constants from 'expo-constants';
 import { appVersionSchema, type AppVersion } from '@app/bridge';
+import Constants from 'expo-constants';
 
 /**
  * 빌드에 들어간 `app.json`의 버전과 iOS 빌드 번호(지금 배포 방식인 Xcode Archive 기준, EAS 자동 번호는 반영 안 됨)

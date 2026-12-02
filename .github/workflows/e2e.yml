@@ -59,7 +59,7 @@ jobs:
     env:
       E2E_APPS: ${{ matrix.apps }}
     # 브라우저·시스템 라이브러리·글꼴이 든 Playwright 공식 이미지에서 실행해 매번 설치하지 않음
-    # 태그는 @playwright/test(.yarnrc.yml catalog) 버전과 같아야 함(다르면 브라우저 실행 파일을 못 찾아 실패)
+    # 태그는 @playwright/test(pnpm-workspace.yaml catalog) 버전과 같아야 함(다르면 브라우저 실행 파일을 못 찾아 실패)
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
 
@@ -74,24 +74,24 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
+          cache: pnpm
 
-      # 이미지에 든 Node·Yarn 1.x가 아니라 setup-node·Corepack 버전이 잡혔는지 로그로 확인
-      - run: node --version && yarn --version
+      # 이미지에 든 Node가 아니라 setup-node·Corepack(pnpm) 버전이 잡혔는지 로그로 확인
+      - run: node --version && pnpm --version
 
-      - run: yarn install --immutable
+      - run: pnpm install --frozen-lockfile
 
       # 가짜 서버 웹 빌드의 Next 캐시. develop push가 남긴 캐시를 새 PR이 이어 받음(restore-keys로 소스가 달라도 가장 가까운 것)
       - if: contains(matrix.apps, 'web')
         uses: actions/cache@v6
         with:
           path: apps/web/.next/cache
-          key: e2e-next-${{ matrix.name }}-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
-          restore-keys: e2e-next-${{ matrix.name }}-${{ hashFiles('yarn.lock') }}-
+          key: e2e-next-${{ matrix.name }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          restore-keys: e2e-next-${{ matrix.name }}-${{ hashFiles('pnpm-lock.yaml') }}-
       # 타입 검사는 엔진과 무관해 한 job에서만
       - if: matrix.name == 'chromium'
-        run: yarn e2e:typecheck
-      - run: yarn e2e ${{ matrix.projects }}
+        run: pnpm e2e:typecheck
+      - run: pnpm e2e ${{ matrix.projects }}
 
       - name: Upload Playwright report
         if: failure()

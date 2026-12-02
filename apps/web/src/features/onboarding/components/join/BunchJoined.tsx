@@ -57,7 +57,7 @@ export function BunchJoined() {
           {/* 대표 이미지 167px 원(`InviteCard`와 같은 값, 토큰 없음) */}
           <div className="bg-surface-secondary relative size-41.75 shrink-0 rounded-full">
             {/* 서버가 돌려준 외부 주소라 next/image 최적화를 쓰지 않음 */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* oxlint-disable-next-line nextjs/no-img-element */}
             <img
               src={imageSrc}
               alt=""

@@ -30,8 +30,6 @@ jobs:
     # 캐시가 없는 첫 실행은 iOS 빌드만 약 20분이라 flow까지 60분을 넘겨 취소됐음(2026-11-23). 캐시가 맞으면 훨씬 짧음
     timeout-minutes: 120
     env:
-      # setup-node의 pnpm 캐시 조회가 저장소 루트(packageManager: yarn)에서 돌아도 Corepack이 막지 않도록
-      COREPACK_ENABLE_STRICT: '0'
       # Maestro CLI는 버전과 SHA-256을 고정해 받음(설치 스크립트를 실행하지 않음)
       MAESTRO_VERSION: '2.12.1'
       MAESTRO_SHA256: 54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7
@@ -72,9 +70,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
+          cache: pnpm
 
-      - run: yarn install --immutable
+      - run: pnpm install --frozen-lockfile
 
       # 빌드 결과 캐시는 복원(restore)과 저장(save)을 나눔. actions/cache의 자동 저장은 job이 성공해야만 돌아 flow가 실패하면 남지 않음
       # 저장은 만든 단계 바로 뒤에 둬 그 단계까지 성공했을 때만 돌고, 같은 키를 복원했으면 건너뜀
@@ -83,8 +81,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: apps/web/.next/cache
-          key: e2e-shell-next-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
-          restore-keys: e2e-shell-next-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
+          key: e2e-shell-next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          restore-keys: e2e-shell-next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       # 운영 데이터를 건드리지 않게 가짜 서버(MSW)를 켠 웹 운영 빌드(Playwright E2E와 같은 방식). 가짜 DB는 로그인·가입 완료 상태로 시작
       - name: 웹 빌드(가짜 서버)
@@ -92,7 +90,7 @@ jobs:
           NEXT_PUBLIC_API_MOCKING: enabled
           SENTRY_AUTH_TOKEN: ''
           NEXT_PUBLIC_SENTRY_DSN: ''
-        run: yarn workspace @app/web build
+        run: pnpm --filter @app/web build
 
       - name: 웹 빌드 캐시 저장
         if: steps.next-cache.outputs.cache-hit != 'true'
@@ -105,7 +103,7 @@ jobs:
         env:
           NEXT_PUBLIC_API_MOCKING: enabled
         run: |
-          nohup yarn workspace @app/web exec next start --hostname 127.0.0.1 --port 3200 > "$RUNNER_TEMP/web.log" 2>&1 &
+          nohup pnpm --filter @app/web exec next start --hostname 127.0.0.1 --port 3200 > "$RUNNER_TEMP/web.log" 2>&1 &
           for _ in $(seq 1 60); do
             curl -sf "$WEB_URL" > /dev/null && exit 0
             sleep 2

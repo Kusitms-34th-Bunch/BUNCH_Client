@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // env는 extends로 이어지지 않아 설정마다 둠
+  "env": { "builtin": true, "browser": true, "node": true, "es2024": true },
+  "extends": ["../lint-config/oxlint/base.json"]
+}

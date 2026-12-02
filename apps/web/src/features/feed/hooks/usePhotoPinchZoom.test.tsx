@@ -9,12 +9,12 @@ function Photos({ loading = false }: { loading?: boolean }) {
   return (
     <div ref={ref}>
       <div data-testid="slide">
-        {/* eslint-disable-next-line @next/next/no-img-element -- 상세 사진(BundlePhoto)과 같은 img 구조 */}
+        {/* oxlint-disable-next-line nextjs/no-img-element -- 상세 사진(BundlePhoto)과 같은 img 구조 */}
         <img src="/a.jpg" alt="첫 사진" />
         <button type="button">사진 위 버튼</button>
       </div>
       <div>
-        {/* eslint-disable-next-line @next/next/no-img-element -- 상세 사진(BundlePhoto)과 같은 img 구조 */}
+        {/* oxlint-disable-next-line nextjs/no-img-element -- 상세 사진(BundlePhoto)과 같은 img 구조 */}
         <img src="/b.jpg" alt="둘째 사진" />
       </div>
     </div>

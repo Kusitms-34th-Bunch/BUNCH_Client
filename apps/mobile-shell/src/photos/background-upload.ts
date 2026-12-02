@@ -9,11 +9,11 @@ import { requireOptionalNativeModule } from 'expo';
 import { Paths } from 'expo-file-system';
 import * as LegacyFileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
+import type { PreparedPhoto } from './picked-photos';
 import { toAppWebUrl } from '../web-view/app-web-url';
 import { shellUserAgentName } from '../web-view/user-agent';
 import { deleteCacheFiles } from './cache-cleanup';
 import { photoThumbnail, preparePickedPhoto } from './gallery-upload';
-import type { PreparedPhoto } from './picked-photos';
 import { uploadActivity } from './upload-activity';
 import { clampBody, isOkStatus, uploadFields, uploadPath } from './upload-batch';
 

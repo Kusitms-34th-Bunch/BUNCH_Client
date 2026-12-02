@@ -1,6 +1,6 @@
 # Future Skills (비활성)
 
-이 폴더의 skill은 `.agents/skills/`의 원본이 아니다. `.claude/skills/` adapter도, `AGENTS.md`/`manifest.md` 라우팅도 연결돼 있지 않아 Claude Code·Codex 모두 지금은 인식하지 못한다. `yarn check:agent-docs`도 이 폴더를 검사하지 않는다.
+이 폴더의 skill은 `.agents/skills/`의 원본이 아니다. `.claude/skills/` adapter도, `AGENTS.md`/`manifest.md` 라우팅도 연결돼 있지 않아 Claude Code·Codex 모두 지금은 인식하지 못한다. `pnpm check:agent-docs`도 이 폴더를 검사하지 않는다.
 
 ## 왜 여기 있는가
 
@@ -23,5 +23,5 @@
 1. 실제로 브리프 기반 신규 화면 생성이 반복되는 작업으로 확정됐는지 먼저 확인한다(1회성이면 skill화하지 않는다 — `docs/agent/bootstrap.md`의 문서 원칙).
 2. 해당 폴더를 `.agents/skills/`로 옮기고, `.claude/skills/{name}`에 symlink adapter를 만든다.
 3. `docs/agent/bootstrap.md`의 Skills 목록과 `AGENTS.md`에 라우팅을 추가한다.
-4. `yarn check:agent-docs`로 adapter 동기화를 확인한다.
+4. `pnpm check:agent-docs`로 adapter 동기화를 확인한다.
 5. 이 저장소의 디자인 시스템·token 규칙(`docs/architecture/styling-and-tokens.md`, `docs/architecture/design-system-components.md`)과 충돌하는 지침은 우리 문서를 우선한다.

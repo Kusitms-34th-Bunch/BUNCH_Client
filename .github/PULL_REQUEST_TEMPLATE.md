@@ -12,7 +12,7 @@
 
 ## 🧪 검증
 
-<!-- 실제로 실행한 검증만 작성해주세요 예: yarn lint, yarn typecheck, yarn test -->
+<!-- 실제로 실행한 검증만 작성해주세요 예: pnpm lint, pnpm typecheck, pnpm test -->
 
 ---
 

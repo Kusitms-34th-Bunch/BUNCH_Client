@@ -151,7 +151,7 @@ describe('SuggestedBundleCard', () => {
     let listWidth = 0;
     let observe: (() => void) | undefined;
     const original = {
-      // eslint-disable-next-line @typescript-eslint/unbound-method -- 원래 메서드를 보관했다가 되돌리는 용도
+      // oxlint-disable-next-line typescript/unbound-method -- 원래 메서드를 보관했다가 되돌리는 용도
       rect: HTMLElement.prototype.getBoundingClientRect,
       clientWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth'),
       observer: globalThis.ResizeObserver,

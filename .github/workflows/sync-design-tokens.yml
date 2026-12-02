@@ -39,15 +39,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
+          cache: pnpm
 
-      - run: yarn install --immutable
+      - run: pnpm install --frozen-lockfile
 
       - name: Convert and verify tokens
         run: |
-          yarn tokens:build
-          yarn tokens:check
-          yarn workspace @app/design-system test scripts/tokens.test.ts
+          pnpm tokens:build
+          pnpm tokens:check
+          pnpm --filter @app/design-system test scripts/tokens.test.ts
 
       # 게시 job에는 생성 CSS 한 파일만 넘김
       - uses: actions/upload-artifact@v7
@@ -150,8 +150,8 @@ jobs:
 
           ## 🧪 검증
 
-          - `yarn tokens:build`, `yarn tokens:check`
-          - `yarn workspace @app/design-system test scripts/tokens.test.ts`
+          - `pnpm tokens:build`, `pnpm tokens:check`
+          - `pnpm --filter @app/design-system test scripts/tokens.test.ts`
 
           ---
 

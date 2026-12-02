@@ -47,7 +47,7 @@ const check = () => {
   assert.deepEqual(selectE2eApps(['apps/admin/src/main.tsx']), ['admin']);
   assert.deepEqual(selectE2eApps(['apps/web/src/app/page.tsx', 'e2e/web/a.spec.ts']), ['web']);
   assert.deepEqual(selectE2eApps(['packages/design-system/src/index.ts']), ['admin', 'web']);
-  assert.deepEqual(selectE2eApps(['yarn.lock']), ['admin', 'web']);
+  assert.deepEqual(selectE2eApps(['pnpm-lock.yaml']), ['admin', 'web']);
   assert.deepEqual(selectE2eApps(['apps/mobile-shell/app.json', 'docs/a.md']), []);
   assert.deepEqual(
     selectE2eApps(['e2e/visual/screens.spec.ts', '.github/workflows/visual.yml']),

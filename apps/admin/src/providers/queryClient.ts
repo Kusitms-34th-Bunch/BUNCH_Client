@@ -2,8 +2,6 @@ import { toast } from '@app/design-system';
 import { MutationCache, QueryClient, type DefaultOptions } from '@tanstack/react-query';
 
 declare module '@tanstack/react-query' {
-  // 모듈 보강이라 사용처가 없음(TanStack Query가 meta 타입으로 읽음)
-  // eslint-disable-next-line unused-imports/no-unused-vars
   interface Register {
     mutationMeta: {
       /** 실패하면 띄울 토스트 문구(오류에 따라 다르면 함수). 없으면 공통 알림 없이 화면이 직접 처리 */

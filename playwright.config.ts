@@ -11,9 +11,9 @@ if (!apps.every((app) => app === 'admin' || app === 'web')) {
   throw new Error(`E2E_APPS는 admin·web을 쉼표로 구분해 지정(받은 값: ${process.env.E2E_APPS})`);
 }
 const runs = (app: 'admin' | 'web') => apps.includes(app);
-// 시각 비교(e2e/visual)만 돌림: design-system 스토리와 조합된 화면(폰·태블릿). 기존 E2E 프로젝트는 빼고(yarn e2e:visual)
+// 시각 비교(e2e/visual)만 돌림: design-system 스토리와 조합된 화면(폰·태블릿). 기존 E2E 프로젝트는 빼고(pnpm e2e:visual)
 const visual = process.env.E2E_VISUAL === '1';
-// design-system 스토리 접근성 검사만 돌림(Storybook 정적 빌드만 띄움, yarn e2e:storybook-a11y)
+// design-system 스토리 접근성 검사만 돌림(Storybook 정적 빌드만 띄움, pnpm e2e:storybook-a11y)
 const storybookA11y = process.env.E2E_STORYBOOK_A11Y === '1';
 const storybookBaseUrl = 'http://127.0.0.1:6106';
 
@@ -98,7 +98,7 @@ const storybookA11yProjects: Project[] = [
 ];
 
 const adminServer: WebServer = {
-  command: 'yarn workspace @app/admin dev --host 127.0.0.1 --port 5173 --strictPort',
+  command: 'pnpm --filter @app/admin dev --host 127.0.0.1 --port 5173 --strictPort',
   url: adminBaseUrl,
   reuseExistingServer: !process.env.CI,
   stdout: process.env.CI ? 'pipe' : 'ignore',
@@ -110,7 +110,7 @@ const webServer: WebServer = {
   // 실제 백엔드 없이 MSW 가짜 서버로 화면 흐름만 확인. dev 서버는 화면을 처음 열 때 컴파일하며 새로 불러와 메모리 상태(입력 초안)가 사라지고
   // 느려서(2026-11-16 로컬: dev 6분·불안정 3개, 운영 빌드 23초·22개 통과) 가짜 서버를 켠 운영 빌드로 띄움. Sentry 업로드는 끔
   command:
-    'yarn workspace @app/web build && yarn workspace @app/web exec next start --hostname 127.0.0.1 --port 3200',
+    'pnpm --filter @app/web build && pnpm --filter @app/web exec next start --hostname 127.0.0.1 --port 3200',
   url: webBaseUrl,
   env: {
     NEXT_PUBLIC_API_MOCKING: 'enabled',
@@ -126,10 +126,10 @@ const webServer: WebServer = {
   timeout: 300_000,
 };
 
-// design-system Storybook 정적 빌드(yarn e2e:visual이 먼저 만듦)를 그대로 띄움
+// design-system Storybook 정적 빌드(pnpm e2e:visual이 먼저 만듦)를 그대로 띄움
 const storybookServer: WebServer = {
   command:
-    'yarn workspace @app/design-system exec vite preview --outDir storybook-static --host 127.0.0.1 --port 6106 --strictPort',
+    'pnpm --filter @app/design-system exec vite preview --outDir storybook-static --host 127.0.0.1 --port 6106 --strictPort',
   url: storybookBaseUrl,
   // 떠 있는 옛 빌드를 쓰면 스토리 목록(새 index.json)과 화면이 어긋나 재사용하지 않음
   reuseExistingServer: false,

@@ -172,7 +172,7 @@ export function IntroGuide({ onDone }: { onDone: () => void }) {
         {/* 앱 화면 예시라 문구가 뜻을 전함. 모서리가 투명한 그림이라 그림자는 모양을 따르는 drop-shadow */}
         {/* Figma 그림자(0 4 26 18%)는 토큰이 없어 가장 가까운 navi-bar 그림자 */}
         {/* 미리 줄여 둔 public webp를 그대로 쓰고 모션이 img 요소를 직접 다뤄 next/image를 쓰지 않음 */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* oxlint-disable-next-line nextjs/no-img-element */}
         <img
           ref={imageRef}
           src={current.image}

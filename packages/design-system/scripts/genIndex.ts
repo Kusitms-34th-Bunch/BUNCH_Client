@@ -3,7 +3,7 @@ import { basename, extname, join, relative } from 'node:path';
 
 const SRC = join(process.cwd(), 'src');
 
-const HEADER = '// @generated — run `yarn gen:index` to update';
+const HEADER = '// @generated — run `pnpm gen:index` to update';
 
 const IGNORE = [
   /^index\.tsx?$/,
@@ -91,7 +91,7 @@ const main = async () => {
     if (outdated.length > 0) {
       console.error('barrel 파일이 최신 상태가 아닙니다:\n');
       outdated.forEach((path) => console.error(`  - ${path}`));
-      console.error('\n  yarn gen:index 를 실행하세요.');
+      console.error('\n  pnpm gen:index 를 실행하세요.');
       process.exit(1);
     }
 

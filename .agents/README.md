@@ -13,6 +13,6 @@
 | `state/`         | 로컬 agent 실행 상태. Git에 포함하지 않음                                   |
 | `notes/`         | 이 저장소의 공식 결정이 아닌 개인 조사·리서치 메모. Git에 포함하지 않음     |
 
-새 규칙은 이 폴더가 아니라 `docs/`에 작성한다. guide와 flow는 규칙을 복제하지 않고 참조만 한다. 구조 변경 뒤에는 `yarn check:agent-docs`를 실행한다.
+새 규칙은 이 폴더가 아니라 `docs/`에 작성한다. guide와 flow는 규칙을 복제하지 않고 참조만 한다. 구조 변경 뒤에는 `pnpm check:agent-docs`를 실행한다.
 
 현재 skill 목록과 선택 기준은 `docs/agent/bootstrap.md`의 Skills 목록을 따른다. skill은 반복 절차를 실행하는 표면이고, 문서의 규칙을 대체하지 않는다.

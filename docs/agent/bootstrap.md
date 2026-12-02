@@ -12,7 +12,7 @@
 ## Tier 1: 기본 로드
 
 - `docs/workflows/development.md`: inspect-edit-verify 작업 흐름
-- `docs/conventions/package-management.md`: Yarn PnP·workspace·패키지 경계
+- `docs/conventions/package-management.md`: pnpm workspace·패키지 경계
 - `docs/workflows/verification.md`: 변경 범위별 검증 선택
 
 ## Tier 2: 필요 시 로드
@@ -66,7 +66,7 @@
 - admin: TanStack Router와 `src/routes`, `src/pages`, `src/features`, `src/api`
 - design system: `packages/design-system/src`, Storybook, 공개 export
 - api core: `packages/api-core/src`와 호출 앱의 API 경계
-- mobile shell: `apps/mobile-shell/app/`(expo-router 화면)·`src/`, Yarn workspace 밖(pnpm 별도 설치)
+- mobile shell: `apps/mobile-shell/app/`(expo-router 화면)·`src/`, 루트 workspace 밖(자체 pnpm workspace)
 - bridge: `packages/bridge/src`, web↔mobile-shell 타입 계약만 소유
 
 ## 읽기 범위
@@ -173,7 +173,7 @@ Claude Code와 Codex의 adapter는 각각 `.claude/agents/`, `.codex/agents/`에
 
 모든 skill 원본은 `.agents/skills/{skill-name}/SKILL.md`에 있다. 스킬은 해당 문서와 가까운 기존 코드를 먼저 읽고, 설치되지 않은 도구나 아직 확정되지 않은 구조를 전제로 구현하지 않는다.
 
-Claude Code는 `.claude/skills/{skill-name}`에 등록된 skill만 인식한다. `.claude/skills/{skill-name}`은 `.agents/skills/{skill-name}`을 가리키는 symlink adapter이며, 내용을 복제하지 않는다. Codex는 `AGENTS.md` 라우팅과 `.agents/skills/` 원본을 직접 읽으므로 별도 adapter가 필요 없다. 새 skill을 추가하면 두 위치 모두 갱신됐는지 `yarn check:agent-docs`로 확인한다.
+Claude Code는 `.claude/skills/{skill-name}`에 등록된 skill만 인식한다. `.claude/skills/{skill-name}`은 `.agents/skills/{skill-name}`을 가리키는 symlink adapter이며, 내용을 복제하지 않는다. Codex는 `AGENTS.md` 라우팅과 `.agents/skills/` 원본을 직접 읽으므로 별도 adapter가 필요 없다. 새 skill을 추가하면 두 위치 모두 갱신됐는지 `pnpm check:agent-docs`로 확인한다.
 
 ## 문서 원칙
 

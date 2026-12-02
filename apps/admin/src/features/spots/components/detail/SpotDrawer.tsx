@@ -46,6 +46,8 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
   // 중지에 성공하면 중지 버튼이 사라지므로 확인창이 다 닫힌 뒤 「성과」 제목으로 초점
   const performanceTitleRef = useRef<HTMLHeadingElement>(null);
   const focusAfterStopRef = useRef(false);
+  // 기간 상태를 렌더 시점 현재 시각으로 계산(develop의 기존 동작 유지, ESLint에서는 걸리지 않던 oxlint react/purity 판정)
+  // oxlint-disable-next-line react/purity
   const now = new Date();
 
   useEffect(() => {

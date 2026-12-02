@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 
 export function prepareSession(worktree, handoff) {
-  // yarn은 저장소 루트에서 스크립트를 실행하므로 상대 경로의 기준이 호출 폴더와 달라짐
+  // pnpm은 저장소 루트에서 스크립트를 실행하므로 상대 경로의 기준이 호출 폴더와 달라짐
   if (!isAbsolute(worktree) || !isAbsolute(handoff)) {
     throw new Error('worktree와 인계문은 절대 경로로 지정하세요.');
   }
@@ -36,21 +36,21 @@ export function prepareSession(worktree, handoff) {
 const CODEX_SESSION_ID = /^[a-zA-Z0-9-]+$/;
 const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// 검증용 Yarn 명령만 사전 허용(정확한 명령 또는 공백을 둔 `<명령> *` 접두사)
+// 검증용 pnpm 명령만 사전 허용(정확한 명령 또는 공백을 둔 `<명령> *` 접두사)
 // 그 밖의 명령은 비대화형이라 자동 거부(`--permission-prompts none`), 우회 옵션 미사용
 const CLAUDE_ALLOWED_TOOLS = [
-  'Bash(yarn verify)',
-  'Bash(yarn test)',
-  'Bash(yarn test *)',
-  'Bash(yarn lint)',
-  'Bash(yarn typecheck)',
-  'Bash(yarn build)',
-  'Bash(yarn format:check)',
-  'Bash(yarn check:suspicious)',
-  'Bash(yarn check:generated)',
-  'Bash(yarn check:catalog)',
-  'Bash(yarn check:agent-docs)',
-  'Bash(yarn check:boundaries)',
+  'Bash(pnpm verify)',
+  'Bash(pnpm test)',
+  'Bash(pnpm test *)',
+  'Bash(pnpm lint)',
+  'Bash(pnpm typecheck)',
+  'Bash(pnpm build)',
+  'Bash(pnpm format:check)',
+  'Bash(pnpm check:suspicious)',
+  'Bash(pnpm check:generated)',
+  'Bash(pnpm check:catalog)',
+  'Bash(pnpm check:agent-docs)',
+  'Bash(pnpm check:boundaries)',
 ];
 
 function codexTracker(report) {
@@ -137,8 +137,8 @@ export async function startSession(session, launch = spawn, report = console.log
   const adapter = AGENTS[agent];
   if (!adapter) throw new Error(`지원하지 않는 실행 대상입니다: ${agent}`);
   const env = { ...process.env };
-  // 호출 폴더의 Yarn PnP 로더·실행 정보가 새 세션에 전파되는 것 방지
-  for (const key of ['NODE_OPTIONS', 'NODE_PATH', 'PROJECT_CWD', 'INIT_CWD', 'BERRY_BIN_FOLDER']) {
+  // 호출 폴더의 패키지 매니저 실행 정보(NODE_OPTIONS·INIT_CWD 등)가 새 세션에 전파되는 것 방지
+  for (const key of ['NODE_OPTIONS', 'NODE_PATH', 'INIT_CWD']) {
     delete env[key];
   }
   const child = launch(adapter.command, adapter.args(session.cwd), {
@@ -205,7 +205,7 @@ export function parseArguments(argv) {
   }
   if (positional.length !== 2) {
     throw new Error(
-      '사용법: yarn agent:session [--agent codex|claude] <worktree 경로> <인계문 파일>',
+      '사용법: pnpm agent:session [--agent codex|claude] <worktree 경로> <인계문 파일>',
     );
   }
   // 옵션 생략 시 기본값은 Codex, 각 agent는 자신의 CLI를 명시

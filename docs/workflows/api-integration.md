@@ -18,11 +18,11 @@
 
 1. backend가 제공하는 raw OpenAPI JSON 또는 YAML 주소를 확인한다. Swagger UI HTML 주소는 사용하지 않는다.
 2. 실제 schema URL은 repository에 기록하지 않는다. 일회성 환경변수 또는 gitignore된 `.env.local`·`.env.openapi.local`(`.env.openapi.example`을 복사해 `OPENAPI_SCHEMA_URL`에 raw 주소를 넣음)에만 둔다. Spring 서버의 raw 주소는 Swagger UI 주소의 `/swagger-ui/index.html`을 `/v3/api-docs`로 바꾼 것이다.
-3. `yarn gen:api-types`를 실행해 `packages/api-core/src/generated/openapi.ts`를 생성하고, 변경된 계약 파일은 함께 검토·커밋한다. 스크립트가 생성 직후 oxfmt까지 적용하므로 따로 포맷하지 않는다. 개발 서버 스펙이 바뀌면 `OpenAPI Drift` workflow가 매일 갱신 PR(브랜치 `openapi-sync`)을 연다(`docs/conventions/git.md`의 「OpenAPI 타입 자동 PR」). 기능 작업 중 새 계약이 바로 필요할 때만 직접 생성한다.
+3. `pnpm gen:api-types`를 실행해 `packages/api-core/src/generated/openapi.ts`를 생성하고, 변경된 계약 파일은 함께 검토·커밋한다. 스크립트가 생성 직후 oxfmt까지 적용하므로 따로 포맷하지 않는다. 개발 서버 스펙이 바뀌면 `OpenAPI Drift` workflow가 매일 갱신 PR(브랜치 `openapi-sync`)을 연다(`docs/conventions/git.md`의 「OpenAPI 타입 자동 PR」). 기능 작업 중 새 계약이 바로 필요할 때만 직접 생성한다.
 4. 생성 타입은 endpoint 경계에서만 사용한다. component prop이나 디자인 시스템 API에 `paths`, `components`를 직접 노출하지 않는다.
 
 ```sh
-OPENAPI_SCHEMA_URL=<raw-openapi-json-or-yaml-url> yarn gen:api-types
+OPENAPI_SCHEMA_URL=<raw-openapi-json-or-yaml-url> pnpm gen:api-types
 ```
 
 ## 앱 연동
@@ -38,7 +38,7 @@ OPENAPI_SCHEMA_URL=<raw-openapi-json-or-yaml-url> yarn gen:api-types
 
 ## 검증
 
-1. `yarn gen:api-types`를 실행한다.
+1. `pnpm gen:api-types`를 실행한다.
 2. 관련 앱의 test, lint, typecheck를 실행한다.
 3. 생성 타입 변경이 endpoint boundary 밖으로 새지 않았는지 확인한다.
 4. query key, cache 갱신, 모든 사용자 상태, retry·오류 안내가 계약과 일치하는지 확인한다.

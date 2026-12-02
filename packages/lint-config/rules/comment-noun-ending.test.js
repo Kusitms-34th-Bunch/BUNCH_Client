@@ -13,7 +13,7 @@ ruleTester.run('comment-noun-ending', commentNounEnding, {
     'const a = 1; // 끝 여백 처리',
     '// The value is read here',
     { code: '// 위치를 바꾼다', filename: 'src/icons/generated/Icon.tsx' },
-    '// @generated — run `yarn gen:index` to update\n// 자동으로 만든다',
+    '// @generated — run `pnpm gen:index` to update\n// 자동으로 만든다',
     'const s = `\n// @generated\n`;',
   ].map((test) => (typeof test === 'string' ? { code: test } : test)),
   invalid: [
