@@ -11,30 +11,10 @@ import {
   ratioText,
   registeredPeriodText,
 } from '../../lib/spotText';
+import { DashedBorder } from '../DashedBorder';
 
 const SECTION_TITLE = 'typography-heading-2-semibold text-text-primary outline-none';
 const EMPTY = 'typography-body-3-regular text-text-quaternary';
-
-/**
- * 점선 테두리(Figma 8377:126279: 1px `border-primary`, 점 4·간격 4, radius 8)
- * CSS `border-dashed`는 브라우저가 점 길이를 정해 Figma와 달라 SVG 점선으로 그림. 색은 토큰(currentColor)
- */
-const DashedBorder = () => (
-  <svg
-    aria-hidden="true"
-    className="text-border-primary pointer-events-none absolute inset-0 size-full overflow-visible"
-  >
-    <rect
-      x="0.5"
-      y="0.5"
-      rx="7.5"
-      fill="none"
-      stroke="currentColor"
-      strokeDasharray="4 4"
-      style={{ width: 'calc(100% - 1px)', height: 'calc(100% - 1px)' }}
-    />
-  </svg>
-);
 
 /** 태그 표시(Figma ChipButton Outline S 모양). 누를 수 없는 표시라 버튼인 ChipButton 대신 글자 칩 */
 const Tag = ({ children }: { children: string }) => (
@@ -152,7 +132,7 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
         </h3>
         <dl className="gap-s4 typography-body-2-medium flex flex-col">
           {registered ? <InfoRow label="노출 기간" value={registered} /> : null}
-          <InfoRow label="장소" value={spot.address} />
+          {spot.place ? <InfoRow label="장소" value={spot.place.address} /> : null}
           {spot.linkUrl ? (
             <InfoRow
               label="연결 링크"

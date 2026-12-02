@@ -19,8 +19,8 @@ export type AdPhotoCardProps = Omit<ComponentProps<'article'>, 'children' | 'tit
       }
     | {
         state?: 'default' | undefined;
-        /** 배경 사진 */
-        imageSrc: string;
+        /** 배경 사진. 없으면 회색 바탕과 옅은 그라데이션(어드민 등록 미리보기의 빈 카드, Figma 9023:71570) */
+        imageSrc?: string | undefined;
         /** 사진 대체 글자. 기본은 빈 글자(장식) */
         imageAlt?: string | undefined;
         /** 위쪽 로고 */
@@ -52,6 +52,11 @@ export type AdPhotoCardProps = Omit<ComponentProps<'article'>, 'children' | 'tit
 const TOP_SCRIM = 'linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0))';
 const BOTTOM_SCRIM =
   'linear-gradient(to top, rgba(0,0,0,0.6) 27.864%, rgba(0,0,0,0.5) 51.302%, rgba(0,0,0,0.08) 85.006%, rgba(0,0,0,0) 98.116%)';
+// 사진이 없는 빈 카드(Figma 9023:71570): 회색 바탕이라 더 옅게
+const EMPTY_TOP_SCRIM =
+  'linear-gradient(to bottom, rgba(0,0,0,0.22), rgba(0,0,0,0.1) 45%, rgba(0,0,0,0.03) 75%, rgba(0,0,0,0))';
+const EMPTY_BOTTOM_SCRIM =
+  'linear-gradient(to top, rgba(0,0,0,0.5), rgba(0,0,0,0.42) 18%, rgba(0,0,0,0.22) 45%, rgba(0,0,0,0.06) 75%, rgba(0,0,0,0))';
 
 // 태블릿은 피드 카드(BundlePhoto 썸네일)와 같은 5:3
 const frame = 'rounded-r10 relative aspect-4/5 tablet:aspect-5/3 w-full overflow-hidden';
@@ -113,27 +118,34 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
     <article
       aria-label={`광고 ${title}`}
       // 사진을 받기 전·실패 시에도 흰 글자가 보이게 어두운 바탕
-      className={cn(frame, 'bg-surface-inversed flex flex-col', className)}
+      className={cn(
+        frame,
+        'flex flex-col',
+        imageSrc ? 'bg-surface-inversed' : 'bg-surface-tertiary',
+        className,
+      )}
       {...rest}
     >
       {/* 숨김으로 바뀔 때 낭독되도록 미리 둔 빈 알림 영역 */}
       <p role="status" className="sr-only" />
-      <img
-        src={imageSrc}
-        alt={imageAlt}
-        decoding="async"
-        loading="lazy"
-        className="absolute inset-0 size-full object-cover"
-      />
+      {imageSrc ? (
+        <img
+          src={imageSrc}
+          alt={imageAlt}
+          decoding="async"
+          loading="lazy"
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : null}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-28"
-        style={{ backgroundImage: TOP_SCRIM }}
+        style={{ backgroundImage: imageSrc ? TOP_SCRIM : EMPTY_TOP_SCRIM }}
       />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-34"
-        style={{ backgroundImage: BOTTOM_SCRIM }}
+        style={{ backgroundImage: imageSrc ? BOTTOM_SCRIM : EMPTY_BOTTOM_SCRIM }}
       />
       <div className="pt-padding-p8 px-padding-p8 relative flex items-center">
         <div className="gap-s4 flex min-w-0 flex-1 items-center">
@@ -181,11 +193,11 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
           {title}
         </Title>
         {description || location ? (
-          <div className="gap-x-s3 gap-y-s2 typography-body-4-regular text-text-inversed flex flex-wrap items-center opacity-80">
+          <div className="gap-s2 typography-body-4-regular text-text-inversed flex flex-col items-start opacity-80">
             {description ? <span>{description}</span> : null}
             {location ? (
               <span className="gap-s1 flex items-end">
-                <FillMapPinSmallIcon aria-hidden className="text-icon-inversed shrink-0" />
+                <FillMapPinSmallIcon aria-hidden className="text-icon-quaternary shrink-0" />
                 <span>
                   <span className="sr-only">위치 </span>
                   {location}

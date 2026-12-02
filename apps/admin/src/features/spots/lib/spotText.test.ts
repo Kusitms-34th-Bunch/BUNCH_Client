@@ -24,7 +24,7 @@ const spot = (status: SpotDetail['status']): SpotDetail => ({
   hiddenCount: 0,
   createdAt: local(2026, 11, 1),
   tags: [],
-  address: '',
+  place: null,
   linkUrl: null,
   metrics: null,
   history: [],
