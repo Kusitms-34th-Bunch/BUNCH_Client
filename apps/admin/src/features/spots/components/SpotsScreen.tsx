@@ -16,6 +16,7 @@ import {
   SPOT_TAB_LABEL,
   SPOT_TABS,
   SPOT_FIELDS,
+  EMPTY_SEARCH_TEXT,
 } from '../model';
 import { toSpotsParams, type SpotsSearch } from '../search';
 import { SpotDrawer } from './detail/SpotDrawer';
@@ -188,7 +189,8 @@ export function SpotsScreen() {
                   rows={data?.items}
                   skeletonRows={params.size}
                   failed={isError}
-                  emptyText={EMPTY_TAB_TEXT[params.tab]}
+                  // 검색어가 있으면 검색 결과 없음, 없으면 탭별 0건 문구(기능명세 9.4.3·9.4.4 예외)
+                  emptyText={params.q ? EMPTY_SEARCH_TEXT : EMPTY_TAB_TEXT[params.tab]}
                   selectedId={drawerOpen ? selectedId : null}
                   onSelect={(row: SpotRow) => {
                     setSelectedId(row.id);

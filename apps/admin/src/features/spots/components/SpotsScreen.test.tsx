@@ -87,12 +87,27 @@ describe('SpotsScreen', () => {
     expect(screen.getByRole('button', { name: '번치 스팟 등록' })).toBeDisabled();
   });
 
-  it('탭을 바꾸면 URL에 남기고 그 상태만 보이며, 0건이면 탭 문구를 보인다', async () => {
+  it('검색어가 있는데 0건이면 탭을 바꿔도 검색 결과 없음 문구를 보인다', async () => {
     const router = renderScreen('/spots?q=없는장소');
-    expect(await screen.findByText('등록된 번치 스팟이 없어요.', {}, SLOW)).toBeInTheDocument();
+    expect(
+      await screen.findByText('검색 결과가 없어요. 다시 확인해주세요.', {}, SLOW),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /노출 예정/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'scheduled' }));
+    expect(screen.getByText('검색 결과가 없어요. 다시 확인해주세요.')).toBeInTheDocument();
+  });
+
+  it('검색어 없이 탭이 0건이면 탭 문구를 보인다', async () => {
+    renderScreen('/spots?tab=scheduled');
+    // 노출 예정은 모퉁이 서가 하나뿐이라 중지하면 0건
+    const dialog = await openDetail('모퉁이 서가');
+    fireEvent.click(await within(dialog).findByRole('button', { name: '노출 중지하기' }, SLOW));
+    const confirm = await screen.findByRole('alertdialog', { name: '노출을 중지할까요?' });
+    fireEvent.click(within(confirm).getByRole('button', { name: '중지하기' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
+    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+
     expect(
       await screen.findByText('노출 예정인 번치 스팟이 없어요.', {}, SLOW),
     ).toBeInTheDocument();
@@ -106,7 +121,9 @@ describe('SpotsScreen', () => {
     cleanup();
 
     renderScreen('/spots?field=location&q=플로디');
-    expect(await screen.findByText('등록된 번치 스팟이 없어요.', {}, SLOW)).toBeInTheDocument();
+    expect(
+      await screen.findByText('검색 결과가 없어요. 다시 확인해주세요.', {}, SLOW),
+    ).toBeInTheDocument();
     cleanup();
 
     renderScreen('/spots?field=name&q=플로디');

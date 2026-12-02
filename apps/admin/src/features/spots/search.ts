@@ -1,4 +1,5 @@
 import type { SpotSearchField, SpotsParams, SpotTab } from '@/api/spots/types';
+import { pickSearchPage } from '@/lib/searchParams';
 import { SPOT_FIELDS, SPOT_TABS } from './model';
 
 /** URL에 남기는 목록 조건(spots.spec.md 「사용자 흐름과 route」). 기본값은 URL에서 빠짐 */
@@ -17,7 +18,6 @@ const pick = <T extends string>(values: readonly T[], value: unknown): T | undef
 export const validateSpotsSearch = (search: Record<string, unknown>): SpotsSearch => {
   const tab = pick(SPOT_TABS, search.tab);
   const field = pick(SPOT_FIELDS, search.field);
-  const page = Number(search.page);
   // 라우터는 주소의 값을 JSON으로 읽어 숫자만 있는 검색어(?q=123)가 숫자로 들어옴
   const q =
     typeof search.q === 'string' || typeof search.q === 'number' ? String(search.q).trim() : '';
@@ -26,7 +26,7 @@ export const validateSpotsSearch = (search: Record<string, unknown>): SpotsSearc
     field,
     q: q === '' ? undefined : q,
     sort: search.sort === 'oldest' ? 'oldest' : undefined,
-    page: Number.isInteger(page) && page > 1 ? page : undefined,
+    page: pickSearchPage(search.page),
   };
 };
 
