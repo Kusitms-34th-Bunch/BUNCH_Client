@@ -51,16 +51,16 @@
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@playwright/test": "catalog:",
-    "@turbo/gen": "^2.10.5",
+    "@turbo/gen": "^2.11.13",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.8",
+    "lint-staged": "^17.6.1",
     "openapi-typescript": "catalog:",
     "oxfmt": "0.74.0",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "turbo": "^2.10.5",
+    "turbo": "^2.11.13",
     "typescript": "catalog:"
   }
 }
