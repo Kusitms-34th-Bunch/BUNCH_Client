@@ -21,7 +21,7 @@ export function TabPendingSkeleton() {
   const skeleton = skeletonOf(pathname);
   if (!skeleton) return null;
   // 탭 화면과 같은 여백 변수 안에 그리고 실제 막대와 같은 표식을 둠(AppFrame 아래 빈 칸·본문 아래 여백이 실제 화면과 같게)
-  // iOS 쉘은 시스템 탭 바, 안드로이드 쉘은 웹 막대(MainTabBar)
+  // iOS 쉘은 시스템 탭 바, 그 밖(안드로이드 쉘·브라우저)은 웹 막대(MainTabBar). 서버 렌더는 쉘 종류를 몰라 표식 없음(MainTabBar와 같음)
   return (
     <div className={MAIN_TAB_LAYOUT_CLASS}>
       <div className="flex min-h-0 flex-1 flex-col">{skeleton}</div>
@@ -34,7 +34,7 @@ export function TabPendingSkeleton() {
 const subscribeNothing = () => () => {};
 // iPadOS는 데스크톱 UA라 터치 가능한 Mac도 iOS로 봄
 const shellKind = () => {
-  if (!isNativeShell()) return null;
+  if (!isNativeShell()) return 'other';
   const { userAgent, maxTouchPoints } = navigator;
   return /iP(hone|ad|od)/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)
     ? 'ios'

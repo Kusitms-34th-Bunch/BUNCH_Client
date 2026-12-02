@@ -1,10 +1,14 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TabPendingSkeleton } from './TabPendingSkeleton';
 
 let pathname = '/photos';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
-vi.mock('@/features/photo-box/components', () => ({ PhotoBoxSkeleton: () => <p>사진함 모양</p> }));
+// 묶음 export가 사진 넘기기(swiper)까지 불러 테스트 환경에서 못 읽어서, 실제 스켈레톤 파일만 이어 줌
+vi.mock('@/features/photo-box/components', async () => ({
+  PhotoBoxSkeleton: (await import('@/features/photo-box/components/home/PhotoBoxSkeleton'))
+    .PhotoBoxSkeleton,
+}));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -18,9 +22,11 @@ describe('TabPendingSkeleton', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)',
     );
-    const { container, getByText } = render(<TabPendingSkeleton />);
+    const { container } = render(<TabPendingSkeleton />);
 
-    expect(getByText('사진함 모양').closest('.group\\/main')).not.toBeNull();
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('사진함을 불러오는 중이에요');
+    expect(status.closest('.group\\/main')).not.toBeNull();
     expect(container.querySelector('[data-native-tab-bar]')).not.toBeNull();
     expect(container.querySelector('[data-main-tab-bar]')).toBeNull();
   });
@@ -45,11 +51,12 @@ describe('TabPendingSkeleton', () => {
     expect(container.querySelector('[data-native-tab-bar]')).not.toBeNull();
   });
 
-  it('쉘 밖(브라우저)에서는 탭 바 표식을 두지 않는다', () => {
-    const { container, getByText } = render(<TabPendingSkeleton />);
+  it('쉘 밖(브라우저)도 실제 탭 화면처럼 웹 막대 표식을 둔다', () => {
+    const { container } = render(<TabPendingSkeleton />);
 
-    expect(getByText('사진함 모양')).toBeInTheDocument();
-    expect(container.querySelector('[data-native-tab-bar], [data-main-tab-bar]')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('사진함을 불러오는 중이에요');
+    expect(container.querySelector('[data-main-tab-bar]')).not.toBeNull();
+    expect(container.querySelector('[data-native-tab-bar]')).toBeNull();
   });
 
   it('탭 첫 화면이 아니면 아무것도 그리지 않는다', () => {
