@@ -49,3 +49,4 @@
 - [035: 저장소 전체를 pnpm workspace로 통일](./records/035-pnpm-workspace.md) (proposed)
 - [036: 타입 검사 CLI만 TypeScript 7로 돌린다](./records/036-typescript-7-typecheck.md) (proposed)
 - [037: lint를 ESLint에서 oxlint로 옮긴다](./records/037-oxlint.md) (proposed)
+- [038: web 번들러를 webpack에서 Turbopack으로 바꾼다](./records/038-turbopack.md) (proposed)

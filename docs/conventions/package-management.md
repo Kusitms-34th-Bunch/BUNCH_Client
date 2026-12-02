@@ -4,7 +4,7 @@
 - Yarn PnP에서 옮긴 배경과 재검토 조건은 `docs/decisions/records/035-pnpm-workspace.md`을 따른다(이전 결정 002·003은 대체됨).
 - workspace 목록·`catalog`·`packageExtensions`·`patchedDependencies`·`allowBuilds`는 루트 `pnpm-workspace.yaml`에 둔다. pnpm 11은 설치 때 패키지 스크립트를 기본으로 막아, 실행이 필요한 패키지만 `allowBuilds`에 `true`로 둔다(변조 가드가 허용 목록 밖의 `true`를 막음).
 - TypeScript는 두 버전을 함께 받는다. `typescript`(6.0)는 에디터·Next 빌드가 쓰는 API이고, `@typescript/native`(7.0 별칭)는 `tsc` 실행 파일이라 `typecheck`가 7.0으로 돈다. 타입 검사를 하는 workspace는 둘 다 `catalog:`로 받는다. 배경은 `docs/decisions/records/036-typescript-7-typecheck.md`를 따른다.
-- `apps/web`의 `dev`·`build`는 `--webpack`을 유지한다. Yarn PnP 때는 Turbopack이 PnP를 지원하지 않아 고정했다. pnpm에서는 이 제약이 없지만 번들러 교체는 번들 크기·빌드 시간을 다시 재야 해 별도 작업으로 다룬다.
+- `apps/web`의 `dev`·`build`는 Turbopack(Next 16 기본)을 쓴다. React DevTools MCP를 쓸 때만 `pnpm --filter @app/web dev:mcp`(webpack 개발 서버)를 띄운다. 배경과 측정은 `docs/decisions/records/038-turbopack.md`를 따른다.
 - Rspack(`next-rspack`)도 시험했지만 쓰지 않는다(2026-11-10, #305). 캐시 없는 빌드는 약 25% 빨랐지만 캐시가 있으면 차이가 없었고, 모든 화면이 처음 받는 공통 JS가 199.5KB에서 643.8KB(gzip)로 약 3배가 됐다. 번들 크기 원인 표(`@next/bundle-analyzer`)도 만들 수 없다. `next-rspack`이 정식이 되거나 chunk 분할이 webpack과 같아지면 다시 잰다.
 - `apps/mobile-shell`은 같은 pnpm이지만 Expo 설정(`allowBuilds`·자체 lockfile)이 따로라 루트 workspace에서 제외하고 그 폴더 안에서 설치한다. 배경은 `docs/decisions/records/035-pnpm-workspace.md`, 구조는 `docs/architecture/mobile-shell.md`를 확인한다.
 - 의존성 버전은 루트 `pnpm-workspace.yaml`의 `catalog`와 `pnpm-lock.yaml`을 기준으로 관리한다. 여러 workspace가 같이 쓰는 의존성은 `catalog:`로 받는다(`pnpm check:catalog`). 같은 library를 임의로 workspace마다 다른 버전으로 추가하지 않는다.

@@ -4,6 +4,7 @@
 - 기록일: 2026-12-02
 - 구현 상태(2026-12-02 #684): 웹·어드민·공용 패키지를 Yarn 4 PnP에서 pnpm 11 workspace로 옮겼다. 모바일 쉘은 같은 pnpm이지만 자체 workspace로 둔다. CI 실행과 Vercel 미리보기 배포는 PR에서 확인한다.
 - 대체: 002(Yarn PnP workspace 설치 방식 유지), 003(apps/mobile-shell은 Yarn PnP 예외로 pnpm을 쓴다)
+- 이후 변경(#684): [038](./038-turbopack.md)로 `--webpack`을 지우고 Turbopack으로 옮겼다.
 
 ## 배경
 
