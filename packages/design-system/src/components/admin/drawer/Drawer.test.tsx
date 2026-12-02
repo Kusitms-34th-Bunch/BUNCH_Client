@@ -68,6 +68,16 @@ describe('Drawer', () => {
     expect(screen.getByRole('button', { name: '30일 정지하기' })).toBeTruthy();
   });
 
+  it('스크롤 내용 영역은 키보드로 스크롤할 수 있게 초점을 받고, 패널 이름과 겹치는 이름은 두지 않는다', async () => {
+    render(<Example />);
+    fireEvent.click(screen.getByRole('button', { name: '경진 행' }));
+
+    const body = (await screen.findByRole('button', { name: '신고 목록 보기' })).parentElement;
+    expect(body?.tabIndex).toBe(0);
+    expect(body?.getAttribute('role')).toBeNull();
+    expect(body?.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
   it('닫기 버튼에 동작을 넘기지 않으면 패널을 닫는다', async () => {
     const onOpenChange = vi.fn();
     render(<Example onOpenChange={onOpenChange} />);
