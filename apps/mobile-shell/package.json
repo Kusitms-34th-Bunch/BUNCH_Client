@@ -10,7 +10,7 @@
     "@react-native-google-signin/google-signin": "17.0.0",
     "@react-native-kakao/core": "3.2.0",
     "@react-native-kakao/user": "3.2.0",
-    "@sentry/react-native": "~8.28.0",
+    "@sentry/react-native": "~8.28.1",
     "@webview-bridge/react-native": "^1.8.0",
     "expo": "~58.0.23",
     "expo-apple-authentication": "~58.0.3",
