@@ -758,7 +758,9 @@ const recordAccumulation = (
   for (const item of reports) {
     if (item.id !== row.id && !sameSubject(row, item)) continue;
     const other = details.get(item.id);
-    if (!other || other.target === 'bunch' || !other.accumulation) continue;
+    if (!other || other.target === 'bunch') continue;
+    // 기준 미만이라 누적 정보가 없던 대상도 0회부터 셈(영역은 3회 이상일 때만 보임, 9.3.14 예외)
+    other.accumulation ??= { count: 0, selfDeletedCount: 0, recent: [], moreCount: 0 };
     const { accumulation } = other;
     accumulation.count += 1;
     accumulation.recent.unshift({ ...entry });
