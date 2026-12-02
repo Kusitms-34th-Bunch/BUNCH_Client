@@ -16,7 +16,7 @@ export const rowsThatFit = (available: number, min: number) =>
   Math.max(min, Math.floor((available + ROW_GAP) / (ROW_HEIGHT + ROW_GAP)));
 
 /**
- * 표가 페이지 번호까지 스크롤 없이 한 화면에 들어가는 행 수(members.spec.md 「한 페이지 행 수」)
+ * 표가 페이지 번호까지 스크롤 없이 한 화면에 들어가는 행 수(회원・번치 관리·신고 조회 및 처리 목록 공통, members.spec.md 「목록」)
  * 표를 감싼 요소의 위치와 창 높이로 계산, 창 크기가 바뀔 때와 웹폰트를 다 받은 뒤에만 다시 계산(검색 오류 문구처럼 위쪽 내용이 잠깐 늘어도 행 수 유지)
  * 처음 재기 전에는 null
  */

@@ -1,23 +1,14 @@
-import type { ReactNode } from 'react';
 import {
   ColorBadge,
   LineChevronRightSmallIcon,
   ProfileImage,
   TextButton,
 } from '@app/design-system';
+import { useId, type ReactNode } from 'react';
 import defaultProfile from '@/assets/images/profile/default-profile.svg';
-import { formatDateTime, formatFullDate } from '../../lib/format';
-import { memberIdLine } from '../../lib/memberText';
-import {
-  MEMBER_STATUS_COLOR,
-  MEMBER_STATUS_LABEL,
-  REPORT_REASON_LABEL,
-  REPORT_STATUS_LABEL,
-  REPORT_STATUSES,
-  ROLE_LABEL,
-  TARGET_LABEL,
-  type MemberDetail,
-} from '../../model';
+import { formatDateTime } from '@/lib/format';
+import type { SuspensionDetailModel } from '../../lib/detailModel';
+import { REPORT_REASON_LABEL, TARGET_LABEL } from '../../model';
 
 const Divider = () => (
   <span aria-hidden="true" className="bg-border-secondary h-2.5 w-px shrink-0" />
@@ -30,97 +21,88 @@ const InfoRow = ({ label, children }: { label: string; children: ReactNode }) =>
   </div>
 );
 
-const joinStatusText = (member: MemberDetail) => {
-  const { suspension } = member;
-  if (suspension) {
-    const period =
-      suspension.endAt === null
-        ? '영구'
-        : `${formatFullDate(new Date(suspension.startAt))} - ${formatFullDate(new Date(suspension.endAt))} (${suspension.days}일)`;
-    return (
-      <>
-        <span className="block">정지・{period}</span>
-        <span className="typography-body-3-regular text-text-tertiary block">
-          사유 | {REPORT_REASON_LABEL[suspension.reason]}
-        </span>
-      </>
-    );
-  }
-  const label = MEMBER_STATUS_LABEL[member.memberStatus];
-  return `${label}・이용 정지 이력 ${member.hasSuspensionHistory ? '있음' : '없음'}`;
-};
-
-const ReportCountText = ({ member }: { member: MemberDetail }) => {
-  // 처리 상태별 건수는 0건인 상태를 빼고, 중복이 있으면 덧붙임(9.2.5 로직 2·5)
-  const byStatus = REPORT_STATUSES.map((status) => ({
-    status,
-    count: member.reports.filter((report) => report.status === status).length,
-  })).filter((item) => item.count > 0);
+/** 「7건 | 조치 4건 기각 2건 중복 1건 자진 삭제 1회」, 0건·0회인 항목은 숨김(기능명세 9.2.4) */
+const ReportCountText = ({ model }: { model: SuspensionDetailModel }) => {
+  const count = (status: 'actioned' | 'dismissed') =>
+    model.reports.filter((report) => report.status === status).length;
+  const parts = [
+    { label: '조치', value: count('actioned'), unit: '건' },
+    { label: '기각', value: count('dismissed'), unit: '건' },
+    { label: '중복', value: model.duplicateCount, unit: '건' },
+    { label: '자진 삭제', value: model.selfDeletedCount, unit: '회' },
+  ].filter((part) => part.value > 0);
   return (
     <span className="gap-s3 flex flex-wrap items-center">
-      <span>{member.reports.length}건</span>
-      <span aria-hidden="true" className="text-text-quinary">
-        |
-      </span>
-      <span className="gap-s4 flex flex-wrap">
-        {byStatus.map((item) => (
-          <span key={item.status}>
-            {REPORT_STATUS_LABEL[item.status]} {item.count}건
+      <span>{model.reports.length}건</span>
+      {parts.length > 0 ? (
+        <>
+          <Divider />
+          <span className="gap-s4 flex flex-wrap">
+            {parts.map((part) => (
+              <span key={part.label}>
+                {part.label} {part.value}
+                {part.unit}
+              </span>
+            ))}
           </span>
-        ))}
-        {member.duplicateCount > 0 ? <span>(중복 {member.duplicateCount}건)</span> : null}
-      </span>
+        </>
+      ) : null}
     </span>
   );
 };
 
-export type MemberDetailViewProps = {
-  member: MemberDetail;
+export type SuspensionDetailViewProps = {
+  model: SuspensionDetailModel;
   onShowReports: () => void;
-  /** 이용 정지 설정 영역(조치 탭 상세·탈퇴 회원에는 없음) */
-  suspension?: ReactNode;
 };
 
-/** 회원 상세 내용(기능명세 9.2.5·9.2.6·9.2.9): 기본 정보 · 신고 내역 요약 · (이용 정지) · 처리 이력 */
-export function MemberDetailView({ member, onShowReports, suspension }: MemberDetailViewProps) {
-  const latest = member.reports[0];
+/** 회원·번치 상세 내용(화면설계서 6-2·6-5·6-7): 기본 정보 · 신고 내역 요약 · 처리 이력 */
+export function SuspensionDetailView({ model, onShowReports }: SuspensionDetailViewProps) {
+  const id = useId();
+  const latest = model.reports[0];
+  const [statusFirst, statusSecond] = model.statusLines;
   return (
     <div className="gap-s13 flex flex-col">
-      <section aria-label="회원 기본 정보" className="gap-s4 flex flex-col">
+      <section aria-label="기본 정보" className="gap-s4 flex flex-col">
         <div className="gap-s5 flex items-center">
           <ProfileImage
             size="M"
-            src={member.profileImageUrl ?? defaultProfile}
+            src={model.profileImageUrl ?? defaultProfile}
             className="border-border-tertiary border"
           />
           <div className="flex min-w-0 flex-col gap-0.75">
             <p className="gap-s3 flex items-center">
               <span className="typography-heading-1-semibold text-text-primary truncate">
-                {member.nickname}
+                {model.title}
               </span>
-              <ColorBadge variant="weak" color={MEMBER_STATUS_COLOR[member.memberStatus]}>
-                {MEMBER_STATUS_LABEL[member.memberStatus]}
+              <ColorBadge variant="weak" color={model.badge.color}>
+                {model.badge.label}
               </ColorBadge>
             </p>
-            <p className="typography-body-4-regular text-text-quaternary">{memberIdLine(member)}</p>
+            <p className="typography-body-4-regular text-text-quaternary">{model.idLine}</p>
           </div>
         </div>
         <dl className="border-border-secondary rounded-r4 px-padding-p6 py-padding-p7 gap-s5 flex flex-col border">
-          <InfoRow label="가입상태">{joinStatusText(member)}</InfoRow>
-          <InfoRow label="받은 신고 수">
-            <ReportCountText member={member} />
+          <InfoRow label={model.statusLabel}>
+            <span className="block">{statusFirst}</span>
+            <span className="block">{statusSecond}</span>
           </InfoRow>
-          <InfoRow label="소속 번치">
-            {member.bunches.length === 0 ? (
+          <InfoRow label={model.reportCountLabel}>
+            <ReportCountText model={model} />
+          </InfoRow>
+          <InfoRow label={model.affiliationLabel}>
+            {model.affiliation.length === 0 ? (
               '-'
             ) : (
               <span className="gap-x-s4 flex flex-wrap">
-                {member.bunches.map((bunch) => (
-                  <span key={bunch.name} className="gap-s1 flex items-center">
-                    {bunch.name}
-                    <span className="typography-body-3-semibold text-text-tertiary">
-                      ({ROLE_LABEL[bunch.role]})
-                    </span>
+                {model.affiliation.map((item) => (
+                  <span key={item.text} className="gap-s1 flex items-center">
+                    {item.text}
+                    {item.note ? (
+                      <span className="typography-body-3-semibold text-text-tertiary">
+                        ({item.note})
+                      </span>
+                    ) : null}
                   </span>
                 ))}
               </span>
@@ -129,13 +111,13 @@ export function MemberDetailView({ member, onShowReports, suspension }: MemberDe
         </dl>
       </section>
 
-      <section aria-labelledby="member-reports-title" className="gap-s3 flex flex-col">
+      <section aria-labelledby={`${id}-reports`} className="gap-s3 flex flex-col">
         <div className="flex items-center justify-between">
           <h3
-            id="member-reports-title"
+            id={`${id}-reports`}
             className="typography-heading-2-semibold text-text-primary gap-s3 flex"
           >
-            신고 내역 <span>{member.reports.length}건</span>
+            {model.reportsTitle} <span>{model.reports.length}건</span>
           </h3>
           <TextButton size="sm" rightIcon={<LineChevronRightSmallIcon />} onClick={onShowReports}>
             신고 목록 보기
@@ -161,6 +143,7 @@ export function MemberDetailView({ member, onShowReports, suspension }: MemberDe
                   {REPORT_REASON_LABEL[latest.reason]}
                   <Divider />
                   {TARGET_LABEL[latest.target]}
+                  <Divider />
                 </span>
                 <span className="text-text-secondary truncate">{latest.content}</span>
                 {latest.contentDeleted ? (
@@ -171,20 +154,21 @@ export function MemberDetailView({ member, onShowReports, suspension }: MemberDe
               </p>
             </div>
           </div>
-        ) : null}
+        ) : (
+          // 보존 기간이 지나 파기됨(기능명세 9.2.4 예외)
+          <p className="typography-body-3-regular text-text-quaternary">받은 신고가 없어요.</p>
+        )}
       </section>
 
-      {suspension}
-
-      <section aria-labelledby="member-history-title" className="gap-s3 flex flex-col">
-        <h3 id="member-history-title" className="typography-heading-2-semibold text-text-primary">
+      <section aria-labelledby={`${id}-history`} className="gap-s3 flex flex-col">
+        <h3 id={`${id}-history`} className="typography-heading-2-semibold text-text-primary">
           처리 이력
         </h3>
-        {member.history.length === 0 ? (
+        {model.history.length === 0 ? (
           <p className="typography-body-3-regular text-text-quaternary">처리 이력이 없어요.</p>
         ) : (
           <ul className="gap-s3 flex flex-col">
-            {member.history.map((item, index) => (
+            {model.history.map((item, index) => (
               <li key={`${item.at}-${index}`} className="gap-s8 typography-body-3-regular flex">
                 <span className="text-text-tertiary shrink-0">{formatDateTime(item.at)}</span>
                 <span className="gap-s4 text-text-secondary flex items-center">
