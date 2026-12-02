@@ -3,9 +3,9 @@
 import { type ComponentProps, type ReactNode, useId } from 'react';
 import { LineChevronRightSmallIcon, LineCloseSmallIcon } from '../../../icons';
 import { cn } from '../../../utils';
+import { ChipButton } from '../../core/chipButton';
 import { IconButton } from '../../core/iconButton';
 import { BundleTitle, type BundleTitleMember } from '../bundleTitle';
-import { ChipButton } from '../chipButton';
 
 export type SelectionFieldProps = Omit<ComponentProps<'div'>, 'children' | 'title' | 'onSelect'> & {
   /** 제목 글자: 선택 전에는 안내 문구(예: "위치 추가"), 선택 뒤에는 선택한 값(예: "서울특별시 여의도동") */

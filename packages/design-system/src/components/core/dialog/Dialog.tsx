@@ -24,7 +24,8 @@ export type DialogDescriptionProps = ComponentProps<'p'>;
 export type DialogFooterProps = ComponentProps<'div'>;
 export type DialogActionProps = Omit<ButtonProps, 'variant'> & {
   appearance?: 'solid' | 'text';
-  variant?: 'primary' | 'secondary' | 'warning';
+  /** tertiary는 solid 취소 전용(흰 바탕·테두리). 확인이 warning(빨강)일 때 쓰는 취소 짝 */
+  variant?: 'primary' | 'secondary' | 'tertiary' | 'warning';
 };
 
 const Root = ({ open, onOpenChange, onOpenChangeComplete, children }: DialogRootProps) => (
@@ -131,7 +132,10 @@ const Cancel = ({ appearance = 'solid', variant, className, ...props }: DialogAc
     data-dialog-cancel=""
     render={
       appearance === 'text' ? (
-        <TextButton children={props.children} variant={variant ?? 'secondary'} />
+        <TextButton
+          children={props.children}
+          variant={variant === undefined || variant === 'tertiary' ? 'secondary' : variant}
+        />
       ) : (
         <Button children={props.children} variant={variant ?? 'secondary'} />
       )
@@ -144,7 +148,7 @@ const Confirm = ({ appearance = 'solid', variant, className, ...props }: DialogA
   appearance === 'text' ? (
     <TextButton
       data-dialog-confirm=""
-      variant={variant ?? 'secondary'}
+      variant={variant === undefined || variant === 'tertiary' ? 'secondary' : variant}
       className={className}
       {...props}
     />

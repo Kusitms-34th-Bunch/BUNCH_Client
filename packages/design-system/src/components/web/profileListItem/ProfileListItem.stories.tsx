@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../core/button';
-import { ChipButton } from '../chipButton';
+import { ChipButton } from '../../core/chipButton';
 import { ProfileListItem, type ProfileListItemProps } from './ProfileListItem';
 
 const meta = {

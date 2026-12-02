@@ -5,7 +5,7 @@
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `Selection Field`(node `1303:15403`). 변형은 `State=Default·Selected` × `Suggestion=True·False` 중 3개(Default+Suggestion, Default, Selected)다.
-- 조합하는 컴포넌트: 제목 줄은 `BundleTitle`(`web/bundleTitle`, 위치 핀·제목·필수 별표), 추천 칩은 `ChipButton`(`web/chipButton`). 아이콘은 `LineChevronRightSmallIcon`·`LineCloseSmallIcon`(16px, 기존). 제목은 `BundleTitle`의 `variant="weak"`. 위치 핀 아이콘은 `BundleTitle`이 쓴다.
+- 조합하는 컴포넌트: 제목 줄은 `BundleTitle`(`web/bundleTitle`, 위치 핀·제목·필수 별표), 추천 칩은 `ChipButton`(`core/chipButton`). 아이콘은 `LineChevronRightSmallIcon`·`LineCloseSmallIcon`(16px, 기존). 제목은 `BundleTitle`의 `variant="weak"`. 위치 핀 아이콘은 `BundleTitle`이 쓴다.
 
 ## 목적과 범위
 

@@ -1,7 +1,7 @@
 import { useId, type ComponentProps } from 'react';
 import { FillMapPinMediumIcon } from '../../../icons';
 import { cn } from '../../../utils';
-import { PlacePickButton } from '../placePickButton';
+import { PlacePickButton } from '../../core/placePickButton';
 
 export type PlacePickItemProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** 장소 이름 */
