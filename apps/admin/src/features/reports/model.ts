@@ -1,7 +1,7 @@
-import type { ReportResult } from '@/api/reports';
+import type { ReportResult } from '@/api/reports/types';
 import type { ReportStatus, ReportTarget } from '@/api/types';
 
-export { REPORT_RESULTS } from '@/api/reports';
+export { REPORT_RESULTS } from '@/api/reports/types';
 export { REPORT_REASONS, REPORT_STATUSES } from '@/api/types';
 
 /** 대상 유형 Dropdown 순서(기능명세 9.3.2 상세 동작 2) */

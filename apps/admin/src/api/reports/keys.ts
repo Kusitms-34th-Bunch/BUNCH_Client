@@ -1,6 +1,6 @@
-import type { ReportsParams } from '@/api/reports';
+import type { ReportsParams } from './types';
 
-/** 신고 query key(목록·「접수」 건수·상세를 나눠 갱신 범위를 정할 수 있음) */
+/** 신고(목록·「접수」 건수·상세를 나눠 갱신 범위를 정할 수 있음) */
 export const reportsKeys = {
   all: ['reports'] as const,
   lists: () => [...reportsKeys.all, 'list'] as const,

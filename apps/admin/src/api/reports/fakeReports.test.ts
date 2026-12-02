@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getReportDetail, processReport, resetFakeReports } from './reports';
+import { getReportDetail, processReport, resetFakeReports } from './fakeReports';
 
 beforeEach(() => {
   resetFakeReports();

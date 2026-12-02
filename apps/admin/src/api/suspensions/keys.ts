@@ -1,8 +1,7 @@
-import type { BunchesParams } from '@/api/bunches';
-import type { MembersParams } from '@/api/members';
-import type { SuspensionStatus } from '@/api/types';
+import type { SuspensionStatus } from '../types';
+import type { BunchesParams, MembersParams } from './types';
 
-/** 회원・번치 관리 query key(목록·상세·탭 건수를 나눠 갱신 범위를 정할 수 있음) */
+/** 정지 대상 회원·번치(목록·상세·탭 건수를 나눠 갱신 범위를 정할 수 있음) */
 export const suspensionKeys = {
   all: ['suspensions'] as const,
   countsAll: () => [...suspensionKeys.all, 'counts'] as const,

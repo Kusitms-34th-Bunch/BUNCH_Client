@@ -1,11 +1,12 @@
 import type * as designSystem from '@app/design-system';
 import type { ReactElement } from 'react';
 import { toast } from '@app/design-system';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render as baseRender, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type * as authApi from '@/api/auth';
-import { createSession } from '@/api/auth';
+import type * as authApi from '@/api/auth/api';
+import { createSession } from '@/api/auth/api';
+import { createQueryClient } from '@/providers/queryClient';
 import { LoginForm } from './LoginForm';
 
 // 요청 예외를 만들 수 있게 판정 함수만 감쌈(기본은 실제 임시 판정)
@@ -15,7 +16,7 @@ vi.mock('@app/design-system', async (importOriginal) => ({
   toast: vi.fn(),
 }));
 
-vi.mock('@/api/auth', async (importOriginal) => {
+vi.mock('@/api/auth/api', async (importOriginal) => {
   const actual = await importOriginal<typeof authApi>();
   return { ...actual, createSession: vi.fn(actual.createSession) };
 });
@@ -23,7 +24,7 @@ vi.mock('@/api/auth', async (importOriginal) => {
 afterEach(cleanup);
 
 const render = (ui: ReactElement) =>
-  baseRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+  baseRender(<QueryClientProvider client={createQueryClient()}>{ui}</QueryClientProvider>);
 
 const fill = (username: string, password: string) => {
   fireEvent.change(screen.getByLabelText('사용자 이름'), { target: { value: username } });

@@ -3,9 +3,14 @@ import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import type { BunchRow } from '@/api/bunches';
-import type { MemberRow } from '@/api/members';
+import type { BunchRow, MemberRow } from '@/api/suspensions/types';
 import type { SuspensionStatus } from '@/api/types';
+import {
+  bunchesQueryOptions,
+  membersQueryOptions,
+  suspensionCountsQueryOptions,
+  useSuspensionSearchCheck,
+} from '@/api/suspensions/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
@@ -21,12 +26,6 @@ import {
   SUSPENSION_TABS,
   type SuspensionTab,
 } from '../model';
-import {
-  bunchesQueryOptions,
-  membersQueryOptions,
-  suspensionCountsQueryOptions,
-  useSuspensionSearchCheck,
-} from '../queries/suspensions';
 import { toSuspensionsView, type SuspensionsSearch } from '../search';
 import { SuspensionDrawer, type SuspensionTarget } from './detail/SuspensionDrawer';
 import { SuspensionTable, type SuspensionTableRow } from './SuspensionTable';

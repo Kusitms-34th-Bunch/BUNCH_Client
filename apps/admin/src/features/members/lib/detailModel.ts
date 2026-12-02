@@ -1,6 +1,5 @@
 import type { ColorBadgeColor } from '@app/design-system';
-import type { BunchDetail } from '@/api/bunches';
-import type { MemberDetail } from '@/api/members';
+import type { BunchDetail, MemberDetail } from '@/api/suspensions/types';
 import type { PastSuspension, ReportItem, Suspension } from '@/api/types';
 import { formatDateTimeParts, formatFullDate } from '@/lib/format';
 import {

@@ -3,7 +3,8 @@ import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ReportRow } from '@/api/reports';
+import type { ReportRow } from '@/api/reports/types';
+import { reportsQueryOptions, useReportSearchCheck } from '@/api/reports/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
@@ -19,7 +20,6 @@ import {
   REPORT_STATUSES,
   REPORT_TARGETS,
 } from '../model';
-import { reportsQueryOptions, useReportSearchCheck } from '../queries/reports';
 import { toReportsParams, type ReportsSearch } from '../search';
 import { ReportDrawer } from './detail/ReportDrawer';
 import { ReportsTable } from './ReportsTable';

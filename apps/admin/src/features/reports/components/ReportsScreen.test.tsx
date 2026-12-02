@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -11,7 +11,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
-import { resetFakeReports } from '@/api/reports';
+import { resetFakeReports } from '@/api/reports/fakeReports';
+import { createQueryClient } from '@/providers/queryClient';
 import { validateReportsSearch } from '../search';
 import { ReportsScreen } from './ReportsScreen';
 
@@ -52,7 +53,7 @@ const renderScreen = (path = '/reports') => {
     routeTree: rootRoute.addChildren([adminRoute.addChildren([reportsRoute])]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = createQueryClient({ queries: { retry: false } });
   queryClient = client;
   render(
     <QueryClientProvider client={client}>

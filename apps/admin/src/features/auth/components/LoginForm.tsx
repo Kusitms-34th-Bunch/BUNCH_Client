@@ -1,8 +1,7 @@
-import { Button, LabeledTextField, toast } from '@app/design-system';
+import { Button, LabeledTextField } from '@app/design-system';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useLoginMutation } from '@/api/auth/queries';
 import { AdminLogo } from '@/components/common/AdminLogo';
-import { TEMPORARY_ERROR } from '@/lib/messages';
-import { useLoginMutation } from '../queries/session';
 
 const text = {
   heading: '로그인',
@@ -63,9 +62,8 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           setErrors({ username: true, password: true });
           document.getElementById(usernameId)?.focus();
         },
-        // 네트워크·서버 오류는 입력값을 유지하고 토스트(9.1.3 예외 처리). 꺼졌던 버튼에서 초점이 사라지지 않게 첫 입력란으로
+        // 네트워크·서버 오류는 입력값을 유지(안내 토스트는 mutation의 공통 처리, 9.1.3 예외 처리). 꺼졌던 버튼에서 초점이 사라지지 않게 첫 입력란으로
         onError: () => {
-          toast(TEMPORARY_ERROR);
           // 요청 중에 입력을 고치던 중이면 초점을 빼앗지 않음
           const current = valuesRef.current;
           if (current.username !== username || current.password !== password) return;

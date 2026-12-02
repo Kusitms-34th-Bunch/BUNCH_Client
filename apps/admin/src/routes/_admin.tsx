@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Outlet, useNavigate } from '@tanstack/react-router';
+import { pendingReportCountQueryOptions } from '@/api/reports/queries';
 import { AdminLayout } from '@/components/layout/AdminLayout';
-import { pendingReportCountQueryOptions } from '@/features/reports/queries/reports';
 
 export const Route = createFileRoute('/_admin')({
   component: AdminRoute,
