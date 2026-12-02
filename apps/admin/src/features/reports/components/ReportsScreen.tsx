@@ -1,4 +1,4 @@
-import { PageHeader, toast } from '@app/design-system';
+import { PageHeader } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -119,10 +119,6 @@ export function ReportsScreen() {
   }, [navigate, search.report]);
   // 처리로 연 행이 지금 탭 목록에서 빠지면 상세를 닫은 뒤 초점을 건수 요약으로
   const summaryRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   // 탭·필터·검색·정렬을 바꾸면 1페이지로, 나머지 조건은 유지(기능명세 9.3.1 상세 동작 4)
   const updateSearch = (patch: Partial<ReportsSearch>) =>

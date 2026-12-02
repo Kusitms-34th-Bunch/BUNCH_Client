@@ -61,6 +61,35 @@ describe('createQueryClient 401 처리', () => {
     expect(onUnauthorized).toHaveBeenCalledOnce();
   });
 
+  it('조회가 실패하면 meta.errorMessage가 있을 때만 토스트', async () => {
+    const { client } = setup();
+    await client
+      .fetchQuery({
+        queryKey: ['reports'],
+        queryFn: () => Promise.reject(serverError()),
+        meta: { errorMessage: '잠시 후 다시 시도해주세요.' },
+      })
+      .catch(() => undefined);
+    await client
+      .fetchQuery({ queryKey: ['count'], queryFn: () => Promise.reject(serverError()) })
+      .catch(() => undefined);
+    expect(toastMock).toHaveBeenCalledOnce();
+    expect(toastMock).toHaveBeenCalledWith('잠시 후 다시 시도해주세요.');
+  });
+
+  it('기본 재시도는 5xx만 한 번 더 보내고 4xx는 다시 보내지 않는다', async () => {
+    const client = createQueryClient({ queries: { retryDelay: 0 } });
+    const notFound = vi.fn(() =>
+      Promise.reject(new ApiError({ message: '없음', category: 'validation', status: 404 })),
+    );
+    await client.fetchQuery({ queryKey: ['missing'], queryFn: notFound }).catch(() => undefined);
+    expect(notFound).toHaveBeenCalledOnce();
+
+    const failing = vi.fn(() => Promise.reject(serverError()));
+    await client.fetchQuery({ queryKey: ['broken'], queryFn: failing }).catch(() => undefined);
+    expect(failing).toHaveBeenCalledTimes(2);
+  });
+
   it('mutation이 401이면 실패 토스트 없이 onUnauthorized만', async () => {
     const { client, onUnauthorized } = setup();
     await client

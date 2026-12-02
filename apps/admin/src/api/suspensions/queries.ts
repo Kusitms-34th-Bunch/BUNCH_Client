@@ -32,6 +32,7 @@ export const suspensionCountsQueryOptions = (status: SuspensionStatus) =>
 
 export const membersQueryOptions = (params: MembersParams) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: suspensionKeys.memberList(params),
     queryFn: ({ signal }) => getMembers(params, signal),
     staleTime: LIST_STALE_MS,
@@ -41,6 +42,7 @@ export const membersQueryOptions = (params: MembersParams) =>
 
 export const bunchesQueryOptions = (params: BunchesParams) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: suspensionKeys.bunchList(params),
     queryFn: ({ signal }) => getBunches(params, signal),
     staleTime: LIST_STALE_MS,
@@ -49,12 +51,14 @@ export const bunchesQueryOptions = (params: BunchesParams) =>
 
 export const memberDetailQueryOptions = (id: string | null) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: suspensionKeys.memberDetail(id ?? ''),
     queryFn: id === null ? skipToken : ({ signal }) => getMemberDetail(id, signal),
   });
 
 export const bunchDetailQueryOptions = (id: string | null) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: suspensionKeys.bunchDetail(id ?? ''),
     queryFn: id === null ? skipToken : ({ signal }) => getBunchDetail(id, signal),
   });
@@ -64,9 +68,9 @@ export const useSuspensionSearchCheck = () => {
   const queryClient = useQueryClient();
   return {
     members: async (params: MembersParams) =>
-      (await queryClient.fetchQuery(membersQueryOptions(params))).total > 0,
+      (await queryClient.fetchQuery({ ...membersQueryOptions(params), retry: false })).total > 0,
     bunches: async (params: BunchesParams) =>
-      (await queryClient.fetchQuery(bunchesQueryOptions(params))).total > 0,
+      (await queryClient.fetchQuery({ ...bunchesQueryOptions(params), retry: false })).total > 0,
   };
 };
 

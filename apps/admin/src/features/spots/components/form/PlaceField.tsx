@@ -1,10 +1,8 @@
-import { toast } from '@app/design-system';
 import { PlaceSearch, type PlaceSearchStatus } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { SpotPlace } from '@/api/spots/types';
 import { placeSearchQueryOptions } from '@/api/places/queries';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 
 // 기능명세 9.4.8 문구
 const text = {
@@ -38,11 +36,6 @@ export function PlaceField({ value, onChange }: PlaceFieldProps) {
 
   const { data, isFetching, isError } = useQuery(placeSearchQueryOptions(searched));
   const typing = query !== selectedName && query.trim() !== searched;
-
-  // 검색 실패는 공통 안내(결과 자리는 결과 없음으로 둠)
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   // 검색어가 비면 idle(남겨 두면 「변경」 뒤 비운 채 벗어나도 고른 장소로 되돌리지 않음, PlaceSearch 계약)
   const status: PlaceSearchStatus =

@@ -1,8 +1,8 @@
-import { Button, ColorBadge, Dialog, Skeleton, TextButton, toast } from '@app/design-system';
+import { Button, ColorBadge, Dialog, Skeleton, TextButton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { spotDetailQueryOptions, useStopSpotMutation } from '@/api/spots/queries';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { spotCode } from '../../lib/spotText';
@@ -49,10 +49,6 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
   // 기간 상태를 렌더 시점 현재 시각으로 계산(develop의 기존 동작 유지, ESLint에서는 걸리지 않던 oxlint react/purity 판정)
   // oxlint-disable-next-line react/purity
   const now = new Date();
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   // 종료(기간 만료·중지)는 중지할 수 없음(기능명세 9.4.13 로직 4). 임시 저장은 상세를 열지 않음
   const stoppable = spot?.status === 'active' || spot?.status === 'scheduled';

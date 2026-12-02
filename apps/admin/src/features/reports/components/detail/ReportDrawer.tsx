@@ -1,4 +1,4 @@
-import { Button, ColorBadge, Dialog, Skeleton, toast } from '@app/design-system';
+import { Button, ColorBadge, Dialog, Skeleton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -102,10 +102,6 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
   const processMutation = useProcessReportMutation();
   const unhideMutation = useUnhideReportMutation();
   const pending = processMutation.isPending || unhideMutation.isPending;
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   const processable = detail !== undefined && canProcess(detail);
   const showUnhide = detail?.status === 'actioned' && detail.result === 'hidden';

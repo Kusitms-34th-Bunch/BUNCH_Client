@@ -1,4 +1,4 @@
-import { LineChevronRightSmallIcon, PageHeader, toast } from '@app/design-system';
+import { LineChevronRightSmallIcon, PageHeader } from '@app/design-system';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
@@ -53,10 +53,6 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
     (props.kind === 'register'
       ? spot.status !== 'draft'
       : spot.status !== 'active' && spot.status !== 'scheduled');
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   useEffect(() => {
     if (mismatch) void navigate({ to: '/spots', replace: true });
