@@ -29,7 +29,7 @@
 - **외부 요청**: 사용자가 제어하는 값으로 서버가 임의 URL을 요청하지 않는가(SSRF), fetch 대상 origin이 고정·검증되는가.
 - **의존성**: 새로 추가한 패키지가 유지보수되는 저장소인지, 알려진 취약점이 있는지 확인한다. `pnpm npm audit` 같은 도구 결과를 근거로 남긴다. 모든 CVE가 실제로 도달 가능한 것은 아니다 — 취약한 코드 경로가 우리 코드에서 실제로 호출되는지 확인하고, 도달 불가능하면 근거와 함께 심각도를 낮춘다.
 
-- **저장소 변조·공급망**: `package.json`의 `scripts`, `.vscode/`, `.github/`, 설정 파일(`.oxlintrc.json(c)`·`oxlint.config.*`(하위 폴더도 중첩 설정으로 실행)·lint JS 플러그인 등)처럼 폴더를 열거나 install·dev·lint를 돌릴 때 실행되는 경로가 코드 오너 리뷰 없이 바뀌지 않는가. 이 경로는 `.github/CODEOWNERS`와 `pnpm check:suspicious`가 다룬다(`docs/workflows/ci.md`의 "변조 가드와 CODEOWNERS").
+- **저장소 변조·공급망**: `package.json`의 `scripts`, `.vscode/`, `.github/`, 설정 파일(`.oxlintrc.json(c)`·`oxlint.config.*`(하위 폴더도 중첩 설정으로 실행)·lint JS 플러그인 등)처럼 폴더를 열거나 install·dev·lint를 돌릴 때 실행되는 경로가 코드 오너 리뷰 없이 바뀌지 않는가. 이 경로는 `.github/CODEOWNERS`와 `pnpm check:suspicious`가 다룬다(`docs/workflows/ci-security.md`의 "변조 가드와 CODEOWNERS").
 
 ## Anti-pattern
 
@@ -68,5 +68,6 @@
 
 ## 참고
 
+- 자동 검사는 `docs/workflows/ci-security.md`(gitleaks, Dependabot, 변조 가드), `docs/workflows/ci.md` 「필수 체크」(CodeQL), `docs/workflows/static-analysis.md`(SonarQube Cloud)가 정리한다. 이 리뷰는 그 도구들이 알 수 없는 이 저장소의 경계(공개 범위·관계·역할, BFF, 초대, 업로드, bridge)를 본다.
 - 전역 `security-review` 스킬과 OWASP Top 10 기준은 이 문서와 함께 쓴다. 이 문서는 그 기준을 이 저장소의 실제 stack(App Router, TanStack, 공유 API 계약)에 맞게 좁힌 것이다.
 - 바이너리 분석, 공급망 서명 검증처럼 이 저장소 범위를 넘는 깊은 보안 감사가 필요하면 별도 도구를 독립적으로 사용하고, 이 문서 체계로 편입하지 않는다.

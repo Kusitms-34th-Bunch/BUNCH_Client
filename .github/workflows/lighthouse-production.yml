@@ -1,6 +1,6 @@
 name: Lighthouse Production
 
-# 운영 배포(Web Deploy)가 끝난 뒤 운영 주소를 측정하고 릴리스 PR에 남김(docs/workflows/ci.md 「운영 측정」)
+# 운영 배포(Web Deploy)가 끝난 뒤 운영 주소를 측정하고 릴리스 PR에 남김(docs/workflows/lighthouse.md 「운영 측정」)
 # 배포 workflow와 실행을 나눔: lockfile 밖 도구(`pnpm dlx`)가 배포 실행의 캐시(main 범위)·artifact에 닿지 않게 하고,
 # 배포 동시 실행 그룹을 측정이 점유하지 않게 함. workflow_run은 기본 브랜치(develop)의 이 파일로 develop 범위에서 실행
 on:
