@@ -1,4 +1,5 @@
-import { ColorBadge } from '@app/design-system';
+import { ColorBadge, LineChevronRightSmallIcon } from '@app/design-system';
+import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import type { Accumulation } from '@/api/reports';
 import { formatDateTime } from '@/lib/format';
@@ -16,6 +17,8 @@ export type AccumulationSectionProps = {
   author?: { nickname: string; id: string } | undefined;
   /** 안내 문구의 「이 번들」·「이 답글」·「이 댓글」 */
   contentWord: '번들' | '댓글' | '답글';
+  /** 「외 N건 더보기」로 열 회원・번치 관리 번치 ID(번치 누적만, 없으면 글자만) */
+  moreBunchId?: string | null | undefined;
 };
 
 /**
@@ -27,6 +30,7 @@ export function AccumulationSection({
   accumulation,
   author,
   contentWord,
+  moreBunchId,
 }: AccumulationSectionProps) {
   const id = useId();
   const unit = kind === 'bunch' ? '번들' : '댓글・답글';
@@ -91,7 +95,19 @@ export function AccumulationSection({
           ))}
           {accumulation.moreCount > 0 ? (
             <li className="typography-caption-1-regular text-text-tertiary">
-              외 {accumulation.moreCount}건
+              {moreBunchId ? (
+                // 3건을 넘으면 번치 번들 신고 내역으로(기능명세 9.3.15 상세 동작 2 → 9.2.9)
+                <Link
+                  to="/members"
+                  search={{ tab: 'bunches', open: moreBunchId, view: 'reports' }}
+                  className="gap-s1 typography-body-4-semi-bold text-text-secondary focus-visible:outline-border-brand inline-flex items-center focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  외 {accumulation.moreCount}건 더보기
+                  <LineChevronRightSmallIcon aria-hidden="true" />
+                </Link>
+              ) : (
+                `외 ${accumulation.moreCount}건`
+              )}
             </li>
           ) : null}
         </ul>

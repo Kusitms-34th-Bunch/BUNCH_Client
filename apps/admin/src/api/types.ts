@@ -39,6 +39,8 @@ export type ReportItem = {
   status: ReportStatus;
   /** 처리 완료된 신고의 처리 일시·결과(숨김·삭제·정지 시 일괄 조치·작성자 삭제) */
   action?: { at: string; label: string } | undefined;
+  /** 신고 조회 및 처리의 신고 ID(카드를 누르면 그 신고 상세로, 기능명세 9.2.5 상세 동작 5) */
+  reportId: string;
 };
 
 /** 처리 이력 한 줄(서버가 문장으로 준다고 가정) */

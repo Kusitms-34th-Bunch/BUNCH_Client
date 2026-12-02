@@ -117,6 +117,22 @@ export function MembersScreen() {
 
   const [selected, setSelected] = useState<SuspensionTarget | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // 신고 상세 누적 신고(「외 N건 더보기」)에서 오면 그 상세(신고 내역부터)를 열고, 주소에서는 지움(열린 Drawer는 URL에 쓰지 않음)
+  const [handledEntry, setHandledEntry] = useState<string | undefined>(undefined);
+  // 주소에서 지워지면 다음 진입(같은 ID여도)을 다시 받음
+  if (!search.open && handledEntry !== undefined) setHandledEntry(undefined);
+  if (search.open && search.open !== handledEntry) {
+    setHandledEntry(search.open);
+    setSelected({ tab, id: search.open, view: search.view });
+    setDrawerOpen(true);
+  }
+  useEffect(() => {
+    if (!search.open) return;
+    void navigate({
+      search: (prev) => ({ ...prev, open: undefined, view: undefined }),
+      replace: true,
+    });
+  }, [navigate, search.open]);
 
   useEffect(() => {
     if (isError) toast(TEMPORARY_ERROR);

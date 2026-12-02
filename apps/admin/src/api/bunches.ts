@@ -78,6 +78,13 @@ const BUNDLE_TITLES = [
 const REPORTER_BUNCHES = ['퇴근런클럽', '여행가조', '주말산책', '빵순이들'];
 const REPORTERS = ['은우', '지아', '소희', '민수'];
 
+// 신고 조회 및 처리의 번들 신고 ID(가짜 데이터끼리 연결)
+const BUNDLE_REPORT_IDS = ['1030', '1037', '1039', '1042'];
+
+/** 번치 이름으로 회원・번치 관리의 번치 ID 찾기(신고 상세 → 번치 번들 신고 내역 연결용, 가짜 데이터 전용) */
+export const fakeBunchIdByName = (name: string) =>
+  bunches.find((bunch) => bunch.name === name)?.id ?? null;
+
 const createReports = (index: number, startAt: Date): ReportItem[] =>
   BUNDLE_TITLES.slice(0, (index % 2) + 3).map((title, reportIndex): ReportItem => {
     const reportedAt = new Date(startAt);
@@ -85,6 +92,7 @@ const createReports = (index: number, startAt: Date): ReportItem[] =>
     const status: ReportStatus = reportIndex === 3 ? 'dismissed' : 'actioned';
     return {
       id: `br-${index}-${reportIndex}`,
+      reportId: BUNDLE_REPORT_IDS[reportIndex % BUNDLE_REPORT_IDS.length] ?? '1030',
       reportedAt: reportedAt.toISOString(),
       target: 'bundle',
       content: reportIndex === 0 ? `「${title}」 사진 12장` : `「${title}」`,

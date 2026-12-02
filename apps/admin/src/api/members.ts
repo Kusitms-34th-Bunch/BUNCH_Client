@@ -103,6 +103,9 @@ const REPORT_CONTENTS = ['"진짜 못생겼다ㅋㅋ 이런 걸 왜 올리냐"',
 const SUSPENDED_COUNT = 13;
 const WITHDRAWN_INDEX = 19;
 
+// 신고 조회 및 처리의 댓글·답글 신고 ID(가짜 데이터끼리 연결, 내용은 맞추지 않음)
+const COMMENT_REPORT_IDS = ['1029', '1032', '1033', '1035', '1036', '1041'];
+
 const createReports = (index: number, startAt: Date): ReportItem[] => {
   const count = (index % 4) + 2;
   return Array.from({ length: count }, (_, reportIndex): ReportItem => {
@@ -113,6 +116,7 @@ const createReports = (index: number, startAt: Date): ReportItem[] => {
       reportIndex === 0 ? 'reviewing' : reportIndex === count - 1 ? 'dismissed' : 'actioned';
     return {
       id: `mr-${index}-${reportIndex}`,
+      reportId: COMMENT_REPORT_IDS[(index + reportIndex) % COMMENT_REPORT_IDS.length] ?? '1029',
       reportedAt: reportedAt.toISOString(),
       target: reportIndex % 2 === 0 ? 'reply' : 'comment',
       content: REPORT_CONTENTS[reportIndex % REPORT_CONTENTS.length] ?? '',

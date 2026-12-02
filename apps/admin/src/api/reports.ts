@@ -7,6 +7,7 @@ import type {
   ReportTarget,
   SuspensionPeriod,
 } from './types';
+import { fakeBunchIdByName } from './bunches';
 import { FAKE_REASON_TEXT, paginate, wait } from './fake';
 
 /** 「조치」 탭의 처리 결과(기능명세 9.3.2 상세 동작 9). 자동 처리는 작성자 삭제·탈퇴·번치 삭제 */
@@ -370,7 +371,12 @@ type DetailBase = {
 
 export type BundleReportDetail = DetailBase & {
   target: 'bundle';
-  bunch: SuspensionState & { name: string; profileImageUrl?: string | undefined };
+  bunch: SuspensionState & {
+    /** 회원・번치 관리의 번치 ID(누적 신고 「외 N건 더보기」 연결). 정지 이력이 없어 거기 없으면 null */
+    id: string | null;
+    name: string;
+    profileImageUrl?: string | undefined;
+  };
   bundle: {
     title: string;
     photoCount: number;
@@ -464,7 +470,8 @@ const notSuspended: SuspensionState = { suspended: null, suspensionCount: 0 };
 
 // 누적 신고 3회(Figma 5-1 번치 누적 신고, 5-3 작성자 누적 신고)
 const BUNCH_ACCUMULATION: Accumulation = {
-  count: 3,
+  // 최근 3건 + 「외 2건 더보기」 = 5회
+  count: 5,
   selfDeletedCount: 1,
   recent: [
     {
@@ -481,7 +488,8 @@ const BUNCH_ACCUMULATION: Accumulation = {
     },
     { at: '2026-10-18T00:05:00.000Z', label: '베이글 공동구매', action: 'deleted', memo: null },
   ],
-  moreCount: 0,
+  // 3건을 넘는 나머지(「외 N건 더보기」 확인용)
+  moreCount: 2,
 };
 const AUTHOR_ACCUMULATION: Accumulation = {
   count: 3,
@@ -571,6 +579,7 @@ const createDetail = (row: ReportRow, index: number): ReportDetail => {
       ...base,
       target: 'bundle',
       bunch: {
+        id: fakeBunchIdByName(row.bunchName),
         name: row.bunchName,
         ...notSuspended,
         suspensionCount: row.bunchName === '빵순이들' ? 1 : 0,

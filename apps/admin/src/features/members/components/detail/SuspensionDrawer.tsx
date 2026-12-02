@@ -38,8 +38,8 @@ const DetailSkeleton = () => (
   </div>
 );
 
-/** 상세를 열 대상(회원 탭이면 회원, 번치 탭이면 번치) */
-export type SuspensionTarget = { tab: SuspensionTab; id: string };
+/** 상세를 열 대상(회원 탭이면 회원, 번치 탭이면 번치). view가 reports면 신고 내역부터(신고 상세 누적 신고에서 옴) */
+export type SuspensionTarget = { tab: SuspensionTab; id: string; view?: 'reports' | undefined };
 
 export type SuspensionDrawerProps = {
   target: SuspensionTarget | null;
@@ -59,8 +59,15 @@ export function SuspensionDrawer({
   onOpenChange,
   finalFocus,
 }: SuspensionDrawerProps) {
-  const [view, setView] = useState<View>('detail');
+  const [view, setView] = useState<View>(target?.view ?? 'detail');
   const [direction, setDirection] = useState<keyof typeof VIEW_MOTION | null>(null);
+  // 대상이 바뀌면 그 대상이 정한 첫 화면으로(렌더 중 값 맞추기, 같은 대상을 다시 눌러도 새 객체라 처음부터)
+  const [syncedTarget, setSyncedTarget] = useState(target);
+  if (target !== syncedTarget) {
+    setSyncedTarget(target);
+    setView(target?.view ?? 'detail');
+    setDirection(null);
+  }
   const [confirmOpen, setConfirmOpen] = useState(false);
   // 해제 뒤 상세를 다시 받는 사이 문구가 사라져도 확인창이 닫힘 모션을 끝낼 수 있게 열 때의 문구를 기억
   const [confirmText, setConfirmText] = useState<{ title: string; description: string } | null>(

@@ -1,6 +1,7 @@
 import type { BunchesParams } from '@/api/bunches';
 import type { MembersParams } from '@/api/members';
 import type { SuspensionStatus } from '@/api/types';
+import { pickSearchId } from '@/lib/searchParams';
 import type { SuspensionTab } from './model';
 
 /** URL에 남기는 목록 조건(members.spec.md 「사용자 흐름과 route」). 기본값은 URL에서 빠짐 */
@@ -10,6 +11,10 @@ export type SuspensionsSearch = {
   q?: string | undefined;
   sort?: 'releaseSoon' | undefined;
   page?: number | undefined;
+  /** 들어오는 순간 열 상세(지금 탭의 회원·번치 ID, 신고 상세 누적 신고에서 옴). 연 뒤 주소에서 지움 */
+  open?: string | undefined;
+  /** 상세 대신 신고 내역부터 보여 줌 */
+  view?: 'reports' | undefined;
 };
 
 /** route 경계에서 검사, 잘못된 값은 기본값(빠짐)으로 처리 */
@@ -27,6 +32,9 @@ export const validateSuspensionsSearch = (search: Record<string, unknown>): Susp
     // 해제 임박순은 정지 중에서만(기능명세 9.2.3 로직 4)
     sort: search.sort === 'releaseSoon' && status === 'suspended' ? 'releaseSoon' : undefined,
     page: Number.isInteger(page) && page > 1 ? page : undefined,
+    open: pickSearchId(search.open),
+    // 신고 내역부터 보여 주기는 열 대상이 있을 때만
+    view: search.view === 'reports' && pickSearchId(search.open) ? 'reports' : undefined,
   };
 };
 

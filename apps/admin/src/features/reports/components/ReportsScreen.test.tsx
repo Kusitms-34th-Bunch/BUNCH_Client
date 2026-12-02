@@ -243,4 +243,21 @@ describe('ReportsScreen', () => {
     await user.click(await screen.findByRole('option', { name: '개인정보 노출' }));
     expect(await screen.findByText('선택한 사유로 접수된 신고가 없어요.')).toBeInTheDocument();
   });
+
+  it('주소로 열 신고를 받으면 그 신고 상세를 열고 주소에서는 지운다', async () => {
+    const router = renderScreen('/reports?report=1029');
+
+    expect(
+      await screen.findByRole('dialog', { name: '댓글・답글 신고' }, SLOW),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+  });
+
+  it('번치 누적 신고가 3건을 넘으면 회원・번치 관리 번들 신고 내역으로 가는 「외 N건 더보기」를 둔다', async () => {
+    renderScreen();
+    const dialog = await openDetail(BUNDLE, '번들 신고');
+
+    const more = await within(dialog).findByRole('link', { name: /외 2건 더보기/ });
+    expect(more.getAttribute('href')).toBe('/members?tab=bunches&open=b_2041&view=reports');
+  });
 });

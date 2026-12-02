@@ -1,5 +1,6 @@
 import { ColorBadge } from '@app/design-system';
 import { Dropdown } from '@app/design-system/admin';
+import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { formatDateTime, formatDateTimeParts } from '@/lib/format';
 import type { SuspensionDetailModel } from '../../lib/detailModel';
@@ -103,35 +104,39 @@ export function SuspensionReportsView({ model }: SuspensionReportsViewProps) {
         </p>
         <ul aria-label="신고 목록" className="gap-s4 flex flex-col">
           {reports.map((report) => (
-            <li
-              key={report.id}
-              className="border-border-secondary rounded-r5 px-padding-p8 py-padding-p5 gap-s1 flex flex-col border"
-            >
-              <div className="flex items-center justify-between">
-                <span className="typography-body-3-semibold text-text-tertiary">
-                  {TARGET_LABEL[report.target]}
-                </span>
-                <ColorBadge variant="weak" color={REPORT_STATUS_COLOR[report.status]}>
-                  {REPORT_STATUS_LABEL[report.status]}
-                </ColorBadge>
-              </div>
-              <p className="typography-body-1-medium text-text-secondary">{report.content}</p>
-              <div className="flex items-end justify-between">
-                <p className="gap-s3 typography-body-4-regular text-text-tertiary flex items-center">
-                  {REPORT_REASON_LABEL[report.reason]}
-                  <Bar />
-                  {report.reporterBunch} (신고자: {report.reporterNickname})
-                  <Bar />
-                  {formatDateTime(report.reportedAt)}
-                </p>
-                {report.action ? (
-                  <p className="gap-s2 typography-body-4-semi-bold text-text-secondary flex items-center">
-                    {formatDateTimeParts(report.action.at).date}
+            <li key={report.id}>
+              {/* 누르면 신고 조회 및 처리의 그 신고 상세(기능명세 9.2.5·9.2.9 상세 동작 5) */}
+              <Link
+                to="/reports"
+                search={{ report: report.reportId }}
+                className="border-border-secondary rounded-r5 px-padding-p8 py-padding-p5 gap-s1 focus-visible:outline-border-brand flex cursor-pointer flex-col border focus-visible:outline-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="typography-body-3-semibold text-text-tertiary">
+                    {TARGET_LABEL[report.target]}
+                  </span>
+                  <ColorBadge variant="weak" color={REPORT_STATUS_COLOR[report.status]}>
+                    {REPORT_STATUS_LABEL[report.status]}
+                  </ColorBadge>
+                </div>
+                <p className="typography-body-1-medium text-text-secondary">{report.content}</p>
+                <div className="flex items-end justify-between">
+                  <p className="gap-s3 typography-body-4-regular text-text-tertiary flex items-center">
+                    {REPORT_REASON_LABEL[report.reason]}
                     <Bar />
-                    {report.action.label}
+                    {report.reporterBunch} (신고자: {report.reporterNickname})
+                    <Bar />
+                    {formatDateTime(report.reportedAt)}
                   </p>
-                ) : null}
-              </div>
+                  {report.action ? (
+                    <p className="gap-s2 typography-body-4-semi-bold text-text-secondary flex items-center">
+                      {formatDateTimeParts(report.action.at).date}
+                      <Bar />
+                      {report.action.label}
+                    </p>
+                  ) : null}
+                </div>
+              </Link>
             </li>
           ))}
         </ul>

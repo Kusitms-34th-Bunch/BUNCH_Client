@@ -58,4 +58,9 @@ describe('validateSuspensionsSearch', () => {
   it('숫자만 있는 검색어도 문자열로 남긴다(라우터가 JSON으로 읽어 숫자로 들어옴)', () => {
     expect(validateSuspensionsSearch({ q: 123 }).q).toBe('123');
   });
+
+  it('신고 내역부터 보여 주기는 열 대상이 있을 때만 남긴다', () => {
+    expect(validateSuspensionsSearch({ view: 'reports' }).view).toBe(undefined);
+    expect(validateSuspensionsSearch({ open: 'b_2041', view: 'reports' }).view).toBe('reports');
+  });
 });

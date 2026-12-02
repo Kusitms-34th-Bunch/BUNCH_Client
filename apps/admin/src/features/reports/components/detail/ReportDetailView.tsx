@@ -52,7 +52,12 @@ export function ReportDetailView({
       <ReportTargetSection detail={detail} titleId={`${id}-target`} />
 
       {accumulation && detail.target === 'bundle' ? (
-        <AccumulationSection kind="bunch" accumulation={accumulation} contentWord="번들" />
+        <AccumulationSection
+          kind="bunch"
+          accumulation={accumulation}
+          contentWord="번들"
+          moreBunchId={detail.bunch.id}
+        />
       ) : null}
       {accumulation && (detail.target === 'comment' || detail.target === 'reply') ? (
         <AccumulationSection

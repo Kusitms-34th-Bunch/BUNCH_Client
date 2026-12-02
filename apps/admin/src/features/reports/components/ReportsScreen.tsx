@@ -104,6 +104,19 @@ export function ReportsScreen() {
   const checkSearch = useReportSearchCheck();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // 회원・번치 관리 신고 내역 카드에서 오면 그 신고 상세를 열고, 주소에서는 지움(열린 Drawer는 URL에 쓰지 않음)
+  const [handledEntry, setHandledEntry] = useState<string | undefined>(undefined);
+  // 주소에서 지워지면 다음 진입(같은 ID여도)을 다시 받음
+  if (!search.report && handledEntry !== undefined) setHandledEntry(undefined);
+  if (search.report && search.report !== handledEntry) {
+    setHandledEntry(search.report);
+    setSelectedId(search.report);
+    setDrawerOpen(true);
+  }
+  useEffect(() => {
+    if (!search.report) return;
+    void navigate({ search: (prev) => ({ ...prev, report: undefined }), replace: true });
+  }, [navigate, search.report]);
   // 처리로 연 행이 지금 탭 목록에서 빠지면 상세를 닫은 뒤 초점을 건수 요약으로
   const summaryRef = useRef<HTMLParagraphElement>(null);
 

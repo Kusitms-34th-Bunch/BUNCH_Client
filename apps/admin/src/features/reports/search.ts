@@ -1,5 +1,6 @@
 import type { ReportResult, ReportsParams } from '@/api/reports';
 import type { ReportReason, ReportStatus, ReportTarget } from '@/api/types';
+import { pickSearchId } from '@/lib/searchParams';
 import { REPORT_REASONS, REPORT_RESULTS, REPORT_STATUSES, REPORT_TARGETS } from './model';
 
 /** URL에 남기는 목록 조건(reports.spec.md 「사용자 흐름과 route」). 기본값은 URL에서 빠짐 */
@@ -11,6 +12,8 @@ export type ReportsSearch = {
   q?: string | undefined;
   sort?: 'oldest' | undefined;
   page?: number | undefined;
+  /** 들어오는 순간 열 신고 상세(회원・번치 관리 신고 내역 카드에서 옴). 연 뒤 주소에서 지움 */
+  report?: string | undefined;
 };
 
 const pick = <T extends string>(values: readonly T[], value: unknown): T | undefined =>
@@ -32,6 +35,7 @@ export const validateReportsSearch = (search: Record<string, unknown>): ReportsS
     q: q === '' ? undefined : q,
     sort: search.sort === 'oldest' ? 'oldest' : undefined,
     page: Number.isInteger(page) && page > 1 ? page : undefined,
+    report: pickSearchId(search.report),
   };
 };
 

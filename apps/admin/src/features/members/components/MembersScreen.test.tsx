@@ -308,4 +308,28 @@ describe('MembersScreen', () => {
     expect(router.state.location.search).toEqual({});
     expect(input).toHaveValue('');
   });
+
+  it('신고 내역 카드는 신고 조회 및 처리의 그 신고 상세로 가는 링크다', async () => {
+    renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: '야르렁' }));
+    const dialog = await screen.findByRole('dialog', { name: '야르렁' });
+    fireEvent.click(await within(dialog).findByRole('button', { name: '신고 목록 보기' }));
+
+    const list = await screen.findByRole('list', { name: '신고 목록' });
+    const [first] = within(list).getAllByRole('link');
+    // 라우터는 숫자처럼 보이는 문자열을 따옴표로 감싸 씀(?report="1029", 들어올 때 다시 문자열로 읽음)
+    expect(decodeURIComponent(first?.getAttribute('href') ?? '')).toMatch(
+      /^\/reports\?report="\d+"$/,
+    );
+  });
+
+  it('주소로 열 번치와 신고 내역을 받으면 그 번치의 번들 신고 내역을 열고 주소에서는 지운다', async () => {
+    const router = renderScreen('/members?tab=bunches&open=b_2041&view=reports');
+
+    const dialog = await screen.findByRole('dialog', { name: '번들 신고 내역' });
+    // 그 번치(b_2041 빵순이들)의 신고 내역
+    expect(await within(dialog).findByText('빵순이들')).toBeInTheDocument();
+    expect(within(dialog).getByText(/번치 ID b_2041/)).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'bunches' }));
+  });
 });
