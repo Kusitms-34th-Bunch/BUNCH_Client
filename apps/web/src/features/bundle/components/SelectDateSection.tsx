@@ -20,7 +20,7 @@ export const SelectDateSection = memo(function SelectDateSection({
       <h2
         id={headingId}
         tabIndex={-1}
-        className="typography-body-4-semi-bold text-text-primary px-s8 pt-s8 pb-s3 focus-visible:outline-border-brand outline-none focus-visible:outline-2 focus-visible:-outline-offset-2"
+        className="typography-body-4-semi-bold text-text-primary px-s8 pt-s8 pb-s3 focus-visible:outline-border-brand outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid"
       >
         {section.label}
       </h2>

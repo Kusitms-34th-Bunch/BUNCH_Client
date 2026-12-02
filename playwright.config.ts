@@ -13,6 +13,8 @@ if (!apps.every((app) => app === 'admin' || app === 'web')) {
 const runs = (app: 'admin' | 'web') => apps.includes(app);
 // 시각 비교(e2e/visual)만 돌림: design-system 스토리와 조합된 화면(폰·태블릿). 기존 E2E 프로젝트는 빼고(yarn e2e:visual)
 const visual = process.env.E2E_VISUAL === '1';
+// design-system 스토리 접근성 검사만 돌림(Storybook 정적 빌드만 띄움, yarn e2e:storybook-a11y)
+const storybookA11y = process.env.E2E_STORYBOOK_A11Y === '1';
 const storybookBaseUrl = 'http://127.0.0.1:6106';
 
 type Project = NonNullable<PlaywrightTestConfig['projects']>[number];
@@ -84,6 +86,14 @@ const visualProjects: Project[] = [
     testMatch: /visual\/screens\.spec\.ts/,
     use: visualUse(1032, 1376),
     timeout: 120_000,
+  },
+];
+
+const storybookA11yProjects: Project[] = [
+  {
+    name: 'storybook-a11y',
+    testMatch: /storybook\/a11y\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'], baseURL: storybookBaseUrl },
   },
 ];
 
@@ -165,12 +175,16 @@ export default defineConfig({
           use: { ...devices['Pixel 7'], baseURL: productionBaseUrl },
         },
       ]
-    : visual
-      ? visualProjects
-      : [...(runs('admin') ? adminProjects : []), ...(runs('web') ? webProjects : [])],
+    : storybookA11y
+      ? storybookA11yProjects
+      : visual
+        ? visualProjects
+        : [...(runs('admin') ? adminProjects : []), ...(runs('web') ? webProjects : [])],
   webServer: productionBaseUrl
     ? []
-    : visual
-      ? [webServer, storybookServer]
-      : [...(runs('admin') ? [adminServer] : []), ...(runs('web') ? [webServer] : [])],
+    : storybookA11y
+      ? [storybookServer]
+      : visual
+        ? [webServer, storybookServer]
+        : [...(runs('admin') ? [adminServer] : []), ...(runs('web') ? [webServer] : [])],
 });

@@ -61,6 +61,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    # 쓰기 토큰은 배포 브랜치를 design-token으로 제한한 environment에 둠(다른 브랜치의 workflow가 읽지 못하게, docs/workflows/ci.md)
+    environment: design-tokens
     timeout-minutes: 10
     steps:
       - name: Check automation token

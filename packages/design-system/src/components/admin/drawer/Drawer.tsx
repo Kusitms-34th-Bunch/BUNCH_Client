@@ -164,16 +164,22 @@ const Header = ({ close, ...props }: DrawerHeaderProps) => {
 };
 
 // 제목줄과 24px, 하단 영역과 32px 띄우고 이 영역만 스크롤
-const Body = ({ className, ...props }: DrawerBodyProps) => (
-  <div
-    // 스크롤바는 얇게(2026-12-01 사용자 요청)
-    className={cn(
-      'pt-s12 pb-s14 px-padding-p16 min-h-0 flex-1 overflow-y-auto scrollbar-thin',
-      className,
-    )}
-    {...props}
-  />
-);
+// 안에 누를 것이 없어도 키보드로 스크롤하게 초점을 받음(이름은 두지 않음, 패널 이름과 겹쳐 두 번 읽히지 않게)
+// 넘칠 때만 주면 크기 감지가 필요해 늘 줌. 짧은 내용에서는 Tab이 한 번 더 머묾
+const Body = ({ className, ...props }: DrawerBodyProps) => {
+  return (
+    <div
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 누를 것 없는 스크롤 영역을 키보드로 스크롤하려면 초점 필요(axe scrollable-region-focusable)
+      tabIndex={0}
+      // 스크롤바는 얇게(2026-12-01 사용자 요청)
+      className={cn(
+        'pt-s12 pb-s14 px-padding-p16 focus-visible:outline-border-brand min-h-0 flex-1 overflow-y-auto scrollbar-thin outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2',
+        className,
+      )}
+      {...props}
+    />
+  );
+};
 
 const Footer = ({ className, ...props }: DrawerFooterProps) => (
   <div
