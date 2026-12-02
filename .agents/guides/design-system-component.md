@@ -21,4 +21,4 @@
 ## 완료 기준
 
 - app 의존성 없이 독립적으로 import 가능하고 consumer별 조건부 분기가 없다.
-- `yarn check:generated`, 관련 test, typecheck 결과와 consumer 영향이 기록된다.
+- `pnpm check:generated`, 관련 test, typecheck 결과와 consumer 영향이 기록된다.

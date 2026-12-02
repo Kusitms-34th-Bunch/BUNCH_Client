@@ -33,14 +33,14 @@
 | 앱 쉘 업로드 진행을 다이나믹 아일랜드·잠금 화면에(Live Activity, 위젯 확장 타깃 포함)     | `expo-widgets`, `@expo/ui`                                 | mobile-shell        | `docs/decisions/records/033-shell-background-photo-upload.md` |
 | 브라우저·모바일 hook과 유틸(목록 끝 감지, 키보드 회피, 디바운스, 길게 누르기, ref 합치기) | `react-simplikit`                                          | web·design-system   | 아래 「react-simplikit」                                      |
 
-### 고쳐 쓰는 패키지(`yarn patch`)
+### 고쳐 쓰는 패키지(`pnpm patch`)
 
-| 패키지              | 패치                                                                             | 이유                                                                                                                                                                              |
-| ------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ssgoi/core` 7.4.1 | `.yarn/patches/@ssgoi-core-npm-7.4.1-*.patch`, 루트 `package.json` `resolutions` | 앱 쉘이 알리는 스와이프 뒤로 가기(`ssgoi:swipe-back` 이벤트)로 전환을 건너뜀(#587, `docs/architecture/motion.md`). 외부에서 다음 전환을 건너뛰게 할 공개 API가 없음(7.5.1도 같음) |
+| 패키지              | 패치                                                                            | 이유                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ssgoi/core` 7.4.1 | `patches/@ssgoi__core@7.4.1.patch`, `pnpm-workspace.yaml` `patchedDependencies` | 앱 쉘이 알리는 스와이프 뒤로 가기(`ssgoi:swipe-back` 이벤트)로 전환을 건너뜀(#587, `docs/architecture/motion.md`). 외부에서 다음 전환을 건너뛰게 할 공개 API가 없음(7.5.1도 같음) |
 
-- 패키지를 올리면 패치가 맞지 않을 수 있다. 새 버전에서 고쳐졌는지 먼저 보고, 아니면 `yarn patch <패키지>`로 같은 수정을 다시 만든다.
-- `resolutions`는 의존 범위(`@ssgoi/core@npm:^7.4.1`)에 묶여 있어, `@ssgoi/react`를 올려 범위가 바뀌면 오류 없이 패치가 빠진다. 올린 뒤 `yarn.lock`에 `@ssgoi/core@patch:` 항목이 남았는지 확인한다.
+- 패키지를 올리면 패치가 맞지 않을 수 있다. 새 버전에서 고쳐졌는지 먼저 보고, 아니면 `pnpm patch <패키지>`로 같은 수정을 다시 만든다.
+- `resolutions`는 의존 범위(`@ssgoi/core@npm:^7.4.1`)에 묶여 있어, `@ssgoi/react`를 올려 범위가 바뀌면 오류 없이 패치가 빠진다. 올린 뒤 `pnpm-lock.yaml`에 `@ssgoi/core@patch:` 항목이 남았는지 확인한다.
 - ESM `dist/internal.js`와 CJS `dist/internal.cjs`를 모두 고친다. ESM은 `bunch patch` 주석, 한 줄로 압축된 CJS는 `ssgoi:swipe-back`으로 찾는다.
 
 ## 후보 (조건이 생기면 검토)
@@ -55,7 +55,7 @@
 | 차트                                                      | `recharts`                                      | 통계·대시보드 화면이 생길 때                                                                              | 접근성(표 대체 제공), 번들 크기                                                                  |
 | 파일 시스템을 쓰는 테스트의 임시 폴더                     | `fixture-kit`                                   | generator 산출물 테스트처럼 임시 폴더 정리가 반복될 때                                                    | Node 버전과 `await using` 지원                                                                   |
 | Figma 아이콘을 repo로 내보내기                            | `icona`(`@icona/generator`)                     | 아이콘을 repo로 옮기는 수작업이 반복돼 번거로울 때                                                        | 지금 SVGR 파이프라인과 통일 여부, SVG 입력 검증 규칙(`docs/architecture/design-system-icons.md`) |
-| 여러 `package.json` 정렬, 흩어진 설정 파일 합치기         | `packlint`, `pull-up`                           | package 수가 늘어 일관성이 깨질 때                                                                        | 유지보수 상태, Yarn 4 PnP 호환                                                                   |
+| 여러 `package.json` 정렬, 흩어진 설정 파일 합치기         | `packlint`, `pull-up`                           | package 수가 늘어 일관성이 깨질 때                                                                        | 유지보수 상태, pnpm workspace 호환                                                               |
 
 후보에 없는 요구라면 직접 조사하고, 도입하면 위 표에 더한다. 상태 관리 라이브러리(`zustand` 등)는 서버 상태를 Query가, 화면 상태를 React가 맡는 지금 구조에서 필요하지 않다. 여러 화면이 함께 쓰는 클라이언트 상태가 실제로 생기면 그때 검토한다.
 

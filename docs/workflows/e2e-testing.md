@@ -9,24 +9,24 @@ Playwright는 재사용 package가 아니라 repository test harness로 `e2e/`�
 | admin     | `admin-chromium`      | `e2e/admin/*.spec.ts`      | `/` → `/reports`(신고 조회 및 처리, 기능명세 9.1.3) 이동과 사이드바·제목, `/login`에 사이드바 없음 smoke. dev 서버 첫 컴파일이 느려 web과 같은 timeout(120초·expect 30초)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | web       | `web-chromium`        | `e2e/web/*.spec.ts`        | 하단 탭 이동(`main-flow`), 초대 링크 참여·보관된 초대(`invite`), 번치 만들기·전환(`bunch`), 피드 좋아요·댓글(`feed`), 프로필 수정(`my`), 가입·비로그인·로그아웃(`auth`), 주요 화면·열린 상태 axe 자동 검사(`a11y`), 시트·메뉴 키보드 동선과 읽는 순서(`a11y-keyboard`), 번들 작성·발행(`bundle-publish`), 발행 번들 수정·공개 범위·삭제(`bundle-manage`), 사진함 삭제(`photo-box`), 알림(`notification`), 번치 나가기·삭제(`bunch-membership`), 회원 탈퇴(`withdrawal`), 팔로우·요청(`follows`), 멤버 관리(`members`), 콕한 장소(`places`), 댓글·답글·신고(`comments`), 번치 프로필 편집(`bunch-profile`), 보안 헤더·CSP 위반 0(`security-headers`). 흐름별 기록은 아래 「Coverage 기록」 |
 | web       | `web-webkit`          | `e2e/web/*.spec.ts`        | 같은 spec을 iPhone 15(WebKit)로 한 번 더. 앱 WebView의 iOS 엔진에서만 나는 mutation 직후 이동 레이스를 잡으려는 것(2026-11-24 로컬에서 그때 50개를 2회 반복해 100개 통과, #556)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| storybook | `storybook-a11y`      | `e2e/storybook/*.spec.ts`  | design-system 스토리마다 axe 자동 검사(`a11y`, `yarn e2e:storybook-a11y`, 정적 빌드 필요). 알려진 대비 부족 색 조합은 예외                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| storybook | `storybook-a11y`      | `e2e/storybook/*.spec.ts`  | design-system 스토리마다 axe 자동 검사(`a11y`, `pnpm e2e:storybook-a11y`, 정적 빌드 필요). 알려진 대비 부족 색 조합은 예외                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | web(운영) | `production-chromium` | `e2e/production/*.spec.ts` | `E2E_BASE_URL`을 줄 때만. 브라우저의 앱 설치 안내, 쉘 흉내(`ReactNativeWebView` 주입)로 비로그인 가드(인트로·로그인 이동)와 실서버 세션 확인, 없는 초대 링크                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Commands
 
 ```bash
-yarn e2e:install
-yarn e2e:typecheck
-yarn e2e
-yarn e2e:ui
-yarn e2e:report
+pnpm e2e:install
+pnpm e2e:typecheck
+pnpm e2e
+pnpm e2e:ui
+pnpm e2e:report
 ```
 
-CI(`e2e.yml`)는 브라우저가 든 Playwright 공식 이미지에서 `yarn install` → `yarn e2e:typecheck` → `yarn e2e --project=…` 순으로 실행한다(브라우저 설치 단계 없음). 엔진별 matrix로 러너 최대 2대(`chromium`: 고른 앱의 chromium과 타입 검사, `webkit`: web을 고른 경우만 web webkit)가 동시에 돌아 web spec이 늘어도 한 엔진 분량만 기다린다. PR은 바뀐 경로로 돌릴 앱을 고르고(어드민만 바뀌면 `admin-chromium`만, `docs/workflows/ci.md`), `E2E_APPS=admin`처럼 고른 앱의 서버만 띄운다. 로컬에서도 `E2E_APPS=admin yarn e2e`로 웹 빌드 없이 어드민만 돌릴 수 있다. 한 엔진에서 더 길어지면 `--shard`로 같은 엔진을 다시 나눈다. CI의 E2E 빌드는 타입 검사를 생략하고(`NEXT_SKIP_TYPECHECK`, 같은 PR의 `Verify`가 검사) 엔진별 `.next/cache`를 이어 받는다(같은 PR의 다음 push부터). 2026-11-24 첫 분리 실행(#557): job당 설치 약 50초, 빌드 약 2분, 테스트 chromium 76초·webkit 120초.
+CI(`e2e.yml`)는 브라우저가 든 Playwright 공식 이미지에서 `pnpm install` → `pnpm e2e:typecheck` → `pnpm e2e --project=…` 순으로 실행한다(브라우저 설치 단계 없음). 엔진별 matrix로 러너 최대 2대(`chromium`: 고른 앱의 chromium과 타입 검사, `webkit`: web을 고른 경우만 web webkit)가 동시에 돌아 web spec이 늘어도 한 엔진 분량만 기다린다. PR은 바뀐 경로로 돌릴 앱을 고르고(어드민만 바뀌면 `admin-chromium`만, `docs/workflows/ci.md`), `E2E_APPS=admin`처럼 고른 앱의 서버만 띄운다. 로컬에서도 `E2E_APPS=admin pnpm e2e`로 웹 빌드 없이 어드민만 돌릴 수 있다. 한 엔진에서 더 길어지면 `--shard`로 같은 엔진을 다시 나눈다. CI의 E2E 빌드는 타입 검사를 생략하고(`NEXT_SKIP_TYPECHECK`, 같은 PR의 `Verify`가 검사) 엔진별 `.next/cache`를 이어 받는다(같은 PR의 다음 push부터). 2026-11-24 첫 분리 실행(#557): job당 설치 약 50초, 빌드 약 2분, 테스트 chromium 76초·webkit 120초.
 
 `playwright.config.ts`가 admin dev server를 `127.0.0.1:5173`에서 시작하거나 재사용한다. `--strictPort`로 포트 fallback을 막아, 다른 프로세스가 이미 그 포트를 쓰고 있으면 조용히 다른 포트로 옮겨가 엉뚱한 인스턴스를 테스트하는 대신 즉시 실패하게 한다.
 
-web은 `NEXT_PUBLIC_API_MOCKING=enabled`로 운영 빌드(`yarn workspace @app/web build` → `next start`)를 `127.0.0.1:3200`에 띄워, 실제 백엔드 없이 MSW 가짜 서버로 화면 흐름만 확인한다(`Pixel 7` 기기 설정). dev 서버는 화면을 처음 열 때 컴파일하면서 페이지를 새로 불러와 메모리 상태(번치 만들기 입력 초안 등)가 사라지고 느렸다(2026-11-16 로컬: dev 6분·실패 2개·불안정 1개, 운영 빌드 23초·22개 통과). 빌드에 1~2분이 더 들고 Sentry 업로드는 끈다. 이미 떠 있는 서버는 MSW가 켜졌는지 알 수 없어 재사용하지 않으므로, 그 포트를 다른 프로세스가 쓰고 있으면 실패한다.
+web은 `NEXT_PUBLIC_API_MOCKING=enabled`로 운영 빌드(`pnpm --filter @app/web build` → `next start`)를 `127.0.0.1:3200`에 띄워, 실제 백엔드 없이 MSW 가짜 서버로 화면 흐름만 확인한다(`Pixel 7` 기기 설정). dev 서버는 화면을 처음 열 때 컴파일하면서 페이지를 새로 불러와 메모리 상태(번치 만들기 입력 초안 등)가 사라지고 느렸다(2026-11-16 로컬: dev 6분·실패 2개·불안정 1개, 운영 빌드 23초·22개 통과). 빌드에 1~2분이 더 들고 Sentry 업로드는 끈다. 이미 떠 있는 서버는 MSW가 켜졌는지 알 수 없어 재사용하지 않으므로, 그 포트를 다른 프로세스가 쓰고 있으면 실패한다.
 
 ### 가짜 서버의 시작 세션 고르기
 
@@ -48,7 +48,7 @@ await page.addInitScript(() => localStorage.setItem('bunch:mock-session', 'anony
 `E2E_BASE_URL`을 주면 dev 서버를 띄우지 않고 그 주소에서 `production-chromium` 프로젝트(`e2e/production`)만 실행한다. 가짜 서버(MSW) E2E가 잡지 못하는 실서버·BFF·접근 가드 연결을 확인하려는 것이다. 배포가 성공하면 `e2e-production.yml`이 운영 주소로 실행한다.
 
 ```bash
-E2E_BASE_URL=https://app.bunch.kr yarn e2e
+E2E_BASE_URL=https://app.bunch.kr pnpm e2e
 ```
 
 - 로그인 없이 읽기만 하고 운영 데이터를 바꾸지 않는다. 로그인 뒤 화면은 테스트용 로그인 방법을 백엔드와 정한 뒤 추가한다(#413).
@@ -56,7 +56,7 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
 
 ### 시각 비교
 
-동작은 맞는데 화면이 깨지는 회귀를 스크린샷 비교로 잡는다(#656). `yarn e2e:visual`은 기존 E2E 프로젝트 대신 시각 비교 프로젝트만 돌린다(`E2E_VISUAL=1`).
+동작은 맞는데 화면이 깨지는 회귀를 스크린샷 비교로 잡는다(#656). `pnpm e2e:visual`은 기존 E2E 프로젝트 대신 시각 비교 프로젝트만 돌린다(`E2E_VISUAL=1`).
 
 | 프로젝트           | 대상                                                                                 | 크기                 |
 | ------------------ | ------------------------------------------------------------------------------------ | -------------------- |
@@ -72,13 +72,13 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
   - 라벨은 triage 권한부터 달 수 있어 쓰기 push를 일으키는 권한 하한이 수동 실행(write)보다 낮다. 지금은 라벨을 다는 사람이 모두 write 권한자라는 전제로 둔다. 커밋 내용은 그 브랜치 코드가 만든 PNG뿐이고 fast-forward만 한다.
   - 기준은 PR head에서 만들고 비교는 merge 커밋에서 한다. develop에 화면 변경이 들어간 뒤 갱신한 기준으로도 비교가 실패하면, develop을 받아 head를 올린 뒤 라벨을 다시 단다.
   - `visual.yml`의 감시 경로(web·design-system·`e2e/visual` 등)를 건드리지 않은 PR은 라벨을 달아도 돌지 않는다.
-- linux 기준은 CI와 같은 Playwright 컨테이너에서만 만든다(라벨·수동 실행). 리눅스 호스트에서 `yarn e2e:visual:update`를 돌리면 커밋 대상인 `linux` 폴더에 저장되지만 글꼴·렌더링 환경이 CI와 달라 비교가 어긋나므로 커밋하지 않는다. 맥에서는 `darwin` 기준만 바뀐다.
+- linux 기준은 CI와 같은 Playwright 컨테이너에서만 만든다(라벨·수동 실행). 리눅스 호스트에서 `pnpm e2e:visual:update`를 돌리면 커밋 대상인 `linux` 폴더에 저장되지만 글꼴·렌더링 환경이 CI와 달라 비교가 어긋나므로 커밋하지 않는다. 맥에서는 `darwin` 기준만 바뀐다.
 - 두 브랜치가 각각 기준을 갱신하면 같은 이미지에서 충돌이 난다. 먼저 머지된 쪽을 develop에서 받은 뒤, 나중 브랜치에서 `update`를 다시 실행한다.
 - 시각은 화면·스토리 모두 고정한다. 오늘을 기준으로 그리는 스토리(날짜 바꾸기 시트)도 날마다 달라지지 않는다.
 
 ```bash
-yarn e2e:visual          # Storybook 정적 빌드 → 비교
-yarn e2e:visual:update   # 내 OS 기준 이미지 만들기·갱신
+pnpm e2e:visual          # Storybook 정적 빌드 → 비교
+pnpm e2e:visual:update   # 내 OS 기준 이미지 만들기·갱신
 ```
 
 ## Writing tests

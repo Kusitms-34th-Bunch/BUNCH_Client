@@ -14,8 +14,8 @@ Root `AGENTS.md`와 `docs/architecture/mobile-shell.md`를 먼저 따른다. 이
 
 ## 패키지 매니저 예외
 
-- 이 워크스페이스만 **pnpm**을 쓴다. Expo/Metro가 Yarn PnP를 지원하지 않기 때문이다 — `docs/decisions/records/003-mobile-shell-pnpm-exception.md`를 확인한다.
-- root Yarn workspace에 포함되지 않는다(`package.json`의 `workspaces`에서 명시적으로 제외). 의존성 설치는 이 폴더 안에서 `pnpm install`로 따로 한다.
+- 저장소 전체가 **pnpm**을 쓰고, 이 폴더는 Expo 설정(`allowBuilds`·자체 lockfile)이 따로라 루트 workspace 밖의 자체 pnpm workspace다 — `docs/decisions/records/035-pnpm-workspace.md`를 확인한다.
+- 루트 `pnpm-workspace.yaml`의 `packages`에서 명시적으로 제외한다. 의존성 설치는 이 폴더 안에서 `pnpm install`로 따로 한다.
 - `packages/bridge`는 `file:../../packages/bridge`로 참조한다. `packages/bridge`를 수정하면 여기서 `pnpm install`을 다시 실행해 반영한다.
 
 ## Expo 관련 주의

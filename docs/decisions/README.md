@@ -13,8 +13,8 @@
 ## 현재 결정
 
 - [001: 빌드타임 모노레포 통합 유지](./records/001-build-time-integration.md)
-- [002: Yarn PnP workspace 설치 방식 유지](./records/002-yarn-pnp-workspace-installation.md)
-- [003: apps/mobile-shell은 Yarn PnP 예외로 pnpm을 쓴다](./records/003-mobile-shell-pnpm-exception.md)
+- [002: Yarn PnP workspace 설치 방식 유지](./records/002-yarn-pnp-workspace-installation.md) (superseded)
+- [003: apps/mobile-shell은 Yarn PnP 예외로 pnpm을 쓴다](./records/003-mobile-shell-pnpm-exception.md) (superseded)
 - [004: apps/admin은 scaffold로 유지하고 기능 개발은 보류한다](./records/004-admin-deferred.md) (031로 대체)
 - [005: 작업은 develop으로 모으고 main은 프로덕션용으로 둔다](./records/005-branch-strategy.md)
 - [006: 웹 오류 수집에 Sentry를 사용한다](./records/006-web-sentry-error-monitoring.md)
@@ -46,3 +46,4 @@
 - [032: 사진함에서 연 사진 상세는 사진함을 유지한 채 위에 겹쳐 띄운다](./records/032-photo-detail-overlay.md) (proposed)
 - [033: 사진함 업로드 전송은 iOS 쉘이 백그라운드로 맡고, 진행은 Live Activity로 보인다](./records/033-shell-background-photo-upload.md) (proposed)
 - [034: 어드민 서버 상태(query)는 feature가 아니라 도메인 폴더에 둔다](./records/034-admin-queries-by-resource.md) (accepted)
+- [035: 저장소 전체를 pnpm workspace로 통일](./records/035-pnpm-workspace.md) (proposed)

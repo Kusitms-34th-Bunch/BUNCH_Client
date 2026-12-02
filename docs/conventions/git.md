@@ -53,7 +53,7 @@ PR을 열 때 이 이슈 제목이 PR 제목(`[Type] 제목`)이 되므로, 이�
 
    `--no-track`은 새 브랜치가 `origin/develop`을 upstream으로 추적하지 않게 한다. 처음 push할 때 `git push -u origin <브랜치>`로 같은 이름의 upstream을 만든다.
 
-3. `.worktrees/`는 `.gitignore` 규칙(oxfmt 포함)과 ESLint·변조 가드(`check-suspicious`) 설정에서 제외된다. 각 worktree는 자기 폴더에서 검증한다. 새 worktree 안에서 `yarn install --immutable`을 실행한다. PnP 설치 파일은 추적되지 않으므로 원래 폴더의 설치 상태를 그대로 사용할 수 없다. 환경 설정은 기존 예제를 따르고 비밀 값은 자동 복사하지 않는다. 개발 서버 포트를 분리하고 브라우저·검증 명령이 해당 worktree의 서버를 가리키는지 확인한다.
+3. `.worktrees/`는 `.gitignore` 규칙(oxfmt 포함)과 ESLint·변조 가드(`check-suspicious`) 설정에서 제외된다. 각 worktree는 자기 폴더에서 검증한다. 새 worktree 안에서 `pnpm install --frozen-lockfile`을 실행한다. `node_modules`는 추적되지 않으므로 원래 폴더의 설치 상태를 그대로 사용할 수 없다. 환경 설정은 기존 예제를 따르고 비밀 값은 자동 복사하지 않는다. 개발 서버 포트를 분리하고 브라우저·검증 명령이 해당 worktree의 서버를 가리키는지 확인한다.
 4. 다른 작업의 미커밋 변경은 새 worktree에 포함되지 않는다. 선행 구현이 필요하면 승인된 커밋이 준비된 뒤 반영하고, 반영한 기준 커밋을 인계에 남긴다. 공통 파일 변경과 통합 검증은 담당 세션이 수행한다.
 5. 종료한 세션의 worktree는 변경이 없고 로컬 메모·환경 파일·검증 자료도 보관됐는지 확인한 뒤 `git worktree remove .worktrees/<작업명>`으로 정리한다. 강제 삭제와 브랜치 자동 삭제는 하지 않는다.
 
@@ -73,7 +73,7 @@ checkout에는 `contents: read`, 라벨·assignee·본문 수정에는 `issues: 
 ## 디자인 토큰 자동 PR
 
 - `.github/workflows/sync-design-tokens.yml`은 `design-token`의 `packages/design-system/tokens/tokens.json` 변경 또는 수동 실행을 대상으로 한다.
-- Yarn 4·Node 24로 CSS 생성과 토큰 테스트를 실행하고 `tokens.css`만 같은 브랜치에 커밋·push한다. Git hook은 유지한다. 원본·CSS가 `develop`과 같으면 PR을 만들지 않고, 열린 `design-token` → `develop` PR이 있으면 재사용한다.
+- pnpm·Node 24로 CSS 생성과 토큰 테스트를 실행하고 `tokens.css`만 같은 브랜치에 커밋·push한다. Git hook은 유지한다. 원본·CSS가 `develop`과 같으면 PR을 만들지 않고, 열린 `design-token` → `develop` PR이 있으면 재사용한다.
 - environment `design-tokens`(배포 브랜치 `design-token`)의 secret `DESIGN_TOKENS_PR_TOKEN`에 이 저장소만 선택한 fine-grained PAT를 등록한다. 저장소 secret에는 두지 않는다(`docs/workflows/ci.md` 「리뷰 강제와 계정 보안」). `Contents: Read and write`, `Pull requests: Read and write`만 주고 `Workflows` 권한은 주지 않으며 조직 정책에 따라 승인이 필요할 수 있다. Tokens Studio 연결용 PAT와 별도 관리하는 편이 만료·권한 관리에 편하다.
 - PAT로 commit push와 PR 생성 요청을 인증해 후속 CI를 실행한다. [GitHub 공식 문서](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)에 따르면 `GITHUB_TOKEN`으로 생성·갱신한 PR의 workflow는 승인 대기가 필요할 수 있다.
 - 최초 적용 시 workflow·변환 스크립트와 최신 `develop` 변경을 `design-token`에도 반영해야 한다. 이후 PR을 merge할 때 지속 사용하는 `design-token` 브랜치는 삭제하지 않고, 다음 디자인 변경 전 `develop`을 반영한다. 자동 merge·강제 push는 하지 않는다.
@@ -87,11 +87,11 @@ checkout에는 `contents: read`, 라벨·assignee·본문 수정에는 `issues: 
 
 ## Git hook (husky)
 
-사람과 agent 모두 걸린다. `yarn install`의 `prepare`가 hook을 건다.
+사람과 agent 모두 걸린다. `pnpm install`의 `prepare`가 hook을 건다.
 
 - `pre-commit`: staged 파일에 `lint-staged`(eslint·Tailwind 표준 클래스 자동 수정·oxfmt)를 실행한다.
 - `commit-msg`: `commitlint`로 커밋 메시지 형식과 AI 출처 문구 금지를 검사한다. hook을 건너뛴 커밋은 PR CI(`Lint & Typecheck`의 커밋 메시지 단계)가 다시 검사한다. GitHub 웹에서 커밋할 때(리뷰 제안 일괄 반영의 기본 메시지 `Apply suggestions from code review` 등)도 메시지를 `type: subject`로 고친다.
-- `pre-push`: `yarn typecheck`만 실행한다(turbo 캐시가 있으면 몇 초, 없으면 10초 안팎). 테스트는 PR CI가 바뀐 파일과 관련된 것만(`--changed`) 실행한다. 공용 모듈을 바꾸면 로컬에서도 관련 테스트가 수백 개라 push를 수십 초씩 막았기 때문이다(2026-11-16, #410). push 전에 확인하려면 `yarn workspace @app/web vitest run --changed origin/develop`처럼 직접 실행한다. 빌드는 오래 걸릴 수 있어 넣지 않았다.
+- `pre-push`: `pnpm typecheck`만 실행한다(turbo 캐시가 있으면 몇 초, 없으면 10초 안팎). 테스트는 PR CI가 바뀐 파일과 관련된 것만(`--changed`) 실행한다. 공용 모듈을 바꾸면 로컬에서도 관련 테스트가 수백 개라 push를 수십 초씩 막았기 때문이다(2026-11-16, #410). push 전에 확인하려면 `pnpm --filter @app/web exec vitest run --changed origin/develop`처럼 직접 실행한다. 빌드는 오래 걸릴 수 있어 넣지 않았다.
 
 실패하면 원인을 고치고 다시 시도한다. 최종 관문은 CI다.
 

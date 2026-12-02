@@ -8,8 +8,8 @@
 
 ```bash
 # 터미널 1: 저장소 루트. 가짜 서버(MSW)를 켠 웹 운영 빌드를 127.0.0.1:3200에 띄움
-NEXT_PUBLIC_API_MOCKING=enabled SENTRY_AUTH_TOKEN= NEXT_PUBLIC_SENTRY_DSN= yarn workspace @app/web build
-NEXT_PUBLIC_API_MOCKING=enabled yarn workspace @app/web exec next start --hostname 127.0.0.1 --port 3200
+NEXT_PUBLIC_API_MOCKING=enabled SENTRY_AUTH_TOKEN= NEXT_PUBLIC_SENTRY_DSN= pnpm --filter @app/web build
+NEXT_PUBLIC_API_MOCKING=enabled pnpm --filter @app/web exec next start --hostname 127.0.0.1 --port 3200
 
 # 터미널 2: apps/mobile-shell. E2E 빌드를 만들어 켜 둔 시뮬레이터에 설치하고 flow 실행
 pnpm ios:sync:clean

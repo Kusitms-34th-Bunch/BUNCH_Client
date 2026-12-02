@@ -21,10 +21,10 @@ description: 현재 변경 범위에 맞는 근거 기반 검증을 선택하고
 
 | 변경                        | 우선 검증                                                    | 확장 조건                                       |
 | --------------------------- | ------------------------------------------------------------ | ----------------------------------------------- |
-| 문서·agent                  | 링크/경로 확인, `yarn check:agent-docs`, `yarn format:check` | script·workflow 변경 시 해당 script 확인        |
+| 문서·agent                  | 링크/경로 확인, `pnpm check:agent-docs`, `pnpm format:check` | script·workflow 변경 시 해당 script 확인        |
 | component·hook              | targeted Vitest, lint, typecheck                             | 상태·interaction 변경 시 수동 a11y 확인         |
 | API·공통 utility            | targeted test, lint, typecheck                               | cache·contract 영향 시 `verify-api-integration` |
-| design system public export | component test, `yarn check:generated`, typecheck            | story·consumer 영향 확인                        |
+| design system public export | component test, `pnpm check:generated`, typecheck            | story·consumer 영향 확인                        |
 | route·build 설정            | lint, typecheck, 대상 app build                              | redirect·form·핵심 흐름이면 E2E 검토            |
 | GitHub workflow             | static path/script 확인                                      | `verify-github-workflows`                       |
 
@@ -34,7 +34,7 @@ description: 현재 변경 범위에 맞는 근거 기반 검증을 선택하고
 2. formatting, 생성물·경계 검사, targeted test처럼 빠른 check를 실행한다.
 3. lint, typecheck, package/app build를 필요한 workspace 범위로 확장한다.
 4. route·사용자 흐름·browser 설정이 바뀐 경우 수동 UI 또는 Playwright E2E를 선택한다.
-5. 전체 영향이 크거나 release 전 요청된 경우에만 `yarn verify`를 실행한다.
+5. 전체 영향이 크거나 release 전 요청된 경우에만 `pnpm verify`를 실행한다.
 6. 인계나 release 전에 메인 세션이 실행 근거를 함께 전달해 `bunch-verifier`를 호출한다. verifier는 근거의 유효성과 공백을 독립 확인하며, 같은 검사를 일괄 재실행하지 않는다.
 
 ## 실패와 미실행 처리

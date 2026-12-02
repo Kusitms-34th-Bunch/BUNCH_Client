@@ -14,7 +14,7 @@ description: 생성 API 계약이 UI 코드에 새지 않도록 OpenAPI schema �
 
 1. schema URL·경로는 `.env.local` 또는 `.env.openapi.local`의 `OPENAPI_SCHEMA_URL`에서 읽고 secret를 repository에 기록하지 않는다.
 2. 생성 파일은 사람이 직접 수정하지 않는 위치에 두고, API boundary에서 의미 있는 alias·adapter를 통해 consumer로 전달한다.
-3. `yarn gen:api-types`를 실행해 생성 결과와 typecheck 영향을 확인한다.
+3. `pnpm gen:api-types`를 실행해 생성 결과와 typecheck 영향을 확인한다.
 4. nullable, enum, integer, request·response shape를 임의로 단순화하지 않는다.
 5. schema 계약이 불명확하거나 URL이 Swagger UI HTML이면 생성하지 않고 raw schema를 요청한다.
 

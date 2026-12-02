@@ -1099,7 +1099,7 @@ npm install govuk-frontend
 npm install uswds
 
 # Atlassian Design System (Atlaskit)
-yarn add @atlaskit/css-reset @atlaskit/tokens @atlaskit/button @atlaskit/badge @atlaskit/section-message @atlaskit/card
+pnpm add @atlaskit/css-reset @atlaskit/tokens @atlaskit/button @atlaskit/badge @atlaskit/section-message @atlaskit/card
 
 # Bootstrap 5.3
 npm install bootstrap

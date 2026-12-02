@@ -5,7 +5,7 @@ agent가 React DevTools와 같은 정보(컴포넌트 트리, props, hook, owner
 ## 결론
 
 - 두 부분으로 나뉜다. 페이지 쪽 라이브러리 `react-devtools-cdt-mcp`는 repo에 들어 있고, MCP 서버 Chrome DevTools MCP는 각자 등록한다.
-- apps/web 개발 서버(`yarn dev`)에서만 동작한다. `next.config.mjs`가 webpack 개발 빌드의 클라이언트 진입점(`main-app`) 맨 앞에 등록 코드를 넣는다. 운영 빌드에는 들어가지 않는다.
+- apps/web 개발 서버(`pnpm dev`)에서만 동작한다. `next.config.mjs`가 webpack 개발 빌드의 클라이언트 진입점(`main-app`) 맨 앞에 등록 코드를 넣는다. 운영 빌드에는 들어가지 않는다.
 - 서드파티 도구 옵션 `--categoryExperimentalThirdParty`를 켠 Chrome DevTools MCP가 페이지의 `react` 도구 묶음을 찾아 쓴다.
 - 등록하지 않아도 개발 서버와 테스트는 그대로 동작한다. 쓰고 싶은 사람만 등록한다.
 
@@ -18,7 +18,7 @@ claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0
 codex mcp add chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --categoryExperimentalThirdParty --no-usage-statistics --no-performance-crux
 ```
 
-- 이 명령은 저장소 밖 개인 도구 등록이라 `npx`를 쓴다. 저장소 안의 패키지 관리는 Yarn만 쓴다(`docs/conventions/package-management.md`).
+- 이 명령은 저장소 밖 개인 도구 등록이라 `npx`를 쓴다. 저장소 안의 패키지 관리는 pnpm만 쓴다(`docs/conventions/package-management.md`).
 - `--no-usage-statistics`는 사용 통계 전송을, `--no-performance-crux`는 성능 기록 주소의 CrUX 조회를 끈다.
 - 등록한 뒤 Claude Code·Codex 세션을 새로 시작해야 도구가 보인다. `claude mcp list`, `codex mcp list`로 연결을 확인한다.
 - Chrome DevTools MCP는 자기 Chrome 창(전용 프로필)을 연다. 처음 한 번은 그 창에서 로그인해 둔다. 로그인 정보는 그 프로필에만 남고 repo에는 저장하지 않는다.
@@ -41,7 +41,7 @@ codex mcp add chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --categoryExp
 
 ## 사용 흐름
 
-1. `yarn dev`로 개발 서버를 띄운다.
+1. `pnpm dev`로 개발 서버를 띄운다.
 2. Chrome DevTools MCP로 `http://localhost:3000`의 확인할 화면을 연다.
 3. `list_3p_developer_tools`로 `react` 묶음이 보이는지 확인한다.
 4. `execute_3p_developer_tool`로 아래 도구를 부른다.

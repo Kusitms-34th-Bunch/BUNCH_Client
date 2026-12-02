@@ -70,7 +70,7 @@ Serena(semantic code navigation)와 agent-browser(라이브 브라우저 조작)
 ## 문서를 최신으로 유지하기
 
 - 코드·설정·의존성·폴더 구조가 바뀌면 같은 변경에서 관련 `docs/`를 함께 갱신한다(`AGENTS.md`의 "문서 동기화").
-- agent 문서·adapter·skill 구조를 바꾸면 `yarn check:agent-docs`로 Claude·Codex adapter가 원본과 어긋나지 않았는지 확인한다.
+- agent 문서·adapter·skill 구조를 바꾸면 `pnpm check:agent-docs`로 Claude·Codex adapter가 원본과 어긋나지 않았는지 확인한다.
 - 반복되는 구조·라이브러리 결정은 `docs/decisions/`에, 재현되는 장애는 `docs/troubleshooting/`에 남긴다.
 - 여러 도메인에 걸치거나 구현 위치가 아직 없는 spec은 `docs/specs/`에 둔다.
 
