@@ -22,11 +22,12 @@ describe('isUpdateRequired', () => {
     expect(isUpdateRequired('legacy', minimum)).toBe(true);
   });
 
-  it('지금 정책은 1.2.1 미만(이전 쉘 포함)을 막고 1.2.1부터는 막지 않는다(#632)', () => {
-    expect(isUpdateRequired({ version: '1.2.0', build: '9' })).toBe(true);
+  it('지금 정책은 1.2.3 미만(이전 쉘 포함)을 막고 1.2.3부터는 막지 않는다(#678)', () => {
+    expect(isUpdateRequired({ version: '1.2.2', build: '3' })).toBe(true);
+    expect(isUpdateRequired({ version: '1.2.1', build: '1' })).toBe(true);
     expect(isUpdateRequired('legacy')).toBe(true);
-    expect(isUpdateRequired({ version: '1.2.1', build: '0' })).toBe(false);
-    expect(isUpdateRequired({ version: '1.2.1', build: '1' })).toBe(false);
-    expect(isUpdateRequired({ version: '1.2.2', build: '1' })).toBe(false);
+    expect(isUpdateRequired({ version: '1.2.3', build: '0' })).toBe(false);
+    expect(isUpdateRequired({ version: '1.2.3', build: '2' })).toBe(false);
+    expect(isUpdateRequired({ version: '1.2.4', build: '1' })).toBe(false);
   });
 });

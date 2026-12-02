@@ -3,9 +3,10 @@ import type { AppVersion } from '@app/bridge';
 /**
  * 이 버전·빌드보다 낮은 앱은 업데이트 모달로 막음(iOS, #577)
  * 새 버전이 App Store에서 「판매 중」이 된 뒤에 올림(심사 중에 올리면 받을 업데이트가 없음)
- * 1.2.1(탭 미리 그리기 쉘, #608) 판매 뒤 올림(#632). build는 형식상 가장 작은 0이라 쉘이 어떤 빌드 번호를 보고해도 1.2.1이면 통과
+ * 1.2.3(Live Activity 시스템 기본 배경·업로드 진행 표시, #669·#675) 판매 뒤 올림(#678)
+ * build는 형식상 가장 작은 0이라 쉘이 어떤 빌드 번호를 보고해도 1.2.3이면 통과
  */
-export const MINIMUM_APP_VERSION: AppVersion = { version: '1.2.1', build: '0' };
+export const MINIMUM_APP_VERSION: AppVersion = { version: '1.2.3', build: '0' };
 
 /** `getAppVersion`이 없는 마지막 앱(1.1.1 빌드 1). 이전 쉘은 이 버전으로 보고 비교 */
 export const LAST_LEGACY_APP_VERSION: AppVersion = { version: '1.1.1', build: '1' };
