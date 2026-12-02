@@ -157,7 +157,7 @@ const Confirm = ({ appearance = 'solid', variant, className, ...props }: DialogA
     />
   );
 
-// eslint-disable-next-line react-refresh/only-export-components -- Compound API 부품 구성
+// oxlint-disable-next-line react/only-export-components -- Compound API 부품 구성
 export const Dialog = { Root, Content, Media, Title, Description, Footer, Cancel, Confirm };
 
 export type ConfirmDialogProps = Omit<DialogRootProps, 'children'> & {

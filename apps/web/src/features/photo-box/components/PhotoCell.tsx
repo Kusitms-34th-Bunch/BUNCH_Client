@@ -47,7 +47,7 @@ export const PhotoCell = memo(function PhotoCell({ photo }: PhotoCellProps) {
       {/* 상세로 들어가는 hero는 출발 사진을 투명하게 해 칸이 흰 구멍으로 보여, 나가는 화면(data-page-leaving)에서만 같은 사진을 뒤에 보임(#587)
           보이는 순간 같은 프레임에 그리게 decoding sync(CSS 배경은 첫 디코딩에 몇 프레임 비었음). 돌아올 때는 착지할 칸과 겹치지 않게 숨김
           썸네일과 같은 서명 주소를 그대로 써 next/image 최적화 대상이 아님 */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* oxlint-disable-next-line nextjs/no-img-element */}
       <img
         src={photo.src}
         alt=""

@@ -165,7 +165,7 @@ export function PhotoCropScreen({ src, onCancel, onComplete, onFail }: PhotoCrop
 
   return createPortal(
     // Figma 배경 surface-inversed-strong(#121212)은 내보낸 토큰에 없어 같은 값의 primitive 사용
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 대화상자 안 어디서든 Esc로 취소
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 대화상자 안 어디서든 Esc로 취소
     <div
       ref={rootRef}
       role="dialog"
@@ -201,7 +201,7 @@ export function PhotoCropScreen({ src, onCancel, onComplete, onFail }: PhotoCrop
         {src ? (
           <>
             {/* 고른 사진의 data URL을 직접 그려 자르므로 next/image 최적화 대상이 아님 */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* oxlint-disable-next-line nextjs/no-img-element */}
             <img
               ref={imageRef}
               src={src}

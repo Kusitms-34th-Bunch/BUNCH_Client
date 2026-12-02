@@ -35,7 +35,7 @@ export type TextFieldProps = Omit<
 
 // Safari는 조합을 끝내는 Enter 전에 compositionend를 보내 isComposing이 false라 keyCode 229도 확인
 const isComposingEnter = (event: KeyboardEvent<HTMLInputElement>) =>
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- 조합 확정 Enter를 가릴 다른 값이 없음
+  // oxlint-disable-next-line typescript/no-deprecated -- 조합 확정 Enter를 가릴 다른 값이 없음
   event.nativeEvent.isComposing || event.keyCode === 229;
 
 // 화면 키보드가 뜨는 터치 기기

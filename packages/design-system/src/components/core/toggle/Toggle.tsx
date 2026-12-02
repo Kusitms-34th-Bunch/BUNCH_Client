@@ -17,6 +17,8 @@ export const Toggle = ({ className, style, ...props }: ToggleProps) => (
   >
     <input
       type="checkbox"
+      // checkbox+switch는 네이티브 checked가 상태 노출, ARIA in HTML은 aria-checked 중복 사용 비권장
+      // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props
       role="switch"
       className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
       {...props}

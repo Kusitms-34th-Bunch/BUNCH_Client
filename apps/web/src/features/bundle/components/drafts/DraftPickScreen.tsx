@@ -156,11 +156,11 @@ export function DraftPickScreen({
         </h1>
       </div>
       {/* 사진 목록은 포커스를 받아 좌우 방향키로 한 장씩 넘기는 스크롤 영역이라 비대화형 요소 규칙의 예외(자식에 포커스 가능한 요소가 없어 Safari는 키보드로 스크롤할 수 없음) */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <ul
         ref={listRef}
         // 포커스를 받아 좌우 방향키로 사진을 넘김(Safari는 포커스 가능한 자식이 없는 스크롤 영역에 포커스를 주지 않음)
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         aria-label={BUNDLE_MESSAGES.pickPhotos}
         aria-roledescription={BUNDLE_MESSAGES.pickCarousel}
