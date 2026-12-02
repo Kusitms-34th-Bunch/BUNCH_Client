@@ -86,7 +86,7 @@ export const SelectionField = ({
         type="button"
         aria-labelledby={fieldLabel ? `${fieldLabelId} ${titleId}` : titleId}
         onClick={onFieldClick}
-        className="rounded-r5 focus-visible:outline-border-brand absolute inset-0 cursor-pointer touch-manipulation outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="rounded-r5 focus-visible:outline-border-brand absolute inset-0 cursor-pointer touch-manipulation outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
       />
       {fieldLabel && (
         <span id={fieldLabelId} aria-hidden="true" className="sr-only">

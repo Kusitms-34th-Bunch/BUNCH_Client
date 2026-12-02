@@ -27,7 +27,7 @@ Compound 부품(`BottomSheet`와 같은 방식).
 - `Drawer.Root`: `open`, `onOpenChange(open)`, `onOpenChangeComplete?`. controlled.
 - `Drawer.Content`: Scrim과 패널을 Portal로 그림. 자식은 아래 부품.
 - `Drawer.Header`: `AdminHeader`와 같은 props(`title`, `code`, `badge`, `back`)와 필수 `close`(`{ label, onClick? }`). Scrim을 눌러도 닫히지 않아 마우스 사용자의 닫기 수단이라 필수다. `onClick`을 빼면 `onOpenChange(false)`. 제목이 패널의 접근성 이름이 된다.
-- `Drawer.Body`: 스크롤 영역. 자식 배치는 호출자.
+- `Drawer.Body`: 스크롤 영역. 자식 배치는 호출자. 안에 누를 것이 없어도 키보드로 스크롤하게 늘 Tab 정지점(`tabIndex=0`)이고, 패널 이름과 겹쳐 두 번 읽히지 않게 따로 이름·랜드마크 역할은 두지 않는다(#672).
 - `Drawer.Footer`: 하단 고정 버튼 영역. 버튼은 호출자가 core `Button`으로 넣는다.
 - 호출자 소유 책임: 열림 상태, 어느 Row가 선택됐는지, 패널 안 화면 상태(상세·신고 내역), 제목·배지·버튼 문구, 내용.
 

@@ -7,7 +7,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 const ADMIN = ['apps/admin/', 'e2e/admin/'];
 const WEB = ['apps/web/', 'e2e/web/', 'e2e/mock-server/', 'e2e/production/'];
-// E2E와 무관(쉘은 mobile-e2e.yml, 시각 비교는 visual.yml). PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
+// E2E와 무관(쉘은 mobile-e2e.yml, 시각 비교는 visual.yml). e2e/storybook은 PR 필수 체크에서 타입 검사가 돌게 빼지 않음. PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
 const NONE = [
   'apps/mobile-shell/',
   'docs/',

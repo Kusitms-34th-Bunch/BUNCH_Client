@@ -15,10 +15,9 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Pages 쓰기 권한은 배포 job에만(빌드 job은 의존성 설치·빌드로 저장소 코드를 실행함)
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
   build:
@@ -27,6 +26,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       # 설치 전 변조 징후 선검사
       - name: Suspicious file guard
@@ -43,8 +44,6 @@ jobs:
 
       - run: yarn workspace @app/design-system build-storybook
 
-      - uses: actions/configure-pages@v6
-
       - uses: actions/upload-pages-artifact@v5
         with:
           path: packages/design-system/storybook-static
@@ -55,6 +54,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
