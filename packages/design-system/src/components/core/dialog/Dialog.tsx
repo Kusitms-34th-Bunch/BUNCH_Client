@@ -173,6 +173,8 @@ export type ConfirmDialogProps = Omit<DialogRootProps, 'children'> & {
   onCancel?: () => void;
   appearance?: 'solid' | 'text';
   confirmDisabled?: boolean;
+  /** 요청 중 취소 막기(닫기는 호출자가 onOpenChange에서 막음) */
+  cancelDisabled?: boolean;
   /** 다른 대화상자(Drawer 등) 안에서 열 때도 뒤를 딤 처리(어드민 Drawer 위 확인창) */
   backdropWhenNested?: boolean | undefined;
   /** 딤 색 바꾸기(어드민은 Figma `Overlay/overlay-scrim`) */
@@ -189,6 +191,7 @@ export const ConfirmDialog = ({
   onCancel,
   appearance = 'solid',
   confirmDisabled,
+  cancelDisabled,
   backdropWhenNested,
   backdropClassName,
   open,
@@ -218,7 +221,11 @@ export const ConfirmDialog = ({
         <div className="mt-s6 px-padding-p11 -mb-1 min-h-0 overflow-y-auto py-1">{children}</div>
       ) : null}
       <Footer>
-        {cancelLabel ? <Cancel appearance={appearance}>{cancelLabel}</Cancel> : null}
+        {cancelLabel ? (
+          <Cancel appearance={appearance} disabled={cancelDisabled}>
+            {cancelLabel}
+          </Cancel>
+        ) : null}
         <Confirm appearance={appearance} disabled={confirmDisabled} onClick={onConfirm}>
           {confirmLabel}
         </Confirm>
