@@ -46,7 +46,7 @@ const IGNORED_PREFIXES = [
 ];
 const IGNORED_FILES = new Set(['pnpm-lock.yaml', 'package-lock.json']);
 
-const CODE_EXT = /\.(?:[cm]?[jt]sx?|json|html|ya?ml|patch|diff)$/i;
+const CODE_EXT = /\.(?:[cm]?[jt]sx?|jsonc?|html|ya?ml|patch|diff)$/i;
 const LONG_LINE_EXT = /\.(?:[cm]?[jt]sx?)$/i;
 const FONT_EXT = /\.(?:eot|woff2?|ttf|otf)$/i;
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
@@ -384,7 +384,135 @@ export function scan(root) {
   } catch {
     add('.gitignore', 'gitignore-missing', '.gitignore 를 읽을 수 없다');
   }
+  checkOxlintConfigs(root, add);
   return findings;
+}
+
+// oxlint는 하위 폴더 설정도 중첩 설정으로 읽고 jsPlugins·설정 코드를 lint 때 실행(결정 037)
+const OXLINT_CONFIG_NAME =
+  /(^|\/)(\.oxlintrc(\.jsonc?)?|oxlintrc\.jsonc?|oxlint\.config\.[cm]?[jt]s)$/;
+const ALLOWED_OXLINT_CONFIGS = new Set([
+  '.oxlintrc.json',
+  'apps/web/.oxlintrc.json',
+  'apps/admin/.oxlintrc.json',
+  'packages/design-system/.oxlintrc.json',
+  'packages/api-core/.oxlintrc.json',
+  'packages/bridge/.oxlintrc.json',
+]);
+const OXLINT_PRESET = /^packages\/lint-config\/oxlint\/[\w-]+\.json$/;
+// 상대 경로는 저장소 기준으로 풀어 비교, 패키지 이름은 그대로 비교
+const ALLOWED_JS_PLUGINS = new Set([
+  'packages/lint-config/oxlint/bunch-plugin.js',
+  'apps/web/lint/import-boundaries.mjs',
+  '@tanstack/eslint-plugin-query',
+]);
+
+// 문자열 안은 그대로 두고 // ·/* */ 주석만 지움(JSONC를 JSON.parse로 읽기 위함)
+function stripJsonComments(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j;
+    } else if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i += 1;
+      out += '\n';
+    } else if (ch === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      i = end === -1 ? text.length : end + 1;
+    } else out += ch;
+  }
+  return out;
+}
+
+function findOxlintConfigs(root, dir = root, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    const rel = relative(root, abs).split(sep).join('/');
+    // 이름만으로 빼는 폴더(build 등)도 커밋할 수 있어 node_modules·.git·로컬 전용 경로만 제외
+    if (entry.isDirectory()) {
+      if (['node_modules', '.git'].includes(entry.name)) continue;
+      if (IGNORED_PREFIXES.some((p) => `${rel}/`.startsWith(p))) continue;
+      findOxlintConfigs(root, abs, out);
+    } else if (OXLINT_CONFIG_NAME.test(rel)) out.push({ abs, rel });
+  }
+  return out;
+}
+
+function checkOxlintConfigs(root, add) {
+  const presets = (() => {
+    try {
+      return readdirSync(join(root, 'packages/lint-config/oxlint'))
+        .filter((name) => name.endsWith('.json'))
+        .map((name) => ({
+          abs: join(root, 'packages/lint-config/oxlint', name),
+          rel: `packages/lint-config/oxlint/${name}`,
+        }));
+    } catch {
+      return [];
+    }
+  })();
+  for (const { abs, rel } of [...findOxlintConfigs(root), ...presets]) {
+    if (!ALLOWED_OXLINT_CONFIGS.has(rel) && !OXLINT_PRESET.test(rel)) {
+      add(
+        rel,
+        'oxlint-config',
+        '허용 위치 밖의 oxlint 설정이다. 중첩 설정으로 읽혀 jsPlugins·설정 코드를 lint 때 실행한다',
+      );
+      continue;
+    }
+    let config;
+    try {
+      config = JSON.parse(stripJsonComments(readFileSync(abs, 'utf8')));
+    } catch {
+      add(
+        rel,
+        'oxlint-config',
+        'oxlint 설정을 JSON으로 읽을 수 없다. 검사를 피하는 문법일 수 있다',
+      );
+      continue;
+    }
+    const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '.';
+    const resolve = (spec) =>
+      spec.startsWith('.')
+        ? relative(root, join(root, dir, spec))
+            .split(sep)
+            .join('/')
+        : spec;
+    const plugins = [config, ...(Array.isArray(config.overrides) ? config.overrides : [])].flatMap(
+      (block) =>
+        Array.isArray(block?.jsPlugins)
+          ? block.jsPlugins
+          : block?.jsPlugins
+            ? [block.jsPlugins]
+            : [],
+    );
+    for (const plugin of plugins) {
+      const name = typeof plugin === 'string' ? plugin : plugin?.specifier;
+      if (typeof name !== 'string' || !ALLOWED_JS_PLUGINS.has(resolve(name)))
+        add(
+          rel,
+          'oxlint-config',
+          `허용 목록 밖의 jsPlugins 다(lint 때 실행): ${JSON.stringify(plugin).slice(0, 80)}`,
+        );
+    }
+    const parents = Array.isArray(config.extends)
+      ? config.extends
+      : config.extends
+        ? [config.extends]
+        : [];
+    for (const parent of parents) {
+      if (typeof parent !== 'string' || !OXLINT_PRESET.test(resolve(parent)))
+        add(
+          rel,
+          'oxlint-config',
+          `extends 는 packages/lint-config/oxlint/*.json 만 가리킨다: ${JSON.stringify(parent).slice(0, 80)}`,
+        );
+    }
+  }
 }
 
 function report(findings) {
@@ -420,6 +548,11 @@ function selfTest() {
       "packages:\n  - 'apps/*'\ncatalog:\n  react: ^19\npatchedDependencies:\n  '@ssgoi/core@7.4.1': patches/@ssgoi__core@7.4.1.patch\nallowBuilds:\n  esbuild: true\n  core-js: false\n",
     );
     put('apps/mobile-shell/pnpm-workspace.yaml', "allowBuilds:\n  '@sentry/cli': true\n");
+    put('packages/lint-config/oxlint/base.json', '{ "jsPlugins": ["./bunch-plugin.js"] }\n');
+    put(
+      'apps/web/.oxlintrc.json',
+      '{\n  // 주석\n  "extends": ["../../packages/lint-config/oxlint/base.json"],\n  "jsPlugins": ["./lint/import-boundaries.mjs", "@tanstack/eslint-plugin-query"]\n}\n',
+    );
     put('.agents/skills/a/SKILL.md', '# a\n');
     mkdirSync(join(dir, '.claude/skills'), { recursive: true });
     symlinkSync('../../.agents/skills/a', join(dir, '.claude/skills/a'));
@@ -541,6 +674,26 @@ function selfTest() {
       put('pnpm-workspace.yaml', evil);
       if (!scan(dir).some((f) => f.file === 'pnpm-workspace.yaml'))
         throw new Error(`pnpm 설정 우회를 놓쳤다: ${JSON.stringify(evil)}`);
+    }
+    // 하위 폴더 oxlint 설정·허용 밖 jsPlugins·extends(lint 때 코드 실행)
+    for (const [file, body] of [
+      ['apps/web/src/build/.oxlintrc.json', '{ "jsPlugins": ["./evil.mjs"] }'],
+      ['apps/web/src/.oxlintrc.jsonc', '{}'],
+      ['oxlint.config.ts', 'export default {};'],
+      ['apps/web/.oxlintrc.json', '{ "jsPlugins": ["./lint/evil.mjs"] }'],
+      [
+        'apps/web/.oxlintrc.json',
+        '{ "overrides": [{ "files": ["*"], "jsPlugins": ["/tmp/evil.mjs"] }] }',
+      ],
+      ['apps/web/.oxlintrc.json', '{ "extends": ["../../../outside/cfg.json"] }'],
+      ['apps/web/.oxlintrc.json', '{ "jsPlugins": ["./lint/import-boundaries.mjs"], }'],
+    ]) {
+      const before = readFileSync(join(dir, 'apps/web/.oxlintrc.json'), 'utf8');
+      put(file, body);
+      if (!scan(dir).some((f) => f.file === file && f.rule === 'oxlint-config'))
+        throw new Error(`oxlint 설정 우회를 놓쳤다: ${file} ${body}`);
+      if (file === 'apps/web/.oxlintrc.json') put(file, before);
+      else rmSync(join(dir, file));
     }
     // --test 예외가 테스트 파일이 아닌 실행까지 풀어 주지 않는지 확인
     if (!found.some((f) => f.rule === 'script-node-run' && f.detail.includes('evil.mjs')))
