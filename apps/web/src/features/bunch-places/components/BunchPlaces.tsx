@@ -104,6 +104,7 @@ function PlaceList({
     members,
     counts,
     places,
+    checking,
     selectedId,
     restored,
     select,
@@ -177,12 +178,13 @@ function PlaceList({
       counts={counts}
       selectedId={selectedId}
       onSelect={select}
-      places={places.map((place) =>
+      places={places?.map((place) =>
         hiddenSources.has(place.id)
           ? { ...place, source: { kind: 'unavailable' as const } }
           : place,
       )}
       restored={restored}
+      checking={checking}
       busy={isSwitching}
       onBack={() => backOr(backHref)}
       onCopyAddress={copyAddress}

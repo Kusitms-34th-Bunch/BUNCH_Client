@@ -9,7 +9,7 @@ import {
   LineTrashcanMediumIcon,
 } from '@app/design-system';
 import { LocationCard, MoreMenuSheet } from '@app/design-system/web';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIntersectionObserver } from 'react-simplikit';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
@@ -37,6 +37,8 @@ type BunchPlacesScreenProps = {
   busy?: boolean | undefined;
   /** 목록을 받지 못함. 있으면 오류 안내와 「다시 시도」를 보임 */
   onRetry?: (() => void) | undefined;
+  /** 들어온 뒤 비어 있던 목록을 다시 받는 중: 상태 영역이 받는 중을 읽음(QueryBoundary 대기 화면은 경계가 읽어 넘기지 않음) */
+  checking?: boolean | undefined;
   onBack: () => void;
   /** 「주소 복사하기」를 누른 순간 바로 호출(클립보드 쓰기는 사용자 제스처 안이어야 함). 복사했는지를 돌려줌 */
   onCopyAddress: (_place: KokPlace) => Promise<boolean>;
@@ -73,6 +75,7 @@ export function BunchPlacesScreen({
   restored,
   busy = false,
   onRetry,
+  checking = false,
   onBack,
   onCopyAddress,
   onCopyDone,
@@ -87,6 +90,12 @@ export function BunchPlacesScreen({
   const openOverlay = useScreenOverlay();
   // 번들 상세에서 돌아오면 보던 자리로(기능명세서 8.1.5 상세 2). 받은 쪽은 캐시에 남아 같은 높이로 다시 그려짐
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // 영역이 먼저 마운트된 뒤 문구를 채워야 스크린 리더가 변화로 읽음
+  const [announceReady, setAnnounceReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setAnnounceReady(true), 0);
+    return () => clearTimeout(timer);
+  }, []);
   useScrollInHistory(titleRef, places !== undefined);
   useHoldScrollOnLeave(titleRef, places !== undefined);
   // 실패해도 감지 요소는 그대로 두어(같은 key) 다시 스크롤해 보일 때 재시도, 성공해 쪽이 늘면 key가 바뀌어 새로 붙음
@@ -295,6 +304,9 @@ export function BunchPlacesScreen({
       <h1 ref={titleRef} className="sr-only">
         {PLACES_MESSAGES.pageTitle}
       </h1>
+      <p role="status" className="sr-only">
+        {announceReady && checking ? PLACES_MESSAGES.loading : ''}
+      </p>
       {body()}
     </PageShell>
   );

@@ -5,9 +5,11 @@ import './globals.css';
 import { NativeShellViewport } from '@/shared/components/layout/NativeShellViewport';
 import { PressScrollGuard } from '@/shared/components/layout/PressScrollGuard';
 import { WebVitalsReporter } from '@/shared/components/layout/WebVitalsReporter';
-import { SITE_NAME, SITE_OG_IMAGE, SITE_SLOGAN } from '@/shared/constants/site';
+import { SITE_NAME, SITE_OG_IMAGE, SITE_ORIGIN, SITE_SLOGAN } from '@/shared/constants/site';
 
 export const metadata: Metadata = {
+  // 상대 경로 OG 이미지를 운영 주소로 바꾸는 기준. 없으면 Actions 빌드에서 localhost가 됨(카톡 미리보기 이미지 없음)
+  metadataBase: new URL(SITE_ORIGIN),
   title: SITE_NAME,
   description: SITE_SLOGAN,
   // 따로 정하지 않은 화면의 링크 미리보기 기본값(로그인·초대장은 각자 덮어씀)
