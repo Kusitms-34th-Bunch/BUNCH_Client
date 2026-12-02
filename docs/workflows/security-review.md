@@ -68,5 +68,6 @@
 
 ## 참고
 
+- 자동 검사(CodeQL, gitleaks, Dependabot, SonarQube Cloud)는 `docs/workflows/ci.md`가 정리한다. 이 리뷰는 그 도구들이 알 수 없는 이 저장소의 경계(공개 범위·관계·역할, BFF, 초대, 업로드, bridge)를 본다.
 - 전역 `security-review` 스킬과 OWASP Top 10 기준은 이 문서와 함께 쓴다. 이 문서는 그 기준을 이 저장소의 실제 stack(App Router, TanStack, 공유 API 계약)에 맞게 좁힌 것이다.
 - 바이너리 분석, 공급망 서명 검증처럼 이 저장소 범위를 넘는 깊은 보안 감사가 필요하면 별도 도구를 독립적으로 사용하고, 이 문서 체계로 편입하지 않는다.
