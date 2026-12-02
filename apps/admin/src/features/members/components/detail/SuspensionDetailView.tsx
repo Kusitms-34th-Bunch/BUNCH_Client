@@ -6,8 +6,8 @@ import {
 } from '@app/design-system';
 import { useId, type ReactNode } from 'react';
 import defaultProfile from '@/assets/images/profile/default-profile.svg';
+import { formatDateTime } from '@/lib/format';
 import type { SuspensionDetailModel } from '../../lib/detailModel';
-import { formatDateTime } from '../../lib/format';
 import { REPORT_REASON_LABEL, TARGET_LABEL } from '../../model';
 
 const Divider = () => (

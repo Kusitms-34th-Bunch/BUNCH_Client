@@ -2,6 +2,7 @@ import type { ColorBadgeColor } from '@app/design-system';
 import type { BunchDetail } from '@/api/bunches';
 import type { MemberDetail } from '@/api/members';
 import type { PastSuspension, ReportItem, Suspension } from '@/api/types';
+import { formatDateTimeParts, formatFullDate } from '@/lib/format';
 import {
   BUNCH_STATUS_COLOR,
   BUNCH_STATUS_LABEL,
@@ -11,7 +12,6 @@ import {
   REPORT_REASON_LABEL,
   ROLE_LABEL,
 } from '../model';
-import { formatDateTimeParts, formatFullDate } from './format';
 
 /** 「빵순이들 (관리자)」처럼 이름 뒤에 흐린 글씨가 붙는 한 덩어리 */
 export type InfoChip = { text: string; note?: string | undefined };

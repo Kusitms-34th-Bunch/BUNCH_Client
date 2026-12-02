@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { BunchRow } from '@/api/bunches';
 import type { MemberRow } from '@/api/members';
 import type { SuspensionStatus } from '@/api/types';
+import { Pagination } from '@/components/common/Pagination';
+import { SearchForm } from '@/components/common/SearchForm';
+import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import { useFittingRowCount } from '../hooks/useFittingRowCount';
 import { WITHDRAWN_NAME } from '../lib/detailModel';
 import {
   BUNCH_STATUS_COLOR,
@@ -27,8 +29,6 @@ import {
 } from '../queries/suspensions';
 import { toSuspensionsView, type SuspensionsSearch } from '../search';
 import { SuspensionDrawer, type SuspensionTarget } from './detail/SuspensionDrawer';
-import { Pagination } from './Pagination';
-import { SuspensionSearchForm } from './SuspensionSearchForm';
 import { SuspensionTable, type SuspensionTableRow } from './SuspensionTable';
 
 const routeApi = getRouteApi('/_admin/members');
@@ -199,7 +199,7 @@ export function MembersScreen() {
               }
               className="w-46.5"
             />
-            <SuspensionSearchForm
+            <SearchForm
               label={SEARCH_TEXT[tab].label}
               placeholder={SEARCH_TEXT[tab].placeholder}
               // URL 검색어(뒤로 가기 포함)·탭·상태가 바뀌면 입력값·오류 문구를 URL 기준으로 다시 시작

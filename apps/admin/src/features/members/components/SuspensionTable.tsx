@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { ColorBadge, Skeleton, type ColorBadgeColor } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { Suspension, SuspensionStatus } from '@/api/types';
+import { formatDateTimeParts } from '@/lib/format';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import { formatDateTimeParts } from '../lib/format';
 import { REPORT_REASON_LABEL, type SuspensionTab } from '../model';
 
 // Figma 회원・번치 관리 표(9715:43554) 열 폭(간격 포함): 정지 일시 173 · 닉네임 184 · 소속번치 199 · 가입 상태 151 · 정지 사유 199 · 정지 기간 72 · 해제 예정 72

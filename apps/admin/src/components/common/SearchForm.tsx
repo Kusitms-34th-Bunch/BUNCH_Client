@@ -9,7 +9,7 @@ const text = {
   noResult: '검색 결과가 없어요. 다시 확인해주세요.',
 } as const;
 
-export type SuspensionSearchFormProps = {
+export type SearchFormProps = {
   /** 화면 읽기용 이름(「닉네임 검색」·「번치 이름 검색」) */
   label: string;
   placeholder: string;
@@ -24,10 +24,10 @@ export type SuspensionSearchFormProps = {
 };
 
 /**
- * 닉네임·번치 이름 검색(화면설계서 6-1·6-4, 동작은 기능명세 9.2.2): 「검색」을 눌러야 반영, 검색어가 없으면 Disabled
+ * 관리 목록 검색(기능명세 9.2.2·9.3.2): 「검색」을 눌러야 반영, 검색어가 없으면 Disabled
  * 결과가 없으면 목록은 그대로 두고 검색창 아래 문구, 검색어를 고치기 전까지 「검색」 Disabled
  */
-export function SuspensionSearchForm({
+export function SearchForm({
   label,
   placeholder,
   initialKeyword,
@@ -35,7 +35,7 @@ export function SuspensionSearchForm({
   checkResult,
   onSearch,
   onClear,
-}: SuspensionSearchFormProps) {
+}: SearchFormProps) {
   const inputId = useId();
   const [keyword, setKeyword] = useState(initialKeyword);
   const [noResult, setNoResult] = useState(false);

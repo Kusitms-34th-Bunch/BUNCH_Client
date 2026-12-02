@@ -1,8 +1,8 @@
 import { ColorBadge } from '@app/design-system';
 import { Dropdown } from '@app/design-system/admin';
 import { useId, useState } from 'react';
+import { formatDateTime, formatDateTimeParts } from '@/lib/format';
 import type { SuspensionDetailModel } from '../../lib/detailModel';
-import { formatDateTime, formatDateTimeParts } from '../../lib/format';
 import {
   REPORT_REASON_LABEL,
   REPORT_REASONS,
