@@ -4,22 +4,25 @@ import { toast } from '@app/design-system';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render as baseRender, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type * as authApi from '@/api/auth/api';
 import { createSession } from '@/api/auth/api';
 import { createQueryClient } from '@/providers/queryClient';
 import { LoginForm } from './LoginForm';
 
-// 요청 예외를 만들 수 있게 판정 함수만 감쌈(기본은 실제 임시 판정)
+// 로그인 요청은 테스트용 판정(사용자 이름 demo·비밀번호 demo만 성공)으로 바꾸고, 예외는 테스트마다 만듦
 // 토스트는 호출만 확인
 vi.mock('@app/design-system', async (importOriginal) => ({
   ...(await importOriginal<typeof designSystem>()),
   toast: vi.fn(),
 }));
 
-vi.mock('@/api/auth/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof authApi>();
-  return { ...actual, createSession: vi.fn(actual.createSession) };
-});
+vi.mock('@/api/auth/api', () => ({
+  createSession: vi.fn(async ({ username, password }: { username: string; password: string }) => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return username === 'demo' && password === 'demo'
+      ? { status: 'success', profile: { username: 'demo', profileImageUrl: null } }
+      : { status: 'invalid' };
+  }),
+}));
 
 afterEach(cleanup);
 
@@ -71,22 +74,22 @@ describe('LoginForm', () => {
     expect(screen.getByLabelText('사용자 이름')).toHaveFocus();
   });
 
-  it('오류가 난 입력란을 고치면 그 입력란의 오류만 지우고 둘 다 고치면 버튼이 켜진다', async () => {
-    render(<LoginForm onSuccess={() => {}} />);
-    fill('capymara', 'wrong');
-    fireEvent.click(submitButton());
-    await screen.findByText('사용자 이름을 다시 한 번 확인해주세요.');
+  it.each(['사용자 이름', '비밀번호'])(
+    '%s 하나만 고쳐도 두 오류를 함께 지우고 버튼이 켜진다',
+    async (field) => {
+      render(<LoginForm onSuccess={() => {}} />);
+      fill('capymara', 'wrong');
+      fireEvent.click(submitButton());
+      await screen.findByText('사용자 이름을 다시 한 번 확인해주세요.');
 
-    fireEvent.change(screen.getByLabelText('사용자 이름'), { target: { value: 'demo' } });
-    expect(screen.queryByText('사용자 이름을 다시 한 번 확인해주세요.')).toBeNull();
-    expect(screen.getByText('비밀번호를 다시 한 번 확인해주세요.')).toBeInTheDocument();
-    expect(submitButton()).toBeDisabled();
+      fireEvent.change(screen.getByLabelText(field), { target: { value: 'demo' } });
+      expect(screen.queryByText('사용자 이름을 다시 한 번 확인해주세요.')).toBeNull();
+      expect(screen.queryByText('비밀번호를 다시 한 번 확인해주세요.')).toBeNull();
+      expect(submitButton()).toBeEnabled();
+    },
+  );
 
-    fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'demo' } });
-    expect(submitButton()).toBeEnabled();
-  });
-
-  it('임시 계정이면 성공을 알리고 요청 중에는 버튼을 끈다', async () => {
+  it('맞으면 성공을 알리고 요청 중에는 버튼을 끈다', async () => {
     const onSuccess = vi.fn();
     render(<LoginForm onSuccess={onSuccess} />);
     fill('demo', 'demo');
