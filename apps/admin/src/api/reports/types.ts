@@ -1,4 +1,4 @@
-// 신고 서버 계약(요청·응답 타입, 업무 오류). 화면·가짜 요청·실제 요청이 함께 씀
+// 신고 화면 타입과 업무 오류. 서버 응답 모양은 api.ts의 zod 스키마가 정하고(생성 타입과 satisfies), api.ts가 이 타입으로 바꿈
 import type {
   ReportStatus,
   ReportReason,
@@ -27,8 +27,6 @@ export type ReportRow = {
   /** 지금까지 쌓인 전체 신고 건수(중복 포함) */
   reportCount: number;
   status: ReportStatus;
-  /** 「조치」면 처리 결과 */
-  result: ReportResult | null;
 };
 
 export type ReportsParams = {
@@ -47,7 +45,7 @@ export type ReportsResult = {
   items: ReportRow[];
   total: number;
   pageCount: number;
-  /** 지금 대상 유형·신고 사유·검색어 조건에서의 탭별 건수 */
+  /** 탭별 대상 수. 서버가 대상 유형·신고 사유·검색어와 관계없이 센 값(필터를 바꿔도 그대로, 9.3.1) */
   tabCounts: Record<ReportStatus, number>;
 };
 
@@ -119,7 +117,8 @@ export type BundleReportDetail = DetailBase & {
   bundle: {
     title: string;
     photoCount: number;
-    description: string;
+    /** 앞 사진 썸네일 주소(최대 4장). 삭제된 번들은 사진을 보관하지 않아 빈 배열 */
+    thumbnailUrls: string[];
     publishedAt: string;
     members: string[];
     /** 작성자 또는 관리자가 삭제함(사진은 보관하지 않음) */
@@ -182,7 +181,7 @@ export type ProcessReportInput =
 
 /**
  * 보는 사이 작성자가 지우거나 탈퇴해 자동 조치된 경우(처리하지 않음, 기능명세 9.3.3 예외)
- * API가 나오면 요청 함수가 서버의 업무 오류 응답(예: 409 + 코드)을 이 오류로 바꿔 화면은 그대로 둠
+ * 서버는 409 `ADMIN_002` 하나만 주므로, api.ts가 상세를 다시 받아 처리 이력의 자동 처리로 사유를 찾아 이 오류로 바꿈
  */
 export class AutoClosedError extends Error {
   readonly reason: AutoClose;

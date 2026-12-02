@@ -15,6 +15,7 @@ import {
   unhideReport,
 } from '@/api/reports/api';
 import { AutoClosedError, type ProcessReportInput, type ReportsParams } from '@/api/reports/types';
+import { REPORT_STATUSES } from '@/api/types';
 import { AUTO_CLOSED_TEXT, TEMPORARY_ERROR } from '@/lib/messages';
 import { suspensionKeys } from '../suspensions/keys';
 import { reportsKeys } from './keys';
@@ -39,19 +40,31 @@ export const pendingReportCountQueryOptions = () =>
     queryFn: ({ signal }) => getPendingReportCount(signal),
   });
 
-/** 검색어로 결과가 있는지 먼저 확인(결과가 없으면 URL을 바꾸지 않음). 판단은 모든 탭 합계 기준 */
+/**
+ * 검색어로 결과가 있는지 먼저 확인(결과가 없으면 URL을 바꾸지 않음). 판단은 모든 탭 기준(회원 화면과 같음)
+ * 탭 건수는 검색어를 반영하지 않고 목록 API는 상태 하나씩만 세므로, 지금 탭에 없을 때만 나머지 탭을 1건씩 확인
+ */
 export const useReportSearchCheck = () => {
   const queryClient = useQueryClient();
+  const hasResult = async (params: ReportsParams) =>
+    (await queryClient.fetchQuery({ ...reportsQueryOptions(params), retry: false })).total > 0;
   return async (params: ReportsParams) => {
-    const result = await queryClient.fetchQuery({ ...reportsQueryOptions(params), retry: false });
-    return Object.values(result.tabCounts).some((count) => count > 0);
+    if (await hasResult(params)) return true;
+    const others = REPORT_STATUSES.filter((status) => status !== params.tab).map((tab) =>
+      hasResult({ ...params, tab, result: 'all', page: 1, size: 1 }),
+    );
+    // 결과가 있는 탭을 하나라도 찾으면 그걸로 충분. 못 찾았는데 실패한 요청이 있으면 알 수 없으므로 실패로(공통 오류 안내)
+    const settled = await Promise.allSettled(others);
+    if (settled.some((item) => item.status === 'fulfilled' && item.value)) return true;
+    const failed = settled.find((item) => item.status === 'rejected');
+    if (failed) throw failed.reason;
+    return false;
   };
 };
 
 /**
- * 신고 상세 조회. 서버가 조회할 때 「접수」를 「검토 중」으로 바꾼다고 가정해(9.3.1 로직 3) 부수 효과가 있는 조회
+ * 신고 상세 조회. 서버가 조회할 때 「접수」를 「검토 중」으로 바꾸는(9.3.1 로직 3, 별도 열람 처리 요청 없음) 부수 효과가 있는 조회
  * 관리자가 실제로 연 상세(`useReportDetail`)에서만 쓰고 prefetch·hover 미리 받기에 쓰지 않음. 창 포커스로도 다시 받지 않음
- * API가 나오면 명시적 열람 처리 요청이 있는지 확인(reports.spec.md 「API 계약」)
  */
 export const reportDetailQueryOptions = (id: string | null) =>
   queryOptions({

@@ -3,15 +3,18 @@ import { toast } from '@app/design-system';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetFakeReports } from '@/api/reports/fakeReports';
 import { resetFakeBunches } from '@/api/suspensions/fakeBunches';
 import { resetFakeMembers } from '@/api/suspensions/fakeMembers';
 import { AUTO_CLOSED_TEXT, TEMPORARY_ERROR } from '@/lib/messages';
 import { createQueryClient } from '@/providers/queryClient';
+import { resetFakeReports } from '@/test/fakes/reports';
 import { reportsKeys } from './reports/keys';
 import { useProcessReportMutation } from './reports/queries';
 import { suspensionKeys } from './suspensions/keys';
 import { useUnsuspendBunchMutation, useUnsuspendMemberMutation } from './suspensions/queries';
+
+// 실제 API 대신 테스트용 가짜 신고 서버(같은 함수 모양)
+vi.mock('@/api/reports/api', () => import('@/test/fakes/reports'));
 
 vi.mock('@app/design-system', () => ({ toast: vi.fn() }));
 

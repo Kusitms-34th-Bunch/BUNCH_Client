@@ -9,12 +9,15 @@ import {
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
-import { resetFakeReports } from '@/api/reports/fakeReports';
 import { createQueryClient } from '@/providers/queryClient';
+import { resetFakeReports } from '@/test/fakes/reports';
 import { validateReportsSearch } from '../search';
 import { ReportsScreen } from './ReportsScreen';
+
+// 실제 API 대신 테스트용 가짜 신고 서버(같은 함수 모양)
+vi.mock('@/api/reports/api', () => import('@/test/fakes/reports'));
 
 // 표가 화면 맨 위(테스트 환경은 위치 0)에 있을 때 8행이 들어가는 창 높이: 57 + 8×49 + 7×12 + 98
 const EIGHT_ROWS_HEIGHT = 631;

@@ -36,7 +36,7 @@ const Card = ({ children, className }: { children: ReactNode; className?: string
   </div>
 );
 
-/** 번들 신고 대상(Figma 8273:146589): 번치·발행일·참여 멤버, 제목, 사진 4장(+N), 설명 */
+/** 번들 신고 대상(Figma 8273:146589): 번치·발행일·참여 멤버, 제목, 사진 4장(+N) */
 function BundleTarget({ detail }: { detail: BundleReportDetail }) {
   const { bunch, bundle } = detail;
   // 자동 조치된 신고는 처리할 수 없는 상태라 정지 표시를 붙이지 않음(기능명세 9.3.17 예외)
@@ -78,11 +78,25 @@ function BundleTarget({ detail }: { detail: BundleReportDetail }) {
           ) : null}
         </p>
         <div className="gap-s4 flex items-center">
-          {/* 사진은 신고 접수 때 보관하지 않아 지금은 회색 자리만(삭제된 번들도 같음, 9.3.3 로직 5) */}
+          {/* 썸네일이 없는 자리(삭제된 번들은 사진을 보관하지 않음, 9.3.4 예외)는 회색 빈 이미지 */}
           <div className="flex gap-1" aria-hidden="true">
-            {Array.from({ length: Math.min(PHOTO_SLOTS, bundle.photoCount) }, (_, index) => (
-              <span key={index} className="bg-surface-tertiary rounded-r2 block h-25 w-18.75" />
-            ))}
+            {Array.from({ length: Math.min(PHOTO_SLOTS, bundle.photoCount) }, (_, index) => {
+              const src = bundle.thumbnailUrls[index];
+              return src ? (
+                <img
+                  key={index}
+                  src={src}
+                  alt=""
+                  loading="lazy"
+                  width={75}
+                  height={100}
+                  // 받는 중·실패해도 회색 칸으로 보이게 바탕색
+                  className="bg-surface-tertiary rounded-r2 block h-25 w-18.75 object-cover"
+                />
+              ) : (
+                <span key={index} className="bg-surface-tertiary rounded-r2 block h-25 w-18.75" />
+              );
+            })}
           </div>
           {bundle.deleted ? (
             <span className="typography-body-1-medium text-text-tertiary">
@@ -97,10 +111,6 @@ function BundleTarget({ detail }: { detail: BundleReportDetail }) {
             <span className="sr-only">사진 {bundle.photoCount}장</span>
           )}
         </div>
-        {/* 삭제된 번들은 제목·사진 수만 보관(설명 영역 없음) */}
-        {bundle.deleted ? null : (
-          <p className="typography-body-3-regular text-text-secondary">{bundle.description}</p>
-        )}
       </div>
     </Card>
   );

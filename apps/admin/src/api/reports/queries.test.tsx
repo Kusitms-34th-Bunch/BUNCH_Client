@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
-import { resetFakeReports } from '@/api/reports/fakeReports';
 import { createQueryClient } from '@/providers/queryClient';
+import { resetFakeReports } from '@/test/fakes/reports';
 import { reportsKeys } from './keys';
-import { useReportDetail } from './queries';
+import { useReportDetail, useReportSearchCheck } from './queries';
+
+// 실제 API 대신 테스트용 가짜 신고 서버(같은 함수 모양)
+vi.mock('@/api/reports/api', () => import('@/test/fakes/reports'));
 
 const setup = () => {
   const queryClient = createQueryClient({ queries: { retry: false } });
@@ -60,5 +63,26 @@ describe('useReportDetail', () => {
     await waitFor(() => expect(result.current.dataUpdatedAt).toBeGreaterThan(before));
 
     expect(listsInvalidated()).toBe(false);
+  });
+});
+
+describe('useReportSearchCheck', () => {
+  const PARAMS = {
+    tab: 'received',
+    target: 'all',
+    reason: 'all',
+    result: 'all',
+    q: '',
+    sort: 'latest',
+    page: 1,
+    size: 8,
+  } as const;
+
+  it('지금 탭에 없어도 다른 탭에 결과가 있으면 있다고 본다(모든 탭 기준)', async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useReportSearchCheck(), { wrapper });
+    // 「성수러버」 신고는 「조치」 탭에만 있음
+    await expect(result.current({ ...PARAMS, q: '성수러버' })).resolves.toBe(true);
+    await expect(result.current({ ...PARAMS, q: '없는번치이름' })).resolves.toBe(false);
   });
 });

@@ -1,13 +1,13 @@
-// TODO(API 연결 전 임시, #661): 신고 가짜 요청. API가 나오면 api.ts에 실제 요청을 쓰고 이 파일을 지움(reports.spec.md 「임시 동작」)
-// 정지 대상 가짜 요청(suspensions/fakeBunches.ts)의 번치 ID 조회를 씀. 그쪽을 먼저 지우면 함께 정리
-import { suspensionEndDate } from '@/lib/date';
-import type { HistoryItem, ReportReason, ReportStatus, SuspensionPeriod } from '../types';
-import { FAKE_REASON_TEXT, paginate, wait } from '../fake';
-import { fakeBunchIdByName } from '../suspensions/fakeBunches';
+// 테스트 전용 신고 가짜 서버(#710에서 실제 API로 바꾸며 src/api/reports에서 옮김). 화면 테스트가 `@/api/reports/api` 대신 끼워 씀
+// `api.ts`와 같은 함수 모양(화면 타입)을 돌려줌. 정지 대상 가짜 요청(suspensions/fakeBunches.ts)의 번치 ID 조회를 씀
+
+import type * as RealApi from '@/api/reports/api';
+import type { HistoryItem, ReportReason, ReportStatus, SuspensionPeriod } from '@/api/types';
+import { FAKE_REASON_TEXT, paginate, wait } from '@/api/fake';
 import {
   type DetailBase,
   type ReportResult,
-  type ReportRow,
+  type ReportRow as PublicReportRow,
   type ReportsParams,
   type ReportsResult,
   type ReportEntry,
@@ -18,7 +18,12 @@ import {
   type ReportDetail,
   type ProcessReportInput,
   AutoClosedError,
-} from './types';
+} from '@/api/reports/types';
+import { fakeBunchIdByName } from '@/api/suspensions/fakeBunches';
+import { suspensionEndDate } from '@/lib/date';
+
+// 가짜 서버가 처리 결과를 계산하려고 행마다 들고 있는 값(실제 목록 응답에는 없음)
+type ReportRow = PublicReportRow & { result: ReportResult | null };
 
 type Seed = Omit<ReportRow, 'id' | 'receivedAt'> & { at: [number, number, number, number] };
 
@@ -426,8 +431,7 @@ const createDetail = (row: ReportRow, index: number): ReportDetail => {
       bundle: {
         title: bundleTitleOf(row.preview),
         photoCount: photoCountOf(row.preview),
-        description:
-          '빵 맛집 리스트 무료 공유 👉 프로필 링크에서 확인하세요! 지금 가입하면 쿠폰 지급',
+        thumbnailUrls: [],
         publishedAt: at(row.receivedAt, -48),
         members: ['야르렁', '민수'],
         deleted: row.result === 'deleted' || row.result === 'auto',
@@ -526,8 +530,9 @@ export async function getReports(
       (params.reason === 'all' || row.latestReason === params.reason) &&
       matchesQuery(row, query),
   );
+  // 실제 서버처럼 탭 건수는 대상 유형·신고 사유·검색어와 관계없이 셈
   const tabCounts = { received: 0, reviewing: 0, actioned: 0, dismissed: 0 };
-  for (const row of filtered) tabCounts[row.status] += 1;
+  for (const row of reports) tabCounts[row.status] += 1;
   const rows = filtered
     .filter((row) => row.status === params.tab)
     .filter(
@@ -739,3 +744,13 @@ export async function unhideReport(id: string): Promise<void> {
     detail: '관리자 해제',
   });
 }
+
+// 실제 api.ts와 같은 함수 모양인지 컴파일 때 확인(vi.mock 팩토리는 타입 검사를 받지 않아, api.ts가 바뀌면 여기서 먼저 깨지게)
+const apiShape = {
+  getReports,
+  getPendingReportCount,
+  getReportDetail,
+  processReport,
+  unhideReport,
+} satisfies typeof RealApi;
+void apiShape;
