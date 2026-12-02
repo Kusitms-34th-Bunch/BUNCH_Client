@@ -1,7 +1,6 @@
 // @generated — run `yarn gen:index` to update
 
 export * from './accordion';
-export * from './adPhotoCard';
 export * from './addBundlePhotoEditor';
 export * from './addMemberCard';
 export * from './bottomNavigation';
@@ -23,7 +22,6 @@ export * from './bundlePickPhoto';
 export * from './bundleTextInput';
 export * from './bundleTitle';
 export * from './cameraButton';
-export * from './chipButton';
 export * from './commentComposer';
 export * from './commentInput';
 export * from './commentItem';
@@ -53,7 +51,6 @@ export * from './pageCounter';
 export * from './paginationIndicator';
 export * from './paginationIndicatorItem';
 export * from './photoThumbnail';
-export * from './placePickButton';
 export * from './placePickItem';
 export * from './profileListItem';
 export * from './profileRadioCard';

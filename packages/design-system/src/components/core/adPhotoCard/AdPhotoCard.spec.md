@@ -2,7 +2,7 @@
 
 ## 메타데이터
 
-- 소유 경계: design-system (`web`)
+- 소유 경계: design-system `core` 구역(2026-12-02 #681, 어드민 번치 스팟 등록 화면의 앱 미리보기에서 쓰려고 web에서 이동, 사용은 #682부터). 문구 기본값은 BUNCH 사용자 앱 기준이고 props로 덮어쓴다
 - Status: 구현됨(스크린 리더·실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일` `Ad Photo Card`(node `5367:126624`, `State=Default` `5081:51444`·`State=Hidden` `5367:126625`), 숨김 체크 모션 `5367:127749`
 - 기능 명세: `docs/specs/feed.md` 6.1.5~6.1.6(광고)
