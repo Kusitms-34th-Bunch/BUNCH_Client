@@ -278,7 +278,10 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
               <Dialog.Title>{confirm.title}</Dialog.Title>
               <Dialog.Description>{confirm.description}</Dialog.Description>
               <Dialog.Footer>
-                <Dialog.Cancel disabled={pending}>취소</Dialog.Cancel>
+                {/* 확인이 빨강(warning)이라 취소는 흰 바탕·테두리(번치 스팟 노출 중지와 같은 짝) */}
+                <Dialog.Cancel variant="tertiary" disabled={pending}>
+                  취소
+                </Dialog.Cancel>
                 {/* Figma 확인 버튼은 빨간 Warning */}
                 <Dialog.Confirm variant="warning" disabled={pending} onClick={runProcess}>
                   {confirm.confirm}

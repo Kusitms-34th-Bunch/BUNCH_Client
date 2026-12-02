@@ -5,7 +5,7 @@ import { AdPhotoCard, type AdPhotoCardProps } from './AdPhotoCard';
 const photo = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="343" height="429"><rect width="343" height="429" fill="#6f8f6a"/><rect y="140" width="343" height="160" fill="#a8c49a"/></svg>')}`;
 
 const meta = {
-  title: 'Web/Feed/AdPhotoCard',
+  title: 'Components/AdPhotoCard',
   component: AdPhotoCard,
   decorators: [
     (Story) => (

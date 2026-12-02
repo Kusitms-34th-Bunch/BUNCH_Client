@@ -2,7 +2,7 @@
 
 ## 메타데이터
 
-- 소유 경계: design-system `web`(`@app/design-system/web`으로 import). BUNCH 사용자 앱(web)에서만 쓴다.
+- 소유 경계: design-system `core` 구역(2026-12-02 #681, 어드민 번치 스팟 등록 화면의 앱 미리보기에서 쓰려고 web에서 이동, 사용은 #682부터). 문구 기본값은 BUNCH 사용자 앱 기준이고 props로 덮어쓴다
 - Status: 구현됨(Storybook 렌더를 Figma 값과 대조함. 실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `ChipButton`(node `1303:14763`). Figma 변형 `Size`(S·M·L) × `Variant`(Solid·Outline·Avatar) × `State`(Default·Pressed·Selected). 이슈 #98. 2026-11-25 디자인에서 Hover를 Pressed로 이름만 바꿨다(생김새 같음, #562).
 

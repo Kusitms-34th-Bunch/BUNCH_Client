@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PlacePickButton } from './PlacePickButton';
 
 const meta = {
-  title: 'Web/Feed/PlacePickButton',
+  title: 'Components/PlacePickButton',
   component: PlacePickButton,
   args: { picked: false },
   render: function Render(args) {

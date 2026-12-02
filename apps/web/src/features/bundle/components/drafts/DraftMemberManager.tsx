@@ -1,7 +1,7 @@
 'use client';
 
-import { Header, IconButton, LineCloseMediumIcon, toast } from '@app/design-system';
-import { ChipButton, ProfileListItem } from '@app/design-system/web';
+import { Header, IconButton, LineCloseMediumIcon, toast, ChipButton } from '@app/design-system';
+import { ProfileListItem } from '@app/design-system/web';
 import { useEffect, useRef, useState } from 'react';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
