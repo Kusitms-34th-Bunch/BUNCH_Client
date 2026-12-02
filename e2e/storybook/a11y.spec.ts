@@ -30,6 +30,7 @@ const KNOWN_LOW_CONTRAST: Record<string, string[]> = {
   'Admin/Navigation/SideMenu': ['#ff53c5/#fff0fa'],
   'Admin/Overlay/Drawer': ['#969aa0/#ffffff'],
   'Admin/Selection/Dropdown': ['#bcbec2/#ffffff'],
+  'Components/AdPhotoCard': ['#bcbec2/#f5f5f5'],
   'Components/Badge': ['#777ff2/#f1f2ff', '#ffffff/#777ff2'],
   'Components/Button': ['#ffffff/#db3c19'],
   'Components/ColorBadge': [
@@ -57,7 +58,6 @@ const KNOWN_LOW_CONTRAST: Record<string, string[]> = {
   'Web/Card/LocationCard': ['#969aa0/#ffffff'],
   'Web/Card/MemberCard': ['#bcbec2/#ffffff'],
   'Web/Card/NotificationCard': ['#bcbec2/#ffffff', '#f04d29/#ffffff'],
-  'Web/Feed/AdPhotoCard': ['#bcbec2/#f5f5f5'],
   'Web/Feed/BundlePhoto': ['#ffffff/#acacac'],
   'Web/Feed/CommentItem': [
     '#00dd4b/#e6fcee',
