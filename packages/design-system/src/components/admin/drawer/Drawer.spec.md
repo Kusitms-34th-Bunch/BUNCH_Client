@@ -25,16 +25,16 @@
 Compound 부품(`BottomSheet`와 같은 방식).
 
 - `Drawer.Root`: `open`, `onOpenChange(open)`, `onOpenChangeComplete?`. controlled.
-- `Drawer.Content`: Scrim과 패널을 Portal로 그림. 자식은 아래 부품.
+- `Drawer.Content`: Scrim과 패널을 Portal로 그림. 자식은 아래 부품. 선택 `finalFocus()`는 닫힌 뒤 초점을 보낼 요소를 돌려준다(연 Row가 목록 갱신으로 사라질 수 있을 때, 2026-12-02 #661). 없거나 null이면 연 요소로 되돌린다.
 - `Drawer.Header`: `AdminHeader`와 같은 props(`title`, `code`, `badge`, `back`)와 필수 `close`(`{ label, onClick? }`). Scrim을 눌러도 닫히지 않아 마우스 사용자의 닫기 수단이라 필수다. `onClick`을 빼면 `onOpenChange(false)`. 제목이 패널의 접근성 이름이 된다.
-- `Drawer.Body`: 스크롤 영역. 자식 배치는 호출자.
+- `Drawer.Body`: 스크롤 영역. 자식 배치는 호출자. 안에 누를 것이 없어도 키보드로 스크롤하게 늘 Tab 정지점(`tabIndex=0`)이고, 패널 이름과 겹쳐 두 번 읽히지 않게 따로 이름·랜드마크 역할은 두지 않는다(#672).
 - `Drawer.Footer`: 하단 고정 버튼 영역. 버튼은 호출자가 core `Button`으로 넣는다.
 - 호출자 소유 책임: 열림 상태, 어느 Row가 선택됐는지, 패널 안 화면 상태(상세·신고 내역), 제목·배지·버튼 문구, 내용.
 
 ## 상태와 동작
 
 - 열기: Row를 누른 뒤 `open=true`. 첫 초점은 제목(읽는 사람이 무엇이 열렸는지 먼저 듣게).
-- 닫기: 닫기(X) 버튼, Esc. 닫히면 초점은 패널을 연 Row로 돌아간다.
+- 닫기: 닫기(X) 버튼, Esc. 닫히면 초점은 패널을 연 Row로 돌아간다(`finalFocus`를 주면 그 요소).
 - 패널 안 화면 바꾸기: 호출자가 화면마다 `Drawer.Header`에 다른 `key`를 주면 새 제목으로 초점을 옮긴다. 뒤로 가기(`back`)는 신고 내역 화면에서만 보인다.
 - 긴 제목: 제목줄에서 한 줄 말줄임(`AdminHeader` 동작).
 - 내용이 짧으면 하단 버튼 영역은 패널 맨 아래에 붙어 있고, 길면 내용만 스크롤된다.

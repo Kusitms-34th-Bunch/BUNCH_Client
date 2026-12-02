@@ -6,7 +6,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   return (
     <main className="bg-surface-primary flex min-h-dvh items-center justify-center">
-      <LoginForm onSuccess={() => void navigate({ to: '/members' })} />
+      <LoginForm onSuccess={() => void navigate({ to: '/reports' })} />
     </main>
   );
 }

@@ -2,7 +2,6 @@ import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swif
 import {
   accessibilityHidden,
   accessibilityLabel,
-  activityBackgroundTint,
   aspectRatio,
   clipShape,
   font,
@@ -10,9 +9,11 @@ import {
   frame,
   lineLimit,
   monospacedDigit,
+  padding,
   privacySensitive,
   progressViewStyle,
   resizable,
+  scaleEffect,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
@@ -36,13 +37,14 @@ export type UploadActivityProps = {
  */
 function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnvironment) {
   'widget';
-  // 디자인 토큰 값(확장은 CSS 변수를 못 읽어 값으로): surface-brand, text-inversed, icon-success, system-fail-text
-  const brand = '#454edf';
-  const white = '#ffffff';
+  // 강조색만 디자인 토큰 값(확장은 CSS 변수를 못 읽어 값으로): bunch-400, icon-success, system-fail-text
+  // 진행 색은 검은 아일랜드·어두운 잠금 화면에서 또렷하게 한 단계 밝은 bunch-400(500은 대비 약 3.4:1로 가라앉음)
+  const brand = '#777ff2';
   const success = '#26e26a';
   const fail = '#f04d29';
-  // 잠금 화면 카드 바탕(surface-inversed-strong). 라이트 잠금 화면에서도 흰 글자가 보이게 직접 깜
-  const surface = '#121212';
+  // 바탕은 칠하지 않아 시스템 기본, 글자도 시스템 기본 색이라 바탕에 맞춰 바뀜(#675). 실패 색만 고정
+  const primary = { type: 'hierarchical', style: 'primary' } as const;
+  const secondary = { type: 'hierarchical', style: 'secondary' } as const;
 
   const stale = environment.isStale === true && !props.finished;
   const ratio = props.total > 0 ? props.settled / props.total : 0;
@@ -59,7 +61,8 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         ? '사진함에서 다시 시도할 수 있어요'
         : '사진함에 들어갔어요'
       : `${props.total}장 중 ${props.settled}장`;
-  const titleColor = props.finished && props.failed > 0 ? fail : white;
+  // 실패 빨강은 늘 검은 아일랜드에서만. 잠금 화면 카드는 바탕이 밝게 그려지는 OS에서도 읽히게 시스템 글자색(문구로 실패 전달)
+  const titleColor = props.finished && props.failed > 0 ? fail : primary;
   // VoiceOver: 진행 원·기호 대신 읽을 문구(숫자 「5/12」를 슬래시로 읽지 않게)
   // 응답받은 수(settled)에는 실패도 들어 있어 올린 수와 실패 수를 나눠 읽음
   const uploaded = props.settled - props.failed;
@@ -68,7 +71,8 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
     : `${props.total}장 중 ${uploaded}장 올림${props.failed > 0 ? `, ${props.failed}장 실패` : ''}`;
   const statusLabel = props.finished ? title : progressLabel;
 
-  const thumbnail = (size: number) =>
+  // compact는 원형(Figma 24px·반지름 12), 나머지는 둥근 사각(36px·반지름 8)
+  const thumbnail = (size: number, round = false) =>
     props.thumbnail ? (
       <Image
         uiImage={props.thumbnail}
@@ -77,17 +81,20 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
           resizable(),
           aspectRatio({ contentMode: 'fill' }),
           frame({ width: size, height: size }),
-          clipShape('roundedRectangle', size / 4),
+          round ? clipShape('circle') : clipShape('roundedRectangle', 8),
           accessibilityHidden(true),
-          // 잠긴 기기의 잠금 화면에서는 사진을 가림(잠금을 풀지 않은 사람이 보지 않게)
+          // 잠긴 기기에서는 사진을 가림(잠금을 풀지 않은 사람이 보지 않게)
           privacySensitive(true),
         ]}
       />
     ) : (
       <Image
         systemName="photo.on.rectangle"
-        color={white}
-        modifiers={[frame({ width: size, height: size }), accessibilityHidden(true)]}
+        modifiers={[
+          frame({ width: size, height: size }),
+          foregroundStyle(secondary),
+          accessibilityHidden(true),
+        ]}
       />
     );
   // 오래돼도 마지막 진행은 원·막대 모두 그대로 두고 글만 바꿈
@@ -111,7 +118,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         modifiers={[
           resizable(),
           frame({ width: size, height: size }),
-          clipShape('roundedRectangle', size / 4),
+          clipShape('roundedRectangle', 7),
           accessibilityHidden(true),
         ]}
       />
@@ -129,11 +136,13 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
   ) : (
     ring(20)
   );
+  // Figma 진행 바 높이 6px: 위젯의 선형 진행(약 4pt)을 세로로 1.5배
   const bar = (
     <ProgressView
       value={props.finished ? 1 : ratio}
       modifiers={[
         progressViewStyle('linear'),
+        scaleEffect({ x: 1, y: 1.5 }),
         tint(props.finished && props.failed > 0 ? fail : brand),
         // 같은 진행을 글로 이미 읽으므로 막대는 읽지 않음
         accessibilityHidden(true),
@@ -143,16 +152,17 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
   const texts = (
     <VStack alignment="leading" spacing={2}>
       <Text
-        modifiers={[
-          font({ size: 15, weight: 'semibold' }),
-          foregroundStyle(titleColor),
-          lineLimit(1),
-        ]}
+        modifiers={[font({ size: 14, weight: 'semibold' }), foregroundStyle(primary), lineLimit(1)]}
       >
         {title}
       </Text>
       <Text
-        modifiers={[font({ size: 12 }), foregroundStyle(white), monospacedDigit(), lineLimit(1)]}
+        modifiers={[
+          font({ size: 12 }),
+          foregroundStyle(secondary),
+          monospacedDigit(),
+          lineLimit(1),
+        ]}
       >
         {detail}
       </Text>
@@ -179,19 +189,23 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
   );
 
   // 잠금 화면·펼친 아일랜드(Figma): 왼쪽 앱 표시, 가운데 글, 오른쪽 사진, 아래 막대(진행 원 없음)
+  const row = (
+    <HStack spacing={10}>
+      {appMark(28)}
+      {texts}
+      <Spacer />
+      {thumbnail(36)}
+    </HStack>
+  );
+  // 잠금 화면 카드는 시스템이 여백을 주지 않아 Figma 카드 안쪽 여백 16px을 직접 둠. 바탕은 칠하지 않아 시스템 재질
   return {
     banner: (
-      <VStack spacing={12} modifiers={[activityBackgroundTint(surface)]}>
-        <HStack spacing={10}>
-          {appMark(28)}
-          {texts}
-          <Spacer />
-          {thumbnail(36)}
-        </HStack>
+      <VStack spacing={12} modifiers={[padding({ all: 16 })]}>
+        {row}
         {props.finished ? null : bar}
       </VStack>
     ),
-    compactLeading: thumbnail(24),
+    compactLeading: thumbnail(24, true),
     compactTrailing: props.finished ? (
       finishedCompact
     ) : (
@@ -199,22 +213,24 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         <Text
           modifiers={[
             font({ size: 13, weight: 'semibold' }),
-            foregroundStyle(white),
+            foregroundStyle(primary),
             monospacedDigit(),
             accessibilityLabel(progressLabel),
           ]}
         >
           {stale ? '…' : `${props.settled}/${props.total}`}
         </Text>
-        {ring(16, false)}
+        {ring(20, false)}
       </HStack>
     ),
-    minimal: props.finished ? status : ring(18),
-    expandedLeading: appMark(28),
-    expandedTrailing: thumbnail(36),
+    minimal: props.finished ? status : ring(22),
+    // 펼친 아일랜드도 「앱 표시 | 글 | 사진」 한 줄과 막대를 아래 영역에 함께 둠
+    // 양옆 영역은 카메라 옆(위), 가운데는 카메라 아래라 나눠 두면 한 줄로 맞지 않음(시뮬레이터 확인)
+    // 아일랜드 아래 모서리가 크게 둥글어 막대 끝이 잘리지 않게 옆·아래 여백을 둠
+    // 위는 카메라 자리라 줄일 수 없어 아래 여백을 넉넉히 둬 위아래 간격을 맞춤
     expandedBottom: (
-      <VStack alignment="leading" spacing={10}>
-        {texts}
+      <VStack spacing={10} modifiers={[padding({ horizontal: 8, bottom: 14 })]}>
+        {row}
         {props.finished ? null : bar}
       </VStack>
     ),

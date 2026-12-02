@@ -4,13 +4,15 @@ import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'r
 import { TEMPORARY_ERROR } from '@/lib/messages';
 
 const text = {
-  label: '닉네임 검색',
-  placeholder: '닉네임을 검색해 주세요.',
   submit: '검색',
-  noResult: '검색 결과가 없어요. 다시 확인해 주세요.',
+  // 기능명세 9.2.2 문구(붙여 씀)
+  noResult: '검색 결과가 없어요. 다시 확인해주세요.',
 } as const;
 
-export type MemberSearchFormProps = {
+export type SearchFormProps = {
+  /** 화면 읽기용 이름(「닉네임 검색」·「번치 이름 검색」) */
+  label: string;
+  placeholder: string;
   /** URL에 반영된 검색어 */
   initialKeyword: string;
   /** 바뀌면 입력값을 `initialKeyword`로, 결과 없음 문구를 처음으로(URL 검색어·탭·사유) */
@@ -22,16 +24,18 @@ export type MemberSearchFormProps = {
 };
 
 /**
- * 닉네임 검색(기능명세 9.2.2): 「검색」을 눌러야 반영, 검색어가 없으면 Disabled
+ * 관리 목록 검색(기능명세 9.2.2·9.3.2): 「검색」을 눌러야 반영, 검색어가 없으면 Disabled
  * 결과가 없으면 목록은 그대로 두고 검색창 아래 문구, 검색어를 고치기 전까지 「검색」 Disabled
  */
-export function MemberSearchForm({
+export function SearchForm({
+  label,
+  placeholder,
   initialKeyword,
   resetKey,
   checkResult,
   onSearch,
   onClear,
-}: MemberSearchFormProps) {
+}: SearchFormProps) {
   const inputId = useId();
   const [keyword, setKeyword] = useState(initialKeyword);
   const [noResult, setNoResult] = useState(false);
@@ -86,8 +90,8 @@ export function MemberSearchForm({
     >
       <SearchBar
         id={inputId}
-        aria-label={text.label}
-        placeholder={text.placeholder}
+        aria-label={label}
+        placeholder={placeholder}
         value={keyword}
         error={noResult ? text.noResult : undefined}
         onChange={(event) => {

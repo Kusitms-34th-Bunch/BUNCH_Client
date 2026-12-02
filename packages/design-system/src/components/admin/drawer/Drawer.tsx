@@ -21,7 +21,10 @@ export type DrawerRootProps = {
   onOpenChangeComplete?: ((_open: boolean) => void) | undefined;
   children: ReactNode;
 };
-export type DrawerContentProps = ComponentProps<'div'>;
+export type DrawerContentProps = ComponentProps<'div'> & {
+  /** 닫힌 뒤 초점을 보낼 요소. 없거나 null을 돌려주면 연 요소로 되돌림(Base UI 기본) */
+  finalFocus?: (() => HTMLElement | null | undefined) | undefined;
+};
 export type DrawerHeaderProps = Omit<AdminHeaderProps, 'close' | 'titleAs' | 'titleProps'> & {
   /** 닫기 버튼(필수: Scrim을 눌러도 닫히지 않아 마우스 사용자의 닫기 수단). `onClick`을 빼면 패널을 닫음 */
   close: { label: string; onClick?: (() => void) | undefined };
@@ -71,7 +74,7 @@ const Root = ({ open, onOpenChange, onOpenChangeComplete, children }: DrawerRoot
   </DrawerContext>
 );
 
-const Content = ({ className, children, ...props }: DrawerContentProps) => {
+const Content = ({ className, children, finalFocus, ...props }: DrawerContentProps) => {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -92,6 +95,8 @@ const Content = ({ className, children, ...props }: DrawerContentProps) => {
         aria-modal="true"
         // 첫 초점은 제목: 무엇이 열렸는지 먼저 읽히게(Drawer.spec 「확인할 항목」)
         initialFocus={titleRef}
+        // 연 요소가 닫히는 사이 사라질 수 있으면(목록 갱신) 호출자가 다른 자리를 고름
+        finalFocus={finalFocus ? () => finalFocus() ?? true : undefined}
         onKeyDownCapture={(event) => {
           blockKeysWhileClosing(event);
           props.onKeyDownCapture?.(event);
@@ -159,16 +164,22 @@ const Header = ({ close, ...props }: DrawerHeaderProps) => {
 };
 
 // 제목줄과 24px, 하단 영역과 32px 띄우고 이 영역만 스크롤
-const Body = ({ className, ...props }: DrawerBodyProps) => (
-  <div
-    // 스크롤바는 얇게(2026-12-01 사용자 요청)
-    className={cn(
-      'pt-s12 pb-s14 px-padding-p16 min-h-0 flex-1 overflow-y-auto scrollbar-thin',
-      className,
-    )}
-    {...props}
-  />
-);
+// 안에 누를 것이 없어도 키보드로 스크롤하게 초점을 받음(이름은 두지 않음, 패널 이름과 겹쳐 두 번 읽히지 않게)
+// 넘칠 때만 주면 크기 감지가 필요해 늘 줌. 짧은 내용에서는 Tab이 한 번 더 머묾
+const Body = ({ className, ...props }: DrawerBodyProps) => {
+  return (
+    <div
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 누를 것 없는 스크롤 영역을 키보드로 스크롤하려면 초점 필요(axe scrollable-region-focusable)
+      tabIndex={0}
+      // 스크롤바는 얇게(2026-12-01 사용자 요청)
+      className={cn(
+        'pt-s12 pb-s14 px-padding-p16 focus-visible:outline-border-brand min-h-0 flex-1 overflow-y-auto scrollbar-thin outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2',
+        className,
+      )}
+      {...props}
+    />
+  );
+};
 
 const Footer = ({ className, ...props }: DrawerFooterProps) => (
   <div

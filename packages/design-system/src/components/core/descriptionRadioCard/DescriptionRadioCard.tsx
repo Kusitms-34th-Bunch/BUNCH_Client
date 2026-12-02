@@ -1,6 +1,6 @@
 import { useId, type ComponentProps } from 'react';
 import { cn } from '../../../utils';
-import { Radio } from '../../core/radio';
+import { Radio } from '../radio';
 
 export type DescriptionRadioCardProps = Omit<
   ComponentProps<'input'>,

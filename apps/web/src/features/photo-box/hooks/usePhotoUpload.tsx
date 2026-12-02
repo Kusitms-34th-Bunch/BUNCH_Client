@@ -327,66 +327,75 @@ export function usePhotoUpload(bunchId: string | undefined) {
       return nothingUploaded('unavailable');
     }
 
-    let picked: PickPhotosResult;
+    // 선택기가 닫히는 순간 상태 줄이 바로 보이게 미리 깔아 둠(선택 결과는 원본을 받는 몇 초 뒤에 옴, #669)
+    // 이 호출이 깐 줄만 정리함(같은 번치에서 두 번 열어 바로 취소돼도 앞 선택창의 줄은 남김)
+    const prepared = options.statusLine === true && uploadStatusStore.prepare(targetBunchId);
     try {
-      picked = await pick(source, options.limit);
-    } catch {
-      toast(PHOTO_BOX_MESSAGES.uploadFailed);
-      return nothingUploaded('failed');
-    }
-    if (picked.status === 'canceled') return nothingUploaded('canceled');
-    if (picked.status === 'denied') {
-      // 안내 문구가 카메라 권한이므로 카메라에서만 열고, 앨범에서 거부가 오면(계약상 없음) 일반 오류로 알림
-      if (source === 'camera') showCameraPermissionDialog();
-      else toast(PHOTO_BOX_MESSAGES.uploadFailed);
-      return nothingUploaded('canceled');
-    }
-    options.onPicked?.(picked.photos.length);
+      let picked: PickPhotosResult;
+      try {
+        picked = await pick(source, options.limit);
+      } catch {
+        toast(PHOTO_BOX_MESSAGES.uploadFailed);
+        return nothingUploaded('failed');
+      }
+      if (picked.status === 'canceled') return nothingUploaded('canceled');
+      if (picked.status === 'denied') {
+        // 안내 문구가 카메라 권한이므로 카메라에서만 열고, 앨범에서 거부가 오면(계약상 없음) 일반 오류로 알림
+        if (source === 'camera') showCameraPermissionDialog();
+        else toast(PHOTO_BOX_MESSAGES.uploadFailed);
+        return nothingUploaded('canceled');
+      }
+      options.onPicked?.(picked.photos.length);
 
-    const uploadBatchId = createUploadBatchId();
-    // 상태 줄을 쓰면 사진을 받을 때와 결과가 나올 때 진행을 기록함(빈 선택은 알릴 것이 없어 시작하지 않음)
-    const statusBunchId =
-      options.statusLine && picked.photos.length > 0 ? targetBunchId : undefined;
-    // 새 iOS 쉘은 백그라운드 전송으로 올림(앱을 떠나도 이어짐, #660). 지원하지 않거나 맡기지 못하면 지금처럼 웹이 올림
-    const shellResults = canUploadInShell()
-      ? await runShellUploadBatch({
+      const uploadBatchId = createUploadBatchId();
+      // 상태 줄을 쓰면 사진을 받을 때와 결과가 나올 때 진행을 기록함(빈 선택은 알릴 것이 없어 시작하지 않음)
+      const statusBunchId =
+        options.statusLine && picked.photos.length > 0 ? targetBunchId : undefined;
+      // 새 iOS 쉘은 백그라운드 전송으로 올림(앱을 떠나도 이어짐, #660). 지원하지 않거나 맡기지 못하면 지금처럼 웹이 올림
+      const shellResults = canUploadInShell()
+        ? await runShellUploadBatch({
+            targetBunchId,
+            uploadBatchId,
+            statusBunchId,
+            photos: picked.photos,
+            retried: false,
+            onAdded: () => scheduleListRefresh(targetBunchId),
+          }).catch(() => null)
+        : null;
+      const results =
+        shellResults ??
+        (await runUploadBatch({
           targetBunchId,
           uploadBatchId,
           statusBunchId,
-          photos: picked.photos,
+          sources: picked.photos,
+          load: readPhoto,
+          skip: skipPhoto,
           retried: false,
-          onAdded: () => scheduleListRefresh(targetBunchId),
-        }).catch(() => null)
-      : null;
-    const results =
-      shellResults ??
-      (await runUploadBatch({
-        targetBunchId,
-        uploadBatchId,
-        statusBunchId,
-        sources: picked.photos,
-        load: readPhoto,
-        skip: skipPhoto,
-        retried: false,
-      }));
-    finish(targetBunchId, uploadBatchId, results, options);
-    return {
-      status: 'done',
-      // 같은 원본을 두 번 골랐으면 서버가 같은 사진 id를 두 번 줄 수 있어 처음 나온 순서대로 한 번만 담음
-      photoIds: [
-        ...new Set(
-          results.flatMap((result) =>
-            (result.outcome === 'added' || result.outcome === 'skipped') && result.photoId
-              ? [result.photoId]
-              : [],
+        }));
+      finish(targetBunchId, uploadBatchId, results, options);
+      return {
+        status: 'done',
+        // 같은 원본을 두 번 골랐으면 서버가 같은 사진 id를 두 번 줄 수 있어 처음 나온 순서대로 한 번만 담음
+        photoIds: [
+          ...new Set(
+            results.flatMap((result) =>
+              (result.outcome === 'added' || result.outcome === 'skipped') && result.photoId
+                ? [result.photoId]
+                : [],
+            ),
           ),
-        ),
-      ],
-      failed: results.filter((result) => result.outcome.startsWith('failed')).length,
-      unidentified: results.filter(
-        (result) => (result.outcome === 'added' || result.outcome === 'skipped') && !result.photoId,
-      ).length,
-    };
+        ],
+        failed: results.filter((result) => result.outcome.startsWith('failed')).length,
+        unidentified: results.filter(
+          (result) =>
+            (result.outcome === 'added' || result.outcome === 'skipped') && !result.photoId,
+        ).length,
+      };
+    } finally {
+      // 묶음이 시작되지 않고 끝났으면(취소·거부·오류·빈 선택) 깔아 둔 줄을 지움
+      if (prepared) uploadStatusStore.cancelPrepare(targetBunchId);
+    }
   };
 
   return { start };

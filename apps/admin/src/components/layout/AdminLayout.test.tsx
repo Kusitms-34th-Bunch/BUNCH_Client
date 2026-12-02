@@ -50,15 +50,15 @@ describe('AdminLayout', () => {
     const links = within(nav).getAllByRole('link');
 
     expect(links.map((link) => link.textContent)).toEqual([
-      '회원 조회 및 정지',
       '신고 조회 및 처리 12',
+      '회원・번치 관리',
       '번치 스팟 관리',
     ]);
     expect(within(nav).getByRole('link', { name: '신고 조회 및 처리 12' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(within(nav).getByRole('link', { name: '회원 조회 및 정지' })).not.toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: '회원・번치 관리' })).not.toHaveAttribute(
       'aria-current',
     );
   });

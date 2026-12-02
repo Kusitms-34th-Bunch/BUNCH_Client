@@ -7,6 +7,7 @@ export * from './calendar';
 export * from './calendarItem';
 export * from './checkbox';
 export * from './colorBadge';
+export * from './descriptionRadioCard';
 export * from './dialog';
 export * from './header';
 export * from './iconButton';
