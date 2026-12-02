@@ -11,8 +11,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { isReducedMotion } from '../reduced-motion';
 import type { TabId } from '../tabs/tabs';
+import { isReducedMotion } from '../reduced-motion';
 import { type NativeToast as Toast, toastStore } from './toast-store';
 
 // 디자인 시스템 Toast와 같은 값(RN은 CSS 변수 미지원, packages/design-system/src/components/core/toast/Toast.tsx·tokens.css)

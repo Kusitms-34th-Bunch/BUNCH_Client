@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import { AppState } from 'react-native';
-import { isWebReady, reloadCover } from '../splash/state';
 import { shellTrail } from '../sentry/shell-trail';
+import { isWebReady, reloadCover } from '../splash/state';
 import { type TabId } from '../tabs/tabs';
 import { isVisibleWebView } from './visible-web-view';
 

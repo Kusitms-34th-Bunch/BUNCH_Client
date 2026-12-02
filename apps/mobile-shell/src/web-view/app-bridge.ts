@@ -1,5 +1,3 @@
-import { bridge, createWebView } from '@webview-bridge/react-native';
-import { Platform, Share } from 'react-native';
 import {
   appPostMessageSchema,
   nativeTabEventSchema,
@@ -7,9 +5,14 @@ import {
   shareParamsSchema,
   type AppBridgeMethods,
 } from '@app/bridge';
-import { saveImagesToAlbum } from '../photos/album-save';
+import { bridge, createWebView } from '@webview-bridge/react-native';
+import { Platform, Share } from 'react-native';
 import { getAppVersion } from '../app-version';
 import { copyToClipboard, readClipboard } from '../clipboard/clipboard';
+import { loginBackgroundStore } from '../login-background/login-background-store';
+import { getPermissionStatus, openAppSettings, requestPermission } from '../permissions';
+import { saveImagesToAlbum } from '../photos/album-save';
+import { startPickedPhotoUpload } from '../photos/background-upload';
 import { pickGalleryImage } from '../photos/gallery-image';
 import {
   capturePhoto,
@@ -17,8 +20,6 @@ import {
   readPickedPhoto,
   releasePickedPhotos,
 } from '../photos/gallery-upload';
-import { loginBackgroundStore } from '../login-background/login-background-store';
-import { getPermissionStatus, openAppSettings, requestPermission } from '../permissions';
 import { getPushDeviceRegistration, getPushInstallationId } from '../push/push-device';
 import { pushOpenStore } from '../push/push-open-store';
 import {
@@ -32,7 +33,6 @@ import { authorizeApple, socialLogin } from '../social-login/social-login';
 import { markWebReady, reloadCover } from '../splash/state';
 import { isTabId } from '../tabs/tabs';
 import { tabsStore } from '../tabs/tabs-store';
-import { startPickedPhotoUpload } from '../photos/background-upload';
 import { hapticBridge } from './bridge-haptics';
 import { tabBridge } from './bridge-tabs';
 import { settleSwipeBack } from './swipe-back';

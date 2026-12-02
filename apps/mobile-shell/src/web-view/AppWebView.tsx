@@ -10,19 +10,19 @@ import { BackHandler, Linking, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { incomingLinkStore } from '../links/incoming-link-store';
 import { insetsHold } from '../screen-switch';
-import { buildSafeAreaScript } from './safe-area-script';
+import { shellTrail } from '../sentry/shell-trail';
 import { forceWebReady, markTabWebViewLoading, reloadCover } from '../splash/state';
-import { WebLoadError } from './WebLoadError';
 import { type TabId } from '../tabs/tabs';
 import { tabsStore } from '../tabs/tabs-store';
-import { blocksBackNavigation, isAppWebUrl } from './web-url';
-import { WEB_URL, toAppWebUrl } from './app-web-url';
 import { WebView } from './app-bridge';
-import { shellTrail } from '../sentry/shell-trail';
+import { WEB_URL, toAppWebUrl } from './app-web-url';
 import { handleContentProcessTerminated } from './content-process';
+import { buildSafeAreaScript } from './safe-area-script';
 import { attachSwipeBack } from './swipe-back';
 import { shellUserAgentName } from './user-agent';
 import { floatingButtons, isVisibleWebView } from './visible-web-view';
+import { blocksBackNavigation, isAppWebUrl } from './web-url';
+import { WebLoadError } from './WebLoadError';
 
 /** 쉘의 모든 화면이 쓰는 WebView. 출처 제한·Safe Area·뒤로가기·오류 화면 설정 포함 */
 // 다른 탭의 경로를 연 WebView가 그 탭의 네이티브 버튼을 건드리지 않게 탭 ID를 알려 줌

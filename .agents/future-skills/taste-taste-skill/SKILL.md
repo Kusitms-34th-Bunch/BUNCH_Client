@@ -393,10 +393,10 @@ These are tools, not defaults. Use them when the design read calls for them. **N
 
 ```tsx
 'use client';
-import { useRef, useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from 'motion/react';
+import { useRef, useEffect } from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -455,10 +455,10 @@ Critical points: `start: "top top"`, `pin: true`, every card except the last is 
 
 ```tsx
 'use client';
-import { useRef, useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from 'motion/react';
+import { useRef, useEffect } from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
 
