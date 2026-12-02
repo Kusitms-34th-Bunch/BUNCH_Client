@@ -28,7 +28,6 @@ export * from './commentComposer';
 export * from './commentInput';
 export * from './commentItem';
 export * from './deleteButton';
-export * from './descriptionRadioCard';
 export * from './entryCard';
 export * from './errorBanner';
 export * from './feedBundleCard';
