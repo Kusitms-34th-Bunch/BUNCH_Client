@@ -137,7 +137,9 @@ const createReports = (index: number, startAt: Date): ReportItem[] => {
 };
 
 const suspensionOf = (index: number, startAt: Date): Suspension => {
-  const days = DAYS[index % DAYS.length] ?? 30;
+  // 영구 정지(null)는 그대로 두고 칸이 없을 때만 30일
+  const picked = DAYS[index % DAYS.length];
+  const days = picked === undefined ? 30 : picked;
   return {
     startAt: startAt.toISOString(),
     endAt: days === null ? null : suspensionEndDate(startAt, days).toISOString(),
