@@ -61,6 +61,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         ? '사진함에서 다시 시도할 수 있어요'
         : '사진함에 들어갔어요'
       : `${props.total}장 중 ${props.settled}장`;
+  // 실패 빨강은 늘 검은 아일랜드에서만. 잠금 화면 카드는 바탕이 밝게 그려지는 OS에서도 읽히게 시스템 글자색(문구로 실패 전달)
   const titleColor = props.finished && props.failed > 0 ? fail : primary;
   // VoiceOver: 진행 원·기호 대신 읽을 문구(숫자 「5/12」를 슬래시로 읽지 않게)
   // 응답받은 수(settled)에는 실패도 들어 있어 올린 수와 실패 수를 나눠 읽음
@@ -151,11 +152,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
   const texts = (
     <VStack alignment="leading" spacing={2}>
       <Text
-        modifiers={[
-          font({ size: 14, weight: 'semibold' }),
-          foregroundStyle(titleColor),
-          lineLimit(1),
-        ]}
+        modifiers={[font({ size: 14, weight: 'semibold' }), foregroundStyle(primary), lineLimit(1)]}
       >
         {title}
       </Text>
