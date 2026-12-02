@@ -709,6 +709,48 @@ describe('KeyboardViewport', () => {
     }
   });
 
+  it('입력란 보이기가 시작한 부드러운 스크롤이 한 이벤트에 크게 보고돼도 원래 목표로 이어 감', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    try {
+      const viewport = stubViewport(window.innerHeight);
+      const { container } = render(
+        <main>
+          <input aria-label="닉네임" />
+          <input aria-label="출생연도" />
+          <KeyboardViewport />
+        </main>,
+      );
+      const main = container.querySelector('main')!;
+      const [first, second] = [...container.querySelectorAll<HTMLElement>('input')];
+      first!.focus();
+      viewport.height = window.innerHeight - 300;
+      act(() => void viewport.dispatchEvent(new Event('resize')));
+      await act(() => vi.advanceTimersByTimeAsync(320));
+
+      // 다 열린 본문(아래 경계 400)보다 100px 가려진 입력란 → 목표 116
+      vi.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 400 } as DOMRect);
+      vi.spyOn(second!, 'getBoundingClientRect').mockReturnValue({
+        top: 440,
+        bottom: 500,
+      } as DOMRect);
+      main.scrollTop = 0;
+      const scrollTo = vi.fn();
+      main.scrollTo = scrollTo as typeof main.scrollTo;
+      act(() => second!.focus());
+      await act(() => vi.advanceTimersByTimeAsync(20));
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 116, behavior: 'smooth' });
+
+      // 앱이 시작한 스크롤이 한 이벤트에 30px로 보고됨
+      main.scrollTop = 30;
+      act(() => void main.dispatchEvent(new Event('scroll')));
+
+      expect(main.scrollTop).toBe(0);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 116, behavior: 'smooth' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('열림이 끝나 본문이 줄어도 시작할 때 이미 보이게 했으면 다시 스크롤하지 않음', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     try {

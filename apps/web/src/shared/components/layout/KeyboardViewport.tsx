@@ -35,7 +35,11 @@ const reducedMotion = () =>
  * `shrink`: 곧 줄어들 본문 아래 경계(앱 틀 높이를 끝에 줄이는 열림에서 시작할 때 미리 맞춤)
  * `smooth`: 열린 채 입력란을 옮기거나 키보드 높이만 바뀔 때 부드럽게(한 번에 옮기면 툭 튐, #678). 열림과 함께 미리 맞출 때는 즉시
  */
+// 입력란 보이기가 마지막으로 시작한 부드러운 스크롤의 목표(iOS 한 번 이동을 되돌릴 때 이 목표로 이어 감)
+let smoothGoal: { main: HTMLElement; top: number } | null = null;
+
 const revealFocused = (shrink = 0, smooth = true) => {
+  smoothGoal = null;
   // 확대해 읽는 중에는 시점을 입력란으로 되돌리지 않음
   if (window.visualViewport && window.visualViewport.scale > 1.01) return;
   const active = document.activeElement;
@@ -52,6 +56,7 @@ const revealFocused = (shrink = 0, smooth = true) => {
   // 지금 위치 기준 절대 목표라 부드럽게 움직이는 도중 다시 불려도 겹쳐 더하지 않음
   const top = main.scrollTop + delta;
   if (smooth && !reducedMotion() && typeof main.scrollTo === 'function') {
+    smoothGoal = { main, top };
     main.scrollTo({ top, behavior: 'smooth' });
   } else main.scrollTop = top;
 };
@@ -308,8 +313,10 @@ export function KeyboardViewport() {
       if (Math.abs(to - last) < NATIVE_JUMP_PX) return;
       jump = null;
       main.scrollTop = last;
-      if (typeof main.scrollTo === 'function') main.scrollTo({ top: to, behavior: 'smooth' });
-      else main.scrollTop = to;
+      // 앱이 시작한 스크롤이 크게 보고된 경우에도 원래 목표를 잃지 않게, 입력란 보이기 목표가 있으면 그쪽으로 이어 감
+      const goal = smoothGoal?.main === main ? smoothGoal.top : to;
+      if (typeof main.scrollTo === 'function') main.scrollTo({ top: goal, behavior: 'smooth' });
+      else main.scrollTop = goal;
     };
     // iOS 쉘은 키보드가 움직이기 직전 덮는 높이·시간을 알려 줌(늦게 오는 보이는 높이 대신 이 값으로 같은 시간에 시작)
     // 쓸어 닫기처럼 초점이 그대로인 닫힘도 잡음. 이전 쉘·브라우저는 알림이 없어 보이는 높이·초점으로 맞춤
