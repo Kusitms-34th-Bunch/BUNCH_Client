@@ -59,6 +59,25 @@ export const Playground: Story = {
 };
 
 // 모달 바깥 Sonner 접근 제한 재현용
+/** 확인이 warning(빨강)이면 취소는 tertiary(흰 바탕·테두리) 짝(어드민 노출 중지 Figma 8377:126554) */
+export const WarningConfirm: Story = {
+  render: () => (
+    <Dialog.Root open onOpenChange={() => {}}>
+      <Dialog.Content>
+        <Dialog.Title>노출을 중지할까요?</Dialog.Title>
+        <Dialog.Description>
+          중지하면 피드에서 바로 사라지고 '종료' 탭으로 옮겨져요. 이미 콕한 번치의 장소는 그대로
+          남아요.
+        </Dialog.Description>
+        <Dialog.Footer>
+          <Dialog.Cancel variant="tertiary">취소</Dialog.Cancel>
+          <Dialog.Confirm variant="warning">중지하기</Dialog.Confirm>
+        </Dialog.Footer>
+      </Dialog.Content>
+    </Dialog.Root>
+  ),
+};
+
 export const ToastWhileOpen: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: () => (
