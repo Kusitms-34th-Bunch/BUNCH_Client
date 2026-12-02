@@ -168,7 +168,7 @@ const Body = ({ className, ...props }: DrawerBodyProps) => {
       tabIndex={0}
       // 스크롤바는 얇게(2026-12-01 사용자 요청)
       className={cn(
-        'pt-s12 pb-s14 px-padding-p16 focus-visible:outline-border-brand min-h-0 flex-1 overflow-y-auto scrollbar-thin outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+        'pt-s12 pb-s14 px-padding-p16 focus-visible:outline-border-brand min-h-0 flex-1 overflow-y-auto scrollbar-thin outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2',
         className,
       )}
       {...props}
