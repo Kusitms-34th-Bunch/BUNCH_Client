@@ -67,7 +67,7 @@
 
 ### 임시 동작 (API 연결 전)
 
-- [ ] 가짜 요청: TanStack Query로 임시 데이터를 약간 늦게 돌려준다. 상태·검색·정렬·페이지는 가짜 요청 안에서 계산한다(`src/api/fake.ts`의 공통 필터·정렬). 해제는 가짜 데이터의 상태를 바꾸고 그 탭 목록·상세와 탭 건수를 갱신한다. key는 `queries/keys.ts`, options·mutation은 `queries/suspensions.ts`.
+- [ ] 가짜 요청: TanStack Query로 임시 데이터를 약간 늦게 돌려준다. 상태·검색·정렬·페이지는 가짜 요청 안에서 계산한다(`src/api/fake.ts`의 공통 필터·정렬). 해제는 가짜 데이터의 상태를 바꾸고 그 탭 목록·상세와 탭 건수를 갱신한다. key는 `src/queries/keys.ts`, options·mutation은 `src/queries/suspensions.ts`. 정지를 해제하면 신고 상세도 다시 받는다.
 - [ ] API가 나오면 `src/api/members.ts`·`bunches.ts`·`suspensions.ts`의 요청 함수 본문을 바꾼다(조회는 `signal`을 받음). 서버 응답 모양이 지금 타입과 다르면 요청 함수 안에서 바꿔 화면은 그대로 둔다.
 
 ## 상태

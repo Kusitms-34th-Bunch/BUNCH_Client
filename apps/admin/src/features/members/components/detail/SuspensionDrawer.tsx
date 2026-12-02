@@ -3,14 +3,14 @@ import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import type { SuspensionTab } from '../../model';
-import { bunchDetailModel, memberDetailModel } from '../../lib/detailModel';
 import {
   bunchDetailQueryOptions,
   memberDetailQueryOptions,
   useUnsuspendBunchMutation,
   useUnsuspendMemberMutation,
-} from '../../queries/suspensions';
+} from '@/queries/suspensions';
+import type { SuspensionTab } from '../../model';
+import { bunchDetailModel, memberDetailModel } from '../../lib/detailModel';
 import { SuspensionDetailView } from './SuspensionDetailView';
 import { SuspensionReportsView } from './SuspensionReportsView';
 

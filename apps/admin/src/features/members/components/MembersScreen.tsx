@@ -10,6 +10,12 @@ import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
+import {
+  bunchesQueryOptions,
+  membersQueryOptions,
+  suspensionCountsQueryOptions,
+  useSuspensionSearchCheck,
+} from '@/queries/suspensions';
 import { WITHDRAWN_NAME } from '../lib/detailModel';
 import {
   BUNCH_STATUS_COLOR,
@@ -21,12 +27,6 @@ import {
   SUSPENSION_TABS,
   type SuspensionTab,
 } from '../model';
-import {
-  bunchesQueryOptions,
-  membersQueryOptions,
-  suspensionCountsQueryOptions,
-  useSuspensionSearchCheck,
-} from '../queries/suspensions';
 import { toSuspensionsView, type SuspensionsSearch } from '../search';
 import { SuspensionDrawer, type SuspensionTarget } from './detail/SuspensionDrawer';
 import { SuspensionTable, type SuspensionTableRow } from './SuspensionTable';

@@ -1,4 +1,3 @@
-import { toast } from '@app/design-system';
 import {
   keepPreviousData,
   queryOptions,
@@ -7,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   AutoClosedError,
   getPendingReportCount,
@@ -15,12 +14,11 @@ import {
   getReports,
   processReport,
   unhideReport,
-  type AutoClose,
   type ProcessReportInput,
   type ReportsParams,
 } from '@/api/reports';
-import { TEMPORARY_ERROR } from '@/lib/messages';
-import { reportsKeys } from './keys';
+import { AUTO_CLOSED_TEXT, TEMPORARY_ERROR } from '@/lib/messages';
+import { reportsKeys, suspensionKeys } from './keys';
 
 // 검색 확인으로 받은 목록을 바로 다시 받지 않게 잠깐 새것으로 봄
 const LIST_STALE_MS = 5_000;
@@ -66,6 +64,7 @@ export const reportDetailQueryOptions = (id: string | null) =>
 /**
  * 처리·숨김 해제 뒤 목록·탭 건수·사이드바 건수와 상세 전체를 다시 받음
  * 이용 정지는 같은 번치·작성자의 다른 신고도 함께 「조치」로 바꾸므로 그 상세 캐시도 낡지 않게 details 전체
+ * 정지 대상(회원・번치 관리)도 다시 받음: 이용 정지는 목록·탭 건수를, 처리 결과는 상세의 받은 신고·신고 내역을 바꿈
  */
 const useInvalidateReports = () => {
   const queryClient = useQueryClient();
@@ -74,6 +73,7 @@ const useInvalidateReports = () => {
       queryClient.invalidateQueries({ queryKey: reportsKeys.lists() }),
       queryClient.invalidateQueries({ queryKey: reportsKeys.pendingCount() }),
       queryClient.invalidateQueries({ queryKey: reportsKeys.details() }),
+      queryClient.invalidateQueries({ queryKey: suspensionKeys.all }),
     ]);
 };
 
@@ -90,60 +90,67 @@ export const useRefreshReportLists = () => {
 };
 
 /**
- * 신고 상세(기능명세 9.3.4·9.3.8·9.3.11). 처음 열면 서버가 「접수」를 「검토 중」으로 바꾸므로(9.3.1 로직 3)
- * 받을 때마다 목록·사이드바 건수만 다시 받게 함
+ * 신고 상세(기능명세 9.3.4·9.3.8·9.3.11). 서버가 상세 조회 때 「접수」를 「검토 중」으로 바꾸므로(9.3.1 로직 3)
+ * - Drawer가 열려 있을 때만 받음: 닫힌 상세가 다른 무효화로 다시 받아져 서버 상태가 바뀌지 않게
+ * - 열고 나서 처음 받은 결과(응답이든 실패든, 서버는 이미 바꿨을 수 있음)에서만 목록·사이드바 건수를 다시 받음.
+ *   응답이 Drawer를 닫은 뒤에 와도 받음.
+ *   처리 뒤 상세를 다시 받는 것은 처리 mutation이 목록까지 함께 다시 받으므로 여기서 또 받지 않음
  */
-export const useReportDetail = (id: string | null) => {
+export const useReportDetail = (id: string | null, open: boolean) => {
   const queryClient = useQueryClient();
-  const query = useQuery(reportDetailQueryOptions(id));
-  // 응답을 받았을 때뿐 아니라 실패로 끝났을 때도(서버는 이미 바꿨을 수 있음)
-  const { dataUpdatedAt, errorUpdatedAt } = query;
+  const query = useQuery({ ...reportDetailQueryOptions(id), enabled: open });
+  const latest = Math.max(query.dataUpdatedAt, query.errorUpdatedAt);
+  // 연 상세마다 기준 시각(열 때 이미 있던 결과)과 목록을 다시 받았는지
+  // 닫아도 비우지 않음: 응답이 닫은 뒤에 와도(서버는 이미 바꿨음) 그때 목록을 다시 받게
+  const sessionRef = useRef<{ id: string; baseline: number; refreshed: boolean } | null>(null);
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (dataUpdatedAt === 0 && errorUpdatedAt === 0) return;
+    const opening = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (id === null) {
+      sessionRef.current = null;
+      return;
+    }
+    const session = sessionRef.current;
+    // 새로 열면 새 기준. 같은 상세의 앞 응답을 아직 기다리는 중이면 그 세션을 이어 감
+    const waitingSame = session?.id === id && !session.refreshed;
+    if (open && (opening || session?.id !== id) && !waitingSame) {
+      sessionRef.current = { id, baseline: latest, refreshed: false };
+      return;
+    }
+    if (!session || session.id !== id || session.refreshed || latest <= session.baseline) return;
+    session.refreshed = true;
     void queryClient.invalidateQueries({ queryKey: reportsKeys.lists() });
     void queryClient.invalidateQueries({ queryKey: reportsKeys.pendingCount() });
-  }, [dataUpdatedAt, errorUpdatedAt, queryClient]);
+  }, [open, id, latest, queryClient]);
   return query;
 };
 
-const AUTO_CLOSED_TEXT: Record<AutoClose, string> = {
-  author_deleted: '작성자가 삭제해 자동으로 조치 처리됐어요.',
-  author_withdrawn: '작성자가 탈퇴해 자동으로 조치 처리됐어요.',
-  bunch_deleted: '번치가 삭제돼 자동으로 조치 처리됐어요.',
-};
-
 /**
- * 신고 처리(숨김·삭제·기각·이용 정지). 성공·자동 조치 모두 목록과 상세를 다시 받음
- * 보는 사이 자동 조치됐으면 처리하지 않고 안내 토스트(기능명세 9.3.3 예외), 그 밖의 실패는 공통 오류 토스트
+ * 신고 처리(숨김·삭제·기각·이용 정지). 성공·실패 모두 다시 받음
+ * 실패해도 받는 이유: 자동 조치(AutoClosedError)나 이미 처리된 신고처럼 화면이 낡았을 수 있음(data-layer 「완료 시 성공·실패 무관 갱신」)
+ * 실패 안내는 공통 처리(`meta.errorMessage`): 자동 조치면 그 사유, 그 밖에는 공통 오류
+ * 실패 뒤 화면 상태(확인창 닫기 등)만 화면이 mutate의 onError에서 정함
  */
 export const useProcessReportMutation = () => {
   const invalidate = useInvalidateReports();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: ProcessReportInput }) =>
       processReport(id, input),
-    onSuccess: () => invalidate(),
-    onError: (error) => {
-      // 자동 조치는 요청 함수가 서버 응답(코드)을 AutoClosedError로 바꿔 줌(src/api/reports.ts)
-      if (error instanceof AutoClosedError) {
-        toast(AUTO_CLOSED_TEXT[error.reason]);
-        return invalidate();
-      }
-      // 실패해도 다시 받음(이미 처리된 신고처럼 화면이 낡았을 수 있음, data-layer 「완료 시 성공·실패 무관 갱신」)
-      toast(TEMPORARY_ERROR);
-      return invalidate();
+    meta: {
+      errorMessage: (error) =>
+        error instanceof AutoClosedError ? AUTO_CLOSED_TEXT[error.reason] : TEMPORARY_ERROR,
     },
+    onSettled: () => invalidate(),
   });
 };
 
-/** 숨김 해제(기능명세 9.3.5 로직 3) */
+/** 숨김 해제(기능명세 9.3.5 로직 3). 성공·실패 모두 다시 받음 */
 export const useUnhideReportMutation = () => {
   const invalidate = useInvalidateReports();
   return useMutation({
     mutationFn: (id: string) => unhideReport(id),
-    onSuccess: () => invalidate(),
-    onError: () => {
-      toast(TEMPORARY_ERROR);
-      return invalidate();
-    },
+    meta: { errorMessage: TEMPORARY_ERROR },
+    onSettled: () => invalidate(),
   });
 };

@@ -9,6 +9,7 @@ import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_REASON_LABEL, REPORT_STATUS_LABEL, TARGET_LABEL } from '@/lib/reportLabels';
+import { reportsQueryOptions, useReportSearchCheck } from '@/queries/reports';
 import {
   EMPTY_FILTER_TEXT,
   EMPTY_TAB_TEXT,
@@ -19,7 +20,6 @@ import {
   REPORT_STATUSES,
   REPORT_TARGETS,
 } from '../model';
-import { reportsQueryOptions, useReportSearchCheck } from '../queries/reports';
 import { toReportsParams, type ReportsSearch } from '../search';
 import { ReportDrawer } from './detail/ReportDrawer';
 import { ReportsTable } from './ReportsTable';
