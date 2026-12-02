@@ -10,7 +10,7 @@
     "test": "node --test rules/*.test.js"
   },
   "dependencies": {
-    "@tanstack/eslint-plugin-query": "^5.101.2"
+    "@tanstack/eslint-plugin-query": "^5.108.0"
   },
   "devDependencies": {
     "eslint": "catalog:",
