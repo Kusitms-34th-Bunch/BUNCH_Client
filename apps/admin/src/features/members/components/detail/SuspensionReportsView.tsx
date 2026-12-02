@@ -1,19 +1,15 @@
 import { ColorBadge } from '@app/design-system';
 import { Dropdown } from '@app/design-system/admin';
 import { useId, useState } from 'react';
+import type { SuspensionDetailModel } from '../../lib/detailModel';
 import { formatDateTime, formatDateTimeParts } from '../../lib/format';
-import { memberIdLine } from '../../lib/memberText';
 import {
-  MEMBER_STATUS_COLOR,
-  MEMBER_STATUS_LABEL,
   REPORT_REASON_LABEL,
   REPORT_REASONS,
   REPORT_STATUS_COLOR,
   REPORT_STATUS_LABEL,
   REPORT_STATUSES,
-  ROLE_LABEL,
   TARGET_LABEL,
-  type MemberDetail,
 } from '../../model';
 
 const Bar = () => (
@@ -22,18 +18,19 @@ const Bar = () => (
   </span>
 );
 
-export type MemberReportsViewProps = { member: MemberDetail };
+export type SuspensionReportsViewProps = { model: SuspensionDetailModel };
 
-/** 회원 신고 내역(기능명세 9.2.7): 회원 정보 · 처리 상태·신고 사유 필터 · 신고 카드 목록(최신순) */
-export function MemberReportsView({ member }: MemberReportsViewProps) {
+/** 회원·번치 신고 내역(화면설계서 6-2-1·6-5-1): 요약 · 처리 상태·신고 사유 필터 · 신고 카드 목록(최신순) */
+export function SuspensionReportsView({ model }: SuspensionReportsViewProps) {
+  const { reports: allReports } = model;
   const id = useId();
   const [status, setStatus] = useState('all');
   const [reason, setReason] = useState('all');
 
   const countOf = (value: string) =>
     value === 'all'
-      ? member.reports.length
-      : member.reports.filter((report) => report.status === value).length;
+      ? allReports.length
+      : allReports.filter((report) => report.status === value).length;
   const statusItems = [
     { value: 'all', label: `전체(${countOf('all')})` },
     ...REPORT_STATUSES.map((item) => ({
@@ -45,28 +42,22 @@ export function MemberReportsView({ member }: MemberReportsViewProps) {
     { value: 'all', label: '전체' },
     ...REPORT_REASONS.map((item) => ({ value: item, label: REPORT_REASON_LABEL[item] })),
   ];
-  const reports = member.reports.filter(
+  const reports = allReports.filter(
     (report) =>
       (status === 'all' || report.status === status) &&
       (reason === 'all' || report.reason === reason),
   );
-  const bunchText = member.bunches
-    .map((bunch) => `${bunch.name}(${ROLE_LABEL[bunch.role]})`)
-    .join(', ');
 
   return (
     <div className="gap-s13 flex flex-col">
       <div className="bg-surface-secondary rounded-r5 px-padding-p8 py-padding-p5 gap-s3 flex flex-col">
         <p className="gap-s3 flex items-start">
-          <span className="typography-heading-1-semibold text-text-primary">{member.nickname}</span>
-          <ColorBadge variant="weak" color={MEMBER_STATUS_COLOR[member.memberStatus]}>
-            {MEMBER_STATUS_LABEL[member.memberStatus]}
+          <span className="typography-heading-1-semibold text-text-primary">{model.title}</span>
+          <ColorBadge variant="weak" color={model.badge.color}>
+            {model.badge.label}
           </ColorBadge>
         </p>
-        <p className="typography-body-4-regular text-text-tertiary">
-          {memberIdLine(member)}
-          {bunchText ? ` ・ ${bunchText}` : null}
-        </p>
+        <p className="typography-body-4-regular text-text-tertiary">{model.reportsSummary}</p>
       </div>
       <div className="gap-s6 flex flex-col">
         <div className="gap-s3 flex items-end">
@@ -97,14 +88,18 @@ export function MemberReportsView({ member }: MemberReportsViewProps) {
             />
           </div>
         </div>
-        {/* 필터 결과 건수는 바뀔 때 읽힘. 0건 문구는 디자인·명세가 없어 임시 */}
+        {/* 필터 결과 건수는 바뀔 때 읽힘. 0건 문구는 기능명세 9.2.5 예외(전체 0건은 보존 기간이 지나 파기된 경우) */}
         <p
           role="status"
           className={
             reports.length === 0 ? 'typography-body-3-regular text-text-quaternary' : 'sr-only'
           }
         >
-          {reports.length === 0 ? '해당하는 신고가 없어요.' : `신고 ${reports.length}건`}
+          {allReports.length === 0
+            ? '받은 신고가 없어요.'
+            : reports.length === 0
+              ? '조건에 맞는 신고가 없어요.'
+              : `신고 ${reports.length}건`}
         </p>
         <ul aria-label="신고 목록" className="gap-s4 flex flex-col">
           {reports.map((report) => (

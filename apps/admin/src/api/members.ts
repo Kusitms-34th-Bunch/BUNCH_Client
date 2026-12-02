@@ -1,88 +1,64 @@
-// TODO(API 연결 전 임시, #649): 회원 API가 나오면 요청 함수 본문만 실제 요청으로 교체(members.spec.md 「임시 동작」)
+// TODO(API 연결 전 임시, #661): 회원 API가 나오면 요청 함수 본문만 실제 요청으로 교체(members.spec.md 「임시 동작」)
 import { suspensionEndDate } from '@/lib/date';
-
-// 요청·응답 모양(서버 계약). 화면 문구·색은 features/members/model.ts
-// 값 이름은 API가 나오면 서버 코드에 맞춤(members.spec.md 「API 계약」)
-export const REPORT_STATUSES = ['received', 'reviewing', 'actioned', 'dismissed'] as const;
-export type ReportStatus = (typeof REPORT_STATUSES)[number];
-
-export const REPORT_REASONS = ['spam', 'inappropriate', 'harassment', 'privacy', 'etc'] as const;
-export type ReportReason = (typeof REPORT_REASONS)[number];
+import type {
+  BunchRole,
+  HistoryItem,
+  PastSuspension,
+  ReportItem,
+  ReportReason,
+  ReportStatus,
+  Suspension,
+  SuspensionPeriod,
+  SuspensionSort,
+  SuspensionStatus,
+} from './types';
+import { FAKE_REASON_TEXT, filterAndSortSuspensions, paginate, wait } from './fake';
 
 export type MemberStatus = 'active' | 'suspended' | 'withdrawn';
 export type SignupProvider = 'kakao' | 'google' | 'apple';
-export type ReportTarget = 'bundle' | 'comment' | 'reply' | 'bunch';
-export type BunchRole = 'owner' | 'admin' | 'member';
-/** 정지 기간: 7일·30일·영구 */
-export type SuspensionPeriod = 7 | 30 | 'permanent';
 
-/** 목록 한 줄(회원 한 명당 한 줄, 9.2.3 로직 2) */
+/** 목록 한 줄(정지 이력이 있는 회원 한 명당 한 줄, 화면설계서 6-1) */
 export type MemberRow = {
   id: string;
-  nickname: string;
-  /** 최근 신고 접수 일시(ISO) */
-  receivedAt: string;
-  /** 소속 번치 이름, 첫 항목이 신고된 번치 */
+  /** 해제 뒤 탈퇴한 회원이면 null(화면은 「탈퇴한 회원」 + 회원 ID) */
+  nickname: string | null;
+  /** 소속 번치 이름 */
   bunchNames: string[];
   memberStatus: MemberStatus;
-  /** 가장 최근 신고의 사유 */
-  latestReason: ReportReason;
-  /** 중복 포함 신고 건수 */
-  reportCount: number;
-  status: ReportStatus;
-};
-
-export type ReportItem = {
-  id: string;
-  reportedAt: string;
-  target: ReportTarget;
-  /** 신고 접수 때 저장한 콘텐츠 내용 */
-  content: string;
-  /** 원본이 그사이 삭제됨 */
-  contentDeleted: boolean;
-  reason: ReportReason;
-  /** 신고가 접수된(신고자가 속한) 번치 */
-  reporterBunch: string;
-  reporterNickname: string;
-  status: ReportStatus;
-  /** 조치된 신고의 조치 일시·내용 */
-  action?: { at: string; label: string } | undefined;
-};
-
-export type HistoryItem = { at: string; type: string; detail: string };
-
-export type Suspension = {
-  startAt: string;
-  /** 영구면 null */
-  endAt: string | null;
-  days: number | null;
-  reason: ReportReason;
+  /** 정지 중이면 지금 정지, 해제됐으면 마지막 정지 */
+  suspension: Suspension;
+  /** 해제됐으면 해제 일시(ISO), 정지 중이면 null */
+  releasedAt: string | null;
 };
 
 export type MemberDetail = {
   id: string;
-  nickname: string;
+  /** 해제 뒤 탈퇴한 회원이면 null */
+  nickname: string | null;
   profileImageUrl?: string | undefined;
   memberStatus: MemberStatus;
   provider: SignupProvider;
   /** 지금 정지 중일 때의 정지 정보 */
   suspension: Suspension | null;
-  /** 정지 이력 여부(「이용 정지 이력 없음」 표시용) */
-  hasSuspensionHistory: boolean;
+  /** 해제된 마지막 정지(정지 중이면 null) */
+  lastSuspension: PastSuspension | null;
+  /** 지금까지 정지된 횟수 */
+  suspensionCount: number;
   bunches: { name: string; role: BunchRole }[];
   /** 최신순 신고 목록 */
   reports: ReportItem[];
-  /** 같은 번치가 같은 대상을 다시 신고한 건수(9.2.5 로직 3) */
+  /** 같은 번치가 같은 대상을 다시 신고한 건수 */
   duplicateCount: number;
+  /** 신고받은 글을 스스로 삭제한 횟수(참고용) */
+  selfDeletedCount: number;
   /** 최신순 처리 이력 */
   history: HistoryItem[];
 };
 
 export type MembersParams = {
-  tab: ReportStatus;
-  reason: ReportReason | 'all';
+  status: SuspensionStatus;
   q: string;
-  sort: 'latest' | 'oldest';
+  sort: SuspensionSort;
   page: number;
   /** 한 페이지 행 수(창 높이에 맞춰 계산) */
   size: number;
@@ -92,139 +68,126 @@ export type MembersResult = {
   items: MemberRow[];
   total: number;
   pageCount: number;
-  /** 지금 신고 사유·검색어 조건에서의 탭별 건수 */
-  tabCounts: Record<ReportStatus, number>;
 };
 
 export type SuspendInput = { period: SuspensionPeriod; reason: ReportReason; memo: string };
 
-// 처리 이력 내용은 서버가 문장으로 준다고 보고 임시 데이터에서만 씀(화면 문구 REPORT_REASON_LABEL과 같은 값)
-const FAKE_REASON_TEXT: Record<ReportReason, string> = {
-  spam: '스팸',
-  inappropriate: '음란・부적절한 내용',
-  harassment: '괴롭힘・욕설',
-  privacy: '개인정보 노출',
-  etc: '기타',
-};
-
-const FAKE_DELAY_MS = 400;
-// 조회는 signal로 끊을 수 있게(실제 요청과 같은 시그니처)
-const wait = (signal?: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, FAKE_DELAY_MS);
-    signal?.addEventListener('abort', () => {
-      clearTimeout(timer);
-      reject(new DOMException('요청 취소', 'AbortError'));
-    });
-  });
-
-type FakeMember = MemberDetail & { status: ReportStatus };
-
 const NICKNAMES = [
-  '빵돌이',
-  '하람',
+  '야르렁',
+  '광고왕',
+  '수아',
+  '은지',
+  '도윤',
+  '하준',
+  '서연',
+  '태오',
   '경진',
   '지아',
   '은우',
   '민수',
   '소희',
-  '야르르',
-  '도윤',
-  '서연',
-  '하준',
+  '하람',
   '지우',
   '예린',
   '시우',
   '유나',
   '건우',
   '다은',
-  '현우',
-  '수아',
-  '태오',
 ];
-const BUNCHES = ['퇴근런클럽', '빵순이들', '여행가조', '주말산책', '성수 빵지순례'];
-const REASONS: ReportReason[] = [
-  'spam',
-  'spam',
-  'harassment',
-  'etc',
-  'harassment',
-  'privacy',
-  'harassment',
-  'inappropriate',
-];
-const STATUSES: ReportStatus[] = [
-  'received',
-  'received',
-  'received',
-  'reviewing',
-  'actioned',
-  'received',
-  'dismissed',
-  'received',
-];
-const PROVIDERS: SignupProvider[] = ['apple', 'kakao', 'google'];
+const BUNCHES = ['빵순이들', '성수러버', '광고번치24', '여행가조', '주말산책', '퇴근런클럽'];
+const REASONS: ReportReason[] = ['harassment', 'spam', 'inappropriate', 'harassment', 'etc'];
+const DAYS: (number | null)[] = [30, null, 7, 30, 7, 30];
+const PROVIDERS: SignupProvider[] = ['kakao', 'google', 'apple'];
+const REPORT_CONTENTS = ['"진짜 못생겼다ㅋㅋ 이런 걸 왜 올리냐"', '"그 번치 사람들 다 이상함"'];
+// 앞 13명은 정지 중(여러 페이지 확인용), 나머지 7명은 해제됨, 마지막 한 명은 해제 뒤 탈퇴
+const SUSPENDED_COUNT = 13;
+const WITHDRAWN_INDEX = 19;
 
-const createReports = (index: number, status: ReportStatus, reason: ReportReason) => {
-  const count = (index % 3) + 1 + (index === 2 ? 1 : 0);
-  const latest = new Date(2026, 10, 1, 15, 30);
-  latest.setHours(latest.getHours() - index * 21);
+const createReports = (index: number, startAt: Date): ReportItem[] => {
+  const count = (index % 4) + 2;
   return Array.from({ length: count }, (_, reportIndex): ReportItem => {
-    const reportedAt = new Date(latest);
-    reportedAt.setDate(reportedAt.getDate() - reportIndex * 2);
-    const reportStatus: ReportStatus = reportIndex === 0 ? status : 'actioned';
+    const reportedAt = new Date(startAt);
+    reportedAt.setHours(reportedAt.getHours() - reportIndex * 18 + (reportIndex === 0 ? 6 : 0));
+    // 첫 신고는 정지 뒤 접수(검토 중), 나머지는 정지 때 함께 처리됐거나 기각
+    const status: ReportStatus =
+      reportIndex === 0 ? 'reviewing' : reportIndex === count - 1 ? 'dismissed' : 'actioned';
     return {
-      id: `r-${index}-${reportIndex}`,
+      id: `mr-${index}-${reportIndex}`,
       reportedAt: reportedAt.toISOString(),
       target: reportIndex % 2 === 0 ? 'reply' : 'comment',
-      content: reportIndex === 0 ? '"너네 번치 다 알바지?"' : '"이런 걸 번들이라고 올리냐"',
-      contentDeleted: index === 4 && reportIndex === 0,
-      reason: reportIndex === 0 ? reason : 'harassment',
-      reporterBunch: BUNCHES[(index + reportIndex) % BUNCHES.length] ?? '여행가조',
+      content: REPORT_CONTENTS[reportIndex % REPORT_CONTENTS.length] ?? '',
+      contentDeleted: false,
+      reason: REASONS[(index + reportIndex) % REASONS.length] ?? 'etc',
+      reporterBunch: BUNCHES[(index + reportIndex + 1) % BUNCHES.length] ?? '여행가조',
       reporterNickname: NICKNAMES[(index + reportIndex + 3) % NICKNAMES.length] ?? '지아',
-      status: reportStatus,
+      status,
       action:
-        reportStatus === 'actioned' ? { at: reportedAt.toISOString(), label: '숨김' } : undefined,
+        status === 'actioned'
+          ? {
+              at: startAt.toISOString(),
+              label: reportIndex === 1 ? '숨김' : '정지 시 일괄 조치',
+            }
+          : undefined,
     };
   });
 };
 
-const createSeed = (): FakeMember[] =>
+const suspensionOf = (index: number, startAt: Date): Suspension => {
+  const days = DAYS[index % DAYS.length] ?? 30;
+  return {
+    startAt: startAt.toISOString(),
+    endAt: days === null ? null : suspensionEndDate(startAt, days).toISOString(),
+    days,
+    reason: REASONS[index % REASONS.length] ?? 'etc',
+  };
+};
+
+const suspendHistory = (suspension: Suspension): HistoryItem => ({
+  at: suspension.startAt,
+  type: suspension.days === null ? '영구 정지' : `이용 정지 ${suspension.days}일`,
+  detail: FAKE_REASON_TEXT[suspension.reason],
+});
+
+const createSeed = (): MemberDetail[] =>
   NICKNAMES.map((nickname, index) => {
-    const status = STATUSES[index % STATUSES.length] ?? 'received';
-    const reports = createReports(index, status, REASONS[index % REASONS.length] ?? 'etc');
-    const bunchCount = index % 5 === 4 ? 0 : (index % 3) + 1;
-    const bunches = BUNCHES.slice(index % 2, (index % 2) + bunchCount).map(
+    const startAt = new Date(2026, 10, 1, 14, 20);
+    startAt.setHours(startAt.getHours() - index * 31);
+    const current = suspensionOf(index, startAt);
+    const suspended = index < SUSPENDED_COUNT;
+    const bunchCount = index % 5 === 4 ? 0 : (index % 2) + 1;
+    const bunches = BUNCHES.slice(index % 3, (index % 3) + bunchCount).map(
       (name, bunchIndex): { name: string; role: BunchRole } => ({
         name,
-        role: bunchIndex === 1 ? 'admin' : 'member',
+        role: bunchIndex === 0 && index % 2 === 0 ? 'admin' : 'member',
       }),
     );
-    const history: HistoryItem[] = reports.flatMap((item) =>
-      item.action
-        ? [{ at: item.action.at, type: '신고 조치', detail: '댓글 숨김(괴롭힘・욕설)' }]
-        : [],
-    );
-    const suspended = status === 'actioned' && index % 2 === 0;
+    let lastSuspension: PastSuspension | null = null;
+    const history = [suspendHistory(current)];
+    if (!suspended) {
+      const releasedAt = new Date(startAt);
+      releasedAt.setDate(releasedAt.getDate() + (index % 2 === 0 ? 14 : (current.days ?? 30)));
+      // 영구 정지는 기간 만료로 풀리지 않음
+      const releaseMethod = index % 2 === 0 || current.days === null ? 'admin' : 'expired';
+      lastSuspension = { ...current, releasedAt: releasedAt.toISOString(), releaseMethod };
+      history.unshift({
+        at: releasedAt.toISOString(),
+        type: '이용 정지 해제',
+        detail: releaseMethod === 'admin' ? '관리자 해제' : '기간 만료',
+      });
+    }
     return {
-      id: `u_${10300 + index}`,
-      nickname,
-      memberStatus: index === 1 ? 'withdrawn' : suspended ? 'suspended' : 'active',
-      provider: PROVIDERS[index % PROVIDERS.length] ?? 'apple',
-      suspension: suspended
-        ? {
-            startAt: new Date(2026, 10, 1, 10, 0).toISOString(),
-            endAt: suspensionEndDate(new Date(2026, 10, 1), 30).toISOString(),
-            days: 30,
-            reason: 'harassment',
-          }
-        : null,
-      hasSuspensionHistory: suspended,
+      id: `u_${10293 + index * 7}`,
+      nickname: index === WITHDRAWN_INDEX ? null : nickname,
+      memberStatus: suspended ? 'suspended' : index === WITHDRAWN_INDEX ? 'withdrawn' : 'active',
+      provider: PROVIDERS[index % PROVIDERS.length] ?? 'kakao',
+      suspension: suspended ? current : null,
+      lastSuspension,
+      suspensionCount: 1,
       bunches,
-      reports,
-      duplicateCount: index === 2 ? 1 : 0,
+      reports: createReports(index, startAt),
+      duplicateCount: index % 3 === 0 ? 1 : 0,
+      selfDeletedCount: index % 4 === 0 ? 1 : 0,
       history,
-      status,
     };
   });
 
@@ -241,28 +204,24 @@ const findMember = (id: string) => {
   return member;
 };
 
-// 최근 신고가 접수된 번치를 맨 앞으로, 나머지는 소속 순서 유지(MemberRow.bunchNames 계약)
-const reportedBunchFirst = (names: string[], reported: string | undefined) =>
-  reported !== undefined && names.includes(reported)
-    ? [reported, ...names.filter((name) => name !== reported)]
-    : names;
-
-const toRow = (member: FakeMember): MemberRow => {
-  const latest = member.reports[0];
+const toRow = (member: MemberDetail): MemberRow | null => {
+  const suspension = member.suspension ?? member.lastSuspension;
+  if (suspension === null) return null;
   return {
     id: member.id,
     nickname: member.nickname,
-    receivedAt: latest?.reportedAt ?? new Date(0).toISOString(),
-    bunchNames: reportedBunchFirst(
-      member.bunches.map((bunch) => bunch.name),
-      latest?.reporterBunch,
-    ),
+    bunchNames: member.bunches.map((bunch) => bunch.name),
     memberStatus: member.memberStatus,
-    latestReason: latest?.reason ?? 'etc',
-    reportCount: member.reports.length,
-    status: member.status,
+    suspension,
+    releasedAt: member.suspension ? null : (member.lastSuspension?.releasedAt ?? null),
   };
 };
+
+const rowsOf = () => members.map(toRow).filter((row) => row !== null);
+
+/** 상태(전체·정지 중·해제됨)에 맞는 회원 수, 탭 건수에 씀 */
+export const countFakeMembers = (status: SuspensionStatus) =>
+  filterAndSortSuspensions(rowsOf(), status, 'latest').length;
 
 export async function getMembers(
   params: MembersParams,
@@ -270,28 +229,12 @@ export async function getMembers(
 ): Promise<MembersResult> {
   await wait(signal);
   const query = params.q.trim();
-  const filtered = members.filter(
-    (member) =>
-      (params.reason === 'all' || member.reports.some((item) => item.reason === params.reason)) &&
-      (query === '' || member.nickname.includes(query)),
+  const matched = rowsOf().filter((row) => query === '' || (row.nickname ?? '').includes(query));
+  return paginate(
+    filterAndSortSuspensions(matched, params.status, params.sort),
+    params.page,
+    params.size,
   );
-  const tabCounts = { received: 0, reviewing: 0, actioned: 0, dismissed: 0 };
-  for (const member of filtered) tabCounts[member.status] += 1;
-  const rows = filtered
-    .filter((member) => member.status === params.tab)
-    .map(toRow)
-    .sort((a, b) =>
-      params.sort === 'latest'
-        ? b.receivedAt.localeCompare(a.receivedAt)
-        : a.receivedAt.localeCompare(b.receivedAt),
-    );
-  const start = (params.page - 1) * params.size;
-  return {
-    items: rows.slice(start, start + params.size),
-    total: rows.length,
-    pageCount: Math.max(1, Math.ceil(rows.length / params.size)),
-    tabCounts,
-  };
 }
 
 export async function getMemberDetail(id: string, signal?: AbortSignal): Promise<MemberDetail> {
@@ -299,41 +242,32 @@ export async function getMemberDetail(id: string, signal?: AbortSignal): Promise
   return structuredClone(findMember(id));
 }
 
+/** 회원 이용 정지(신고 처리에서 부름, 화면설계서 5-4) */
 export async function createSuspension(id: string, input: SuspendInput): Promise<void> {
   await wait();
   const member = findMember(id);
   const now = new Date();
   const days = input.period === 'permanent' ? null : input.period;
   member.memberStatus = 'suspended';
-  member.hasSuspensionHistory = true;
+  member.suspensionCount += 1;
   member.suspension = {
     startAt: now.toISOString(),
     endAt: days === null ? null : suspensionEndDate(now, days).toISOString(),
     days,
     reason: input.reason,
   };
-  // 정지 뒤 이 회원의 신고는 「조치」(9.2.10 로직 3)
-  member.status = 'actioned';
-  member.reports = member.reports.map((item) =>
-    item.status === 'actioned'
-      ? item
-      : { ...item, status: 'actioned', action: { at: now.toISOString(), label: '이용 정지' } },
-  );
-  member.history.unshift({
-    at: now.toISOString(),
-    type: days === null ? '영구 정지' : `이용 정지 ${days}일`,
-    detail: FAKE_REASON_TEXT[input.reason],
-  });
+  member.lastSuspension = null;
+  member.history.unshift(suspendHistory(member.suspension));
 }
 
+/** 회원 이용 정지 해제(화면설계서 6-3) */
 export async function removeSuspension(id: string): Promise<void> {
   await wait();
   const member = findMember(id);
+  if (member.suspension === null) return;
+  const now = new Date().toISOString();
   member.memberStatus = 'active';
+  member.lastSuspension = { ...member.suspension, releasedAt: now, releaseMethod: 'admin' };
   member.suspension = null;
-  member.history.unshift({
-    at: new Date().toISOString(),
-    type: '이용 정지 해제',
-    detail: '관리자 해제',
-  });
+  member.history.unshift({ at: now, type: '이용 정지 해제', detail: '관리자 해제' });
 }

@@ -1,32 +1,19 @@
 import type { ColorBadgeColor } from '@app/design-system';
-import type {
-  BunchRole,
-  MemberStatus,
-  ReportReason,
-  ReportStatus,
-  ReportTarget,
-  SignupProvider,
-} from '@/api/members';
+import type { BunchStatus } from '@/api/bunches';
+import type { MemberStatus, SignupProvider } from '@/api/members';
+import type { BunchRole, ReportReason, ReportStatus, ReportTarget } from '@/api/types';
 
-// 서버 요청·응답 모양은 `src/api/members.ts`가 소유, 이 파일은 화면 문구·색·상수만(features → api 한 방향)
-export { REPORT_REASONS, REPORT_STATUSES } from '@/api/members';
-export type {
-  BunchRole,
-  HistoryItem,
-  MemberDetail,
-  MemberRow,
-  MembersParams,
-  MembersResult,
-  MemberStatus,
-  ReportItem,
-  ReportReason,
-  ReportStatus,
-  ReportTarget,
-  SignupProvider,
-  SuspendInput,
-  Suspension,
-  SuspensionPeriod,
-} from '@/api/members';
+// 서버 요청·응답 모양은 `src/api`가 소유, 이 파일은 화면 문구·색·상수만(features → api 한 방향)
+export { REPORT_REASONS, REPORT_STATUSES } from '@/api/types';
+
+/** 회원・번치 관리 탭 */
+export const SUSPENSION_TABS = ['members', 'bunches'] as const;
+export type SuspensionTab = (typeof SUSPENSION_TABS)[number];
+
+export const SUSPENSION_TAB_LABEL: Record<SuspensionTab, string> = {
+  members: '회원',
+  bunches: '번치',
+};
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
   received: '접수',
@@ -35,11 +22,11 @@ export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
   dismissed: '기각',
 };
 
-// Figma: 접수 주황, 검토 중 brand, 조치 초록(조치 탭 목록), 기각은 Figma에 없어 회색(members.spec.md 「확인할 항목」)
+// Figma: 접수·조치 주황(회원 신고 내역 카드), 검토 중 brand, 기각은 Figma에 없어 회색
 export const REPORT_STATUS_COLOR: Record<ReportStatus, ColorBadgeColor> = {
   received: 'orange',
   reviewing: 'brand',
-  actioned: 'green',
+  actioned: 'orange',
   dismissed: 'gray',
 };
 
@@ -64,6 +51,16 @@ export const MEMBER_STATUS_COLOR: Record<MemberStatus, ColorBadgeColor> = {
   withdrawn: 'gray',
 };
 
+export const BUNCH_STATUS_LABEL: Record<BunchStatus, string> = {
+  active: '정상',
+  suspended: '정지',
+};
+
+export const BUNCH_STATUS_COLOR: Record<BunchStatus, ColorBadgeColor> = {
+  active: 'brand',
+  suspended: 'pink',
+};
+
 export const PROVIDER_LABEL: Record<SignupProvider, string> = {
   kakao: '카카오',
   google: 'Google',
@@ -83,7 +80,5 @@ export const ROLE_LABEL: Record<BunchRole, string> = {
   member: '멤버',
 };
 
-/** 창이 낮아도 한 페이지에 보여 줄 최소 행 수(그보다 낮으면 화면 스크롤) */
-export const MIN_ROWS_PER_PAGE = 5;
-/** 내부 메모 최대 글자 수(9.2.8 로직 3) */
-export const MEMO_MAX_LENGTH = 200;
+/** 창이 낮아도 한 페이지에 보여 줄 최소 행 수(그보다 낮으면 화면 스크롤, 2026-12-02 사용자 결정으로 5→4) */
+export const MIN_ROWS_PER_PAGE = 4;
