@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useBackOr } from '@/shared/hooks/useBackOr';
+import { playHaptic } from '@/shared/lib/native/haptic';
 import { toastAfterNavigation } from '@/shared/lib/navigation/toastAfterNavigation';
 import type { DeviceNotificationPermission } from '../../lib/types';
 import { MY_MESSAGES } from '../../constants/messages';
@@ -73,12 +74,15 @@ export function NotificationSettingsRoute() {
           settings={query.data ? toNotificationSettings(query.data) : undefined}
           devicePermission={permission}
           devicePermissionChecking={checking}
+          // 누른 토글만 햅틱(켜고 끌 때 모두). 저장 실패로 되돌아갈 때·비활성 토글은 onChange가 없어 울리지 않음
           onChangePush={(checked) => {
+            playHaptic('tap');
             update.mutate(pushPatch(checked));
             // 켤 때 기기 권한을 아직 정하지 않았으면 함께 물음(끄고 다시 켜면 권한과 기기 등록이 맞춰짐)
             if (checked) void askPermission();
           }}
           onChangeType={(type, checked) => {
+            playHaptic('tap');
             update.mutate(typePatch(type, checked));
             if (checked) void askPermission();
           }}

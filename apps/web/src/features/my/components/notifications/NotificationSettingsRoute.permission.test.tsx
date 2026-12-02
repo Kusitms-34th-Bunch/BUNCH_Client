@@ -26,6 +26,8 @@ vi.mock('@/shared/bridge/client', () => ({
   photoUploadBridge: { openAppSettings: () => Promise.resolve() },
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), back: vi.fn() }) }));
+// 햅틱은 이 테스트 범위 밖(bridge mock에 없는 호출)
+vi.mock('@/shared/lib/native/haptic', () => ({ playHaptic: vi.fn() }));
 
 const DEVICE_OFF_NOTICE = '기기 알림이 꺼져 있어 알림 설정을 바꿀 수 없어요';
 const DEVICE_ON_NOTICE = '기기 알림이 켜져서 알림 설정을 바꿀 수 있어요';

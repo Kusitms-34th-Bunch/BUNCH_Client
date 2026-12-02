@@ -7,8 +7,10 @@ import { mockDb } from '@/mocks/db';
 import { MOCK_BUNCH_ID, MOCK_MEMBER_IDS, MOCK_MY_MEMBER_ID } from '@/mocks/db/seed';
 import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
-import { createQueryWrapper } from '@/shared/query/testing';
+import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
 import { UNDO_DURATION } from '../hooks/useBunchPlaces';
+import { ALL_MEMBERS } from '../lib/types';
+import { pinnedPlacesQueryOptions } from '../queries/pinnedPlaces';
 import { BunchPlaces } from './BunchPlaces';
 
 type ToastArgs = Parameters<typeof DesignSystem.toast>;
@@ -313,6 +315,122 @@ describe('BunchPlaces', () => {
     await waitFor(() => expect(heading).toHaveFocus());
     await user.click(screen.getByRole('button', { name: '피드 둘러보기' }));
     expect(push).toHaveBeenCalledWith('/feed');
+  });
+
+  it('미리 받아 둔 목록이 비었으면 들어와 다시 받는 동안 빈 상태 대신 받는 중으로 보이고, 받은 뒤 카드를 보인다', async () => {
+    // 번치 홈이 미리 받을 때는 콕이 없었고, 그사이 다른 탭에서 콕한 경우
+    const client = createTestQueryClient();
+    const koks = mockDb.get().koks;
+    mockDb.update((state) => ({ ...state, koks: [] }));
+    const options = pinnedPlacesQueryOptions(String(MOCK_BUNCH_ID), ALL_MEMBERS);
+    await client.prefetchInfiniteQuery(options);
+    // 미리 받은 지 몇 초 지난 뒤 들어옴(방금 받은 값은 다시 받지 않음)
+    client.setQueryData(options.queryKey, (data) => data, {
+      updatedAt: Date.now() - 5_000,
+    });
+    mockDb.update((state) => ({ ...state, koks }));
+    let release!: () => void;
+    const refetching = new Promise<void>((resolve) => (release = resolve));
+    let requested = false;
+    server.use(
+      http.get('/api/pinned-places', async () => {
+        requested = true;
+        await refetching;
+        return undefined;
+      }),
+    );
+    render(
+      <BunchPlaces
+        backHref="/bunch"
+        feedHref="/feed"
+        bundleHref={bundleHref}
+        checkBundle={checkBundle}
+      />,
+      { wrapper: createQueryWrapper(client) },
+    );
+
+    await waitFor(() => expect(requested).toBe(true));
+    expect(screen.queryByRole('heading', { name: '아직 콕한 장소가 없어요' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: '전체 0' })).toBeNull();
+    // 스켈레톤은 낭독되지 않아 상태 영역이 받는 중을 알림
+    expect(await screen.findByText('콕한 장소를 불러오는 중이에요')).toHaveAttribute(
+      'role',
+      'status',
+    );
+
+    release();
+    expect(await screen.findByText('봄날카페')).toBeInTheDocument();
+    expect(chip('전체 7')).toBeInTheDocument();
+  });
+
+  it('칩을 바꾼 뒤 받아 둔 빈 목록을 다시 받는 동안에는 칩 줄을 그대로 둔다', async () => {
+    const user = userEvent.setup();
+    const client = createTestQueryClient();
+    const all = pinnedPlacesQueryOptions(String(MOCK_BUNCH_ID), ALL_MEMBERS);
+    await client.prefetchInfiniteQuery(all);
+    const memberId = client
+      .getQueryData(all.queryKey)
+      ?.pages[0]?.members.find((member) => member.name === '경진')?.id;
+    if (!memberId) throw new Error('경진 멤버가 seed에 없음');
+    // 이 칩의 목록은 콕이 없을 때 받아 두었고 오래돼 칩을 고르면 다시 받음(칩 전환은 기본 staleTime 5분 기준)
+    const koks = mockDb.get().koks;
+    mockDb.update((state) => ({ ...state, koks: [] }));
+    const member = pinnedPlacesQueryOptions(String(MOCK_BUNCH_ID), memberId);
+    await client.prefetchInfiniteQuery(member);
+    client.setQueryData(member.queryKey, (data) => data, { updatedAt: Date.now() - 10 * 60_000 });
+    mockDb.update((state) => ({ ...state, koks }));
+    render(
+      <BunchPlaces
+        backHref="/bunch"
+        feedHref="/feed"
+        bundleHref={bundleHref}
+        checkBundle={checkBundle}
+      />,
+      { wrapper: createQueryWrapper(client) },
+    );
+    await screen.findByText('봄날카페');
+    let release!: () => void;
+    const refetching = new Promise<void>((resolve) => (release = resolve));
+    let requested = false;
+    server.use(
+      http.get('/api/pinned-places', async () => {
+        requested = true;
+        await refetching;
+        return undefined;
+      }),
+    );
+
+    await user.click(chip('경진 2'));
+
+    await waitFor(() => expect(requested).toBe(true));
+    // 누른 칩이 스켈레톤으로 바뀌어 사라지지 않음(초점 유지). 받아 둔 목록 기준이라 개수는 아직 0
+    expect(screen.getByRole('radio', { name: /^경진/ })).toHaveAttribute('aria-checked', 'true');
+    release();
+    expect(await screen.findByText('광안리 해변')).toBeInTheDocument();
+  });
+
+  it('미리 받아 둔 목록이 비었고 다시 받아도 0개면 빈 상태를 보인다', async () => {
+    const client = createTestQueryClient();
+    mockDb.update((state) => ({ ...state, koks: [] }));
+    const options = pinnedPlacesQueryOptions(String(MOCK_BUNCH_ID), ALL_MEMBERS);
+    await client.prefetchInfiniteQuery(options);
+    client.setQueryData(options.queryKey, (data) => data, {
+      updatedAt: Date.now() - 5_000,
+    });
+    render(
+      <BunchPlaces
+        backHref="/bunch"
+        feedHref="/feed"
+        bundleHref={bundleHref}
+        checkBundle={checkBundle}
+      />,
+      { wrapper: createQueryWrapper(client) },
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: '아직 콕한 장소가 없어요' }),
+    ).toBeInTheDocument();
+    expect(chip('전체 0')).toBeInTheDocument();
   });
 
   it('목록을 받지 못하면 오류를 알리고 「다시 시도」로 다시 받는다', async () => {

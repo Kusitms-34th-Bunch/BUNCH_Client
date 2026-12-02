@@ -219,6 +219,14 @@ const rules: SsgoiTransitionRule[] = [
     bidirectional: true,
     transition: pushSlide,
   },
+  // 사진 선택 「다음」 → 만든 초안의 작성 화면도 같은 슬라이드(#697, 화면설계서에 정의 없음)
+  // 헤더 뒤로 가기는 번치 홈으로 가지만, 기기·브라우저 뒤로 가기는 기록대로 사진 선택으로 돌아와 양방향
+  {
+    from: BUNDLE_SELECT_PATHS.select,
+    to: BUNDLE_PATHS.transitionIds.draft,
+    bidirectional: true,
+    transition: pushSlide,
+  },
   {
     from: BUNCH_HOME_PATHS.home,
     to: BUNCH_HOME_PATHS.menu,
