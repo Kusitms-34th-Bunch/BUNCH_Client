@@ -7,7 +7,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 const ADMIN = ['apps/admin/', 'e2e/admin/'];
 const WEB = ['apps/web/', 'e2e/web/', 'e2e/mock-server/', 'e2e/production/'];
-// E2E와 무관(쉘은 mobile-e2e.yml, 시각 비교는 visual.yml). PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
+// E2E와 무관(쉘은 mobile-e2e.yml, 시각 비교는 visual.yml, 스토리 접근성은 chromatic.yml). PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
 const NONE = [
   'apps/mobile-shell/',
   'docs/',
@@ -15,6 +15,7 @@ const NONE = [
   '.claude/',
   '.codex/',
   'e2e/visual/',
+  'e2e/storybook/',
   '.github/workflows/visual.yml',
 ];
 
