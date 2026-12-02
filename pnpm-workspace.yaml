@@ -6,7 +6,7 @@ packages:
 
 catalog:
   '@babel/core': ^8.0.1
-  '@commitlint/cli': ^20.5.3
+  '@commitlint/cli': ^21.2.4
   '@commitlint/config-conventional': ^20.5.3
   '@rolldown/plugin-babel': ^0.2.3
   # e2e.yml의 Playwright 이미지 태그와 같은 버전으로 고정(범위로 두면 lockfile 갱신만으로 어긋남)
