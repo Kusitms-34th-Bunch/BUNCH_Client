@@ -10,9 +10,11 @@ import {
   frame,
   lineLimit,
   monospacedDigit,
+  padding,
   privacySensitive,
   progressViewStyle,
   resizable,
+  scaleEffect,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
@@ -68,7 +70,8 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
     : `${props.total}장 중 ${uploaded}장 올림${props.failed > 0 ? `, ${props.failed}장 실패` : ''}`;
   const statusLabel = props.finished ? title : progressLabel;
 
-  const thumbnail = (size: number) =>
+  // compact는 원형(Figma 24px·반지름 12), 나머지는 둥근 사각(36px·반지름 8)
+  const thumbnail = (size: number, round = false) =>
     props.thumbnail ? (
       <Image
         uiImage={props.thumbnail}
@@ -77,9 +80,9 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
           resizable(),
           aspectRatio({ contentMode: 'fill' }),
           frame({ width: size, height: size }),
-          clipShape('roundedRectangle', size / 4),
+          round ? clipShape('circle') : clipShape('roundedRectangle', 8),
           accessibilityHidden(true),
-          // 잠긴 기기의 잠금 화면에서는 사진을 가림(잠금을 풀지 않은 사람이 보지 않게)
+          // 잠긴 기기에서는 사진을 가림(잠금을 풀지 않은 사람이 보지 않게)
           privacySensitive(true),
         ]}
       />
@@ -111,7 +114,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         modifiers={[
           resizable(),
           frame({ width: size, height: size }),
-          clipShape('roundedRectangle', size / 4),
+          clipShape('roundedRectangle', 7),
           accessibilityHidden(true),
         ]}
       />
@@ -129,11 +132,13 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
   ) : (
     ring(20)
   );
+  // Figma 진행 바 높이 6px: 위젯의 선형 진행(약 4pt)을 세로로 1.5배
   const bar = (
     <ProgressView
       value={props.finished ? 1 : ratio}
       modifiers={[
         progressViewStyle('linear'),
+        scaleEffect({ x: 1, y: 1.5 }),
         tint(props.finished && props.failed > 0 ? fail : brand),
         // 같은 진행을 글로 이미 읽으므로 막대는 읽지 않음
         accessibilityHidden(true),
@@ -144,7 +149,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
     <VStack alignment="leading" spacing={2}>
       <Text
         modifiers={[
-          font({ size: 15, weight: 'semibold' }),
+          font({ size: 14, weight: 'semibold' }),
           foregroundStyle(titleColor),
           lineLimit(1),
         ]}
@@ -179,9 +184,10 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
   );
 
   // 잠금 화면·펼친 아일랜드(Figma): 왼쪽 앱 표시, 가운데 글, 오른쪽 사진, 아래 막대(진행 원 없음)
+  // 잠금 화면 카드는 시스템이 여백을 주지 않아 Figma 카드 안쪽 여백 16px을 직접 둠
   return {
     banner: (
-      <VStack spacing={12} modifiers={[activityBackgroundTint(surface)]}>
+      <VStack spacing={12} modifiers={[padding({ all: 16 }), activityBackgroundTint(surface)]}>
         <HStack spacing={10}>
           {appMark(28)}
           {texts}
@@ -191,7 +197,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         {props.finished ? null : bar}
       </VStack>
     ),
-    compactLeading: thumbnail(24),
+    compactLeading: thumbnail(24, true),
     compactTrailing: props.finished ? (
       finishedCompact
     ) : (
@@ -206,18 +212,15 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
         >
           {stale ? '…' : `${props.settled}/${props.total}`}
         </Text>
-        {ring(16, false)}
+        {ring(20, false)}
       </HStack>
     ),
-    minimal: props.finished ? status : ring(18),
+    minimal: props.finished ? status : ring(22),
+    // 펼친 아일랜드도 Figma처럼 「앱 표시 | 글 | 사진」 한 줄, 그 아래 막대
     expandedLeading: appMark(28),
+    expandedCenter: texts,
     expandedTrailing: thumbnail(36),
-    expandedBottom: (
-      <VStack alignment="leading" spacing={10}>
-        {texts}
-        {props.finished ? null : bar}
-      </VStack>
-    ),
+    expandedBottom: props.finished ? null : bar,
   };
 }
 

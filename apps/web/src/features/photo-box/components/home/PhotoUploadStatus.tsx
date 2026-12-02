@@ -1,21 +1,26 @@
 'use client';
 
 import { cn } from '@app/design-system';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import {
+  approachFill,
+  isPreparingUpload,
+  UPLOAD_FILL_CREEP_MS,
+  UPLOAD_FILL_FINISH_MS,
   UPLOAD_STATUS_COLLAPSE_AT,
   UPLOAD_STATUS_EASING,
   UPLOAD_STATUS_IN_AT,
   UPLOAD_STATUS_OUT_AT,
   UPLOAD_STATUS_TIMING,
   type UploadStatus,
+  uploadFillCeiling,
+  uploadFillValue,
 } from '../../lib/uploadStatus';
 
 // 시간·곡선은 한 곳(lib/uploadStatus)에서 정하고 CSS 변수로 넘김
 const motionVars = {
-  '--upload-fill': `${UPLOAD_STATUS_TIMING.fill}ms`,
-  '--upload-fill-ease': UPLOAD_STATUS_EASING.fill,
   '--upload-out': `${UPLOAD_STATUS_TIMING.out}ms`,
   '--upload-out-at': `${UPLOAD_STATUS_OUT_AT}ms`,
   '--upload-out-ease': UPLOAD_STATUS_EASING.out,
@@ -55,8 +60,7 @@ export function PhotoUploadStatus({ status, bunchName }: PhotoUploadStatusProps)
   const collapsing = shownAt !== undefined && collapsedFor === shownAt;
   const open = status !== undefined && !collapsing;
   const complete = status?.phase === 'complete';
-  // 사진마다 받기·결과 두 칸씩 채우고 앞으로만 감(저장소가 계산)
-  const progress = !status ? 0 : complete ? 1 : status.progress;
+  const preparing = isPreparingUpload(status);
 
   return (
     // 접힘은 grid 행 1fr→0fr로 높이를 줄여 아래 목록을 끌어올림(motion.md 높이 예외). 나타날 때는 스펙에 모션이 없어 바로 자리를 잡음
@@ -98,25 +102,20 @@ export function PhotoUploadStatus({ status, bunchName }: PhotoUploadStatusProps)
                 {/* 번치 이름이 길면 이름만 줄여 「N장 업로드 중..」은 남김 */}
                 <p className="typography-body-4-regular text-text-quaternary flex min-w-0 whitespace-nowrap">
                   <span className="truncate">{bunchName}</span>
-                  <span className="shrink-0">
-                    {PHOTO_BOX_MESSAGES.uploadStatusTitleSuffix(status.total)}
-                  </span>
+                  <span className="shrink-0">{titleSuffix(status)}</span>
                 </p>
                 <div
                   role="progressbar"
                   // 보이는 문구는 이름만 줄이려고 두 칸으로 나눠 있어, 이름 계산에서 칸 사이에 공백이 끼지 않게 한 문자열로 줌
-                  aria-label={`${bunchName}${PHOTO_BOX_MESSAGES.uploadStatusTitleSuffix(status.total)}`}
-                  aria-valuemin={0}
-                  aria-valuemax={status.total}
-                  // 값은 결과가 나온 장수(막대는 받기까지 반 칸씩 세는 steps 기준이라 조금 앞설 수 있음)
-                  aria-valuenow={complete ? status.total : status.done}
+                  aria-label={`${bunchName}${titleSuffix(status)}`}
+                  // 준비 중은 장수를 몰라 값 없는 진행(indeterminate)
+                  aria-valuemin={preparing ? undefined : 0}
+                  aria-valuemax={preparing ? undefined : status.total}
+                  // 값은 결과가 나온 장수(막대는 실제 진행보다 조금 앞서 움직임)
+                  aria-valuenow={preparing ? undefined : complete ? status.total : status.done}
                   className="bg-surface-tertiary h-1 overflow-hidden rounded-full"
                 >
-                  {/* 너비 대신 transform으로 채움(motion.md 성능): 막대를 왼쪽으로 밀어 둔 만큼 덜 찬 것으로 보임 */}
-                  <div
-                    className="bg-surface-inversed-lighter h-full rounded-full transition-transform duration-(--upload-fill) ease-(--upload-fill-ease) motion-reduce:transition-none"
-                    style={{ transform: `translateX(${(progress - 1) * 100}%)` }}
-                  />
+                  <UploadFill status={status} />
                 </div>
               </div>
               <div
@@ -146,5 +145,56 @@ export function PhotoUploadStatus({ status, bunchName }: PhotoUploadStatusProps)
         ) : null}
       </div>
     </div>
+  );
+}
+
+const titleSuffix = (status: UploadStatus) =>
+  isPreparingUpload(status)
+    ? PHOTO_BOX_MESSAGES.uploadStatusPreparingSuffix
+    : PHOTO_BOX_MESSAGES.uploadStatusTitleSuffix(status.total);
+
+/**
+ * 진행 바 채움(#669): 멈추지 않고 상한(`uploadFillCeiling`) 쪽으로 늘 다가가고, 실제 진행이 오면 상한만 앞으로 옮김
+ * 매 프레임 다시 그리지 않게 transform을 직접 씀. 너비 대신 transform(motion.md 성능), 동작 줄이기에서는 실제 진행만 바로 보임
+ */
+function UploadFill({ status }: { status: UploadStatus }) {
+  const reduced = useReducedMotion();
+  const fillRef = useRef<HTMLDivElement>(null);
+  const shown = useRef(0);
+  const ceiling = uploadFillCeiling(status);
+  const real = uploadFillValue(status);
+  const tau = status.phase === 'complete' ? UPLOAD_FILL_FINISH_MS : UPLOAD_FILL_CREEP_MS;
+  const paint = () => {
+    if (fillRef.current)
+      fillRef.current.style.transform = `translateX(${(shown.current - 1) * 100}%)`;
+  };
+
+  useEffect(() => {
+    if (!reduced) return;
+    shown.current = Math.max(shown.current, real);
+    paint();
+  });
+
+  useEffect(() => {
+    if (reduced) return;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      shown.current = approachFill(shown.current, ceiling, Math.max(0, now - last), tau);
+      last = now;
+      // 거의 닿으면 상한에 맞추고 멈춤. 상한이 바뀌면 effect가 다시 돎
+      if (ceiling - shown.current < 0.001) shown.current = Math.max(shown.current, ceiling);
+      paint();
+      if (shown.current < ceiling) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reduced, ceiling, tau]);
+
+  // 막대를 왼쪽으로 밀어 둔 만큼 덜 찬 것으로 보임. 처음은 빈 막대이고 이후 값은 위에서 직접 씀
+  return (
+    <div
+      ref={fillRef}
+      className="bg-surface-inversed-lighter h-full rounded-full"
+      style={{ transform: 'translateX(-100%)' }}
+    />
   );
 }

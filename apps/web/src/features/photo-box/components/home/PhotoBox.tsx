@@ -12,6 +12,7 @@ import { usePhotoBox } from '../../hooks/usePhotoBox';
 import { usePhotoUpload } from '../../hooks/usePhotoUpload';
 import { useUploadStatus } from '../../hooks/useUploadStatus';
 import { PHOTO_ID_ATTRIBUTE } from '../../lib/dragSelect';
+import { isPreparingUpload } from '../../lib/uploadStatus';
 import { usePrefetchPhotoOriginal } from '../../queries/photoDetail';
 import { PhotoBoxScreen } from './PhotoBoxScreen';
 
@@ -84,7 +85,9 @@ export function PhotoBox({ preview, bunchSwitcher, checkBundleEntry, startBundle
   // 진행·결과는 화면 밖 저장소에 있어 다른 탭에 다녀와도 남음. 보이는 번치의 것만 씀
   const uploadStatus = useUploadStatus(readyBunchId);
   let uploadAnnouncement = '';
-  if (uploadStatus?.phase === 'uploading') uploadAnnouncement = PHOTO_BOX_MESSAGES.uploading;
+  // 준비 중(선택기가 열려 있을 수 있음)에는 알리지 않고 장수가 정해지면 알림
+  if (uploadStatus?.phase === 'uploading' && !isPreparingUpload(uploadStatus))
+    uploadAnnouncement = PHOTO_BOX_MESSAGES.uploading;
   else if (uploadStatus?.phase === 'complete') {
     uploadAnnouncement = uploadStatus.withBundleHint
       ? `${uploadStatus.message} ${PHOTO_BOX_MESSAGES.uploadStatusBundleHint}`

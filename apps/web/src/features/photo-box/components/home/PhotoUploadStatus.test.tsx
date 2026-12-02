@@ -29,8 +29,20 @@ const complete = (overrides: Partial<Extract<UploadStatus, { phase: 'complete' }
     ...overrides,
   }) satisfies UploadStatus;
 
+// 동작 줄이기 설정: 진행 바가 움직이지 않고 실제 진행만 바로 보임
+const reduceMotion = () =>
+  vi.spyOn(window, 'matchMedia').mockReturnValue({
+    matches: true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  } as unknown as MediaQueryList);
+const fillOf = () => screen.getByRole('progressbar').firstElementChild as HTMLElement;
+const fillPercent = (fill: HTMLElement) =>
+  100 + Number(/translateX\((-?[\d.]+)%\)/.exec(fill.style.transform)?.[1] ?? '-100');
+
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('PhotoUploadStatus', () => {
@@ -41,6 +53,7 @@ describe('PhotoUploadStatus', () => {
   });
 
   it('올리는 중에는 번치 이름·장수 문구와 끝난 장수만큼의 진행 바를 보인다', () => {
+    reduceMotion();
     const { container } = render(<PhotoUploadStatus status={uploading(1)} bunchName="여행가조" />);
 
     const bar = screen.getByRole('progressbar', { name: '여행가조에 4장 업로드 중..' });
@@ -97,6 +110,7 @@ describe('PhotoUploadStatus', () => {
   });
 
   it('첫 사진을 받기만 해도(결과 전) 진행 바가 움직인다', () => {
+    reduceMotion();
     const status: UploadStatus = { ...uploading(0), steps: 1, progress: 1 / 8 };
     render(<PhotoUploadStatus status={status} bunchName="여행가조" />);
 
@@ -125,5 +139,81 @@ describe('PhotoUploadStatus', () => {
     const name = screen.getByText('아주아주아주긴번치이름입니다아주긴번치');
     expect(name.className).toContain('truncate');
     expect(screen.getByText('에 4장 업로드 중..').className).toContain('shrink-0');
+  });
+
+  it('준비 중(장수 모름)에는 준비 문구와 값 없는 진행 바를 보인다', () => {
+    render(
+      <PhotoUploadStatus
+        status={{ ...uploading(0), total: 0, progress: 0 }}
+        bunchName="여행가조"
+      />,
+    );
+
+    const bar = screen.getByRole('progressbar', {
+      name: `여행가조${PHOTO_BOX_MESSAGES.uploadStatusPreparingSuffix}`,
+    });
+    expect(bar.hasAttribute('aria-valuenow')).toBe(false);
+    expect(bar.hasAttribute('aria-valuemax')).toBe(false);
+  });
+
+  it('응답이 없어도 진행 바가 멈추지 않고 차오르되 지금 칸을 다 채우지 않고, 끝나면 끝까지 찬다', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const { rerender } = render(<PhotoUploadStatus status={uploading(0)} bunchName="여행가조" />);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    const early = fillPercent(fillOf());
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    const later = fillPercent(fillOf());
+    expect(early).toBeGreaterThan(0);
+    expect(later).toBeGreaterThan(early);
+    // 4장 = 8칸, 첫 칸(준비 중 8% + 나머지의 1/8)은 실제 진행이 오기 전에는 다 채우지 않음
+    expect(later).toBeLessThan(8 + 92 / 8);
+
+    rerender(<PhotoUploadStatus status={complete()} bunchName="여행가조" />);
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(
+      fillPercent(
+        screen.getByRole('progressbar', { hidden: true }).firstElementChild as HTMLElement,
+      ),
+    ).toBeGreaterThan(99);
+  });
+
+  it('전체 장수가 늘어 상한이 지금 값보다 낮아져도 진행 바는 뒤로 가지 않는다', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const { rerender } = render(
+      <PhotoUploadStatus status={uploading(2, 4)} bunchName="여행가조" />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    const before = fillPercent(fillOf());
+
+    rerender(<PhotoUploadStatus status={uploading(2, 8)} bunchName="여행가조" />);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(fillPercent(fillOf())).toBe(before);
+  });
+
+  it('준비 중에 오래 차오른 뒤 많은 장수가 정해져도 멈추지 않고 계속 찬다', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const preparing = { ...uploading(0), total: 0, progress: 0 };
+    const { rerender } = render(<PhotoUploadStatus status={preparing} bunchName="여행가조" />);
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    const before = fillPercent(fillOf());
+
+    rerender(<PhotoUploadStatus status={uploading(0, 30)} bunchName="여행가조" />);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(fillPercent(fillOf())).toBeGreaterThan(before);
   });
 });
