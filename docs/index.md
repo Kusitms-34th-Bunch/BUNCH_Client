@@ -46,6 +46,7 @@
 - [Performance](./workflows/performance.md)
 - [Web SEO](./workflows/seo.md)
 - [CI](./workflows/ci.md)
+  - [CI 보안](./workflows/ci-security.md) · [정적 분석](./workflows/static-analysis.md) · [Lighthouse 측정](./workflows/lighthouse.md) · [디자인 시스템 CI](./workflows/ci-design-system.md)
 - [Turbo Generators](./workflows/turbo-generators.md)
 - [Code Quality](./code-quality/index.md)
 

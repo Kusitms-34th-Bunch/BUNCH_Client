@@ -1,6 +1,6 @@
 # 038: web 번들러를 webpack에서 Turbopack으로 바꾼다
 
-- 상태: proposed
+- 상태: accepted(2026-12-02 #685 머지)
 - 기록일: 2026-12-02
 - 구현 상태(2026-12-02 #684): `apps/web`의 `dev`·`build`가 Turbopack(Next 16.4 기본)으로 돈다. React DevTools MCP용 `dev:mcp`만 webpack 개발 서버다.
 - 선행: [035](./035-pnpm-workspace.md)(Turbopack은 Yarn PnP를 지원하지 않아 `--webpack`을 고정했음)
@@ -35,7 +35,7 @@
 
 - CI 번들 크기 기준선은 develop의 webpack 결과라 이 PR과 머지 직후 첫 비교는 공통 첫 로드 JS·모듈별 표가 크게 다르게 나온다(경고만, 실패 아님). 머지 뒤 develop push가 Turbopack 기준선을 새로 저장한다.
 - 모듈별 표의 크기는 `next analyze`가 따로 컴파일해 잰 모듈별 압축 크기라 webpack 분석기 값과 비교하지 않는다.
-- Sentry 소스맵 업로드는 토큰이 있는 배포 빌드에서만 확인할 수 있다(로컬 미검증).
+- Sentry 소스맵 업로드는 토큰이 있는 배포 빌드에서만 확인할 수 있다(로컬 미검증, 2026-12-03 기준 운영에서도 미확인).
 - 모듈별 표를 만드는 `next analyze`는 빌드와 별도로 다시 컴파일해, web을 빌드하는 CI마다 수십 초가 더 든다(로컬 약 20~47초). 빌드 산출물은 바꾸지 않는다(전후 해시 같음).
 - `dev:mcp`의 webpack 경로는 어떤 CI에서도 돌지 않아, 깨져도 MCP를 쓸 때에야 드러난다.
 - 가짜 서버를 끈 운영 빌드의 클라이언트 청크에 msw·가짜 서버 코드가 없음을 확인했다(2026-12-03).
