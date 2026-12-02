@@ -1,6 +1,6 @@
 import { cn } from '@app/design-system';
 import { useId } from 'react';
-import { countGraphemes } from '../../lib/memo';
+import { countGraphemes } from '@/lib/memo';
 
 const OVER_LIMIT = '입력 가능한 글자 수를 초과했어요.';
 
@@ -14,8 +14,8 @@ export type MemoFieldProps = {
 };
 
 /**
- * 관리자 내부 메모 입력란(Figma 회원 상세 「내부 메모」, 기능명세 9.2.8): 입력칸 오른쪽 아래 「n/최대」
- * 입력을 자르지 않고 넘으면 아래에 오류 문구(명세 예외 처리). 신고 처리 화면에서도 쓰게 되면 앱 공용으로 이동
+ * 관리자 내부 메모 입력란(Figma 신고 처리 「내부 메모」, 기능명세 9.3.5 상세 동작 3·로직 5): 입력칸 오른쪽 아래 「n/최대」
+ * 입력을 자르지 않고 넘으면 아래에 오류 문구(9.3.5 예외 처리)
  */
 export function MemoField({
   label,

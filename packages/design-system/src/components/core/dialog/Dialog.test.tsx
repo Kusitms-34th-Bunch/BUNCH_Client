@@ -284,4 +284,32 @@ describe('ActionDialog', () => {
     await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
+
+  it('draws its backdrop inside another dialog only when asked', async () => {
+    const Nested = ({ backdropWhenNested }: { backdropWhenNested?: boolean }) => (
+      <Dialog.Root open onOpenChange={() => {}}>
+        <Dialog.Content>
+          <Dialog.Title>바깥</Dialog.Title>
+          <ConfirmDialog
+            open
+            onOpenChange={() => {}}
+            title="안쪽"
+            confirmLabel="확인"
+            onConfirm={() => {}}
+            backdropWhenNested={backdropWhenNested}
+          />
+        </Dialog.Content>
+      </Dialog.Root>
+    );
+    const backdrops = () => document.querySelectorAll('.bg-overlay-dim-subtle').length;
+
+    const { unmount } = render(<Nested />);
+    await screen.findByRole('alertdialog', { name: '안쪽' });
+    expect(backdrops()).toBe(1);
+    unmount();
+
+    render(<Nested backdropWhenNested />);
+    await screen.findByRole('alertdialog', { name: '안쪽' });
+    expect(backdrops()).toBe(2);
+  });
 });
