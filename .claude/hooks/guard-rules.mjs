@@ -37,7 +37,7 @@ if (isCodeFile && !isGeneratedFile && /:\s*any([^A-Za-z]|$)|<any>|as any/.test(c
   deny('명시적 any 대신 구체적인 타입 또는 unknown을 사용하세요.');
 }
 
-// docs/conventions/coding.md의 주석 명사형 끝맺음 조기 경고(생성기 출력 제외, 최종 검사는 ESLint bunch/comment-noun-ending)
+// docs/conventions/coding.md의 주석 명사형 끝맺음 조기 경고(생성기 출력 제외, 최종 검사는 oxlint bunch/comment-noun-ending)
 // 줄 앞·JSX·코드 뒤 주석에서 한글 뒤 `다`로 끝나는 줄(괄호 덧붙임 포함) 차단. `바다` 같은 명사 오탐은 감수
 const isCommentCheckableFile = /\.(ts|tsx|js|jsx|css)$/.test(filePath);
 const sentenceFormComment =

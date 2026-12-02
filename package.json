@@ -10,7 +10,7 @@
     "dev": "pnpm --filter @app/web dev",
     "build": "turbo build",
     "typecheck": "turbo typecheck",
-    "lint": "eslint . --cache --cache-strategy content && pnpm check:tailwind && pnpm check:mock-imports && pnpm check:contracts && pnpm check:feature-exceptions && pnpm check:file-size && turbo lint",
+    "lint": "oxlint --ignore-pattern \"apps/**\" --ignore-pattern \"packages/**\" && pnpm check:tailwind && pnpm check:mock-imports && pnpm check:contracts && pnpm check:feature-exceptions && pnpm check:file-size && turbo lint",
     "test": "turbo test",
     "storybook": "pnpm --filter @app/design-system storybook",
     "build-storybook": "turbo build-storybook",
@@ -54,11 +54,12 @@
     "@turbo/gen": "^2.10.5",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
-    "eslint": "catalog:",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.8",
     "openapi-typescript": "catalog:",
     "oxfmt": "0.74.0",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "turbo": "^2.10.5",
     "typescript": "catalog:"
   }

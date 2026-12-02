@@ -24,6 +24,8 @@ const CATALOG_DEPENDENCIES = new Set([
   'ky',
   'react',
   'react-dom',
+  'oxlint',
+  'oxlint-tsgolint',
   'react-simplikit',
   'rolldown',
   'storybook',

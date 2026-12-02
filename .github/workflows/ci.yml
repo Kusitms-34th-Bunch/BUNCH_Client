@@ -79,19 +79,6 @@ jobs:
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**') }}
           restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      # ESLint는 파일 내용 기준 캐시로 바뀐 파일만 다시 검사. PR만 develop·main이 저장한 결과를 이어 받음
-      # 다른 파일의 타입이 바뀌어도 캐시된 타입 기반 규칙 결과는 갱신되지 않으므로 push는 캐시 없이 전체 검사 후 저장
-      - name: Restore ESLint cache
-        if: matrix.id == 'lint' && github.event_name == 'pull_request'
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            .eslintcache
-            apps/*/.eslintcache
-            packages/*/.eslintcache
-          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/lint-config/**', '**/eslint.config.*') }}-${{ github.sha }}
-          restore-keys: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/lint-config/**', '**/eslint.config.*') }}-
-
       # 검사마다 단계를 나눠 Actions·PR 댓글에 검사별 결과 표시. 앞 단계가 실패해도 다음 단계는 실행
       - name: 생성물 동기화
         id: generated
@@ -129,7 +116,7 @@ jobs:
         run: pnpm format:check
 
       # PR은 base 대비 바뀐 패키지와 그 의존 패키지만 실행(turbo --affected). develop·main push는 전체 실행
-      - name: ESLint·Tailwind
+      - name: oxlint·Tailwind
         id: lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.id == 'lint' }}
         env:
@@ -211,17 +198,6 @@ jobs:
         with:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-${{ matrix.id }}-${{ github.sha }}
-
-      # develop·main push의 전체 검사 결과만 저장(PR 결과로 기준 캐시가 바뀌지 않게)
-      - name: Save ESLint cache
-        if: ${{ !cancelled() && matrix.id == 'lint' && github.event_name == 'push' && steps.lint.outcome == 'success' }}
-        uses: actions/cache/save@v5
-        with:
-          path: |
-            .eslintcache
-            apps/*/.eslintcache
-            packages/*/.eslintcache
-          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/lint-config/**', '**/eslint.config.*') }}-${{ github.sha }}
 
       - name: Save Next.js build cache
         if: ${{ !cancelled() && matrix.id == 'build' && steps.build.outcome == 'success' && steps.next-cache.outputs.cache-hit != 'true' }}
@@ -307,7 +283,7 @@ jobs:
               ['lint', 'boundaries', '경계(boundaries)'],
               ['lint', 'commitlint', '커밋 메시지'],
               ['lint', 'prettier', '포맷(oxfmt)'],
-              ['lint', 'lint', 'ESLint·Tailwind'],
+              ['lint', 'lint', 'oxlint·Tailwind'],
               ['lint', 'typecheck', 'TypeScript'],
               ['test', 'test', 'Test'],
               ['build', 'build', 'Build'],
@@ -374,7 +350,7 @@ jobs:
               ['공통 패키지', ['@app/api-core', '@app/bridge', '@app/lint-config', '@app/ts-config']],
             ];
             const tasks = [
-              ['lint', 'ESLint(패키지)'],
+              ['lint', 'oxlint(패키지)'],
               ['typecheck', 'TypeScript'],
               ['test', 'Test'],
               ['build', 'Build'],

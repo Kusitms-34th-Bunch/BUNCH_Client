@@ -145,7 +145,7 @@ reviews:
 
   tools:
     eslint:
-      enabled: true
+      enabled: false
     markdownlint:
       enabled: true
     gitleaks:

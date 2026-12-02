@@ -19,7 +19,7 @@ if (!/\.(ts|tsx)$/.test(filePath)) {
 
 const absFilePath = resolve(filePath);
 
-// workspace root(apps/*, packages/*)는 각자 eslint.config를 가지므로 가장 가까운 package.json 디렉터리에서 실행.
+// workspace root(apps/*, packages/*)는 각자 .oxlintrc.json을 가지므로 가장 가까운 package.json 디렉터리에서 실행.
 let workspaceDir = dirname(absFilePath);
 while (workspaceDir !== dirname(workspaceDir) && !existsSync(`${workspaceDir}/package.json`)) {
   workspaceDir = dirname(workspaceDir);
@@ -47,7 +47,7 @@ const run = (label, args, cwd) => {
   }
 };
 
-run('eslint', ['exec', 'eslint', '--quiet', relativeFilePath], workspaceDir);
+run('oxlint', ['exec', 'oxlint', '--quiet', relativeFilePath], workspaceDir);
 
 // Tailwind 표준 클래스 검사(편집기 suggestCanonicalClasses와 같은 판정, 대상 밖 파일은 스크립트가 제외)
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');

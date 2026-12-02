@@ -13,7 +13,7 @@
   "scripts": {
     "test": "node --test src/schema.test.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --cache --cache-strategy content"
+    "lint": "oxlint --report-unused-disable-directives"
   },
   "dependencies": {
     "@webview-bridge/types": "^1.8.0",
@@ -24,8 +24,8 @@
     "@app/ts-config": "workspace:*",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
-    "eslint": "catalog:",
-    "globals": "^17.13.0",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"
   }
 }

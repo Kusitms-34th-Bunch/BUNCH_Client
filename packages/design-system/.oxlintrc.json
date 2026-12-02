@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // env는 extends로 이어지지 않아 설정마다 둠
+  "env": { "builtin": true, "browser": true, "node": true, "es2024": true },
+  "extends": ["../lint-config/oxlint/react.json"],
+  "ignorePatterns": ["storybook-static/**"],
+  "overrides": [
+    {
+      "files": ["src/components/core/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/web", "**/web/*", "@app/design-system/web"],
+                "message": "core 컴포넌트는 web 구역을 import하지 않습니다."
+              },
+              {
+                "group": ["**/admin", "**/admin/*", "@app/design-system/admin"],
+                "message": "core 컴포넌트는 admin 구역을 import하지 않습니다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/components/web/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/admin", "**/admin/*", "@app/design-system/admin"],
+                "message": "web 컴포넌트는 admin 구역을 import하지 않습니다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/components/admin/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/web", "**/web/*", "@app/design-system/web"],
+                "message": "admin 컴포넌트는 web 구역을 import하지 않습니다."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

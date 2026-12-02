@@ -30,6 +30,9 @@ catalog:
   happy-dom: 20.10.6
   ky: ^2.0.2
   openapi-typescript: ^7.13.0
+  # 린트 결과가 버전마다 달라질 수 있어 정확히 고정(결정 037)
+  oxlint: 1.94.0
+  oxlint-tsgolint: 7.0.2007
   react: ^19.2.7
   react-dom: ^19.2.7
   react-simplikit: ^0.4.0
@@ -47,16 +50,9 @@ packageExtensions:
   '@sentry/nextjs@*':
     peerDependencies:
       react: '*'
-  # 16.4부터 의존하는 @eslint-community/eslint-utils의 eslint peer를 전달(플러그인이 peer를 선언하면 제거)
-  '@next/eslint-plugin-next@*':
-    peerDependencies:
-      eslint: '*'
   '@commitlint/load@*':
     dependencies:
       '@types/node': ^26.1.1
-      typescript: ~6.0.3
-  'eslint-plugin-perfectionist@*':
-    dependencies:
       typescript: ~6.0.3
   'storybook@*':
     dependencies:

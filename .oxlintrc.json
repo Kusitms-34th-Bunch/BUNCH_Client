@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // env는 extends로 이어지지 않아 설정마다 둠
+  "env": { "builtin": true, "node": true, "es2024": true },
+  "options": { "reportUnusedDisableDirectives": "warn" },
+  "extends": [
+    "./packages/lint-config/oxlint/base.json",
+    "./packages/lint-config/oxlint/untyped-js.json"
+  ],
+  // apps·packages 파일은 가장 가까운 workspace 설정을 따름(루트 lint는 --ignore-pattern으로 루트 파일만)
+  // 모바일 쉘은 Expo lint로 따로 검사. .agents/notes·state는 git에 올리지 않는 개인 메모·로컬 작업 파일
+  "ignorePatterns": [
+    "apps/mobile-shell/**",
+    ".worktrees/**",
+    ".claude/worktrees/**",
+    ".agents/notes/**",
+    ".agents/state/**"
+  ]
+}
