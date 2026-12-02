@@ -51,13 +51,14 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
       ? `${props.failed}장 못 올렸어요`
       : `${props.total}장 올렸어요`
     : '사진함에 올리는 중';
+  // 진행 중은 숫자만: 앱을 떠나 멈추면 가공 전 사진은 돌아와야 이어져 「계속 올린다」고 하지 않음(결정 기록 033)
   const detail = stale
     ? '앱으로 돌아오면 이어서 보여요'
     : props.finished
       ? props.failed > 0
         ? '사진함에서 다시 시도할 수 있어요'
         : '사진함에 들어갔어요'
-      : `${props.total}장 중 ${props.settled}장 · 앱을 닫아도 계속 올려요`;
+      : `${props.total}장 중 ${props.settled}장`;
   const titleColor = props.finished && props.failed > 0 ? fail : white;
   // VoiceOver: 진행 원·기호 대신 읽을 문구(숫자 「5/12」를 슬래시로 읽지 않게)
   // 응답받은 수(settled)에는 실패도 들어 있어 올린 수와 실패 수를 나눠 읽음
