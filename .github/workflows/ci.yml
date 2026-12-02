@@ -150,11 +150,16 @@ jobs:
         env:
           TURBO_SCM_BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
           AFFECTED: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-          # web 빌드에 모듈별 크기(.next/analyze/client.json)를 함께 기록해 번들 크기 보고가 커진 원인을 표로 남김
-          ANALYZE: 'true'
           # Lint & Typecheck job의 TypeScript 단계가 같은 타입 검사를 하므로 next build 안의 검사는 건너뜀(배포 빌드는 그대로 검사)
           NEXT_SKIP_TYPECHECK: 'true'
         run: pnpm build $AFFECTED
+
+      # 모듈별 크기(.next/analyze/client.jsonl)를 남겨 번들 크기 보고가 커진 원인을 표로 남김(Turbopack 전용 next analyze, 결정 038)
+      - name: 웹 번들 분석
+        id: bundle-analysis
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && hashFiles('apps/web/.next/build-manifest.json') != '' }}
+        run: pnpm --filter @app/web analyze:bundle
 
       # 번들 크기 기준선은 base 브랜치(develop·main) push 빌드가 잰 결과. PR은 base 커밋의 결과, 없으면 그 브랜치의 가장 최근 결과와 비교
       - name: Restore bundle size baseline

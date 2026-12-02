@@ -13,8 +13,10 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "dev": "next dev",
+    "dev:mcp": "next dev --webpack",
+    "build": "next build",
+    "analyze:bundle": "node scripts/export-bundle-analysis.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "oxlint --report-unused-disable-directives && node --test lint/*.test.mjs",
     "check:mock-imports": "node scripts/check-mock-server-imports.mjs",
@@ -55,7 +57,6 @@
   "devDependencies": {
     "@app/lint-config": "workspace:*",
     "@app/ts-config": "workspace:*",
-    "@next/bundle-analyzer": "^16.4.6",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "catalog:",
     "@testing-library/jest-dom": "catalog:",
