@@ -291,6 +291,8 @@ export function KeyboardViewport() {
         if (nativeOpen === false) nativeOpen = undefined;
       }
       if (!root.hasAttribute('data-keyboard-open')) return;
+      // 이전 입력란의 목표로 새 입력란의 iOS 이동을 이어 가지 않게(새 목표는 다음 rAF의 revealFocused가 정함)
+      smoothGoal = null;
       const main = target instanceof Element ? target.closest('main') : null;
       if (main && !reducedMotion()) {
         jump = { main, last: main.scrollTop, until: performance.now() + NATIVE_JUMP_WAIT_MS };

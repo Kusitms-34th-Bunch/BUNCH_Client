@@ -751,6 +751,50 @@ describe('KeyboardViewport', () => {
     }
   });
 
+  it('다른 입력란으로 옮긴 직후 iOS 이동은 이전 입력란의 목표가 아니라 iOS가 옮긴 위치로 이어 감', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    try {
+      const viewport = stubViewport(window.innerHeight);
+      const { container } = render(
+        <main>
+          <input aria-label="닉네임" />
+          <input aria-label="출생연도" />
+          <input aria-label="지역" />
+          <KeyboardViewport />
+        </main>,
+      );
+      const main = container.querySelector('main')!;
+      const [first, second, third] = [...container.querySelectorAll<HTMLElement>('input')];
+      first!.focus();
+      viewport.height = window.innerHeight - 300;
+      act(() => void viewport.dispatchEvent(new Event('resize')));
+      await act(() => vi.advanceTimersByTimeAsync(320));
+
+      // 출생연도 보이기로 목표 116이 남음
+      vi.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 400 } as DOMRect);
+      vi.spyOn(second!, 'getBoundingClientRect').mockReturnValue({
+        top: 440,
+        bottom: 500,
+      } as DOMRect);
+      main.scrollTop = 0;
+      const scrollTo = vi.fn();
+      main.scrollTo = scrollTo as typeof main.scrollTo;
+      act(() => second!.focus());
+      await act(() => vi.advanceTimersByTimeAsync(20));
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 116, behavior: 'smooth' });
+
+      // rAF 전에 지역으로 옮기자 iOS가 본문을 214로 한 번에 옮김
+      act(() => third!.focus());
+      main.scrollTop = 214;
+      act(() => void main.dispatchEvent(new Event('scroll')));
+
+      expect(main.scrollTop).toBe(0);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 214, behavior: 'smooth' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('열림이 끝나 본문이 줄어도 시작할 때 이미 보이게 했으면 다시 스크롤하지 않음', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     try {
