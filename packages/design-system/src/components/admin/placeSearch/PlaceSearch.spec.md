@@ -47,17 +47,17 @@
 
 ## Styling과 의존성
 
-| Figma 값                                                                                                            | 토큰·클래스                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 라벨 `Body-3-Semibold` `text-secondary`, 별표 `icon-brand`                                                          | `typography-body-3-semibold text-text-secondary`, `text-icon-brand`                                        |
-| 라벨·입력·장소 칸 간격 `spacing-s4`(8)                                                                              | `gap-s4`                                                                                                   |
-| 입력칸: SearchBar와 같은 값, 높이 47                                                                                | `border-border-tertiary rounded-r3 px-padding-p8 gap-s5 h-11.75`                                           |
-| 목록 테두리 `border-tertiary`, 여백 `padding-p3`(6), `radius-r3`, 그림자 0 4 12 검정 6%                             | `border p-padding-p3 rounded-r3 shadow-[0px_4px_12px_0px_rgba(0,0,0,0.06)]`(토큰 없음)                     |
-| 결과 항목 여백 10, `radius` 4, 가리킴 `surface-secondary`                                                           | `p-2.5 rounded-r2 data-highlighted:bg-surface-secondary`                                                   |
-| 이름 `Body-3`(검색어 SemiBold), 업종 `Caption-1-Regular` `text-quaternary`, 주소 `Body-4-Regular` `text-quaternary` | `typography-body-3-*`, `typography-caption-1-regular`, `typography-body-4-regular text-text-quaternary`    |
-| 결과 없음 위아래 20·좌우 12, 간격 `spacing-s8`, 버튼 `Label-S` 밑줄 `text-tertiary`                                 | 상자 `p-padding-p3`(6) + 안쪽 `px-1.5 py-3.5`, `gap-s8`, `typography-label-s underline text-text-tertiary` |
-| 장소 칸 바탕 `surface-secondary`, 왼쪽 `padding-p8`·오른쪽 `padding-p6`·위아래 `padding-p5`, 핀 `icon-primary`      | `bg-surface-secondary pl-padding-p8 pr-padding-p6 py-padding-p5`, `FillMapPinMediumIcon text-icon-primary` |
-| 「변경」 바탕 `surface-primary`, 테두리 `border-secondary`, `radius-r4`, 높이 32, 좌우 `spacing-s6`                 | `bg-surface-primary border-border-secondary rounded-r4 h-8 px-s6`                                          |
+| Figma 값                                                                                                               | 토큰·클래스                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 라벨 `Body-3-Semibold` `text-secondary`, 별표 검정 「*」(LabeledTextField와 같음, 간격 4, 2026-12-02 #682 사용자 결정) | `typography-body-3-semibold text-text-secondary`, 별표 `typography-body-1-semi-bold text-icon-secondary`   |
+| 라벨·입력·장소 칸 간격 `spacing-s4`(8)                                                                                 | `gap-s4`                                                                                                   |
+| 입력칸: SearchBar와 같은 값, 높이 47                                                                                   | `border-border-tertiary rounded-r3 px-padding-p8 gap-s5 h-11.75`                                           |
+| 목록 테두리 `border-tertiary`, 여백 `padding-p3`(6), `radius-r3`, 그림자 0 4 12 검정 6%                                | `border p-padding-p3 rounded-r3 shadow-[0px_4px_12px_0px_rgba(0,0,0,0.06)]`(토큰 없음)                     |
+| 결과 항목 여백 10, `radius` 4, 가리킴 `surface-secondary`                                                              | `p-2.5 rounded-r2 data-highlighted:bg-surface-secondary`                                                   |
+| 이름 `Body-3`(검색어 SemiBold), 업종 `Caption-1-Regular` `text-quaternary`, 주소 `Body-4-Regular` `text-quaternary`    | `typography-body-3-*`, `typography-caption-1-regular`, `typography-body-4-regular text-text-quaternary`    |
+| 결과 없음 위아래 20·좌우 12, 간격 `spacing-s8`, 버튼 `Label-S` 밑줄 `text-tertiary`                                    | 상자 `p-padding-p3`(6) + 안쪽 `px-1.5 py-3.5`, `gap-s8`, `typography-label-s underline text-text-tertiary` |
+| 장소 칸 바탕 `surface-secondary`, 왼쪽 `padding-p8`·오른쪽 `padding-p6`·위아래 `padding-p5`, 핀 `icon-primary`         | `bg-surface-secondary pl-padding-p8 pr-padding-p6 py-padding-p5`, `FillMapPinMediumIcon text-icon-primary` |
+| 「변경」 바탕 `surface-primary`, 테두리 `border-secondary`, `radius-r4`, 높이 32, 좌우 `spacing-s6`                    | `bg-surface-primary border-border-secondary rounded-r4 h-8 px-s6`                                          |
 
 - 허용되는 dependency: `@base-ui/react`(Combobox), core `Skeleton`, 아이콘.
 - Storybook state matrix: `Default`(입력·선택·변경으로 패널 전환, 「로딩」 받는 중, 「없음」 결과 없음), `Selected`, `Loading`, `Empty`, `Disabled`.

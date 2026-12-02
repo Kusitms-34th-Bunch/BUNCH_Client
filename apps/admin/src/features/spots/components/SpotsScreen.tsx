@@ -146,8 +146,11 @@ export function SpotsScreen() {
                 }}
               />
             </div>
-            {/* 등록 화면은 #682에서 연결 */}
-            <Button leftIcon={<LineAddLargeIcon />} disabled>
+            {/* 등록 화면은 모든 입력값이 빈 상태로 열기(기능명세 9.4.4 상세 동작 4) */}
+            <Button
+              leftIcon={<LineAddLargeIcon />}
+              onClick={() => void navigate({ to: '/spots/new' })}
+            >
               {text.register}
             </Button>
           </div>
@@ -193,6 +196,11 @@ export function SpotsScreen() {
                   emptyText={params.q ? EMPTY_SEARCH_TEXT : EMPTY_TAB_TEXT[params.tab]}
                   selectedId={drawerOpen ? selectedId : null}
                   onSelect={(row: SpotRow) => {
+                    // 임시 저장은 상세 대신 등록 화면에 저장한 값을 채워 이어서 작성(기능명세 9.4.4 예외)
+                    if (row.status === 'draft') {
+                      void navigate({ to: '/spots/new', search: { draft: row.id } });
+                      return;
+                    }
                     setSelectedId(row.id);
                     setDrawerOpen(true);
                   }}

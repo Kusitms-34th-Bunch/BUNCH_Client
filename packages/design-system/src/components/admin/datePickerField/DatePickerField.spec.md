@@ -21,7 +21,7 @@
 
 ## Public API
 
-- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
+- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `reserveSpace`(열린 달력이 아래 내용을 밀어냄, 2026-12-02 #682 어드민 번치 스팟 등록 Figma `8273:148938`. 입력칸 뒤에 달력 높이+8 빈 자리를 두고 늘 아래로 열며, 호출자가 입력칸을 세로 묶음으로 감쌈. 빈 자리는 150ms 동안 늘어나고, 닫을 때는 달력이 사라지고 150ms 더 둔 뒤 줄어듦(누른 순간 아래 버튼이 움직여 클릭이 빗나가지 않게, 옆 칸 달력으로 옮겨 열 때 높이가 잠깐 낮아지지 않게). 동작 줄이기면 모션 없이 바로. 화면 이동은 호출자가 `onOpenChange`로 정함, 빈 자리가 다 늘어나는 시간은 `DATE_PICKER_SPACE_MOTION_MS`), `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
 - Controlled / uncontrolled: controlled.
 - 호출자 소유 책임: 선택 값, 표시 규칙(요일·시간), 안내 글자, 고를 수 있는 기간. 바깥 상자가 `<label>`이라 다시 `<label>`로 감싸지 않고 보이는 라벨은 `aria-labelledby`로 연결한다.
 

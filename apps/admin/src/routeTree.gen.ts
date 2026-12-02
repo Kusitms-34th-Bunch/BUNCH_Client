@@ -15,6 +15,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminMembersRouteImport } from './routes/_admin/members'
 import { Route as AdminReportsRouteImport } from './routes/_admin/reports'
 import { Route as AdminSpotsRouteImport } from './routes/_admin/spots'
+import { Route as AdminSpotsNewRouteImport } from './routes/_admin/spots_.new'
+import { Route as AdminSpotsSpotIdEditRouteImport } from './routes/_admin/spots_.$spotId.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +47,16 @@ const AdminSpotsRoute = AdminSpotsRouteImport.update({
   path: '/spots',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSpotsNewRoute = AdminSpotsNewRouteImport.update({
+  id: '/spots_/new',
+  path: '/spots/new',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSpotsSpotIdEditRoute = AdminSpotsSpotIdEditRouteImport.update({
+  id: '/spots_/$spotId/edit',
+  path: '/spots/$spotId/edit',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -52,6 +64,8 @@ export interface FileRoutesByFullPath {
   '/members': typeof AdminMembersRoute
   '/reports': typeof AdminReportsRoute
   '/spots': typeof AdminSpotsRoute
+  '/spots/new': typeof AdminSpotsNewRoute
+  '/spots/$spotId/edit': typeof AdminSpotsSpotIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -59,6 +73,8 @@ export interface FileRoutesByTo {
   '/members': typeof AdminMembersRoute
   '/reports': typeof AdminReportsRoute
   '/spots': typeof AdminSpotsRoute
+  '/spots/new': typeof AdminSpotsNewRoute
+  '/spots/$spotId/edit': typeof AdminSpotsSpotIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,12 +84,28 @@ export interface FileRoutesById {
   '/_admin/members': typeof AdminMembersRoute
   '/_admin/reports': typeof AdminReportsRoute
   '/_admin/spots': typeof AdminSpotsRoute
+  '/_admin/spots_/new': typeof AdminSpotsNewRoute
+  '/_admin/spots_/$spotId/edit': typeof AdminSpotsSpotIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/members' | '/reports' | '/spots'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/members'
+    | '/reports'
+    | '/spots'
+    | '/spots/new'
+    | '/spots/$spotId/edit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/members' | '/reports' | '/spots'
+  to:
+    | '/'
+    | '/login'
+    | '/members'
+    | '/reports'
+    | '/spots'
+    | '/spots/new'
+    | '/spots/$spotId/edit'
   id:
     | '__root__'
     | '/'
@@ -82,6 +114,8 @@ export interface FileRouteTypes {
     | '/_admin/members'
     | '/_admin/reports'
     | '/_admin/spots'
+    | '/_admin/spots_/new'
+    | '/_admin/spots_/$spotId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -134,6 +168,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSpotsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/spots_/new': {
+      id: '/_admin/spots_/new'
+      path: '/spots/new'
+      fullPath: '/spots/new'
+      preLoaderRoute: typeof AdminSpotsNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/spots_/$spotId/edit': {
+      id: '/_admin/spots_/$spotId/edit'
+      path: '/spots/$spotId/edit'
+      fullPath: '/spots/$spotId/edit'
+      preLoaderRoute: typeof AdminSpotsSpotIdEditRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
@@ -141,12 +189,16 @@ interface AdminRouteChildren {
   AdminMembersRoute: typeof AdminMembersRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminSpotsRoute: typeof AdminSpotsRoute
+  AdminSpotsNewRoute: typeof AdminSpotsNewRoute
+  AdminSpotsSpotIdEditRoute: typeof AdminSpotsSpotIdEditRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminMembersRoute: AdminMembersRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminSpotsRoute: AdminSpotsRoute,
+  AdminSpotsNewRoute: AdminSpotsNewRoute,
+  AdminSpotsSpotIdEditRoute: AdminSpotsSpotIdEditRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)

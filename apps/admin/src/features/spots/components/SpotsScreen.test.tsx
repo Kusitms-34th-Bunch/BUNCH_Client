@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
 import { resetFakeSpots } from '@/api/spots/fakeSpots';
 import { createQueryClient } from '@/providers/queryClient';
-import { validateSpotsSearch } from '../search';
+import { validateSpotFormSearch, validateSpotsSearch } from '../search';
 import { SpotsScreen } from './SpotsScreen';
 
 // 한 페이지에 임시 데이터 12개가 다 들어가는 창 높이
@@ -46,8 +46,22 @@ const renderScreen = (path = '/spots') => {
     validateSearch: validateSpotsSearch,
     component: SpotsScreen,
   });
+  // 등록·수정 화면은 이동만 확인(화면은 SpotFormScreen.test)
+  const registerRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: 'spots/new',
+    validateSearch: validateSpotFormSearch,
+    component: () => null,
+  });
+  const editRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: 'spots/$spotId/edit',
+    component: () => null,
+  });
   const router = createRouter({
-    routeTree: rootRoute.addChildren([adminRoute.addChildren([spotsRoute])]),
+    routeTree: rootRoute.addChildren([
+      adminRoute.addChildren([spotsRoute, registerRoute, editRoute]),
+    ]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const client = createQueryClient({ queries: { retry: false } });
@@ -72,7 +86,7 @@ const openDetail = async (name: string) => {
 };
 
 describe('SpotsScreen', () => {
-  it('처음에는 전체 탭 최신순 목록과 탭별 건수를 보여 주고, 임시 저장 행은 상세를 열지 않는다', async () => {
+  it('처음에는 전체 탭 최신순 목록과 탭별 건수를 보여 준다', async () => {
     renderScreen();
     expect(await screen.findByRole('button', { name: '플로디스튜디오' }, SLOW)).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /전체/ })).toHaveTextContent('12');
@@ -81,10 +95,22 @@ describe('SpotsScreen', () => {
     expect(screen.getByRole('tab', { name: /임시 저장/ })).toHaveTextContent('2');
     expect(screen.getByRole('tab', { name: /종료/ })).toHaveTextContent('6');
     expect(screen.getByRole('status')).toHaveTextContent('12개');
-    // 임시 저장(성수 보드게임 라운지)은 글자만 있고 버튼이 아님
-    expect(within(table()).getByText('성수 보드게임 라운지')).toBeInTheDocument();
-    expect(rowButtons()).not.toContain('성수 보드게임 라운지');
-    expect(screen.getByRole('button', { name: '번치 스팟 등록' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '번치 스팟 등록' })).toBeEnabled();
+  });
+
+  it('「번치 스팟 등록」은 빈 등록 화면, 임시 저장 행은 그 값으로 이어 쓰는 등록 화면으로 간다', async () => {
+    const router = renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: '번치 스팟 등록' }, SLOW));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/spots/new'));
+    expect(router.state.location.search).toEqual({});
+    cleanup();
+
+    const next = renderScreen();
+    // 임시 저장(성수 보드게임 라운지, #S-0008)은 상세 대신 등록 화면으로
+    fireEvent.click(await screen.findByRole('button', { name: '성수 보드게임 라운지' }, SLOW));
+    await waitFor(() => expect(next.state.location.pathname).toBe('/spots/new'));
+    expect(next.state.location.search).toEqual({ draft: '0008' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('검색어가 있는데 0건이면 탭을 바꿔도 검색 결과 없음 문구를 보인다', async () => {
@@ -117,7 +143,7 @@ describe('SpotsScreen', () => {
     renderScreen('/spots?field=location&q=성수역');
     // 위치 안내에 「성수역」: 성수 보드게임 라운지(임시 저장)·성수 캔들 공방
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('2개'), SLOW);
-    expect(rowButtons()).toEqual(['성수 캔들 공방']);
+    expect(rowButtons()).toEqual(['성수 보드게임 라운지', '성수 캔들 공방']);
     cleanup();
 
     renderScreen('/spots?field=location&q=플로디');
@@ -142,7 +168,6 @@ describe('SpotsScreen', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).toHaveAccessibleName(/새 탭에서 열림/);
     expect(within(dialog).getByText('수정')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: '수정하기' })).toBeDisabled();
 
     fireEvent.click(within(dialog).getByRole('button', { name: '노출 중지하기' }));
     const confirm = await screen.findByRole('alertdialog', { name: '노출을 중지할까요?' });
@@ -154,6 +179,13 @@ describe('SpotsScreen', () => {
     await waitFor(() =>
       expect(screen.getByRole('tab', { name: /종료/, hidden: true })).toHaveTextContent('7'),
     );
+  });
+
+  it('상세의 「수정하기」는 그 스팟의 수정 화면으로 간다', async () => {
+    const router = renderScreen();
+    const dialog = await openDetail('플로디스튜디오');
+    fireEvent.click(await within(dialog).findByRole('button', { name: '수정하기' }, SLOW));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/spots/0012/edit'));
   });
 
   it('노출 예정 상세는 성과 대신 안내 문구를 보인다', async () => {

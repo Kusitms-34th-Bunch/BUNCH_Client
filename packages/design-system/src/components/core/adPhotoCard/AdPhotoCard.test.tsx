@@ -44,6 +44,16 @@ describe('AdPhotoCard', () => {
     expect(screen.getByRole('button', { name: '콕 했어요' })).toBeTruthy();
   });
 
+  it('사진이 없으면 사진 없이 글자만 그린다(어드민 등록 미리보기의 빈 카드)', () => {
+    const { imageSrc: _, ...withoutImage } = base;
+    const { container } = render(
+      <AdPhotoCard {...withoutImage} picked={false} onPick={() => {}} onMore={() => {}} />,
+    );
+
+    expect(container.querySelector('img[src]:not([src=""])')).toBeNull();
+    expect(screen.getByRole('heading', { name: '플로디스튜디오' })).toBeTruthy();
+  });
+
   it('숨김으로 바뀌면 같은 알림 영역에 안내를 채우고, 사진·버튼은 없으며 초점을 받을 수 있다', () => {
     const { rerender } = render(
       <AdPhotoCard {...base} picked={false} onPick={() => {}} onMore={() => {}} />,

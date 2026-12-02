@@ -68,12 +68,37 @@ export type SpotHistoryItem = {
   detail: string;
 };
 
+/** 장소 검색으로 고른 장소(기능명세 9.4.8). 같은 장소인지는 외부 ID로 판단(로직 2) */
+export type SpotPlace = {
+  /** 장소 검색 서비스의 외부 ID */
+  id: string;
+  name: string;
+  address: string;
+};
+
 export type SpotDetail = SpotRow & {
   tags: string[];
-  /** 장소 주소 */
-  address: string;
+  /** 고른 장소(상세 등록 정보의 주소). 임시 저장이면 고르지 않았을 수 있음 */
+  place: SpotPlace | null;
   /** 연결 링크(선택) */
   linkUrl: string | null;
   metrics: SpotMetrics | null;
   history: SpotHistoryItem[];
+};
+
+/**
+ * 등록·임시 저장·수정 요청 값(기능명세 9.4.6~9.4.9). 임시 저장은 빈 값이 있어도 보냄
+ * 사진은 먼저 올려 받은 주소를 보냄(업로드 계약은 API 명세 대기)
+ */
+export type SpotInput = {
+  photoUrl: string | null;
+  name: string;
+  intro: string;
+  tags: string[];
+  place: SpotPlace | null;
+  locationGuide: string;
+  linkUrl: string | null;
+  /** 노출 시작(00:00)·종료(23:59) 시각 */
+  startAt: string | null;
+  endAt: string | null;
 };
