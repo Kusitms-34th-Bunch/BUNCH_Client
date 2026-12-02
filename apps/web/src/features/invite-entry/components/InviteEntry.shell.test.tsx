@@ -8,6 +8,7 @@ import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
 import { clearPendingInvitation, readPendingInvitation } from '@/shared/lib/pendingInvitation';
 import { createQueryWrapper } from '@/shared/query/testing';
+import { MARK_NATIVE_SHELL_SCRIPT, NATIVE_SHELL_ATTRIBUTE } from '../lib/platform';
 import { InviteEntry } from './InviteEntry';
 
 // 유니버셜 링크로 앱이 열려 쉘 WebView 안에서 이 화면을 연 경우
@@ -54,6 +55,8 @@ describe('InviteEntry 앱 안', () => {
 
     expect(screen.queryByRole('link', { name: '앱 설치하기' })).toBeNull();
     await waitFor(() => expect(replace).toHaveBeenCalledWith(CONTINUE));
+    // 이어 가는 동안 진입 화면은 숨긴 채(쉘 표시가 있는 문서에서 CSS가 가림)
+    expect(screen.getByRole('main').hasAttribute('data-shown')).toBe(false);
     expect(push).not.toHaveBeenCalled();
     expect(calls).toBe(1);
     expect(readPendingInvitation()).toBe('ABCD2345');
@@ -71,6 +74,29 @@ describe('InviteEntry 앱 안', () => {
     expect(replace).not.toHaveBeenCalled();
     expect(readPendingInvitation()).toBeNull();
     expect(screen.getByRole('button', { name: '초대장 확인하기' })).toBeTruthy();
+    // 이 화면에 머물므로 숨겼던 진입 화면을 보임
+    expect(screen.getByRole('main').hasAttribute('data-shown')).toBe(true);
+  });
+
+  it('문서를 읽는 중 쉘 WebView면 html에 쉘 표시를 남긴다', () => {
+    const root = document.documentElement;
+    const win = window as Window & { ReactNativeWebView?: unknown };
+    // 서버가 문서에 그대로 넣는 고정 문자열을 실행
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const run = new Function(MARK_NATIVE_SHELL_SCRIPT) as () => void;
+
+    try {
+      run();
+      expect(root.hasAttribute(NATIVE_SHELL_ATTRIBUTE)).toBe(false);
+
+      win.ReactNativeWebView = {};
+      run();
+      expect(root.hasAttribute(NATIVE_SHELL_ATTRIBUTE)).toBe(true);
+    } finally {
+      // 같은 파일의 다른 테스트가 쉘 표시를 물려받지 않게
+      delete win.ReactNativeWebView;
+      root.removeAttribute(NATIVE_SHELL_ATTRIBUTE);
+    }
   });
 
   it('형식이 아닌 토큰은 서버에 묻지 않고 알린 뒤 스플래시를 닫는다', async () => {
@@ -149,5 +175,7 @@ describe('InviteEntry 앱 안', () => {
       window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
     });
     await waitFor(() => expect(check()).toHaveProperty('disabled', false));
+    // 자동 확인은 다시 하지 않으므로 숨겼던 진입 화면을 보임
+    expect(screen.getByRole('main').hasAttribute('data-shown')).toBe(true);
   });
 });

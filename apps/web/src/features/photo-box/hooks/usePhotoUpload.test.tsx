@@ -12,7 +12,7 @@ import type * as PhotoUploadLib from '../lib/photoUpload';
 import { PHOTO_BOX_MESSAGES } from '../constants/messages';
 import { isPreparingUpload, uploadStatusStore } from '../lib/uploadStatus';
 import { photoBoxKeys } from '../queries/keys';
-import { usePhotoUpload } from './usePhotoUpload';
+import { PREPARE_AFTER_PICKER_MS, usePhotoUpload } from './usePhotoUpload';
 
 // 올리는 도중 목록 갱신 간격을 짧게 해서 테스트가 오래 걸리지 않게 함(필요한 테스트만 바꿈)
 const refreshInterval = vi.hoisted(() => ({ ms: 30 }));
@@ -530,7 +530,7 @@ describe('usePhotoUpload 업로드 상태 줄', () => {
     unwatch();
   });
 
-  it('선택창이 열려 있는 동안 준비 중 상태를 미리 띄우고, 취소하면 지운다', async () => {
+  it('선택창이 올라와 화면을 덮은 뒤에 준비 중 상태를 깔고, 취소하면 지운다', async () => {
     let resolvePick: (_value: { status: 'canceled' }) => void = () => {};
     bridge.pickGalleryImages.mockReturnValue(
       new Promise((resolve) => {
@@ -543,30 +543,53 @@ describe('usePhotoUpload 업로드 상태 줄', () => {
     act(() => {
       started = result.current.start('album', { statusLine: true });
     });
-    await waitFor(() => expect(isPreparingUpload(statusOf())).toBe(true));
+    // 선택창이 올라오는 동안에는 아직 깔지 않음(고르기 전에 보이지 않게, #678)
+    expect(statusOf()).toBeUndefined();
+    await waitFor(() => expect(isPreparingUpload(statusOf())).toBe(true), { timeout: 2000 });
 
     resolvePick({ status: 'canceled' });
     await act(() => started);
     expect(statusOf()).toBeUndefined();
   });
 
-  it('같은 번치에서 한 번 더 열어 바로 취소돼도 앞 선택창의 준비 중 줄은 남긴다', async () => {
+  it('선택창을 바로 닫으면 준비 중 상태를 깔지 않는다', async () => {
+    bridge.pickGalleryImages.mockResolvedValue({ status: 'canceled' });
+    const { result } = render();
+
+    await act(() => result.current.start('album', { statusLine: true }));
+    await new Promise((resolve) => setTimeout(resolve, PREPARE_AFTER_PICKER_MS + 100));
+    expect(statusOf()).toBeUndefined();
+  });
+
+  it('같은 번치에서 한 번 더 열어 취소돼도 앞 선택창의 준비 중 줄은 남긴다', async () => {
     let resolvePick: (_value: { status: 'canceled' }) => void = () => {};
+    let resolveSecond: (_value: { status: 'canceled' }) => void = () => {};
     bridge.pickGalleryImages
       .mockReturnValueOnce(
         new Promise((resolve) => {
           resolvePick = resolve;
         }),
       )
-      .mockResolvedValueOnce({ status: 'canceled' });
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
     const { result } = render();
 
     let first: Promise<unknown> = Promise.resolve();
     act(() => {
       first = result.current.start('album', { statusLine: true });
     });
-    await waitFor(() => expect(isPreparingUpload(statusOf())).toBe(true));
-    await act(() => result.current.start('album', { statusLine: true }));
+    await waitFor(() => expect(isPreparingUpload(statusOf())).toBe(true), { timeout: 2000 });
+    // 둘째 선택창도 준비 중을 깔 시간이 지난 뒤 취소(앞 줄이 있어 깔지 않았으므로 지우지도 않음)
+    let second: Promise<unknown> = Promise.resolve();
+    act(() => {
+      second = result.current.start('album', { statusLine: true });
+    });
+    await new Promise((resolve) => setTimeout(resolve, PREPARE_AFTER_PICKER_MS + 100));
+    resolveSecond({ status: 'canceled' });
+    await act(() => second);
     expect(isPreparingUpload(statusOf())).toBe(true);
 
     resolvePick({ status: 'canceled' });

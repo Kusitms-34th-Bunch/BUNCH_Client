@@ -40,7 +40,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: node turbo/workflows/check-suspicious.mjs
       - run: corepack enable
       - uses: actions/setup-node@v6
@@ -49,7 +49,7 @@ jobs:
           cache: yarn
       - run: yarn install --immutable
       # 가짜 서버 웹 운영 빌드의 Next 캐시. PR 범위 캐시는 PR을 닫으면 지워져, develop에서 e2e.yml이 남긴 같은 빌드 캐시도 이어 받음
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: apps/web/.next/cache
           key: visual-next-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
@@ -63,7 +63,7 @@ jobs:
       - name: Upload visual report
         id: report
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: visual-report
           path: playwright-report
@@ -108,7 +108,7 @@ jobs:
         run: |
           echo "기준 이미지는 작업 브랜치에서 갱신한다(받은 브랜치: $BRANCH)"
           exit 1
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -120,7 +120,7 @@ jobs:
           cache: yarn
       - run: yarn install --immutable
       # 가짜 서버 웹 운영 빌드의 Next 캐시. PR 범위 캐시는 PR을 닫으면 지워져, develop에서 e2e.yml이 남긴 같은 빌드 캐시도 이어 받음
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: apps/web/.next/cache
           key: visual-next-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
@@ -130,7 +130,7 @@ jobs:
       # 지운·이름 바꾼 스토리의 옛 기준이 남지 않게 비우고 전부 다시 만듦
       - run: rm -rf e2e/visual/__screenshots__/linux
       - run: yarn e2e:visual:update
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: visual-baselines
           path: e2e/visual/__screenshots__/linux
@@ -148,11 +148,11 @@ jobs:
       pull-requests: write
     steps:
       # 만들기 job이 쓴 커밋 그대로(그사이 브랜치가 움직였으면 아래 push가 거부됨). 토큰은 .git에 남기지 않음
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.update-build.outputs.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: visual-baselines
           path: ${{ runner.temp }}/visual-baselines

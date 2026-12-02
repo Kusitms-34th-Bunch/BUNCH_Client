@@ -15,11 +15,10 @@ let loading: Promise<void> | undefined;
 /** WASM을 한 번만 불러와 쓸 수 있게 함(번들 초안 화면에서만 필요하므로 따로 불러옴) */
 export const ensureTitleCrdt = (): Promise<void> => {
   loading ??= (async () => {
-    const [automerge, wasm] = await Promise.all([
-      import('@automerge/automerge/slim'),
-      import('@automerge/automerge/automerge.wasm.base64'),
-    ]);
-    await automerge.initializeBase64Wasm(wasm.automergeWasmBase64);
+    const automerge = await import('@automerge/automerge/slim');
+    // 주소를 주지 않으면 빌드가 함께 내보낸 wasm 파일을 받아 컴파일(base64를 JS에 싣는 것보다 약 380KB(gzip) 작음)
+    // 타입은 인자를 요구하지만 패키지가 인자 없는 호출을 기본 주소로 처리함(ADR 025)
+    await (automerge.initializeWasm as (_wasm?: string) => Promise<void>)();
     lib = automerge;
   })().catch((error: unknown) => {
     // 불러오기에 실패하면 다음에 다시 시도할 수 있게 비움
