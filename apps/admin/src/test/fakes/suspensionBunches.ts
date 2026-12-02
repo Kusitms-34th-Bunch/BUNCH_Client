@@ -1,6 +1,10 @@
-// TODO(API 연결 전 임시, #661): 번치 가짜 요청. API가 나오면 api.ts에 실제 요청을 쓰고 이 파일을 지움(members.spec.md 「임시 동작」)
-import { suspensionEndDate } from '@/lib/date';
+// 테스트 전용 번치 가짜 서버(#714에서 옮김). 번치 ID 조회(`fakeBunchIdByName`)는 신고 가짜 서버도 씀
+
+import { ApiError } from '@app/api-core';
+import type { BunchRow, BunchDetail, BunchesParams, BunchesResult } from '@/api/suspensions/types';
 import type {
+  ReceivedReportsFilter,
+  ReceivedReportsPage,
   HistoryItem,
   PastSuspension,
   ReportItem,
@@ -8,9 +12,18 @@ import type {
   ReportStatus,
   Suspension,
   SuspensionStatus,
-} from '../types';
-import type { BunchRow, BunchDetail, BunchesParams, BunchesResult } from './types';
-import { FAKE_REASON_TEXT, filterAndSortSuspensions, paginate, wait } from '../fake';
+} from '@/api/types';
+import { paginate, wait } from '@/api/fake';
+import { suspensionEndDate } from '@/lib/date';
+import { countReports, pageReports } from './receivedReports';
+import { FAKE_REASON_TEXT, filterAndSortSuspensions } from './suspensionList';
+
+// 가짜 서버가 들고 있는 번치(받은 번들 신고 전체를 가지고 상세·신고 내역을 만듦)
+type FakeBunch = Omit<BunchDetail, 'latestReport' | 'reportCounts'> & {
+  reports: ReportItem[];
+  duplicateCount: number;
+  selfDeletedCount: number;
+};
 
 const SEEDS: { name: string; admin: string; days: number | null; reason: ReportReason }[] = [
   { name: '빵순이들', admin: '야르렁', days: 30, reason: 'spam' },
@@ -48,7 +61,6 @@ const createReports = (index: number, startAt: Date): ReportItem[] =>
       reportedAt: reportedAt.toISOString(),
       target: 'bundle',
       content: reportIndex === 0 ? `「${title}」 사진 12장` : `「${title}」`,
-      contentDeleted: false,
       reason: reportIndex === 2 ? 'inappropriate' : 'spam',
       reporterBunch: REPORTER_BUNCHES[reportIndex % REPORTER_BUNCHES.length] ?? '퇴근런클럽',
       reporterNickname: REPORTERS[reportIndex % REPORTERS.length] ?? '은우',
@@ -63,10 +75,10 @@ const createReports = (index: number, startAt: Date): ReportItem[] =>
 const suspendHistory = (suspension: Suspension): HistoryItem => ({
   at: suspension.startAt,
   type: suspension.days === null ? '번치 영구 정지' : `번치 이용 정지 ${suspension.days}일`,
-  detail: FAKE_REASON_TEXT[suspension.reason],
+  detail: suspension.reason ? FAKE_REASON_TEXT[suspension.reason] : '-',
 });
 
-const createSeed = (): BunchDetail[] =>
+const createSeed = (): FakeBunch[] =>
   SEEDS.map((seed, index) => {
     const startAt = new Date(2026, 10, 1, 15, 30);
     startAt.setHours(startAt.getHours() - index * 45);
@@ -103,6 +115,7 @@ const createSeed = (): BunchDetail[] =>
       suspensionCount: 1,
       accumulatedCount: 3,
       adminNickname: seed.admin,
+      deleted: false,
       memberCount: 8 - index,
       reports: createReports(index, startAt),
       duplicateCount: index % 2 === 0 ? 1 : 0,
@@ -124,13 +137,14 @@ const findBunch = (id: string) => {
   return bunch;
 };
 
-const toRow = (bunch: BunchDetail): BunchRow | null => {
+const toRow = (bunch: FakeBunch): BunchRow | null => {
   const suspension = bunch.suspension ?? bunch.lastSuspension;
   if (suspension === null) return null;
   return {
     id: bunch.id,
     name: bunch.name,
     adminNickname: bunch.adminNickname,
+    deleted: bunch.deleted,
     bunchStatus: bunch.bunchStatus,
     suspension,
     releasedAt: bunch.suspension ? null : (bunch.lastSuspension?.releasedAt ?? null),
@@ -149,7 +163,7 @@ export async function getBunches(
 ): Promise<BunchesResult> {
   await wait(signal);
   const query = params.q.trim();
-  const matched = rowsOf().filter((row) => query === '' || row.name.includes(query));
+  const matched = rowsOf().filter((row) => query === '' || (row.name ?? '').includes(query));
   return paginate(
     filterAndSortSuspensions(matched, params.status, params.sort),
     params.page,
@@ -159,14 +173,37 @@ export async function getBunches(
 
 export async function getBunchDetail(id: string, signal?: AbortSignal): Promise<BunchDetail> {
   await wait(signal);
-  return structuredClone(findBunch(id));
+  const { reports, duplicateCount, selfDeletedCount, ...bunch } = structuredClone(findBunch(id));
+  return {
+    ...bunch,
+    latestReport: reports[0] ?? null,
+    reportCounts: countReports(reports, duplicateCount, selfDeletedCount),
+  };
+}
+
+export async function getBunchReports(
+  id: string,
+  filter: ReceivedReportsFilter,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<ReceivedReportsPage> {
+  await wait(signal);
+  return pageReports(structuredClone(findBunch(id).reports), filter, cursor);
 }
 
 /** 번치 이용 정지 해제(화면설계서 6-6). 정지 중 삭제된 번들은 복구하지 않음 */
 export async function removeBunchSuspension(id: string): Promise<void> {
   await wait();
   const bunch = findBunch(id);
-  if (bunch.suspension === null) return;
+  if (bunch.suspension === null) {
+    // 실제 서버처럼 이미 해제된 대상은 409 ADMIN_002
+    throw new ApiError({
+      message: '이미 해제됨',
+      category: 'server',
+      status: 409,
+      code: 'ADMIN_002',
+    });
+  }
   const now = new Date().toISOString();
   bunch.bunchStatus = 'active';
   bunch.lastSuspension = { ...bunch.suspension, releasedAt: now, releaseMethod: 'admin' };

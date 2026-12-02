@@ -1,9 +1,9 @@
 // 테스트 전용 신고 가짜 서버(#710에서 실제 API로 바꾸며 src/api/reports에서 옮김). 화면 테스트가 `@/api/reports/api` 대신 끼워 씀
-// `api.ts`와 같은 함수 모양(화면 타입)을 돌려줌. 정지 대상 가짜 요청(suspensions/fakeBunches.ts)의 번치 ID 조회를 씀
+// `api.ts`와 같은 함수 모양(화면 타입)을 돌려줌. 정지 대상 가짜 서버(`./suspensionBunches.ts`)의 번치 ID 조회를 씀
 
 import type * as RealApi from '@/api/reports/api';
 import type { HistoryItem, ReportReason, ReportStatus, SuspensionPeriod } from '@/api/types';
-import { FAKE_REASON_TEXT, paginate, wait } from '@/api/fake';
+import { paginate, wait } from '@/api/fake';
 import {
   type DetailBase,
   type ReportResult,
@@ -19,8 +19,9 @@ import {
   type ProcessReportInput,
   AutoClosedError,
 } from '@/api/reports/types';
-import { fakeBunchIdByName } from '@/api/suspensions/fakeBunches';
 import { suspensionEndDate } from '@/lib/date';
+import { fakeBunchIdByName } from './suspensionBunches';
+import { FAKE_REASON_TEXT } from './suspensionList';
 
 // 가짜 서버가 처리 결과를 계산하려고 행마다 들고 있는 값(실제 목록 응답에는 없음)
 type ReportRow = PublicReportRow & { result: ReportResult | null };

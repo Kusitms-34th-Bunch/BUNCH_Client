@@ -1,3 +1,4 @@
+import { isApiError } from '@app/api-core';
 import { Button, ConfirmDialog, Skeleton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
@@ -108,6 +109,11 @@ export function SuspensionDrawer({
         closeAfterConfirmRef.current = true;
         setConfirmOpen(false);
       },
+      // 이미 해제된 대상(409 ADMIN_002)이면 확인창만 닫음. 다시 받은 상세에는 해제 버튼이 없어 반복 요청을 막음(안내는 공통 토스트)
+      onError: (error) => {
+        if (isApiError(error) && error.status === 409 && error.code === 'ADMIN_002')
+          setConfirmOpen(false);
+      },
       onSettled: () => {
         requestingRef.current = false;
       },
@@ -152,7 +158,7 @@ export function SuspensionDrawer({
             ) : view === 'detail' ? (
               <SuspensionDetailView model={model} onShowReports={() => goTo('reports')} />
             ) : (
-              <SuspensionReportsView model={model} />
+              target && <SuspensionReportsView model={model} subject={target.tab} id={target.id} />
             )}
           </div>
         </Drawer.Body>

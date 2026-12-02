@@ -1,6 +1,16 @@
-// TODO(API 연결 전 임시, #661): 회원 가짜 요청. API가 나오면 api.ts에 실제 요청을 쓰고 이 파일을 지움(members.spec.md 「임시 동작」)
-import { suspensionEndDate } from '@/lib/date';
+// 테스트 전용 회원 가짜 서버(#714에서 실제 API로 바꾸며 src/api/suspensions에서 옮김). `suspensions.ts`가 모아 `@/api/suspensions/api` 대신 끼움
+
+import { ApiError } from '@app/api-core';
 import type {
+  SignupProvider,
+  MemberRow,
+  MemberDetail,
+  MembersParams,
+  MembersResult,
+} from '@/api/suspensions/types';
+import type {
+  ReceivedReportsFilter,
+  ReceivedReportsPage,
   BunchRole,
   HistoryItem,
   PastSuspension,
@@ -9,16 +19,18 @@ import type {
   ReportStatus,
   Suspension,
   SuspensionStatus,
-} from '../types';
-import type {
-  SignupProvider,
-  MemberRow,
-  MemberDetail,
-  MembersParams,
-  MembersResult,
-  SuspendInput,
-} from './types';
-import { FAKE_REASON_TEXT, filterAndSortSuspensions, paginate, wait } from '../fake';
+} from '@/api/types';
+import { paginate, wait } from '@/api/fake';
+import { suspensionEndDate } from '@/lib/date';
+import { countReports, pageReports } from './receivedReports';
+import { FAKE_REASON_TEXT, filterAndSortSuspensions } from './suspensionList';
+
+// 가짜 서버가 들고 있는 회원(받은 신고 전체를 가지고 상세·신고 내역을 만듦)
+type FakeMember = Omit<MemberDetail, 'latestReport' | 'reportCounts'> & {
+  reports: ReportItem[];
+  duplicateCount: number;
+  selfDeletedCount: number;
+};
 
 const NICKNAMES = [
   '야르렁',
@@ -68,7 +80,6 @@ const createReports = (index: number, startAt: Date): ReportItem[] => {
       reportedAt: reportedAt.toISOString(),
       target: reportIndex % 2 === 0 ? 'reply' : 'comment',
       content: REPORT_CONTENTS[reportIndex % REPORT_CONTENTS.length] ?? '',
-      contentDeleted: false,
       reason: REASONS[(index + reportIndex) % REASONS.length] ?? 'etc',
       reporterBunch: BUNCHES[(index + reportIndex + 1) % BUNCHES.length] ?? '여행가조',
       reporterNickname: NICKNAMES[(index + reportIndex + 3) % NICKNAMES.length] ?? '지아',
@@ -99,10 +110,10 @@ const suspensionOf = (index: number, startAt: Date): Suspension => {
 const suspendHistory = (suspension: Suspension): HistoryItem => ({
   at: suspension.startAt,
   type: suspension.days === null ? '영구 정지' : `이용 정지 ${suspension.days}일`,
-  detail: FAKE_REASON_TEXT[suspension.reason],
+  detail: suspension.reason ? FAKE_REASON_TEXT[suspension.reason] : '-',
 });
 
-const createSeed = (): MemberDetail[] =>
+const createSeed = (): FakeMember[] =>
   NICKNAMES.map((nickname, index) => {
     const startAt = new Date(2026, 10, 1, 14, 20);
     startAt.setHours(startAt.getHours() - index * 31);
@@ -158,13 +169,14 @@ const findMember = (id: string) => {
   return member;
 };
 
-const toRow = (member: MemberDetail): MemberRow | null => {
+const toRow = (member: FakeMember): MemberRow | null => {
   const suspension = member.suspension ?? member.lastSuspension;
   if (suspension === null) return null;
   return {
     id: member.id,
     nickname: member.nickname,
-    bunchNames: member.bunches.map((bunch) => bunch.name),
+    bunchName: member.bunches[0]?.name ?? null,
+    otherBunchCount: Math.max(0, member.bunches.length - 1),
     memberStatus: member.memberStatus,
     suspension,
     releasedAt: member.suspension ? null : (member.lastSuspension?.releasedAt ?? null),
@@ -193,32 +205,37 @@ export async function getMembers(
 
 export async function getMemberDetail(id: string, signal?: AbortSignal): Promise<MemberDetail> {
   await wait(signal);
-  return structuredClone(findMember(id));
+  const { reports, duplicateCount, selfDeletedCount, ...member } = structuredClone(findMember(id));
+  return {
+    ...member,
+    latestReport: reports[0] ?? null,
+    reportCounts: countReports(reports, duplicateCount, selfDeletedCount),
+  };
 }
 
-/** 회원 이용 정지(신고 처리에서 부름, 화면설계서 5-4) */
-export async function createSuspension(id: string, input: SuspendInput): Promise<void> {
-  await wait();
-  const member = findMember(id);
-  const now = new Date();
-  const days = input.period === 'permanent' ? null : input.period;
-  member.memberStatus = 'suspended';
-  member.suspensionCount += 1;
-  member.suspension = {
-    startAt: now.toISOString(),
-    endAt: days === null ? null : suspensionEndDate(now, days).toISOString(),
-    days,
-    reason: input.reason,
-  };
-  member.lastSuspension = null;
-  member.history.unshift(suspendHistory(member.suspension));
+export async function getMemberReports(
+  id: string,
+  filter: ReceivedReportsFilter,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<ReceivedReportsPage> {
+  await wait(signal);
+  return pageReports(structuredClone(findMember(id).reports), filter, cursor);
 }
 
 /** 회원 이용 정지 해제(화면설계서 6-3) */
 export async function removeSuspension(id: string): Promise<void> {
   await wait();
   const member = findMember(id);
-  if (member.suspension === null) return;
+  if (member.suspension === null) {
+    // 실제 서버처럼 이미 해제된 대상은 409 ADMIN_002
+    throw new ApiError({
+      message: '이미 해제됨',
+      category: 'server',
+      status: 409,
+      code: 'ADMIN_002',
+    });
+  }
   const now = new Date().toISOString();
   member.memberStatus = 'active';
   member.lastSuspension = { ...member.suspension, releasedAt: now, releaseMethod: 'admin' };

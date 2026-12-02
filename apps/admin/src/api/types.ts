@@ -20,7 +20,8 @@ export type Suspension = {
   /** 정지가 끝나는 일시, 영구면 null */
   endAt: string | null;
   days: number | null;
-  reason: ReportReason;
+  /** 정지 사유. 서버가 주지 않으면 null(화면은 「-」) */
+  reason: ReportReason | null;
 };
 
 /** 회원·번치가 받은 신고 한 건 */
@@ -30,12 +31,11 @@ export type ReportItem = {
   target: ReportTarget;
   /** 신고 접수 때 저장한 콘텐츠 내용 */
   content: string;
-  /** 원본이 그사이 삭제됨 */
-  contentDeleted: boolean;
   reason: ReportReason;
   /** 신고가 접수된(신고자가 속한) 번치 */
   reporterBunch: string;
-  reporterNickname: string;
+  /** 탈퇴한 신고자면 null(화면은 「탈퇴한 회원」) */
+  reporterNickname: string | null;
   status: ReportStatus;
   /** 처리 완료된 신고의 처리 일시·결과(숨김·삭제·정지 시 일괄 조치·작성자 삭제) */
   action?: { at: string; label: string } | undefined;
@@ -43,7 +43,30 @@ export type ReportItem = {
   reportId: string;
 };
 
-/** 처리 이력 한 줄(서버가 문장으로 준다고 가정) */
+/** 받은 신고 수(기능명세 9.2.4·9.2.8 「N건 | 조치 N건 기각 N건 중복 N건 자진 삭제 N회」) */
+export type ReportCounts = {
+  total: number;
+  actioned: number;
+  dismissed: number;
+  /** 같은 번치가 같은 대상을 다시 신고한 건수 */
+  duplicate: number;
+  /** 신고받은 콘텐츠를 스스로 삭제한 횟수(참고용) */
+  selfDeleted: number;
+};
+
+/** 받은 신고 내역 필터(처리 상태·신고 사유, 「전체」는 'all') */
+export type ReceivedReportsFilter = { status: ReportStatus | 'all'; reason: ReportReason | 'all' };
+
+/** 받은 신고 내역 한 묶음(커서 방식, 기능명세 9.2.5·9.2.9) */
+export type ReceivedReportsPage = {
+  items: ReportItem[];
+  /** 처리 상태별 건수(필터 Dropdown의 「접수(N)」 등) */
+  statusCounts: Record<ReportStatus, number>;
+  /** 다음 묶음 커서. 없으면 끝 */
+  nextCursor: string | null;
+};
+
+/** 처리 이력 한 줄(화면 문장) */
 export type HistoryItem = { at: string; type: string; detail: string };
 
 /** 지난 정지(해제됨) */

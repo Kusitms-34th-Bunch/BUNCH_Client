@@ -190,7 +190,7 @@ export function SuspensionTable({
                   </ColorBadge>
                 </Table.Cell>
                 <Table.Cell className="pe-s10 truncate">
-                  {REPORT_REASON_LABEL[row.suspension.reason]}
+                  {row.suspension.reason ? REPORT_REASON_LABEL[row.suspension.reason] : '-'}
                 </Table.Cell>
                 <Table.Cell>
                   <span className="typography-body-2-semibold inline-block w-13 text-end">

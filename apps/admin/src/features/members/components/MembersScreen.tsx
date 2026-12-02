@@ -15,7 +15,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import { WITHDRAWN_NAME } from '../lib/detailModel';
+import { bunchName, isWithdrawn, WITHDRAWN_NAME } from '../lib/detailModel';
 import {
   BUNCH_STATUS_COLOR,
   BUNCH_STATUS_LABEL,
@@ -60,17 +60,16 @@ const SORT_ITEMS: Record<SuspensionStatus, { value: string; label: string }[]> =
   released: [LATEST_ITEM],
 };
 
-const bunchLabel = (names: string[]) => {
-  const [first] = names;
-  if (first === undefined) return '-';
-  return names.length > 1 ? `${first} 외 ${names.length - 1}` : first;
+const bunchLabel = (row: MemberRow) => {
+  if (row.bunchName === null) return '-';
+  return row.otherBunchCount > 0 ? `${row.bunchName} 외 ${row.otherBunchCount}` : row.bunchName;
 };
 
 const memberTableRow = (row: MemberRow): SuspensionTableRow => ({
   id: row.id,
   // 해제 뒤 탈퇴한 회원은 「탈퇴한 회원」 + 회원 ID(기능명세 9.2.3 예외)
-  title: row.nickname ?? `${WITHDRAWN_NAME} ${row.id}`,
-  secondary: bunchLabel(row.bunchNames),
+  title: isWithdrawn(row) || row.nickname === null ? `${WITHDRAWN_NAME} ${row.id}` : row.nickname,
+  secondary: bunchLabel(row),
   badge: {
     label: MEMBER_STATUS_LABEL[row.memberStatus],
     color: MEMBER_STATUS_COLOR[row.memberStatus],
@@ -81,8 +80,8 @@ const memberTableRow = (row: MemberRow): SuspensionTableRow => ({
 
 const bunchTableRow = (row: BunchRow): SuspensionTableRow => ({
   id: row.id,
-  title: row.name,
-  secondary: row.adminNickname,
+  title: bunchName(row),
+  secondary: row.adminNickname ?? '-',
   badge: { label: BUNCH_STATUS_LABEL[row.bunchStatus], color: BUNCH_STATUS_COLOR[row.bunchStatus] },
   suspension: row.suspension,
   releasedAt: row.releasedAt,

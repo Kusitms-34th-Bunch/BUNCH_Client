@@ -9,12 +9,14 @@ import {
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { resetFakeBunches } from '@/api/suspensions/fakeBunches';
-import { resetFakeMembers } from '@/api/suspensions/fakeMembers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from '@/providers/queryClient';
+import { removeSuspension, resetFakeBunches, resetFakeMembers } from '@/test/fakes/suspensions';
 import { validateSuspensionsSearch } from '../search';
 import { MembersScreen } from './MembersScreen';
+
+// 실제 API 대신 테스트용 가짜 정지 대상 서버(같은 함수 모양)
+vi.mock('@/api/suspensions/api', () => import('@/test/fakes/suspensions'));
 
 // 표가 화면 맨 위(테스트 환경은 위치 0)에 있을 때 8행이 들어가는 창 높이: 57 + 8×49 + 7×12 + 98
 const EIGHT_ROWS_HEIGHT = 631;
@@ -191,6 +193,26 @@ describe('MembersScreen', () => {
     );
   });
 
+  it('보는 사이 이미 해제된 회원(409)이면 확인창만 닫고 다시 받은 상세에는 해제 버튼이 없다', async () => {
+    renderScreen('/members?status=suspended');
+    fireEvent.click(await screen.findByRole('button', { name: '야르렁' }));
+    const dialog = await screen.findByRole('dialog', { name: '야르렁' });
+    fireEvent.click(await within(dialog).findByRole('button', { name: '이용 정지 해제' }));
+    const confirm = await screen.findByRole('alertdialog', {
+      name: '야르렁 님의 이용 정지를 해제할까요?',
+    });
+    // 다른 관리자가 먼저 해제함
+    await removeSuspension('u_10293');
+    fireEvent.click(within(confirm).getByRole('button', { name: '해제하기' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), { timeout: 3000 });
+    expect(screen.getByRole('dialog', { name: '야르렁' })).toBeInTheDocument();
+    await waitFor(
+      () => expect(within(dialog).queryByRole('button', { name: '이용 정지 해제' })).toBeNull(),
+      { timeout: 3000 },
+    );
+  });
+
   it('해제 요청 중에는 취소·Esc로 닫히지 않고 성공하면 Drawer까지 닫는다', async () => {
     renderScreen();
     fireEvent.click(await screen.findByRole('button', { name: '야르렁' }));
@@ -339,7 +361,7 @@ describe('MembersScreen', () => {
     fireEvent.click(await within(dialog).findByRole('button', { name: '신고 목록 보기' }));
 
     const list = await screen.findByRole('list', { name: '신고 목록' });
-    const [first] = within(list).getAllByRole('link');
+    const [first] = await within(list).findAllByRole('link');
     // 라우터는 숫자처럼 보이는 문자열을 따옴표로 감싸 씀(?report="1029", 들어올 때 다시 문자열로 읽음)
     expect(decodeURIComponent(first?.getAttribute('href') ?? '')).toMatch(
       /^\/reports\?report="\d+"$/,

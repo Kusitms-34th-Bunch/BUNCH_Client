@@ -1,5 +1,5 @@
 import type { ColorBadgeColor } from '@app/design-system';
-import type { ReportReason, ReportStatus, ReportTarget } from '@/api/types';
+import type { ReportReason, ReportStatus, ReportTarget, SuspensionPeriod } from '@/api/types';
 
 // 신고 처리 상태·사유·대상 유형의 화면 문구와 Badge 색. 회원・번치 관리와 신고 조회 및 처리가 함께 씀
 
@@ -33,3 +33,7 @@ export const TARGET_LABEL: Record<ReportTarget, string> = {
   reply: '답글',
   bunch: '번치',
 };
+
+/** 정지 기간 문구(「7일」·「30일」·「영구」, 처리 이력·처리 결과) */
+export const suspensionPeriodLabel = (period: SuspensionPeriod) =>
+  period === 'permanent' ? '영구' : `${period}일`;

@@ -2,8 +2,9 @@
 
 import type { z } from 'zod';
 import { ApiError, INVALID_RESPONSE_CODE } from '@app/api-core';
-import { REPORT_REASON_LABEL } from '@/lib/reportLabels';
-import type { HistoryItem, SuspensionPeriod } from '../types';
+import { newestFirst } from '@/lib/date';
+import { REPORT_REASON_LABEL, suspensionPeriodLabel } from '@/lib/reportLabels';
+import type { HistoryItem } from '../types';
 import type {
   accumulationSchema,
   commentSchema,
@@ -76,15 +77,13 @@ const toSuspension = (
   suspensionCount: suspensionCount ?? 0,
 });
 
-const periodLabel = (period: SuspensionPeriod) => (period === 'permanent' ? '영구' : `${period}일`);
-
 /** 처리 이력 한 줄(기능명세 9.3.4 처리 이력: 「{조치} | {처리 사유}」, 자동 처리는 「작성자 삭제 | 자동 처리」) */
 const historyLabel = (
   entry: z.infer<typeof moderationEntrySchema>,
   target: ServerDetail['type'],
 ): Pick<HistoryItem, 'type' | 'detail'> => {
   const reason = entry.reason ? REPORT_REASON_LABEL[reasonFromServer(entry.reason)] : '-';
-  const period = entry.period ? ` ${periodLabel(periodFromServer(entry.period))}` : '';
+  const period = entry.period ? ` ${suspensionPeriodLabel(periodFromServer(entry.period))}` : '';
   const labels: Record<ServerModerationAction, Pick<HistoryItem, 'type' | 'detail'>> = {
     HIDE: { type: '숨김', detail: reason },
     UNHIDE: { type: '숨김 해제', detail: '관리자 해제' },
@@ -102,9 +101,6 @@ const historyLabel = (
   };
   return labels[entry.action];
 };
-
-export const newestFirst = <T>(items: T[], at: (item: T) => string) =>
-  [...items].sort((a, b) => new Date(at(b)).getTime() - new Date(at(a)).getTime());
 
 /**
  * 처리 이력의 자동 처리에서 사유를 찾음

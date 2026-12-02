@@ -1,4 +1,5 @@
 import {
+  infiniteQueryOptions,
   keepPreviousData,
   queryOptions,
   skipToken,
@@ -6,10 +7,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { BunchesParams, MembersParams } from '@/api/suspensions/types';
-import type { SuspensionStatus } from '@/api/types';
+import type { ReceivedReportsFilter, SuspensionStatus } from '@/api/types';
 import {
   getBunchDetail,
+  getBunchReports,
   getBunches,
+  getMemberReports,
   removeBunchSuspension,
   getMemberDetail,
   getMembers,
@@ -25,6 +28,7 @@ const LIST_STALE_MS = 5_000;
 
 export const suspensionCountsQueryOptions = (status: SuspensionStatus) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: suspensionKeys.counts(status),
     queryFn: ({ signal }) => getSuspensionCounts(status, signal),
     placeholderData: keepPreviousData,
@@ -61,6 +65,31 @@ export const bunchDetailQueryOptions = (id: string | null) =>
     meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: suspensionKeys.bunchDetail(id ?? ''),
     queryFn: id === null ? skipToken : ({ signal }) => getBunchDetail(id, signal),
+  });
+
+/**
+ * 받은 신고 내역(기능명세 9.2.5·9.2.9). 서버가 처리 상태·신고 사유로 거르고 커서로 50건씩 줌(끝까지 내리면 이어 받음)
+ * 상세에서 「신고 목록 보기」로 신고 내역 화면이 열릴 때(마운트) 받음
+ */
+export const receivedReportsQueryOptions = (
+  subject: 'members' | 'bunches',
+  id: string,
+  filter: ReceivedReportsFilter,
+) =>
+  infiniteQueryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
+    queryKey:
+      subject === 'members'
+        ? suspensionKeys.memberReports(id, filter)
+        : suspensionKeys.bunchReports(id, filter),
+    queryFn: ({ pageParam, signal }) =>
+      subject === 'members'
+        ? getMemberReports(id, filter, pageParam, signal)
+        : getBunchReports(id, filter, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    // 필터를 바꾸는 동안 이전 목록을 두고 높이 유지
+    placeholderData: keepPreviousData,
   });
 
 /** 검색어로 결과가 있는지 먼저 확인(결과가 없으면 URL을 바꾸지 않음) */

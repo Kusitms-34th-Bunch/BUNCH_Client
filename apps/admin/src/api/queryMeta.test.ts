@@ -8,6 +8,7 @@ import {
   bunchesQueryOptions,
   memberDetailQueryOptions,
   membersQueryOptions,
+  suspensionCountsQueryOptions,
 } from './suspensions/queries';
 
 const SUSPENSION_PARAMS = { status: 'all', q: '', sort: 'latest', page: 1, size: 10 } as const;
@@ -38,6 +39,7 @@ describe('조회 실패 안내(meta.errorMessage)', () => {
     ['정지 회원 목록', membersQueryOptions(SUSPENSION_PARAMS)],
     ['정지 번치 목록', bunchesQueryOptions(SUSPENSION_PARAMS)],
     ['정지 회원 상세', memberDetailQueryOptions('1')],
+    ['회원・번치 탭 건수', suspensionCountsQueryOptions('all')],
     ['정지 번치 상세', bunchDetailQueryOptions('1')],
     ['장소 검색', placeSearchQueryOptions('성수')],
   ])('%s 조회는 실패하면 공통 오류 토스트를 띄운다', (_name, options) => {

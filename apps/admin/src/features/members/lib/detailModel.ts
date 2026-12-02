@@ -1,6 +1,6 @@
 import type { ColorBadgeColor } from '@app/design-system';
 import type { BunchDetail, MemberDetail } from '@/api/suspensions/types';
-import type { PastSuspension, ReportItem, Suspension } from '@/api/types';
+import type { PastSuspension, ReportCounts, ReportItem, Suspension } from '@/api/types';
 import { formatDateTimeParts, formatFullDate } from '@/lib/format';
 import {
   BUNCH_STATUS_COLOR,
@@ -26,9 +26,9 @@ export type SuspensionDetailModel = {
   /** 상태 칸 두 줄(정지 기간·사유 또는 정지 이력·마지막 정지) */
   statusLines: [string, string];
   reportCountLabel: string;
-  reports: ReportItem[];
-  duplicateCount: number;
-  selfDeletedCount: number;
+  /** 최근 신고(없으면 null)와 받은 신고 수 */
+  latestReport: ReportItem | null;
+  reportCounts: ReportCounts;
   affiliationLabel: string;
   affiliation: InfoChip[];
   reportsTitle: string;
@@ -46,7 +46,10 @@ const suspendedLines = (suspension: Suspension, reasonSuffix = ''): [string, str
     suspension.endAt === null
       ? '영구'
       : `${formatFullDate(new Date(suspension.startAt))} - ${formatFullDate(new Date(suspension.endAt))} (${suspension.days}일)`;
-  return [`정지・${period}`, `사유 | ${REPORT_REASON_LABEL[suspension.reason]}${reasonSuffix}`];
+  return [
+    `정지・${period}`,
+    `사유 | ${suspension.reason ? REPORT_REASON_LABEL[suspension.reason] : '-'}${reasonSuffix}`,
+  ];
 };
 
 const releasedLines = (
@@ -66,9 +69,19 @@ const releasedLines = (
 /** 해제 뒤 탈퇴한 회원은 닉네임 대신 「탈퇴한 회원」(기능명세 9.2.11 예외) */
 export const WITHDRAWN_NAME = '탈퇴한 회원';
 
+/** 탈퇴는 계정 상태로 판단(서버가 닉네임을 함께 줘도 「탈퇴한 회원」). 목록·상세가 함께 씀 */
+export const isWithdrawn = (member: {
+  memberStatus: MemberDetail['memberStatus'];
+  nickname: string | null;
+}) => member.memberStatus === 'withdrawn' || member.nickname === null;
+
 export const memberDetailModel = (member: MemberDetail): SuspensionDetailModel => {
-  const nickname = member.nickname ?? WITHDRAWN_NAME;
-  const idLine = `회원 ID ${member.id} ・ ${PROVIDER_LABEL[member.provider]} 가입`;
+  const withdrawn = isWithdrawn(member);
+  const nickname = withdrawn ? WITHDRAWN_NAME : (member.nickname ?? WITHDRAWN_NAME);
+  // 가입 방식을 모르면 「가입」 줄을 뺌
+  const idLine = member.provider
+    ? `회원 ID ${member.id} ・ ${PROVIDER_LABEL[member.provider]} 가입`
+    : `회원 ID ${member.id}`;
   const affiliation = member.bunches.map((bunch) => ({
     text: bunch.name,
     note: ROLE_LABEL[bunch.role],
@@ -77,7 +90,7 @@ export const memberDetailModel = (member: MemberDetail): SuspensionDetailModel =
   return {
     title: nickname,
     // 탈퇴한 회원은 기본 이미지
-    profileImageUrl: member.nickname === null ? undefined : member.profileImageUrl,
+    profileImageUrl: withdrawn ? undefined : member.profileImageUrl,
     badge: {
       label: MEMBER_STATUS_LABEL[member.memberStatus],
       color: MEMBER_STATUS_COLOR[member.memberStatus],
@@ -93,9 +106,8 @@ export const memberDetailModel = (member: MemberDetail): SuspensionDetailModel =
           MEMBER_STATUS_LABEL[member.memberStatus],
         ),
     reportCountLabel: '받은 신고 수',
-    reports: member.reports,
-    duplicateCount: member.duplicateCount,
-    selfDeletedCount: member.selfDeletedCount,
+    latestReport: member.latestReport,
+    reportCounts: member.reportCounts,
     affiliationLabel: '소속 번치',
     affiliation,
     reportsTitle: '신고 내역',
@@ -112,36 +124,47 @@ export const memberDetailModel = (member: MemberDetail): SuspensionDetailModel =
   };
 };
 
+/** 그사이 삭제된 번치는 이름 대신 「삭제된 번치」 + 번치 ID(2026-12-03 사용자 결정, 회원의 「탈퇴한 회원」과 같은 방식) */
+export const DELETED_BUNCH_NAME = '삭제된 번치';
+export const bunchName = (bunch: { id: string; name: string | null; deleted: boolean }) =>
+  bunch.deleted || bunch.name === null ? `${DELETED_BUNCH_NAME} ${bunch.id}` : bunch.name;
+
 export const bunchDetailModel = (bunch: BunchDetail): SuspensionDetailModel => ({
-  title: bunch.name,
+  title: bunchName(bunch),
   profileImageUrl: bunch.profileImageUrl,
   badge: {
     label: BUNCH_STATUS_LABEL[bunch.bunchStatus],
     color: BUNCH_STATUS_COLOR[bunch.bunchStatus],
   },
-  idLine: `번치 ID ${bunch.id} ・ ${formatFullDate(new Date(bunch.createdAt))} 개설`,
+  // 삭제된 번치는 개설일이 없어 뺌
+  idLine: bunch.createdAt
+    ? `번치 ID ${bunch.id} ・ ${formatFullDate(new Date(bunch.createdAt))} 개설`
+    : `번치 ID ${bunch.id}`,
   statusLabel: '번치 상태',
   statusLines: bunch.suspension
-    ? suspendedLines(bunch.suspension, ` (번들 누적 신고 ${bunch.accumulatedCount}회)`)
+    ? suspendedLines(
+        bunch.suspension,
+        // 이 기능 이전 정지는 누적 횟수가 없어 뺌
+        bunch.accumulatedCount === null ? '' : ` (번들 누적 신고 ${bunch.accumulatedCount}회)`,
+      )
     : releasedLines(bunch.suspensionCount, bunch.lastSuspension),
   reportCountLabel: '받은 번들 신고',
-  reports: bunch.reports,
-  duplicateCount: bunch.duplicateCount,
-  selfDeletedCount: bunch.selfDeletedCount,
+  latestReport: bunch.latestReport,
+  reportCounts: bunch.reportCounts,
   affiliationLabel: '관리자・멤버',
   affiliation: [
-    { text: bunch.adminNickname, note: '관리자' },
+    { text: bunch.adminNickname ?? '-', note: '관리자' },
     { text: `멤버 ${bunch.memberCount}명` },
   ],
   reportsTitle: '번들 신고 내역',
-  reportsSummary: `번치 ID ${bunch.id} ・ 관리자 ${bunch.adminNickname} ・ 멤버 ${bunch.memberCount}명`,
+  reportsSummary: `번치 ID ${bunch.id} ・ 관리자 ${bunch.adminNickname ?? '-'} ・ 멤버 ${bunch.memberCount}명`,
   history: bunch.history,
   unsuspend: bunch.suspension
     ? {
         button: '번치 이용 정지 해제',
-        title: `${bunch.name} 번치의 이용 정지를 해제할까요?`,
+        title: `${bunchName(bunch)} 번치의 이용 정지를 해제할까요?`,
         description:
-          '해제하면 번치가 피드와 검색에 다시 노출되고 번들을 발행할 수 있어요. 정지 중 삭제된 번들은 복구되지 않아요.',
+          '해제하면 번치가 피드와 검색에 다시 노출되고, 멤버가 다시 이용할 수 있어요. 정지 중 삭제된 번들은 복구되지 않아요.',
       }
     : null,
 });

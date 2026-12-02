@@ -2,7 +2,13 @@
 
 import type { components } from '@app/api-core/generated';
 import { z } from 'zod';
-import type { ReportReason, ReportStatus, ReportTarget, SuspensionPeriod } from './types';
+import {
+  REPORT_STATUSES,
+  type ReportReason,
+  type ReportStatus,
+  type ReportTarget,
+  type SuspensionPeriod,
+} from './types';
 
 type Schemas = components['schemas'];
 type ServerReason = Schemas['ReportEntry']['reason'];
@@ -56,6 +62,12 @@ const TARGET_FROM_SERVER = invert(TARGET_TO_SERVER);
 export const reasonFromServer = (reason: ServerReason) => REASON_FROM_SERVER[reason];
 export const statusFromServer = (status: ServerStatus) => STATUS_FROM_SERVER[status];
 export const targetFromServer = (target: ServerTarget) => TARGET_FROM_SERVER[target];
+
+/** 서버 상태별 건수(키는 대문자, 명세는 4개·Swagger는 자유 키) → 화면 상태별 건수. 빠진 상태는 0 */
+export const statusCountsFromServer = (counts: Record<string, number>) =>
+  Object.fromEntries(
+    REPORT_STATUSES.map((status) => [status, counts[STATUS_TO_SERVER[status]] ?? 0]),
+  ) as Record<ReportStatus, number>;
 
 /** 서버 enum 스키마(생성 타입과 같은 값). 스키마는 서버 모양 그대로 검사하고 화면 값 변환은 위 함수가 함(생성 타입과 satisfies로 묶으려고) */
 export const serverReason = z.enum([

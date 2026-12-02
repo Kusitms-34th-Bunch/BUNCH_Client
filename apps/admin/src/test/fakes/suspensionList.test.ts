@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterAndSortSuspensions } from './fake';
+import { filterAndSortSuspensions } from './suspensionList';
 
 const row = (id: string, startAt: string, endAt: string | null, releasedAt: string | null) => ({
   id,

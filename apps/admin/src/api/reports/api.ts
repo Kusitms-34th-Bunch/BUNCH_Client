@@ -3,10 +3,16 @@
 
 import type { components } from '@app/api-core/generated';
 import { isApiError } from '@app/api-core';
-import type { ReportStatus } from '../types';
+import { newestFirst } from '@/lib/date';
 import { requestData } from '../http';
-import { periodToServer, reasonToServer, statusToServer, targetToServer } from '../serverValues';
-import { autoCloseOf, newestFirst, toDetail, toEntry, toRow, type ServerDetail } from './mappers';
+import {
+  periodToServer,
+  reasonToServer,
+  statusCountsFromServer,
+  statusToServer,
+  targetToServer,
+} from '../serverValues';
+import { autoCloseOf, toDetail, toEntry, toRow, type ServerDetail } from './mappers';
 import {
   emptySchema,
   pendingCountSchema,
@@ -25,8 +31,6 @@ import {
 } from './types';
 
 type Schemas = components['schemas'];
-
-const STATUSES: ReportStatus[] = ['received', 'reviewing', 'actioned', 'dismissed'];
 
 /** 신고 목록(`GET /api/v1/admin/reports`, 기능명세 9.3.1~9.3.3). 탭 건수는 필터와 관계없는 서버 값 */
 export async function getReports(
@@ -49,14 +53,11 @@ export async function getReports(
     searchParams,
     ...(signal ? { signal } : {}),
   });
-  const counts = Object.fromEntries(
-    STATUSES.map((status) => [status, data.statusCounts[statusToServer(status)] ?? 0]),
-  ) as Record<ReportStatus, number>;
   return {
     items: data.items.map(toRow),
     total: data.totalCount,
     pageCount: Math.max(1, Math.ceil(data.totalCount / params.size)),
-    tabCounts: counts,
+    tabCounts: statusCountsFromServer(data.statusCounts),
   };
 }
 
