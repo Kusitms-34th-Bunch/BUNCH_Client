@@ -37,8 +37,9 @@ export type UploadActivityProps = {
  */
 function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnvironment) {
   'widget';
-  // 강조색만 디자인 토큰 값(확장은 CSS 변수를 못 읽어 값으로): surface-brand, icon-success, system-fail-text
-  const brand = '#454edf';
+  // 강조색만 디자인 토큰 값(확장은 CSS 변수를 못 읽어 값으로): bunch-400, icon-success, system-fail-text
+  // 진행 색은 검은 아일랜드·어두운 잠금 화면에서 또렷하게 한 단계 밝은 bunch-400(500은 대비 약 3.4:1로 가라앉음)
+  const brand = '#777ff2';
   const success = '#26e26a';
   const fail = '#f04d29';
   // 바탕은 칠하지 않아 시스템 기본, 글자도 시스템 기본 색이라 바탕에 맞춰 바뀜(#675). 실패 색만 고정
