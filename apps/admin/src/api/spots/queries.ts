@@ -6,8 +6,16 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import type { SpotsParams } from './types';
-import { getSpotDetail, getSpots, stopSpot } from './api';
+import type { SpotInput, SpotsParams } from './types';
+import {
+  getSpotDetail,
+  getSpots,
+  registerSpot,
+  saveSpotDraft,
+  stopSpot,
+  updateSpot,
+  uploadSpotPhoto,
+} from './api';
 import { spotsKeys } from './keys';
 
 // 검색 확인으로 받은 목록을 바로 다시 받지 않게 잠깐 새것으로 봄
@@ -45,6 +53,48 @@ export const useStopSpotMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => stopSpot(id),
+    meta: { errorMessage: TEMPORARY_ERROR },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: spotsKeys.all }),
+  });
+};
+
+/** 대표 사진 올리기(기능명세 9.4.6 예외: 실패하면 공통 안내) */
+export const useUploadSpotPhotoMutation = () =>
+  useMutation({
+    mutationFn: (file: File) => uploadSpotPhoto(file),
+    meta: { errorMessage: TEMPORARY_ERROR },
+  });
+
+/**
+ * 임시 저장(기능명세 9.4.11). 받은 ID로 다시 저장하면 같은 임시 저장을 고침
+ * 목록의 「임시 저장」 탭에 보이게 성공·실패 모두 목록을 다시 받음
+ */
+export const useSaveSpotDraftMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ input, draftId }: { input: SpotInput; draftId: string | null }) =>
+      saveSpotDraft(input, draftId),
+    meta: { errorMessage: TEMPORARY_ERROR },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: spotsKeys.all }),
+  });
+};
+
+/** 등록(기능명세 9.4.12). 이어서 작성한 임시 저장이면 그 ID를 넘김 */
+export const useRegisterSpotMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ input, draftId }: { input: SpotInput; draftId: string | null }) =>
+      registerSpot(input, draftId),
+    meta: { errorMessage: TEMPORARY_ERROR },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: spotsKeys.all }),
+  });
+};
+
+/** 수정(기능명세 9.4.13 상세 동작 3). 목록과 상세(변경 이력)를 다시 받음 */
+export const useUpdateSpotMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: SpotInput }) => updateSpot(id, input),
     meta: { errorMessage: TEMPORARY_ERROR },
     onSettled: () => queryClient.invalidateQueries({ queryKey: spotsKeys.all }),
   });

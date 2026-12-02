@@ -3,6 +3,7 @@ import { paginate, wait } from '../fake';
 import {
   SPOT_STATUSES,
   type SpotDetail,
+  type SpotInput,
   type SpotRow,
   type SpotsParams,
   type SpotsResult,
@@ -20,7 +21,8 @@ type Seed = {
   /** 등록일(오늘 기준 며칠 전) */
   createdDaysAgo: number;
   tags: string[];
-  address: string;
+  /** 고른 장소 주소. 장소를 아직 고르지 않은 임시 저장은 null */
+  address: string | null;
   linkUrl: string | null;
   /** 노출 수(노출 예정·임시 저장은 0) */
   impressions: number;
@@ -130,7 +132,7 @@ const SEEDS: Seed[] = [
     period: null,
     createdDaysAgo: 64,
     tags: ['재료 포함'],
-    address: '서울 마포구 포은로 50',
+    address: null,
     linkUrl: null,
     impressions: 0,
     picks: 0,
@@ -214,6 +216,11 @@ const SEEDS: Seed[] = [
   },
 ];
 
+// 등록된 스팟의 대표 사진 자리(파일 없이 색 사진). 임시 저장은 사진 없음
+const PHOTO_COLORS = ['#6f8f6a', '#8a7a6b', '#6b7f8f', '#8f6b7d'];
+const fakePhoto = (index: number) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="1080" height="1350" fill="${PHOTO_COLORS[index % PHOTO_COLORS.length]}"/></svg>`)}`;
+
 const dayAt = (offset: number, hours: number, minutes: number) => {
   const date = new Date();
   date.setDate(date.getDate() + offset);
@@ -228,7 +235,7 @@ const createDetail = (seed: Seed, index: number): SpotDetail => {
     name: seed.name,
     intro: seed.intro,
     locationGuide: seed.locationGuide,
-    thumbnailUrl: null,
+    thumbnailUrl: seed.status === 'draft' ? null : fakePhoto(index),
     status: seed.status,
     // 노출 시작 00:00, 종료 23:59(기능명세 9.4.9 로직 1)
     startAt: seed.period ? dayAt(seed.period[0], 0, 0) : null,
@@ -237,7 +244,10 @@ const createDetail = (seed: Seed, index: number): SpotDetail => {
     hiddenCount: seed.status === 'draft' ? null : seed.hides,
     createdAt: dayAt(-seed.createdDaysAgo, 10, index),
     tags: seed.tags,
-    address: seed.address,
+    place:
+      seed.address === null
+        ? null
+        : { id: `place-${index}`, name: seed.name, address: seed.address },
     linkUrl: seed.linkUrl,
     metrics: withData
       ? {
@@ -271,7 +281,7 @@ export const resetFakeSpots = () => {
 
 const toRow = ({
   tags: _tags,
-  address: _address,
+  place: _place,
   linkUrl: _linkUrl,
   metrics: _metrics,
   history: _history,
@@ -331,4 +341,172 @@ export async function stopSpot(id: string): Promise<void> {
   // 노출 예정에서 중지하면 노출된 적이 없어 성과는 0
   spot.metrics ??= { impressions: 0, picks: 0, clicks: 0, hides: 0 };
   spot.status = 'ended';
+}
+
+// 사진 업로드: 실제로는 서버에 올리고 주소를 받음. 가짜는 파일을 data URL로 읽어 화면 안에서만 보임
+const readAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === 'string'
+        ? resolve(reader.result)
+        : reject(new Error('사진 읽기 실패'));
+    reader.onerror = () => reject(reader.error ?? new Error('사진 읽기 실패'));
+    reader.readAsDataURL(file);
+  });
+
+/** 대표 사진 올리기(기능명세 9.4.6). 형식·크기는 화면이 먼저 검사 */
+export async function uploadSpotPhoto(file: File): Promise<string> {
+  await wait();
+  return readAsDataUrl(file);
+}
+
+const nextId = () =>
+  String(Math.max(0, ...spots.map((spot) => Number(spot.id))) + 1).padStart(4, '0');
+
+const applyInput = (spot: SpotDetail, input: SpotInput) => {
+  spot.thumbnailUrl = input.photoUrl;
+  spot.name = input.name;
+  spot.intro = input.intro;
+  spot.tags = [...input.tags];
+  spot.place = input.place;
+  spot.locationGuide = input.locationGuide;
+  spot.linkUrl = input.linkUrl;
+  spot.startAt = input.startAt;
+  spot.endAt = input.endAt;
+};
+
+const createEmpty = (): SpotDetail => ({
+  id: nextId(),
+  name: '',
+  intro: '',
+  locationGuide: '',
+  thumbnailUrl: null,
+  status: 'draft',
+  startAt: null,
+  endAt: null,
+  pickCount: null,
+  hiddenCount: null,
+  createdAt: new Date().toISOString(),
+  tags: [],
+  place: null,
+  linkUrl: null,
+  metrics: null,
+  history: [],
+});
+
+/** 노출 기간으로 상태 계산(기능명세 9.4.12 상세 동작 5). 실제로는 서버 몫 */
+const statusByPeriod = (startAt: string): SpotStatus =>
+  Date.parse(startAt) <= Date.now() ? 'active' : 'scheduled';
+
+const findDraft = (id: string) => {
+  const spot = findSpot(id);
+  if (spot.status !== 'draft') throw new Error(`임시 저장이 아님: ${id}`);
+  return spot;
+};
+
+/**
+ * 임시 저장(기능명세 9.4.11 상세 동작 4). 이어서 작성 중이면 같은 임시 저장을 고침
+ * 받은 ID로 다시 저장하면 새로 만들지 않음
+ */
+export async function saveSpotDraft(input: SpotInput, draftId: string | null): Promise<string> {
+  await wait();
+  const spot = draftId === null ? createEmpty() : findDraft(draftId);
+  applyInput(spot, input);
+  if (draftId === null) spots.push(spot);
+  return spot.id;
+}
+
+const isComplete = (input: SpotInput) =>
+  input.photoUrl !== null &&
+  input.name.trim() !== '' &&
+  input.intro.trim() !== '' &&
+  input.place !== null &&
+  input.locationGuide.trim() !== '' &&
+  input.startAt !== null &&
+  input.endAt !== null;
+
+/** 등록(기능명세 9.4.12 「예」). 이어서 작성한 임시 저장이면 그 스팟을 등록으로 바꿈 */
+export async function registerSpot(input: SpotInput, draftId: string | null): Promise<string> {
+  await wait();
+  if (!isComplete(input) || input.startAt === null) throw new Error('필수 항목 누락');
+  const spot = draftId === null ? createEmpty() : findDraft(draftId);
+  applyInput(spot, input);
+  spot.status = statusByPeriod(input.startAt);
+  spot.createdAt = new Date().toISOString();
+  spot.pickCount = 0;
+  spot.hiddenCount = 0;
+  spot.metrics =
+    spot.status === 'active' ? { impressions: 0, picks: 0, clicks: 0, hides: 0 } : null;
+  if (draftId === null) spots.push(spot);
+  return spot.id;
+}
+
+const HISTORY_LABEL = {
+  photoUrl: '대표 사진',
+  name: '장소명',
+  intro: '한 줄 소개',
+  tags: '태그',
+  place: '장소',
+  locationGuide: '위치 안내',
+  linkUrl: '연결 링크',
+  startAt: '노출 시작일',
+  endAt: '노출 종료일',
+} as const satisfies Record<keyof SpotInput, string>;
+
+const before = (spot: SpotDetail): SpotInput => ({
+  photoUrl: spot.thumbnailUrl,
+  name: spot.name,
+  intro: spot.intro,
+  tags: spot.tags,
+  place: spot.place,
+  locationGuide: spot.locationGuide,
+  linkUrl: spot.linkUrl,
+  startAt: spot.startAt,
+  endAt: spot.endAt,
+});
+
+// 변경 이력 내용은 서버가 만든다고 보고 가짜 요청에서만 씀(예: 장소명 'A' → 'B')
+const historyText = (previous: SpotInput, next: SpotInput) =>
+  (Object.keys(HISTORY_LABEL) as (keyof SpotInput)[])
+    .filter((key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key]))
+    .map((key) => {
+      const label = HISTORY_LABEL[key];
+      const from = previous[key];
+      const to = next[key];
+      return typeof from === 'string' && typeof to === 'string'
+        ? `${label} '${from}' → '${to}'`
+        : `${label} 변경`;
+    })
+    .join(', ');
+
+/**
+ * 수정(기능명세 9.4.13 상세 동작 3). 노출 중이면 시작일을 바꿀 수 없고, 바뀐 내용을 변경 이력에 남김
+ * 종료된 스팟도 고칠 수 있고 종료 시각을 지금 이후로 바꾸면 기간에 따라 노출 중·노출 예정으로 돌아감
+ * 임시 저장은 수정이 아니라 이어서 작성(registerSpot·saveSpotDraft)
+ */
+export async function updateSpot(id: string, input: SpotInput): Promise<void> {
+  await wait();
+  const spot = findSpot(id);
+  if (spot.status === 'draft' || !isComplete(input) || input.startAt === null) {
+    throw new Error('수정할 수 없는 값');
+  }
+  if (spot.status === 'active' && input.startAt !== spot.startAt) {
+    throw new Error('노출 중인 스팟의 시작일은 바꿀 수 없음');
+  }
+  const detail = historyText(before(spot), input);
+  // 종료일을 실제로 바꿨을 때만 다시 노출(중지한 노출 예정 스팟은 미래 기간이 남아 있어 문구만 고쳐도 풀리지 않게)
+  const endChanged = input.endAt !== spot.endAt;
+  applyInput(spot, input);
+  // 노출 예정은 기간으로 다시 계산. 종료된 스팟도 종료 시각을 지금 이후로 바꾸면 다시 노출(2026-12-03 사용자 결정, 실제로는 서버 몫)
+  const reopened =
+    spot.status === 'ended' &&
+    endChanged &&
+    input.endAt !== null &&
+    Date.parse(input.endAt) > Date.now();
+  if (spot.status === 'scheduled' || reopened) spot.status = statusByPeriod(input.startAt);
+  if (spot.status === 'active') spot.metrics ??= { impressions: 0, picks: 0, clicks: 0, hides: 0 };
+  if (detail !== '') {
+    spot.history = [{ at: new Date().toISOString(), type: '수정', detail }, ...spot.history];
+  }
 }
