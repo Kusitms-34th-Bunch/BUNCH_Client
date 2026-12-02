@@ -16,6 +16,7 @@ import {
   type CheckNickname,
   useNicknameAvailability,
 } from '@/shared/hooks/profile/useNicknameAvailability';
+import { useFocusFirstInputOnEnter } from '@/shared/hooks/useFocusFirstInputOnEnter';
 import { closeKeyboard, dismissKeyboard } from '@/shared/lib/keyboard';
 import {
   BUNCH_DESCRIPTION_MAX_LENGTH,
@@ -118,6 +119,9 @@ export function ProfileForm({
   // 저장 거부로 저장하기가 비활성이 되면 초점을 안내가 남은 칸(둘 다면 이름 먼저)으로 옮겨 바로 고칠 수 있게 함(안내는 이미 그려진 뒤)
   // 응답을 기다리는 사이 고친 칸은 안내가 없어 고르지 않음. 새 거부 응답을 받을 때 한 번만 옮김
   const handledRejection = useRef<ProhibitedValues>(NO_PROHIBITED);
+  // 터치 기기는 들어오면 번치 이름 입력란에 초점(내 프로필 수정과 같게 키보드가 바로 올라옴, #678)
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstInputOnEnter(formRef);
   useEffect(() => {
     if (handledRejection.current === prohibited) return;
     handledRejection.current = prohibited;
@@ -211,6 +215,7 @@ export function ProfileForm({
       }
     >
       <form
+        ref={formRef}
         id={formId}
         onSubmit={(event) => {
           event.preventDefault();
