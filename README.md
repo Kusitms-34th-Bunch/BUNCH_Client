@@ -12,7 +12,7 @@ Next.js 사용자 웹, 관리자 앱, Expo WebView 네이티브 쉘을 관리하
 | `packages/api-core`      | 공통 HTTP transport와 API 계약        |
 | `packages/design-system` | 공용 React UI, 디자인 토큰, Storybook |
 | `packages/bridge`        | web↔mobile-shell 타입 계약            |
-| `packages/lint-config`   | 공용 ESLint 설정                      |
+| `packages/lint-config`   | 공용 oxlint 설정·자체 규칙            |
 | `packages/ts-config`     | 공용 TypeScript 설정                  |
 | `e2e`                    | Playwright E2E                        |
 | `turbo/generators`       | 반복 scaffold 생성기                  |

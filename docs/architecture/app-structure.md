@@ -4,7 +4,7 @@
 
 - `src/app`은 Next.js route, layout, metadata와 provider 조립을 담당한다.
 - 화면·feature 로직은 `src/features`, 재사용 가능한 인프라는 `src/shared`에 둔다. 디자인 시스템 UI 컴포넌트를 조합해 domain 문구·route·데이터·행동을 붙이는 것은 `src/features`가 맡는다.
-- `shared`는 특정 domain이나 route를 import하지 않는다(`apps/web/eslint.config.mjs`가 `@/features/*`·`@/app/*` import를 막음).
+- `shared`는 특정 domain이나 route를 import하지 않는다(`apps/web/lint/import-boundaries.mjs`가 `@/features/*`·`@/app/*` import를 막음).
 - `src/mocks`는 가짜 백엔드(MSW handler, 가짜 DB, 켜는 게이트)만 둔다. 화면 코드(`features`)는 import하지 않는다. 운영 코드는 `app/layout.tsx`의 `ApiMockingGate`만 쓰고, 테스트는 `vitest.setup.ts`와 각 테스트 파일이 `mocks/server`·`mocks/db`를 import한다(가짜 DB를 쓰면 server import 필수, `pnpm lint`의 `check:mock-imports`). handler는 UI feature가 아니라 백엔드 resource 단위로 나눈다(`handlers/members.ts`).
 - `shared/config`에는 특정 영역에 속하지 않는 환경 변수와 라이브러리 초기화·옵션 객체(예: Sentry), `shared/lib`에는 feature `lib/`와 같이 순수 함수와 라이브러리 연결 래퍼를 둔다. 앱 전체가 기대는 인프라이거나 파일이 여러 개로 늘어날 설정은 영역 폴더(`api/`, `query/`, `bridge/`)로 두고, 그 영역의 환경 변수도 영역 폴더에서 읽는다. 앱 공용 provider는 `shared/providers/`에 두고 조립은 layout이 맡는다.
 - `shared`는 역할별 폴더만 둔다. 도메인 폴더(예: `shared/lib/invitation/`)는 만들지 않는다. `features`의 도메인 경계를 `shared` 안에 다시 만들면 둘 곳을 정하는 기준이 둘로 갈라진다.
@@ -41,13 +41,13 @@
 - `src/routes`는 TanStack Router 파일 기반 route 정의와 route-level 설정만 담당한다.
 - `src/pages`는 화면을 조립하고, 사용자 행동 단위 로직은 `src/features`에 둔다.
 - 공용 UI는 `src/components`, API 호출은 `src/api`, 재사용 유틸리티는 `src/lib`에 둔다.
-- 서버 상태는 도메인 단위로 `src/api/<도메인>/` 폴더에 두고 feature에 두지 않는다(`docs/decisions/records/034-admin-queries-by-resource.md`, 2026-12-02 #676). 어드민은 여러 화면이 같은 서버 데이터(신고, 정지 대상)를 나란히 보는 구조라, 한 화면의 mutation이 다른 화면의 캐시도 갱신해야 하기 때문이다. 지금 도메인은 `reports`(신고), `suspensions`(정지 대상 회원·번치), `auth`(로그인)다. 도메인 폴더의 파일은 아래 다섯 종류로 나누고, 다른 이름의 파일도 화면·디자인 시스템은 import하지 않는다(ESLint 기본 검사).
+- 서버 상태는 도메인 단위로 `src/api/<도메인>/` 폴더에 두고 feature에 두지 않는다(`docs/decisions/records/034-admin-queries-by-resource.md`, 2026-12-02 #676). 어드민은 여러 화면이 같은 서버 데이터(신고, 정지 대상)를 나란히 보는 구조라, 한 화면의 mutation이 다른 화면의 캐시도 갱신해야 하기 때문이다. 지금 도메인은 `reports`(신고), `suspensions`(정지 대상 회원·번치), `auth`(로그인)다. 도메인 폴더의 파일은 아래 다섯 종류로 나누고, 다른 이름의 파일도 화면·디자인 시스템은 import하지 않는다(oxlint 기본 검사).
   - `api.ts`: 요청 함수. React·TanStack Query와 무관하게 두어 API가 나오면 이 파일만 실제 요청으로 바꾼다. API 연결 전에는 같은 폴더의 가짜 요청(`fake*.ts`)을 다시 내보내고, 연결하면 `fake*.ts`를 지운다. 가짜 요청끼리 기대는 곳(신고 가짜 요청이 `suspensions/fakeBunches.ts`의 번치 ID 조회를 씀)과 `resetFake*`를 쓰는 테스트도 그때 함께 정리한다.
   - `types.ts`: 요청·응답 타입과 업무 오류(서버 계약). 여러 도메인이 함께 쓰는 값(신고 사유·처리 상태, 정지 정보 등)은 `src/api/types.ts`, 가짜 요청 공통 부품은 `src/api/fake.ts`에 둔다(2026-12-02 #661).
   - `keys.ts`: 그 도메인의 query key. 다른 도메인 캐시를 갱신할 때는 그 도메인의 `keys.ts`를 가져다 쓴다(예: 신고 처리 → 정지 대상, 정지 해제 → 신고 상세).
   - `queries.ts`: `queryOptions`·mutation hook·무효화 범위. 서버 상태만 다루고 토스트를 직접 띄우지 않는다. 실패 안내 문구는 mutation의 `meta.errorMessage`(오류마다 다르면 함수)로 적고, `src/providers/queryClient.ts`의 공통 처리가 띄운다. 문구 상수는 `src/lib/messages.ts`에 둔다. `meta.errorMessage`가 없으면 공통 안내도 없으므로, 화면이 실패를 직접 보여 주는 mutation만 뺀다. 결과에 따른 화면 처리(로그인의 입력란 오류 등)는 실패가 아니라 성공 응답에서 화면이 정한다. 요청 중 다른 메뉴로 가도 안내가 사라지지 않게 하려는 것이다. 실패 뒤 화면 상태(확인창 닫기 등)만 화면이 `mutate`의 `onError`에서 정한다.
   - `src/features/<feature>/`: 화면 로직(컴포넌트, search 검증, 화면 문구·색·상수는 `model.ts`). 화면은 `queryClient`를 직접 다루지 않고 `queries.ts`의 options·hook과 `types.ts`만 쓴다.
-  - 의존은 `routes·pages·features·components·hooks → queries·keys → api·types·fake*` 한 방향이다. `api`·`types`·`fake*`는 React Query·`queries`·`keys`·화면을, `queries`·`keys`는 화면과 디자인 시스템을 import하지 않고, 화면은 `api`·`fake*`를 직접 import하지 않는다(ESLint `no-restricted-imports`로 검사, 테스트 파일 제외). feature끼리는 import하지 않고 route 주소로 잇는다. api·queries·feature가 함께 쓰는 순수 함수는 `src/lib`에 둔다(2026-12-01 #649 리뷰).
+  - 의존은 `routes·pages·features·components·hooks → queries·keys → api·types·fake*` 한 방향이다. `api`·`types`·`fake*`는 React Query·`queries`·`keys`·화면을, `queries`·`keys`는 화면과 디자인 시스템을 import하지 않고, 화면은 `api`·`fake*`를 직접 import하지 않는다(oxlint `no-restricted-imports`로 검사, 테스트 파일 제외). feature끼리는 import하지 않고 route 주소로 잇는다. api·queries·feature가 함께 쓰는 순수 함수는 `src/lib`에 둔다(2026-12-01 #649 리뷰).
 - 관리 화면 틀(사이드바 + 본문)은 `src/components/layout`의 `AdminLayout`이 맡고, 경로 없는 layout route `src/routes/_admin.tsx`에서 한 번만 쓴다. `_admin` 아래 화면은 `<main>`을 만들지 않고 틀이 만든다. `/login`처럼 사이드바가 없는 화면은 `_admin` 밖에 두고 자기 `<main>`을 둔다(2026-12-01 #646).
 - 새로운 공통화는 실제 두 곳 이상에서 필요해진 뒤에 한다.
 - route 파일에는 path, search validation, loader·prefetch, access control과 page 연결만 둔다. 화면 조립은 `pages`, 사용자 행동 단위는 `features`가 소유한다.

@@ -40,7 +40,7 @@
   - `src/components/web/`: `apps/web` 전용 UI(예: 하단 내비게이션 `BottomNavigation`). BUNCH 사용자 앱의 문구·모양을 가질 수 있다. 공개 주소는 `@app/design-system/web`이고 루트 barrel에는 포함하지 않는다.
   - `src/components/admin/`: `apps/admin` 전용 UI(Figma `어드민 컴포넌트`, 2026-11-27 #590). 1440px 데스크톱 운영 도구의 모양을 가진다. 공개 주소는 `@app/design-system/admin`이고 루트 barrel에는 포함하지 않는다. 결정 배경은 [ADR 031](../decisions/records/031-admin-resumed.md).
 - 구역 선택 질문은 하나다. "한 앱에서만 의미가 있는가?" BUNCH 사용자 앱만이면 `web`, 어드민만이면 `admin`, 둘 다면 `core`. `web`이나 `admin`의 컴포넌트가 다른 앱에서도 필요해지면 제품 문구를 props로 빼고 `core`로 옮긴다.
-- 의존 방향은 한쪽이다. `web`과 `admin`은 `core`를 쓸 수 있고, `core`는 두 구역을 import하지 않는다. `web`과 `admin`은 서로 import하지 않는다. `apps/admin`은 `@app/design-system/web`을, `apps/web`은 `@app/design-system/admin`을 import하지 않는다. 모두 ESLint `no-restricted-imports`로 검사한다. `apps/web`의 `queries/`·`api/` 파일은 같은 규칙 이름을 다른 블록이 덮어써 이 검사에서 빠진다(이 파일들은 UI를 import하지 않음, 2026-11-27 확인). `apps/web`의 Tailwind 스캔은 `admin` 구역을 제외한다(`globals.css`).
+- 의존 방향은 한쪽이다. `web`과 `admin`은 `core`를 쓸 수 있고, `core`는 두 구역을 import하지 않는다. `web`과 `admin`은 서로 import하지 않는다. `apps/admin`은 `@app/design-system/web`을, `apps/web`은 `@app/design-system/admin`을 import하지 않는다. 모두 lint로 검사한다(admin·design-system은 oxlint `no-restricted-imports`, web은 `apps/web/lint/import-boundaries.mjs`). web은 2026-12-02(#684)부터 `queries/`·`api/` 파일도 이 검사에 들어간다. `apps/web`의 Tailwind 스캔은 `admin` 구역을 제외한다(`globals.css`).
 - 모든 구역이 route, domain data, API, logging을 직접 알지 않는다. 문구·항목·링크·핸들러는 props, slot, callback으로 받는다(예: 하단 내비게이션은 `items`와 현재 항목을 받고 링크를 어떻게 그릴지는 호출자가 넘긴다).
 - DS 컴포넌트를 묶어 domain 문구, route, 데이터, 사용자 행동을 붙이는 조합은 앱의 `src/features/<feature>/`에 둔다(예: 탭 4개의 라벨·경로·현재 탭 판정).
 - 화면 틀(`AppFrame`, `PageShell`)과 route shell처럼 앱 전용 layout은 디자인 시스템에 두지 않는다.

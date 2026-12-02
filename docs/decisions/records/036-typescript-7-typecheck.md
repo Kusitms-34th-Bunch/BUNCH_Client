@@ -3,6 +3,7 @@
 - 상태: proposed
 - 기록일: 2026-12-02
 - 구현 상태(2026-12-02 #684): 웹·어드민·공용 패키지와 루트 E2E의 `tsc --noEmit`이 TS 7.0으로 돈다. 에디터·Next 빌드·ESLint·Storybook은 TS 6.0 API를 그대로 쓴다. 모바일 쉘은 바꾸지 않았다.
+- 이후 변경(#684): [037](./037-oxlint.md)로 ESLint를 지워 lint는 TS 6 API 대신 oxlint-tsgolint(TS 7 기반)를 쓴다.
 - 선행: [035](./035-pnpm-workspace.md)(TS 7은 Yarn PnP에서 import를 찾지 못함)
 
 ## 배경

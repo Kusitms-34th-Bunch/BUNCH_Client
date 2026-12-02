@@ -4,6 +4,7 @@
 - 기록일: 2026-11-10
 - 구현 상태(2026-11-10 확인): 구현됨(#305). 루트 `.oxfmtrc.json`, `package.json`의 `format`·`format:check`, `lint-staged.config.mjs`, CI 포맷 단계, 아이콘·OpenAPI 생성 스크립트, `.vscode/oxfmt.sh`.
 - 이후 변경(#684): [035](./035-pnpm-workspace.md)로 pnpm에 옮기며 `.vscode/oxfmt.sh`를 지우고 에디터가 `node_modules`의 oxfmt를 바로 쓴다.
+- 이후 변경(#684): [037](./037-oxlint.md)로 ESLint를 지우며 import 정렬을 perfectionist 대신 oxfmt `sortImports`(같은 그룹 순서)가 맡는다.
 
 ## 배경과 결정
 

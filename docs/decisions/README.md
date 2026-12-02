@@ -48,3 +48,4 @@
 - [034: 어드민 서버 상태(query)는 feature가 아니라 도메인 폴더에 둔다](./records/034-admin-queries-by-resource.md) (accepted)
 - [035: 저장소 전체를 pnpm workspace로 통일](./records/035-pnpm-workspace.md) (proposed)
 - [036: 타입 검사 CLI만 TypeScript 7로 돌린다](./records/036-typescript-7-typecheck.md) (proposed)
+- [037: lint를 ESLint에서 oxlint로 옮긴다](./records/037-oxlint.md) (proposed)
