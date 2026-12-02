@@ -168,7 +168,7 @@ jobs:
     if: needs.drift.outputs.drift == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # 쓰기 토큰은 배포 브랜치를 develop으로 제한한 environment에 둠(다른 브랜치의 workflow가 읽지 못하게, docs/workflows/ci.md)
+    # 쓰기 토큰은 배포 브랜치를 develop으로 제한한 environment에 둠(다른 브랜치의 workflow가 읽지 못하게, docs/workflows/ci-security.md)
     environment: openapi-sync
     steps:
       # PR을 열 수 없으면(토큰 없음) 드리프트를 실패로 알림

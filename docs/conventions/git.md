@@ -74,7 +74,7 @@ checkout에는 `contents: read`, 라벨·assignee·본문 수정에는 `issues: 
 
 - `.github/workflows/sync-design-tokens.yml`은 `design-token`의 `packages/design-system/tokens/tokens.json` 변경 또는 수동 실행을 대상으로 한다.
 - pnpm·Node 24로 CSS 생성과 토큰 테스트를 실행하고 `tokens.css`만 같은 브랜치에 커밋·push한다. Git hook은 유지한다. 원본·CSS가 `develop`과 같으면 PR을 만들지 않고, 열린 `design-token` → `develop` PR이 있으면 재사용한다.
-- environment `design-tokens`(배포 브랜치 `design-token`)의 secret `DESIGN_TOKENS_PR_TOKEN`에 이 저장소만 선택한 fine-grained PAT를 등록한다. 저장소 secret에는 두지 않는다(`docs/workflows/ci.md` 「리뷰 강제와 계정 보안」). `Contents: Read and write`, `Pull requests: Read and write`만 주고 `Workflows` 권한은 주지 않으며 조직 정책에 따라 승인이 필요할 수 있다. Tokens Studio 연결용 PAT와 별도 관리하는 편이 만료·권한 관리에 편하다.
+- environment `design-tokens`(배포 브랜치 `design-token`)의 secret `DESIGN_TOKENS_PR_TOKEN`에 이 저장소만 선택한 fine-grained PAT를 등록한다. 저장소 secret에는 두지 않는다(`docs/workflows/ci-security.md` 「리뷰 강제와 계정 보안」). `Contents: Read and write`, `Pull requests: Read and write`만 주고 `Workflows` 권한은 주지 않으며 조직 정책에 따라 승인이 필요할 수 있다. Tokens Studio 연결용 PAT와 별도 관리하는 편이 만료·권한 관리에 편하다.
 - PAT로 commit push와 PR 생성 요청을 인증해 후속 CI를 실행한다. [GitHub 공식 문서](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)에 따르면 `GITHUB_TOKEN`으로 생성·갱신한 PR의 workflow는 승인 대기가 필요할 수 있다.
 - 최초 적용 시 workflow·변환 스크립트와 최신 `develop` 변경을 `design-token`에도 반영해야 한다. 이후 PR을 merge할 때 지속 사용하는 `design-token` 브랜치는 삭제하지 않고, 다음 디자인 변경 전 `develop`을 반영한다. 자동 merge·강제 push는 하지 않는다.
 
@@ -82,6 +82,8 @@ checkout에는 `contents: read`, 라벨·assignee·본문 수정에는 `issues: 
 
 - `.github/workflows/openapi-drift.yml`은 매일 09:00(KST)과 수동 실행 때 `develop`에서 생성 타입을 다시 만들고, 커밋본과 다르면 `openapi-sync` → `develop` PR(`[Chore] OpenAPI 생성 타입 갱신`)을 연다. 생성 파일만 바꾸고, 깨지는 코드는 그 PR의 CI(typecheck·test)로 드러난다.
 - 바뀐 계약 때문에 깨지는 코드는 `openapi-sync`에 직접 커밋해 고친다. `develop`이 여전히 스펙과 다르면 다음 실행은 열린 PR의 브랜치 위에 새 생성 결과만 커밋하고 사람이 올린 커밋을 지우지 않는다. 기능 작업에서 직접 생성한 결과가 먼저 머지돼 `develop`이 최신이 되면 열린 PR은 그대로 남으므로(머지하면 충돌) 닫는다. 열린 PR이 없을 때만 `develop`에서 브랜치를 새로 만들어 강제 push하고, 덮어쓴 이전 커밋은 실행 로그에 남긴다. 포크에서 같은 이름 브랜치로 연 PR은 무시한다. PAT는 설치·생성을 하지 않는 별도 job(`publish`)에서만 쓴다. 이 job은 environment가 `develop`으로 제한돼 다른 브랜치에서 수동 실행하면 생성·비교만 하고 PR 단계는 막힌다. 수동 실행은 `develop`에서 한다.
+- `develop`에서 repo secret `OPENAPI_SCHEMA_URL`(raw schema 주소)로 `pnpm gen:api-types`를 돌려 커밋된 `packages/api-core/src/generated/openapi.ts`와 비교한다. 인증 없이 열리는 개발 서버의 `/v3/api-docs`로 설정한다(운영 스펙은 2026-11-26 확인 기준 401). 그래서 생성 타입은 운영보다 앞선 개발 서버 계약을 따른다. secret이 없거나, HTML 주소이거나, 2xx가 아니면(상태 코드만 남김, 401·403은 인증이 필요한 주소) 설치 전에 실패한다. 공개 로그에 주소가 남지 않도록 요청 오류 메시지는 출력하지 않는다.
+- job은 둘이다. `drift`(토큰 없음)가 설치·생성·비교를 하고, 다르면 Summary에 경로·operation 변경을 남기고 diff를 artifact로 올린 뒤 새 생성 파일과 요약만 넘긴다. `publish`(아래 PAT 사용, 설치·저장소 스크립트 없음)는 받은 파일을 확인한 뒤 PR을 연다(`sync-design-tokens.yml`과 같은 job 경계). PR 필수 체크가 아니다.
 - environment `openapi-sync`(배포 브랜치 `develop`)의 secret `OPENAPI_SYNC_PR_TOKEN`에 이 저장소만 선택한 fine-grained PAT(`Contents`·`Pull requests` Read and write, `Workflows` 없음)를 등록한다. 저장소 secret에는 두지 않고, 디자인 토큰 PAT와 따로 둔다. 없으면 PR 없이 드리프트를 실패로만 알린다.
 - PR을 merge할 때 `openapi-sync` 브랜치는 지워도 된다. 다음 드리프트 때 다시 만든다.
 

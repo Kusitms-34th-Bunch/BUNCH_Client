@@ -22,11 +22,17 @@ pnpm e2e:ui
 pnpm e2e:report
 ```
 
-CI(`e2e.yml`)는 브라우저가 든 Playwright 공식 이미지에서 `pnpm install` → `pnpm e2e:typecheck` → `pnpm e2e --project=…` 순으로 실행한다(브라우저 설치 단계 없음). 엔진별 matrix로 러너 최대 2대(`chromium`: 고른 앱의 chromium과 타입 검사, `webkit`: web을 고른 경우만 web webkit)가 동시에 돌아 web spec이 늘어도 한 엔진 분량만 기다린다. PR은 바뀐 경로로 돌릴 앱을 고르고(어드민만 바뀌면 `admin-chromium`만, `docs/workflows/ci.md`), `E2E_APPS=admin`처럼 고른 앱의 서버만 띄운다. 로컬에서도 `E2E_APPS=admin pnpm e2e`로 웹 빌드 없이 어드민만 돌릴 수 있다. 한 엔진에서 더 길어지면 `--shard`로 같은 엔진을 다시 나눈다. CI의 E2E 빌드는 타입 검사를 생략하고(`NEXT_SKIP_TYPECHECK`, 같은 PR의 `Verify`가 검사) 엔진별 `.next/cache`를 이어 받는다(같은 PR의 다음 push부터). 2026-11-24 첫 분리 실행(#557): job당 설치 약 50초, 빌드 약 2분, 테스트 chromium 76초·webkit 120초.
-
 `playwright.config.ts`가 admin dev server를 `127.0.0.1:5173`에서 시작하거나 재사용한다. `--strictPort`로 포트 fallback을 막아, 다른 프로세스가 이미 그 포트를 쓰고 있으면 조용히 다른 포트로 옮겨가 엉뚱한 인스턴스를 테스트하는 대신 즉시 실패하게 한다.
 
 web은 `NEXT_PUBLIC_API_MOCKING=enabled`로 운영 빌드(`pnpm --filter @app/web build` → `next start`)를 `127.0.0.1:3200`에 띄워, 실제 백엔드 없이 MSW 가짜 서버로 화면 흐름만 확인한다(`Pixel 7` 기기 설정). dev 서버는 화면을 처음 열 때 컴파일하면서 페이지를 새로 불러와 메모리 상태(번치 만들기 입력 초안 등)가 사라지고 느렸다(2026-11-16 로컬: dev 6분·실패 2개·불안정 1개, 운영 빌드 23초·22개 통과). 빌드에 1~2분이 더 들고 Sentry 업로드는 끈다. 이미 떠 있는 서버는 MSW가 켜졌는지 알 수 없어 재사용하지 않으므로, 그 포트를 다른 프로세스가 쓰고 있으면 실패한다.
+
+### CI 실행
+
+CI(`e2e.yml`)는 브라우저가 든 Playwright 공식 이미지에서 `pnpm install` → `pnpm e2e:typecheck` → `pnpm e2e --project=…` 순으로 실행한다(브라우저 설치 단계 없음). 엔진별 matrix로 러너 최대 2대(`chromium`: 고른 앱의 chromium과 타입 검사, `webkit`: web을 고른 경우만 web webkit)가 동시에 돌아 web spec이 늘어도 한 엔진 분량만 기다린다. PR은 바뀐 경로로 돌릴 앱을 고르고(어드민만 바뀌면 `admin-chromium`만, 아래), `E2E_APPS=admin`처럼 고른 앱의 서버만 띄운다. 로컬에서도 `E2E_APPS=admin pnpm e2e`로 웹 빌드 없이 어드민만 돌릴 수 있다. 한 엔진에서 더 길어지면 `--shard`로 같은 엔진을 다시 나눈다. CI의 E2E 빌드는 타입 검사를 생략하고(`NEXT_SKIP_TYPECHECK`, 같은 PR의 `Verify`가 검사) 엔진별 `.next/cache`를 이어 받는다(같은 PR의 다음 push부터). 2026-11-24 첫 분리 실행(#557): job당 설치 약 50초, 빌드 약 2분, 테스트 chromium 76초·webkit 120초.
+
+- PR은 경로 제외 없이 돌아 필수 체크가 늘 생긴다. develop push는 문서·에이전트 지침만 바뀌면 제외하고, 캐시를 develop 범위에 남겨 새 PR이 이어 받는다. 수동 실행(`workflow_dispatch`)도 있다.
+- 먼저 `E2E 대상 고르기` job이 PR의 바뀐 경로로 돌릴 앱을 고른다(`scripts/select-e2e-apps.mjs`). admin·web 한쪽만 바뀌면 그 앱만, 공통 패키지·루트 설정·모르는 경로면 둘 다, 쉘·문서만 바뀌면 건너뛴다. push·수동 실행은 둘 다 돌린다.
+- artifact 이름에 엔진이 붙고, 실패하면 report·result를 올린다. 마지막 `E2E Result` job이 결과를 모은다. 건너뛰면 통과, 대상 고르기·E2E가 실패·취소면 실패다(`docs/workflows/ci.md` 「필수 체크」).
 
 ### 가짜 서버의 시작 세션 고르기
 
@@ -68,7 +74,7 @@ E2E_BASE_URL=https://app.bunch.kr pnpm e2e
 - 허용 차이는 픽셀의 0.1%(`maxDiffPixelRatio`)이고, 시각 비교는 재시도하지 않는다. 다시 찍어 통과하면 흔들리는 화면을 숨기기 때문이다.
 - 시간·무작위로 그림이 바뀌는 스토리는 스토리 `tags`에 `skip-visual`을 넣어 뺀다.
 - 기준 이미지는 `e2e/visual/__screenshots__/{OS}/{프로젝트}/`에 둔다. 글꼴 렌더링이 OS마다 달라 CI와 같은 `linux`만 커밋한다(`.gitignore`). 맥에서 돌리면 `darwin` 기준이 따로 생겨 로컬 비교에만 쓴다.
-- PR 비교와 기준 갱신은 `visual.yml`이 맡는다(`docs/workflows/ci.md`). 화면을 의도해 바꿨거나 새 스토리·화면을 더해 기준이 없으면 비교가 실패한다. 그때 PR에 `VISUAL` 라벨을 달면 linux 기준을 커밋하고 라벨을 뗀다(다시 갱신하려면 다시 단다). 봇이 올린 기준 커밋의 workflow는 PR에 「workflows awaiting approval」로 멈추므로, 커밋이 `e2e/visual/__screenshots__/linux`의 PNG뿐인지 확인하고 「Approve workflows to run」을 눌러 비교를 다시 돌린다. 수동 실행 버튼은 기본 브랜치에 workflow가 있어야 보여서, 머지 전에는 라벨을 쓴다.
+- PR 비교와 기준 갱신은 `visual.yml`이 맡는다(아래 「`visual.yml` 구성」). 화면을 의도해 바꿨거나 새 스토리·화면을 더해 기준이 없으면 비교가 실패한다. 그때 PR에 `VISUAL` 라벨을 달면 linux 기준을 커밋하고 라벨을 뗀다(다시 갱신하려면 다시 단다). 봇이 올린 기준 커밋의 workflow는 PR에 「workflows awaiting approval」로 멈추므로, 커밋이 `e2e/visual/__screenshots__/linux`의 PNG뿐인지 확인하고 「Approve workflows to run」을 눌러 비교를 다시 돌린다. 수동 실행 버튼은 기본 브랜치에 workflow가 있어야 보여서, 머지 전에는 라벨을 쓴다.
   - 라벨은 triage 권한부터 달 수 있어 쓰기 push를 일으키는 권한 하한이 수동 실행(write)보다 낮다. 지금은 라벨을 다는 사람이 모두 write 권한자라는 전제로 둔다. 커밋 내용은 그 브랜치 코드가 만든 PNG뿐이고 fast-forward만 한다.
   - 기준은 PR head에서 만들고 비교는 merge 커밋에서 한다. develop에 화면 변경이 들어간 뒤 갱신한 기준으로도 비교가 실패하면, develop을 받아 head를 올린 뒤 라벨을 다시 단다.
   - `visual.yml`의 감시 경로(web·design-system·`e2e/visual` 등)를 건드리지 않은 PR은 라벨을 달아도 돌지 않는다.
@@ -80,6 +86,15 @@ E2E_BASE_URL=https://app.bunch.kr pnpm e2e
 pnpm e2e:visual          # Storybook 정적 빌드 → 비교
 pnpm e2e:visual:update   # 내 OS 기준 이미지 만들기·갱신
 ```
+
+#### `visual.yml` 구성
+
+- web·design-system·`e2e/visual`·Playwright 설정·의존성·workflow 자신이 바뀐 PR에서 Playwright 이미지로 비교한다. 필수 체크가 아니다. 비교 job은 `e2e/visual`만 바뀐 PR을 위해 `pnpm e2e:typecheck`도 돌린다.
+- 실패하면 expected·actual·diff가 든 리포트를 artifact(`visual-report`, 7일 보관)로 남기고, 실행 요약에 그 주소와 갱신 방법을 적는다.
+- 가짜 서버 웹 빌드의 Next 캐시는 자기 캐시가 없으면 develop의 `e2e.yml` 캐시(`e2e-next-chromium-`)를 이어 받는다.
+- 라벨 갱신은 같은 저장소 브랜치의 PR만 받고 PR head 위에 커밋한다. 수동 실행의 `update`는 main·develop에서 거부한다. 라벨 run은 라벨 이름으로 concurrency를 나눠 다른 라벨이 비교를 취소하지 않는다.
+- 갱신은 `sync-design-tokens.yml`처럼 job 둘로 나눈다. `update-build`(읽기 권한)가 옛 기준을 비우고 전부 다시 만들어 artifact(1일 보관)로 넘긴다. `update-push`(쓰기 권한, 컨테이너·설치·저장소 스크립트 없음)는 비지 않은 PNG 일반 파일만 받아 훅을 끈 채 커밋하고, 원격 브랜치가 만든 시점의 커밋 그대로일 때만 push한다. 의존성 install script·빌드·webServer가 쓰기 토큰에 닿는 경로를 job 경계로 막기 위해서다.
+- 라벨로 돌았으면 끝에 `VISUAL` 라벨을 뗀다. 이를 위해 push job만 `pull-requests: write`를 가진다.
 
 ## Writing tests
 

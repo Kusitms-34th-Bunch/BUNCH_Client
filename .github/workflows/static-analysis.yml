@@ -1,7 +1,7 @@
 name: Static Analysis
 
 # SonarQube Cloud 스캔: develop 대상 PR과 develop의 새 코드 취약점·버그·보안 hotspot을 알림(막지 않음, 막는 체크는 CodeQL)
-# 범위는 sonar-project.properties, 설정은 docs/workflows/ci.md 「정적 분석」
+# 범위는 sonar-project.properties, 설정은 docs/workflows/static-analysis.md
 on:
   pull_request:
     branches: [develop]
