@@ -52,11 +52,16 @@ describe('Toggle', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('노브는 켜질 때 오른쪽으로 미끄러지고, 동작 줄이기에서는 전환을 끈다', () => {
+  it('노브는 켜질 때 오른쪽으로 미끄러지고 트랙은 진해지며, 동작 줄이기에서는 전환을 끈다', () => {
     const { container } = render(
       <Toggle aria-label="앱 푸시 알림" className="ml-2" style={{ marginTop: 4 }} />,
     );
-    const knob = container.querySelectorAll('[aria-hidden="true"]')[1]?.className ?? '';
+    const [track, knob] = [...container.querySelectorAll('[aria-hidden="true"]')].map(
+      (element) => element.className,
+    );
+    expect(track).toContain('bg-surface-tertiary');
+    expect(track).toContain('peer-checked:bg-surface-inversed-lighter');
+    expect(track).toContain('motion-reduce:transition-none');
 
     expect(container.firstElementChild?.classList.contains('ml-2')).toBe(true);
     expect((container.firstElementChild as HTMLElement).style.marginTop).toBe('4px');
