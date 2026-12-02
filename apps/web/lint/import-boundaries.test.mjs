@@ -73,6 +73,15 @@ test('서버 전용·shared·route 경계', () => {
 
 test('query 정의·admin 구역·toWireId·api 의존', () => {
   assert.deepEqual(
+    checkImport(
+      'src/features/feed/a.ts',
+      '@tanstack/react-query',
+      [{ name: '*', type: false }],
+      false,
+    ),
+    ['queryDefinition'],
+  );
+  assert.deepEqual(
     checkImport('src/features/feed/a.tsx', '@tanstack/react-query', named('useMutation'), false),
     ['queryDefinition'],
   );

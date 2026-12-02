@@ -97,7 +97,7 @@ const featureAllowed = (feature, source, isTest) => {
  * 파일 하나의 import 하나를 판정해 어긴 경계의 메시지 키 목록 반환
  * @param {string} file web 루트 기준 경로(`src/...`)
  * @param {string} source import 경로
- * @param {{ name: string, type: boolean }[] | null} specifiers 가져오는 이름(null은 이름 없는 export *·부수 효과)
+ * @param {{ name: string, type: boolean }[] | null} specifiers 가져오는 이름(`*`는 네임스페이스·export *, 빈 배열은 부수 효과 import)
  * @param {boolean} typeOnly `import type` 선언 여부
  */
 export function checkImport(file, source, specifiers, typeOnly) {
@@ -141,7 +141,9 @@ export function checkImport(file, source, specifiers, typeOnly) {
 }
 
 const specifiersOf = (node) => {
-  if (node.type === 'ExportAllDeclaration') return null;
+  // export * 는 모든 이름을 내보내 네임스페이스 import와 같은 취급
+  if (node.type === 'ExportAllDeclaration')
+    return [{ name: '*', type: node.exportKind === 'type' }];
   if (!node.specifiers?.length) return node.type === 'ImportDeclaration' ? [] : null;
   return node.specifiers.map((s) => ({
     name:

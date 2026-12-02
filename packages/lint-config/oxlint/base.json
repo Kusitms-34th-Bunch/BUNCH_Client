@@ -131,7 +131,8 @@
         "ignoreRestSiblings": true
       }
     ],
-    "bunch/comment-noun-ending": "error"
+    "bunch/comment-noun-ending": "error",
+    "bunch/no-split-type-import": "error"
   },
   "overrides": [
     {

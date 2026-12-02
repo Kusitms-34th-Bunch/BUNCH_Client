@@ -13,6 +13,7 @@
     "@tanstack/eslint-plugin-query": "^5.101.2"
   },
   "devDependencies": {
-    "eslint": "catalog:"
+    "eslint": "catalog:",
+    "oxlint": "catalog:"
   }
 }
