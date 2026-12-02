@@ -1,4 +1,4 @@
-// @generated — run `yarn icons:build` to update
+// @generated — run `pnpm icons:build` to update
 import type { IconProps } from '../types';
 import Large from './FillHomeLargeIcon';
 import Medium from './FillHomeMediumIcon';

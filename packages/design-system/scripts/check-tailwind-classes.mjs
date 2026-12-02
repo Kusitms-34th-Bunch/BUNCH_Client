@@ -115,7 +115,7 @@ const main = async () => {
 
   if (remaining > 0) {
     console.error(
-      `\nTailwind 표준 클래스가 아닌 곳 ${remaining}개. \`yarn check:tailwind --fix\`로 고칩니다.`,
+      `\nTailwind 표준 클래스가 아닌 곳 ${remaining}개. \`pnpm check:tailwind --fix\`로 고칩니다.`,
     );
     process.exit(1);
   }
