@@ -6,6 +6,32 @@ export const HERO_OPEN_MS = PHOTO_HERO_MS;
 export const HERO_CLOSE_MS = 400;
 export const HERO_EASING = `cubic-bezier(${PHOTO_HERO_EASING.join(', ')})`;
 
+/**
+ * 사진이 내려앉은 뒤 올린 멤버 배지를 오른쪽 위에서 살짝 넘쳤다 자리 잡게 키움(260ms)
+ * 투명도는 배지의 200ms 전환이 맡음(PhotoDetailSlide)
+ */
+export const popBadges = (overlay: ParentNode) => {
+  for (const badges of overlay.querySelectorAll<HTMLElement>('[data-photo-badges]')) {
+    badges.animate(
+      [
+        {
+          transform: 'scale(0.9)',
+          transformOrigin: 'top right',
+          easing: 'cubic-bezier(0.2, 0, 0, 1)',
+        },
+        {
+          transform: 'scale(1.03)',
+          transformOrigin: 'top right',
+          offset: 0.6,
+          easing: 'cubic-bezier(0.3, 0, 0.3, 1)',
+        },
+        { transform: 'scale(1)', transformOrigin: 'top right' },
+      ],
+      260,
+    );
+  }
+};
+
 type Box = { left: number; top: number; width: number; height: number };
 
 const boxOf = (element: Element): Box => {

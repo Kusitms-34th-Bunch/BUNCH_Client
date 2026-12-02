@@ -103,7 +103,9 @@ export const BundlePhoto = ({
       >
         {photos.map((photo, index) => (
           <div
-            key={`${photo.src}-${index}`}
+            // 순서로 둠: 주소로 두면 미리보기(카드 표지) → 상세 원본으로 바뀔 때 칸이 새로 생겨 디코딩 전 한 프레임 빔(#678 실기기 녹화)
+            // 사진 순서는 정해져 있고 불러오기 실패 표시는 주소 기준(failedSrcs)
+            key={index}
             data-hero-exit-key={!thumbnail && index === 0 ? heroKey : undefined}
             // 화면 전환이 사진 대신 이 대체 이미지를 기다리게 알림(앱의 hero 가드)
             data-hero-placeholder={photo.placeholderSrc}

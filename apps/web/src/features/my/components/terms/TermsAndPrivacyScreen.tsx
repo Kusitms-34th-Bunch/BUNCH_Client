@@ -82,7 +82,11 @@ export function TermsAndPrivacyScreen({
             <span className="gap-s2 flex min-w-0 flex-col items-start">
               <span
                 id={titleId}
-                className="typography-body-2-medium text-text-secondary wrap-break-word break-keep"
+                className={
+                  consentDisabled
+                    ? 'typography-body-2-medium text-text-disabled wrap-break-word break-keep'
+                    : 'typography-body-2-medium text-text-secondary wrap-break-word break-keep'
+                }
               >
                 {demographics.title}
               </span>
@@ -98,7 +102,9 @@ export function TermsAndPrivacyScreen({
               </TextButtonUnderline>
             </span>
             {/* 누른 값으로 바로 바뀌지 않게 상태는 서버 값만 따르고, 누르면 확인 창을 엶 */}
+            {/* 동의 상태를 받기 전·다시 받기 실패면 토글 리스트처럼 제목과 토글을 흐림(토글엔 비활성 모양이 없음, 전체보기는 그대로 열림) */}
             <Toggle
+              className={consentDisabled ? 'opacity-(--semantic-opacity-disabled)' : undefined}
               aria-labelledby={titleId}
               checked={consent}
               disabled={consentDisabled}

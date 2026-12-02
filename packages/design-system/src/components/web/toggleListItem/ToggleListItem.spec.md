@@ -27,7 +27,7 @@
 ## 상태와 동작
 
 - Default: 제목 `typography-body-2-medium text-secondary`, 설명 `typography-caption-1-regular text-tertiary`.
-- Disabled: 행 `opacity-(--semantic-opacity-disabled)`(40%), 글자 `text-disabled`, 토글은 비활성 트랙.
+- Disabled: 행 `opacity-(--semantic-opacity-disabled)`(40%), 글자 `text-disabled`. 토글은 꺼짐·켜짐 색 그대로 행과 함께 흐려진다(토글에는 비활성 모양이 없고 이 행이 맡음, 디자이너와 결정, #678).
 - 긴 글자: 글자 영역이 줄바꿈되고 토글은 줄어들지 않는다.
 
 ## 접근성
@@ -50,7 +50,7 @@
 ## 확인할 항목
 
 - 글자 폭 (제안): Figma는 글자 폭 260을 고정했다. 화면 폭이 달라져도 맞도록 남은 폭을 채우고 토글과 12px을 띄웠다. 343px 행에서 글자 폭은 263px로 3px 차이다.
-- 비활성 흐림 (확인 필요, 디자이너): Figma 값대로 행 40%에 글자 `#969AA0`, 비활성 토글(`#EAEAEA`)이 겹쳐 흰 배경에서 글자와 트랙이 매우 흐리다. 의도한 정도인지 확인한다.
+- 비활성 흐림 (확인 필요, 디자이너): Figma 값대로 행 40%에 글자 `#969AA0`이 겹쳐 흰 배경에서 글자가 매우 흐리다. 꺼진 토글(`#EAEAEA`)도 함께 흐려져 거의 보이지 않는다. 의도한 정도인지 확인한다.
 
 ## 검증
 

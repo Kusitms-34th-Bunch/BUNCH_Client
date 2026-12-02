@@ -1,5 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { configure, render } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { OverlayProvider } from 'overlay-kit';
 import { createElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
@@ -9,6 +11,15 @@ import { server } from './src/mocks/server';
 
 // findBy·waitFor 기본 대기 1초는 동시 실행 부하에서 넘칠 수 있어 3초(통과하는 테스트는 그대로 빨리 끝남)
 configure({ asyncUtilTimeout: 3000 });
+
+// 번들 제목 CRDT의 wasm 파일 받기(titleCrdt.ts): 테스트 fetch는 file 주소를 못 받아 디스크에서 읽음
+// happy-dom의 Response는 WebAssembly가 받지 않아 바이트를 그대로 돌려줌(wasm 초기화가 바이트로 컴파일)
+const baseFetch = globalThis.fetch;
+globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === 'object' && 'url' in input ? input.url : String(input);
+  if (!url.startsWith('file:')) return baseFetch(input, init);
+  return Promise.resolve(readFileSync(fileURLToPath(url)));
+}) as typeof fetch;
 
 // 테스트는 가짜 서버(MSW) 위에서 도는 환경이라 가짜 서버 전용 구현(편집권 통로 등)을 켬
 process.env.NEXT_PUBLIC_API_MOCKING = 'enabled';

@@ -42,7 +42,7 @@ export const UndatedPhotos = memo(function UndatedPhotos({
       open={open}
       onOpenChange={setOpen}
       className={cn(
-        'mt-s6 overflow-hidden transition-[margin,border-radius] duration-340 ease-[cubic-bezier(0,0,0.35,1)] motion-reduce:transition-none',
+        'mt-s6 overflow-hidden transition-[margin,border-radius] duration-340 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
         open ? 'mx-0 rounded-none' : 'mx-s8 rounded-r4',
       )}
     >

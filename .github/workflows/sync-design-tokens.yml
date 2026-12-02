@@ -22,7 +22,7 @@ jobs:
     outputs:
       sha: ${{ steps.source.outputs.sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: design-token
           persist-credentials: false
@@ -50,7 +50,7 @@ jobs:
           yarn workspace @app/design-system test scripts/tokens.test.ts
 
       # 게시 job에는 생성 CSS 한 파일만 넘김
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: design-tokens-css
           path: packages/design-system/tokens/tokens.css
@@ -76,13 +76,13 @@ jobs:
 
       # PAT-authenticated pushes and PRs allow their CI workflows to run without bot approval.
       # 변환 job이 검사한 커밋 그대로(그 사이 design-token이 움직였으면 아래 push가 fast-forward로 실패). 토큰은 .git에 남기지 않음
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.build.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: design-tokens-css
           path: ${{ runner.temp }}/design-tokens
