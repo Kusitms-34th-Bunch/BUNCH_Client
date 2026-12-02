@@ -30,6 +30,7 @@
 
 - 초기 진입: `NotificationSettingsRoute`가 서버 설정(`GET /members/me/push-preferences`)을 받아 토글을 채운다. 받는 동안 실제 헤더와 토글 행 스켈레톤(`NotificationSettingsSkeleton`), 스크린 리더 안내를 보이고, 받지 못하면 이전 화면으로 돌아가 그 화면에서 오류 토스트를 보인다(`toastAfterNavigation`, 7.3.1 예외).
 - 토글 저장: 누르면 바로 화면을 바꾸고(optimistic) `PATCH`로 저장한다. 같은 `scope`로 순서대로 보내 연타해도 서버에 마지막 값이 남고, 실패하면 저장 전 값으로 되돌리고 오류 토스트를 띄운 뒤 서버 값을 다시 받는다(7.3.2·7.3.3 예외).
+- 토글 햅틱(#697): 사용자가 토글을 켜거나 끌 때마다 `playHaptic('tap')`(쉘일 때만)을 울린다. 저장 실패로 되돌아갈 때와 비활성 토글에는 울리지 않는다. 호출은 컨테이너(`NotificationSettingsRoute`)가 맡는다(DS `Toggle`은 bridge를 모름).
 - 전체 OFF: 종류별 토글 비활성, 값 유지.
 - 기기 권한 OFF: 배너, 모든 토글 비활성, 값 유지.
 - 화면은 `settings`를 prop으로만 그리고 저장은 `onChangePush`·`onChangeType`으로 알린다(상태를 들고 있지 않음). 권한이 다시 켜지면(prop이 바뀌면) 배너가 사라지고 받은 값 그대로 돌아온다.
