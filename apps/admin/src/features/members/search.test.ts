@@ -54,4 +54,8 @@ describe('validateSuspensionsSearch', () => {
       params: { status: 'all', q: '', sort: 'latest', page: 1, size: 7 },
     });
   });
+
+  it('숫자만 있는 검색어도 문자열로 남긴다(라우터가 JSON으로 읽어 숫자로 들어옴)', () => {
+    expect(validateSuspensionsSearch({ q: 123 }).q).toBe('123');
+  });
 });

@@ -15,7 +15,9 @@ export type SuspensionsSearch = {
 /** route 경계에서 검사, 잘못된 값은 기본값(빠짐)으로 처리 */
 export const validateSuspensionsSearch = (search: Record<string, unknown>): SuspensionsSearch => {
   const page = Number(search.page);
-  const q = typeof search.q === 'string' ? search.q.trim() : '';
+  // 라우터는 주소의 값을 JSON으로 읽어 숫자만 있는 검색어(?q=123)가 숫자로 들어옴
+  const q =
+    typeof search.q === 'string' || typeof search.q === 'number' ? String(search.q).trim() : '';
   const status =
     search.status === 'suspended' || search.status === 'released' ? search.status : undefined;
   return {
