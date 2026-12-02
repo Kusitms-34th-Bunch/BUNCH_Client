@@ -25,6 +25,8 @@ type PendingAttach = {
   attempts: number;
   /** 목록을 다시 받는 중 */
   refreshing: boolean;
+  /** id를 몰라 붙일 수 없는 사진이 있음(사진함에는 올라감) */
+  unidentified: boolean;
 };
 
 type UsePhotoGalleryImportOptions = {
@@ -102,8 +104,8 @@ export function usePhotoGalleryImport({
     if (!pending) return;
     const byId = new Map(boxPhotos.map((photo) => [photo.id, photo]));
     const sources = pending.ids.flatMap((id) => byId.get(id) ?? []);
-    const missing = sources.length < pending.ids.length;
-    if (missing && pending.attempts < LIST_MAX_ATTEMPTS) {
+    const notListed = sources.length < pending.ids.length;
+    if (notListed && pending.attempts < LIST_MAX_ATTEMPTS) {
       // 받는 중이면 받은 뒤에 다시 확인하고, 아니면 목록을 다시 받음(처음은 바로, 그다음부터는 간격을 두고)
       if (pending.refreshing) return;
       const timer = setTimeout(
@@ -112,7 +114,8 @@ export function usePhotoGalleryImport({
       );
       return () => clearTimeout(timer);
     }
-    // 목록을 여러 번 받아도 끝내 찾지 못한 사진은 번들에 붙이지 못하므로 알림(사진함에는 올라가 있음)
+    // 목록을 여러 번 받아도 끝내 찾지 못했거나 id를 모르는 사진은 번들에 붙이지 못하므로 알림(사진함에는 올라가 있음)
+    const missing = notListed || pending.unidentified;
     if (missing) toast(BUNDLE_MESSAGES.photosChangeFailed);
     const { photos: current, replacePhotos: replace } = latest.current;
     const linked = new Set(current.flatMap((photo) => photo.sourcePhotoId ?? []));
@@ -162,13 +165,21 @@ export function usePhotoGalleryImport({
             if (mounted.current) setImporting(count);
           },
         });
+        const unidentified = result.unidentified > 0;
         if (result.photoIds.length === 0) {
+          if (unidentified) toast(BUNDLE_MESSAGES.photosChangeFailed);
           finish();
           return;
         }
         // 목록에 들어오는 대로 붙이고, 안 보이면 effect가 목록을 다시 받음
         if (mounted.current) {
-          setPending({ ids: result.photoIds, bunchId, attempts: 0, refreshing: false });
+          setPending({
+            ids: result.photoIds,
+            bunchId,
+            attempts: 0,
+            refreshing: false,
+            unidentified,
+          });
         } else running.current = false;
       } catch {
         toast(PHOTO_BOX_MESSAGES.uploadFailed);

@@ -96,4 +96,24 @@ describe('MainTabBar(iOS 쉘)', () => {
       unsubscribe();
     }
   });
+
+  it('시스템 탭 바는 쉘을 거쳐 간격이 벌어져 500ms 안이면 두 번 누르기로 센다', () => {
+    const now = vi.spyOn(performance, 'now');
+    const { gestures, unsubscribe } = renderBar('/bunch');
+    try {
+      now.mockReturnValue(0);
+      send('nativeTabReselect', 'bunch');
+      now.mockReturnValue(450);
+      send('nativeTabReselect', 'bunch');
+      expect(gestures).toEqual([{ tab: 'bunch', kind: 'doublePress' }]);
+
+      now.mockReturnValue(1000);
+      send('nativeTabReselect', 'bunch');
+      now.mockReturnValue(1500);
+      send('nativeTabReselect', 'bunch');
+      expect(gestures).toHaveLength(1);
+    } finally {
+      unsubscribe();
+    }
+  });
 });

@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from 'react';
+import { useState, type HTMLAttributes } from 'react';
 import { cn } from '../../../utils';
 import { SelectionIndicator } from '../selectionIndicator';
 
@@ -34,6 +34,8 @@ export const PhotoThumbnail = ({
   className,
   ...props
 }: PhotoThumbnailProps) => {
+  // 불러오지 못한 주소의 사진은 숨겨 iOS 깨진 이미지 표시(파란 물음표)를 보이지 않음. 새 주소를 받으면 다시 보임
+  const [failedSrc, setFailedSrc] = useState<string>();
   // 긴 목록에서 화면 밖 사진은 나중에 불러옴(lazy)
   // 선택 모드를 켜고 꺼도 같은 span·img를 유지해 사진을 다시 그리지 않음(깜빡임 방지), 선택 모드에서는 이름을 버튼이 가지므로 img는 장식
   const image = (
@@ -42,8 +44,12 @@ export const PhotoThumbnail = ({
       alt={selectionMode ? '' : alt}
       loading="lazy"
       decoding="async"
-      onError={onImageError}
-      className="absolute inset-0 size-full object-cover"
+      data-failed={failedSrc === src || undefined}
+      onError={() => {
+        setFailedSrc(src);
+        onImageError?.();
+      }}
+      className="absolute inset-0 size-full object-cover data-failed:opacity-0"
     />
   );
 

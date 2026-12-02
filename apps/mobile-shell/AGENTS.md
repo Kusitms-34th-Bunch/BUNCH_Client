@@ -5,12 +5,12 @@ Root `AGENTS.md`와 `docs/architecture/mobile-shell.md`를 먼저 따른다. 이
 ## 이 워크스페이스의 성격
 
 - 이 앱은 화면을 직접 그리지 않는다. `react-native-webview`로 `apps/web`(Next.js)을 그대로 열고, 카메라·푸시·공유 같은 네이티브 기능만 `packages/bridge`를 통해 제공한다.
-- 화면을 RN으로 다시 만드는 "진짜 네이티브 앱" 패턴은 지금 범위가 아니다. 예외는 iOS 시스템 탭 바, iOS 26 플로팅 버튼(결정 기록 `docs/decisions/records/026-native-glass-floating-button.md`), 첫 화면 WebView 뒤의 로그인 배경 영상(결정 기록 `docs/decisions/records/028-native-login-background-video.md`), 네이티브 플로팅 버튼이 떠 있는 탭 화면의 토스트(결정 기록 `docs/decisions/records/030-native-toast-on-floating-screens.md`) 넷이다. 이를 위해 expo-router(`app/`)로 첫 화면(WebView 하나)과 탭 화면(탭마다 WebView)을 나눈다(결정 기록 `docs/decisions/records/012-ios-system-tab-bar.md`). 그 밖의 WebView 밖 네이티브 UI는 실제로 필요해지기 전까지 추가하지 않는다.
+- 화면을 RN으로 다시 만드는 "진짜 네이티브 앱" 패턴은 지금 범위가 아니다. 예외는 iOS 시스템 탭 바, iOS 26 플로팅 버튼(결정 기록 `docs/decisions/records/026-native-glass-floating-button.md`), 첫 화면 WebView 뒤의 로그인 배경 영상(결정 기록 `docs/decisions/records/028-native-login-background-video.md`), 네이티브 플로팅 버튼이 떠 있는 탭 화면의 토스트(결정 기록 `docs/decisions/records/030-native-toast-on-floating-screens.md`), 사진함 업로드 진행을 보이는 Live Activity(다이나믹 아일랜드·잠금 화면, 결정 기록 `docs/decisions/records/033-shell-background-photo-upload.md`) 다섯이다. 이를 위해 expo-router(`app/`)로 첫 화면(WebView 하나)과 탭 화면(탭마다 WebView)을 나눈다(결정 기록 `docs/decisions/records/012-ios-system-tab-bar.md`). 그 밖의 WebView 밖 네이티브 UI는 실제로 필요해지기 전까지 추가하지 않는다.
 
 ## 폴더 구조
 
 - 루트에는 Expo 진입점(`index.ts`)과 설정(`app.json`, `app.config.js`, `eas.json`, `metro.config.js`, `tsconfig.json`, `package.json`, `pnpm-workspace.yaml`)만 둔다. 로컬 네이티브 모듈은 `modules/`, 쉘 E2E는 `maestro/`에 둔다. 화면 route는 `app/`(expo-router)에 둔다.
-- 런타임 코드와 테스트는 `src/`에 둔다. 기능별 파일 묶음은 기능 폴더에 함께 두며, WebView 공통 설정과 bridge는 `src/web-view/`, 탭 정의·아이콘·저장소는 `src/tabs/`, 사진 선택·업로드·저장은 `src/photos/`, 푸시는 `src/push/`, 소셜 로그인은 `src/social-login/`이 소유한다. 초대 링크는 `src/links/`, 클립보드는 `src/clipboard/`, 오류 수집은 `src/sentry/`가 소유한다. 파일이 둘 이상인 기능은 폴더로 묶고, 파일 하나짜리(`screen-switch`, `permissions`, `app-version`, `reduced-motion`)만 `src/` 바로 아래에 둔다. 테스트는 대상 파일 옆에 `*.test.mjs`로 두면 `pnpm test`가 모두 실행한다. `scripts/`에는 빌드·개발용 CLI 스크립트(`ios-sync.mjs`, `e2e-ios-build.mjs`)를 둔다.
+- 런타임 코드와 테스트는 `src/`에 둔다. 기능별 파일 묶음은 기능 폴더에 함께 두며, WebView 공통 설정과 bridge는 `src/web-view/`, 탭 정의·아이콘·저장소는 `src/tabs/`, 사진 선택·업로드(백그라운드 전송·Live Activity 포함)·저장은 `src/photos/`, 푸시는 `src/push/`, 소셜 로그인은 `src/social-login/`이 소유한다. 초대 링크는 `src/links/`, 클립보드는 `src/clipboard/`, 오류 수집은 `src/sentry/`가 소유한다. 파일이 둘 이상인 기능은 폴더로 묶고, 파일 하나짜리(`screen-switch`, `permissions`, `app-version`, `reduced-motion`)만 `src/` 바로 아래에 둔다. 테스트는 대상 파일 옆에 `*.test.mjs`로 두면 `pnpm test`가 모두 실행한다. `scripts/`에는 빌드·개발용 CLI 스크립트(`ios-sync.mjs`, `e2e-ios-build.mjs`)를 둔다.
 
 ## 패키지 매니저 예외
 

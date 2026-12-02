@@ -18,7 +18,7 @@ export default async function PhotoDetailOverlayPage({ params }: PhotoDetailOver
   const { photoId } = await params;
   return (
     <PhotoDetailOverlay>
-      <PhotoDetail photoId={parsePhotoId(photoId)} />
+      <PhotoDetail photoId={parsePhotoId(photoId)} inOverlay />
     </PhotoDetailOverlay>
   );
 }

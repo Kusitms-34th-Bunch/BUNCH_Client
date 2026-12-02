@@ -16,7 +16,6 @@ import { BUNCH_HOME_PATHS, followingTab } from '../../constants/paths';
 import { useBunchSwitchMotion } from '../../hooks/useBunchSwitchMotion';
 import { useBunchSwitchSheet } from '../../hooks/useBunchSwitchSheet';
 import { BUNCH_BACKGROUNDS } from '../../lib/bunchTheme';
-import { usePrefetchBunchHome } from '../../queries/bunchHome';
 import { BunchHomeHeader } from '../BunchHomeHeader';
 import { BunchProfile } from '../BunchProfile';
 import { BunchProfileImage } from '../BunchProfileImage';
@@ -48,6 +47,8 @@ type BunchHomeScreenProps = {
   completedMore?: ListMoreQuery | undefined;
   /** 번들 목록을 받는 중: 탭·번들 칸 자리표시(프로필은 실제로 그림) */
   bundlesLoading?: boolean | undefined;
+  /** 번치 탭 두 번 누르기로 갈 번치(`recentBunchIdOf`, 미리 받기는 container가 함). 없으면 아무것도 하지 않음 */
+  recentBunchId?: string | undefined;
 };
 
 /** 번치 탭 홈: 번치 프로필, 완성된·작성 중인 번들 탭, 번치 전환 시트, 접근 불가 번치 안내 */
@@ -64,6 +65,7 @@ export function BunchHomeScreen({
   initialTab,
   completedMore,
   bundlesLoading = false,
+  recentBunchId,
 }: BunchHomeScreenProps) {
   const { current, bunches } = data;
   const background = BUNCH_BACKGROUNDS[current.characterType];
@@ -101,12 +103,7 @@ export function BunchHomeScreen({
     onSwitched: () => setSwitched(true),
     onAddBunch,
   });
-  // 번치 탭 두 번 누르기: 전환 목록의 두 번째(지금 번치 다음으로 최근에 쓴 번치, 서버 lastUsedAt 순)로 전환
-  // 소속 번치가 하나뿐이면 아무것도 하지 않음. 접근 불가 번치는 access로 거름
-  const recentBunchId = bunches.find(
-    (bunch) => bunch.id !== current.id && bunch.access === 'active',
-  )?.id;
-  usePrefetchBunchHome(recentBunchId);
+  // 번치 탭 두 번 누르기: 지금 번치 다음으로 최근에 쓴 번치로 전환
   const switchToRecent = usePreservedCallback(() => {
     if (recentBunchId !== undefined && !switcherOpen) switchTo(recentBunchId);
   });

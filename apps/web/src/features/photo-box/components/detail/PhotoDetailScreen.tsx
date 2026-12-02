@@ -15,7 +15,11 @@ import { PageLoading } from '@/shared/components/loading/PageLoading';
 import { useExitableOpen } from '@/shared/hooks/overlay/useExitableOpen';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
-import { toastAfterNavigation } from '@/shared/lib/navigation/toastAfterNavigation';
+import {
+  getPendingToast,
+  settlePendingToast,
+  toastAfterNavigation,
+} from '@/shared/lib/navigation/toastAfterNavigation';
 import { formatDetailDate } from '@/shared/lib/photos/photoDetail';
 import { getViewerHeaderClass } from '@/shared/lib/photos/photoViewerStyle';
 import { deleteConfirmCopy, PHOTO_BOX_MESSAGES } from '../../constants/messages';
@@ -80,6 +84,9 @@ export function PhotoDetailScreen({
   // 시트·확인 창이 떠 있는 동안 방향키로 넘기지 않음
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [pending, setPending] = useState<'save' | 'delete' | 'date' | undefined>(undefined);
+  // 요청 중이거나 삭제로 바로 나가는 중이면 메뉴·사진 조작을 막음
+  const [leaving, setLeaving] = useState(false);
+  const busy = pending !== undefined || leaving;
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   // 사진 넘기기·헤더 숨김·Swiper 보정은 `usePhotoViewer`가 맡음. 메뉴·확인 창·요청 중에는 방향키로 넘기지 않음
@@ -87,7 +94,7 @@ export function PhotoDetailScreen({
     photos,
     initialPhotoId,
     onPhotoChange,
-    keyboardBlocked: menu.open || overlayOpen || pending !== undefined,
+    keyboardBlocked: menu.open || overlayOpen || busy,
   });
   const { activeIndex, chromeHidden } = photoViewer;
   const activePhoto = photos[activeIndex];
@@ -138,6 +145,23 @@ export function PhotoDetailScreen({
     }
   };
 
+  // 사진이 사라질 게 확실하면(올린 멤버가 한 명) 응답을 기다리지 않고 사진함으로 돌아감(#664)
+  // 목록에서는 먼저 빠지고, 실패하면 되돌아오며 실패 토스트. 나가는 동안 메뉴로 다시 지우지 않게 막음
+  const deleteAndLeave = (targetId: string) => {
+    setLeaving(true);
+    toastAfterNavigation(PHOTO_BOX_MESSAGES.deleteDone(1));
+    onLeave();
+    actions.deletePhotos([targetId]).catch((error: unknown) => {
+      // 이동하지 못하고 상세에 남았으면 다시 조작할 수 있게 풂(이미 나갔으면 무해)
+      setLeaving(false);
+      if (error instanceof MissingPhotosError) return;
+      // 도착 전에 실패하면 이 삭제의 예약 토스트만 버리고, 도착 뒤면 앞선 삭제 안내를 바로잡는 문구로 알림
+      if (getPendingToast()?.message === PHOTO_BOX_MESSAGES.deleteDone(1))
+        settlePendingToast(false);
+      notify(PHOTO_BOX_MESSAGES.deleteReverted);
+    });
+  };
+
   const confirmDelete = async (targetId: string) => {
     setPending('delete');
     try {
@@ -161,7 +185,7 @@ export function PhotoDetailScreen({
   };
 
   const handleMenuSelect = (action: PhotoDetailMenuAction) => {
-    if (pending || !activePhoto) return;
+    if (busy || !activePhoto) return;
     if (action === 'save') void save();
     else if (action === 'date') {
       // 연 시점의 사진 id를 고정해 시트가 열린 사이 사진이 넘어가도 처음 사진의 날짜를 바꿈
@@ -188,10 +212,11 @@ export function PhotoDetailScreen({
     } else if (canManage) {
       // 연 시점의 사진 id를 고정해 그 사이 넘겨져도 다른 사진을 지우지 않음
       const { id } = activePhoto;
+      const coUploaded = countCoUploaded([activePhoto]);
       const copy = deleteConfirmCopy(
         getDeleteKind([activePhoto], viewer),
         1,
-        countCoUploaded([activePhoto]),
+        coUploaded,
         removesDraftBundlePhoto([activePhoto], viewer),
       );
       setOverlayOpen(true);
@@ -203,7 +228,9 @@ export function PhotoDetailScreen({
             lines={copy.lines}
             onConfirm={() => {
               close();
-              void confirmDelete(id);
+              // 함께 올린 사진은 내 이름만 빠지거나 남을 수 있어 응답을 보고 머물지 정함(목록의 낙관 제거와 같은 기준)
+              if (coUploaded === 0) deleteAndLeave(id);
+              else void confirmDelete(id);
             }}
           />
         ),
@@ -233,8 +260,8 @@ export function PhotoDetailScreen({
                 aria-label="더보기"
                 aria-haspopup="menu"
                 aria-expanded={menu.open}
-                aria-disabled={pending ? true : undefined}
-                onClick={pending ? undefined : menu.toggle}
+                aria-disabled={busy ? true : undefined}
+                onClick={busy ? undefined : menu.toggle}
               >
                 <LineDotsLargeIcon aria-hidden="true" />
               </IconButton>
@@ -264,12 +291,7 @@ export function PhotoDetailScreen({
           : PHOTO_BOX_MESSAGES.detailPosition(activeIndex + 1, photos.length)}
       </p>
       {/* 저장·삭제 중에는 사진 영역을 inert로 막음(더보기가 포커스를 잃지 않도록 헤더는 열어 둠) */}
-      <PhotoViewerSwiper
-        viewer={photoViewer}
-        photos={photos}
-        members={members}
-        inert={pending !== undefined}
-      />
+      <PhotoViewerSwiper viewer={photoViewer} photos={photos} members={members} inert={busy} />
       {pending === 'save' || pending === 'delete' ? <PageLoading /> : null}
     </PageShell>
   );

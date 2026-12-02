@@ -22,10 +22,18 @@ export type UploadItem = {
   originalFileHash?: string | undefined;
 };
 
+/**
+ * 「다시 시도」로 다시 보낼 대상: 웹이 받아 둔 파일(직접 올린 사진) 또는 쉘이 들고 있는 가공 파일의 사진(쉘 백그라운드 업로드, #660)
+ * 둘 다 처음 보낸 바이트 그대로 다시 보냄(다시 압축하면 서버가 다른 사진으로 판별)
+ */
+export type RetryTarget =
+  | { kind: 'item'; item: UploadItem }
+  | { kind: 'shell'; photo: PickedPhoto };
+
 export type UploadResult =
-  /** 사진함에 들어간 사진(새로 저장·합쳐짐·내가 이미 올린 같은 사진)과 그 id */
-  | { outcome: 'added' | 'skipped'; photoId: string }
-  | { outcome: 'failed-retryable'; retryItem: UploadItem }
+  /** 사진함에 들어간 사진(새로 저장·합쳐짐·내가 이미 올린 같은 사진)과 그 id(쉘 전송이 성공했지만 응답 본문을 받지 못하면 없음) */
+  | { outcome: 'added' | 'skipped'; photoId: string | undefined }
+  | { outcome: 'failed-retryable'; retry: RetryTarget }
   | {
       outcome: 'failed';
       /** 사진함 한도 오류(하루·한 번에 올릴 수 있는 수)라 같은 묶음의 남은 사진도 거절됨 */
@@ -40,22 +48,33 @@ export const attemptUpload = async (
   item: UploadItem,
 ): Promise<UploadResult> => {
   try {
-    const { photoId, result } = await uploadPhoto({ bunchId, uploadBatchId, ...item });
-    // 내가 이미 올린 같은 사진은 서버가 변경 없이 제외하므로 추가한 사진으로 세지 않음
-    return {
-      outcome: result === 'ALREADY_UPLOADED' ? 'skipped' : 'added',
-      photoId: toDomainId(photoId),
-    };
+    return uploadSuccess(await uploadPhoto({ bunchId, uploadBatchId, ...item }));
   } catch (error) {
-    return isRetryableUploadError(error)
-      ? { outcome: 'failed-retryable', retryItem: item }
-      : {
-          outcome: 'failed',
-          limited: isUploadLimitError(error),
-          unknown: isUploadOutcomeUnknown(error),
-        };
+    return uploadFailure(error, { kind: 'item', item });
   }
 };
+
+/** 서버 응답(성공)을 결과로. 내가 이미 올린 같은 사진은 서버가 변경 없이 제외하므로 추가한 사진으로 세지 않음 */
+export const uploadSuccess = ({
+  photoId,
+  result,
+}: {
+  photoId: number;
+  result: string;
+}): UploadResult => ({
+  outcome: result === 'ALREADY_UPLOADED' ? 'skipped' : 'added',
+  photoId: toDomainId(photoId),
+});
+
+/** 실패를 결과로: 네트워크·일시 장애는 다시 시도 대상, 그 밖은 한도·결과 모름만 표시 */
+export const uploadFailure = (error: unknown, retry: RetryTarget): UploadResult =>
+  isRetryableUploadError(error)
+    ? { outcome: 'failed-retryable', retry }
+    : {
+        outcome: 'failed',
+        limited: isUploadLimitError(error),
+        unknown: isUploadOutcomeUnknown(error),
+      };
 
 /** 보내지 않기로 한 사진도 쉘이 들고 있지 않도록 놓아 줌 */
 export const skipPhoto = (photo: PickedPhoto) =>

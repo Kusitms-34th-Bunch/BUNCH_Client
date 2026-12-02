@@ -5,6 +5,7 @@ import {
   guardSheet,
   guardZoom,
   heroImageReady,
+  holdHeroCopies,
   playAfterPaint,
 } from './pageGuards';
 
@@ -666,5 +667,76 @@ describe('heroImageReady(#621)', () => {
 
   it('hero 사진이 없으면 바로 준비된다', async () => {
     await expect(heroImageReady(document.createElement('div'), 300)).resolves.toBeUndefined();
+  });
+});
+
+describe('holdHeroCopies(#664)', () => {
+  const mount = () => {
+    document.body.innerHTML = `
+      <section id="out">
+        <div data-hero-enter-key="b1" style="opacity: 0"><img alt="" /></div>
+        <div data-hero-enter-key="b2"><img alt="" /></div>
+      </section>
+      <section id="in"><div data-hero-exit-key="b1" style="opacity: 0"><img alt="" /></div></section>
+      <div data-ssgoi-crossfade=""><img alt="" /></div>`;
+    const get = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+    return {
+      out: get('#out'),
+      source: get('[data-hero-enter-key="b1"]'),
+      other: get('[data-hero-enter-key="b2"]'),
+      target: get('[data-hero-exit-key="b1"]'),
+      copy: get('[data-ssgoi-crossfade]'),
+    };
+  };
+
+  it('사진이 든 hero 사본을 숨기고 나가는 화면의 숨겨진 원본만 보였다가, 풀면 되돌린다', () => {
+    const { out, source, other, target, copy } = mount();
+
+    const release = holdHeroCopies(out);
+
+    expect(copy.style.visibility).toBe('hidden');
+    expect(source.style.opacity).toBe('');
+    expect(other.style.opacity).toBe('');
+    // 도착 화면의 자리는 그대로 숨김(두 장이 겹쳐 보이지 않게)
+    expect(target.style.opacity).toBe('0');
+
+    release();
+
+    expect(copy.style.visibility).toBe('');
+    expect(source.style.opacity).toBe('0');
+    expect(other.style.opacity).toBe('');
+  });
+
+  it('풀기 전에 SSGOI가 사본을 치웠으면 원본을 다시 숨기지 않는다', () => {
+    const { out, source, copy } = mount();
+    const release = holdHeroCopies(out);
+
+    copy.remove();
+    release();
+
+    expect(source.style.opacity).toBe('');
+  });
+
+  it('사본이 없으면 아무것도 바꾸지 않는다', () => {
+    document.body.innerHTML =
+      '<div id="out"><div data-hero-enter-key="b1" style="opacity: 0"></div></div>';
+
+    holdHeroCopies(document.querySelector<HTMLElement>('#out')!)();
+
+    expect(document.querySelector<HTMLElement>('[data-hero-enter-key]')!.style.opacity).toBe('0');
+  });
+
+  it('사본이 img 자체(원본이 img)여도 숨기고 원본을 보인다', () => {
+    document.body.innerHTML = `
+      <section id="out"><img data-hero-exit-key="p1" style="opacity: 0" alt="" /></section>
+      <img data-ssgoi-crossfade="" alt="" />`;
+    const out = document.querySelector<HTMLElement>('#out')!;
+    const source = document.querySelector<HTMLElement>('[data-hero-exit-key]')!;
+    const copy = document.querySelector<HTMLElement>('[data-ssgoi-crossfade]')!;
+
+    holdHeroCopies(out);
+
+    expect(copy.style.visibility).toBe('hidden');
+    expect(source.style.opacity).toBe('');
   });
 });
