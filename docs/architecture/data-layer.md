@@ -11,6 +11,7 @@
   - `ApiContract`는 생성 타입의 선택 필드를 생략과 null 모두 허용하도록 넓힌다. 중첩 객체와 배열 항목에도 같은 규칙을 적용한다. 서버가 둘 중 어느 쪽으로 보낼지 생성 타입만으로는 알 수 없어서다. 선택 필드는 스키마에서 `.nullish()`로 받는다.
   - 이 검사는 스키마 결과가 계약에 들어맞는지만 보는 단방향 검사다. 필수 필드 누락, 값 타입 오류, 계약에 없는 enum 값은 컴파일에서 잡는다. 계약에 없는 필드 추가, 계약보다 좁은 enum, 빠뜨린 선택 필드는 잡지 못하므로 스키마를 쓸 때 생성 타입과 직접 대조한다. 계약상 선택인 필드를 화면 때문에 필수로 받으면 그 이유를 스키마 주석에 남긴다.
   - Swagger에 아직 없는 응답만 노션 명세로 스키마를 쓰고, 올라오면 같은 방식으로 묶는다.
+  - admin은 `apps/admin/src/api/http.ts`의 `requestData(path, schema, context, options)`로 같은 규칙(envelope 해제 → zod 검사 → `ApiError`)을 따른다. `check:contracts` 검사는 아직 web만 본다(2026-12-03 #706).
   - web은 `src/shared/api/client/bffApi.ts`의 `requestData(request, schema, context)`로 요청한다. 넘기는 응답 스키마는 Swagger 생성 타입과 `satisfies z.ZodType<ApiContract<…>>`로 묶는다. 화면에 필요한 필드만 받거나 계약보다 느슨하게 받아 묶지 못하면 선언 바로 위에 `// 계약 미연결: <이유>`를 적는다. `pnpm lint`의 `check:contracts`(`apps/web/scripts/check-response-contracts.mjs`)가 둘 다 없는 스키마를 막는다. 문서·주석의 「아직 생성 타입이 없다」 같은 설명은 낡기 쉬워서 이유를 검사로 드러낸다. envelope 해제, 스키마 검사, 오류 변환을 한곳에서 한다. HTTP 오류·실패 envelope·네트워크 오류·계약 위반은 모두 `ApiError`로 던지고, 계약 위반은 code `INVALID_RESPONSE`(category `validation`, 재시도 없음)다. category `validation`은 4xx 요청 오류에도 쓰이므로 계약 위반은 code로 구분한다. 어느 응답인지와 어긋난 위치는 화면 문구가 아니라 `data`(`context`, `issues`)에 담긴다. 계약 위반은 아래 「오류 보고 (web)」 기준으로 Sentry에 보낸다.
   - enum은 명세 값만 받는 닫힌 목록으로 둔다. 서버가 새 값을 보내면 화면이 추측하지 않고 계약 위반으로 드러난다.
   - `requestData`는 `data`가 있는 응답 전용이다. 본문 없는 204 응답은 본문을 읽지 않는다. 요청 함수에서 `bffApi.*`를 await하고 오류를 `normalizeError`로 감싼다(로그아웃 `shared/api/logout.ts` 기준). 같은 형태가 반복되면 `shared/api`의 공용 함수로 올린다.

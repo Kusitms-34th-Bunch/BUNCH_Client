@@ -1,11 +1,14 @@
-// 어드민 인증 서버 계약(API 명세 「어드민 로그인」·「어드민 내 정보 조회」)
-export type LoginInput = { username: string; password: string };
+// 어드민 인증 타입. 서버 응답 모양은 api.ts의 zod 스키마가 정하고(생성 타입과 satisfies로 묶음), 화면은 아래 타입만 씀
+import type { components } from '@app/api-core/generated';
+
+/** 로그인 요청 본문(`AdminLoginRequest`) */
+export type LoginInput = components['schemas']['AdminLoginRequest'];
 
 /** 로그인한 관리자(사이드바 하단 프로필, 기능명세 9.1.3 로직 2) */
 export type AdminProfile = {
   /** 관리자 계정명 */
   username: string;
-  /** 프로필 이미지 주소. 지금은 늘 null */
+  /** 프로필 이미지 주소. 없으면 null */
   profileImageUrl: string | null;
 };
 
