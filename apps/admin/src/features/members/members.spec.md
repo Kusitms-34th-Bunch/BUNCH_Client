@@ -67,8 +67,8 @@
 
 ### 임시 동작 (API 연결 전)
 
-- [ ] 가짜 요청: TanStack Query로 임시 데이터를 약간 늦게 돌려준다. 상태·검색·정렬·페이지는 가짜 요청 안에서 계산한다(`src/api/fake.ts`의 공통 필터·정렬). 해제는 가짜 데이터의 상태를 바꾸고 그 탭 목록·상세와 탭 건수를 갱신한다. key는 `src/queries/keys.ts`, options·mutation은 `src/queries/suspensions.ts`. 정지를 해제하면 신고 상세도 다시 받는다.
-- [ ] API가 나오면 `src/api/members.ts`·`bunches.ts`·`suspensions.ts`의 요청 함수 본문을 바꾼다(조회는 `signal`을 받음). 서버 응답 모양이 지금 타입과 다르면 요청 함수 안에서 바꿔 화면은 그대로 둔다.
+- [ ] 가짜 요청: TanStack Query로 임시 데이터를 약간 늦게 돌려준다. 상태·검색·정렬·페이지는 가짜 요청 안에서 계산한다(`src/api/fake.ts`의 공통 필터·정렬). 해제는 가짜 데이터의 상태를 바꾸고 그 탭 목록·상세와 탭 건수를 갱신한다. key·options·mutation은 `src/api/suspensions/`(`keys.ts`·`queries.ts`). 정지를 해제하면 신고 상세도 다시 받는다.
+- [ ] API가 나오면 `src/api/suspensions/api.ts`에 실제 요청을 쓰고 가짜 요청(`fakeMembers.ts`·`fakeBunches.ts`·`fakeCounts.ts`)을 지운다(조회는 `signal`을 받음). 서버 응답 모양이 지금 타입과 다르면 요청 함수 안에서 바꿔 화면은 그대로 둔다.
 
 ## 상태
 
@@ -95,7 +95,7 @@
 - 탈퇴한 회원 목록 표기 (2026-12-02 사용자 확인): 「탈퇴한 회원 {회원 ID}」 한 줄. 상세 가입상태 첫 줄은 Badge와 같게 「탈퇴・이용 정지 이력 N회」(명세에 없어 임시).
 - 「전체」 필터의 「MM.DD 해제」 Badge 색 (2026-12-02 사용자 확인): 해제 예정일과 같은 회색.
 - 해제 mutation이 목록·상세를 다시 받은 뒤 확인창·Drawer를 닫는다(가짜 요청 400ms). 실제 API가 느리면 닫힘을 먼저 할지 정한다. 닫힘을 먼저 하면 닫히는 순간 연 행이 아직 남아 있어 초점이 그 행으로 갔다가 행이 빠지며 사라지므로 초점 자리도 함께 바꾼다.
-- 정지 요청 함수 `createSuspension`·`SuspendInput`(`src/api/members.ts`)은 지금 호출처가 없다. 신고 처리 화면의 회원 이용 정지(9.3.19)에서 쓴다.
+- 정지 요청 함수 `createSuspension`·`SuspendInput`(`src/api/suspensions/`)은 지금 호출처가 없다. 신고 처리 화면의 회원 이용 정지(9.3.19)에서 쓴다.
 - 탭 건수는 상태 필터 기준이고 검색어는 반영하지 않는다(9.2.1 로직 2).
 
 ## 완료 기준

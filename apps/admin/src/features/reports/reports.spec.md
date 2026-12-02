@@ -80,8 +80,8 @@
 
 ### 임시 동작 (API 연결 전)
 
-- [ ] 가짜 요청: 목록·상세·처리·숨김 해제를 `src/api/reports.ts`에서 계산한다. 상세를 처음 받을 때 「접수」를 「검토 중」으로 바꾸는 일도 가짜 요청이 한다(실제로는 서버가 한다고 가정). 「은우」 답글(#R-1040)은 처리하면 자동 조치되는 상황을 흉내 낸다. 이용 정지는 회원・번치 관리의 가짜 데이터와 연결하지 않는다.
-- [ ] API가 나오면 요청 함수 본문만 바꾼다. key는 `src/queries/keys.ts`, options·mutation은 `src/queries/reports.ts`. 처리하면 회원・번치 관리 데이터도 다시 받는다.
+- [ ] 가짜 요청: 목록·상세·처리·숨김 해제를 `src/api/reports/fakeReports.ts`에서 계산한다. 상세를 처음 받을 때 「접수」를 「검토 중」으로 바꾸는 일도 가짜 요청이 한다(실제로는 서버가 한다고 가정). 「은우」 답글(#R-1040)은 처리하면 자동 조치되는 상황을 흉내 낸다. 이용 정지는 회원・번치 관리의 가짜 데이터와 연결하지 않는다.
+- [ ] API가 나오면 `src/api/reports/api.ts`에 실제 요청을 쓰고 `fakeReports.ts`를 지운다. `fakeReports.ts`는 정지 대상 가짜 요청(`suspensions/fakeBunches.ts`)의 번치 ID 조회를 쓰므로, 정지 대상 쪽을 먼저 연결하면 이 연결도 함께 정리한다. key·options·mutation은 `src/api/reports/`(`keys.ts`·`queries.ts`). 처리하면 회원・번치 관리 데이터도 다시 받는다.
 
 ## 상태
 

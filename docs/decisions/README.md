@@ -45,4 +45,4 @@
 - [031: apps/admin 기능 개발 보류를 해제하고 운영 도구로 개발한다](./records/031-admin-resumed.md)
 - [032: 사진함에서 연 사진 상세는 사진함을 유지한 채 위에 겹쳐 띄운다](./records/032-photo-detail-overlay.md) (proposed)
 - [033: 사진함 업로드 전송은 iOS 쉘이 백그라운드로 맡고, 진행은 Live Activity로 보인다](./records/033-shell-background-photo-upload.md) (proposed)
-- [034: 어드민 서버 상태(query)는 feature가 아니라 리소스 단위로 둔다](./records/034-admin-queries-by-resource.md) (accepted)
+- [034: 어드민 서버 상태(query)는 feature가 아니라 도메인 폴더에 둔다](./records/034-admin-queries-by-resource.md) (accepted)
