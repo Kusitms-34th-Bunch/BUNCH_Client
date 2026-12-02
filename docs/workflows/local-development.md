@@ -25,6 +25,8 @@
 
 admin은 Vite `strictPort`를 사용한다. E2E는 같은 `5173` 포트를 사용한다.
 
+admin 개발 서버는 BFF(`/api/*`)도 함께 띄운다(결정 기록 039). 백엔드 주소를 `apps/admin/.env.local`의 서버 전용 변수 `API_BASE_URL`(예: `https://dev.bunch.kr`)에 둔다. 없으면 BFF가 503을 돌려 로그인할 수 없다. 의존성이 바뀌면(예: `pnpm install` 뒤) 켜 둔 개발 서버를 껐다 켠다. 그대로 두면 옛 사전 번들을 찾다 화면이 「Outdated Optimize Dep(504)」로 멈춘다.
+
 web 개발 서버와 운영 빌드는 Turbopack이다. React DevTools MCP로 렌더를 확인할 때만 `pnpm --filter @app/web dev:mcp`(webpack 개발 서버)를 띄운다(`docs/agent/react-devtools-mcp.md`, 결정 기록 038).
 
 에디터(VS Code)는 `.vscode/extensions.json`의 추천 확장을 쓴다. oxc 확장이 포맷(oxfmt)과 lint(oxlint) 진단을 맡는다. `.vscode/settings.json`이 lint를 켜고(`oxc.enable.oxlint`), 쓰이지 않는 disable 주석을 경고하며(`oxc.unusedDisableDirectives`), 저장할 때 `source.fixAll.oxc`로 고칠 수 있는 문제를 고친다. 확장은 각 workspace의 `.oxlintrc.json`과 `node_modules`의 oxlint·tsgolint를 자동으로 찾는다. 자체 규칙(JS 플러그인)은 시스템 Node로 돌아, VS Code를 Node 24가 PATH에 있는 터미널에서 열지 않으면 그 규칙만 빠질 수 있다. 에디터에서 진단이 실제로 뜨는지는 아직 확인하지 않았다(#684). 확실한 판정은 `pnpm lint`와 커밋 때 `lint-staged`가 낸다. TypeScript는 저장소의 TS 6(`node_modules/typescript/lib`)을 쓴다(타입 검사 CLI만 TS 7, 결정 기록 036).

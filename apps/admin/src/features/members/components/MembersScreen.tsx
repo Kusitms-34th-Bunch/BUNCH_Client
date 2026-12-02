@@ -1,4 +1,4 @@
-import { PageHeader, toast } from '@app/design-system';
+import { PageHeader } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -13,7 +13,7 @@ import {
 } from '@/api/suspensions/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
-import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { WITHDRAWN_NAME } from '../lib/detailModel';
 import {
@@ -132,10 +132,6 @@ export function MembersScreen() {
       replace: true,
     });
   }, [navigate, search.open]);
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   // 탭·필터·검색·정렬을 바꾸면 1페이지로, 나머지 조건은 유지
   const updateSearch = (patch: Partial<SuspensionsSearch>) =>

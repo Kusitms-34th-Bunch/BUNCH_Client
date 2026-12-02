@@ -50,3 +50,4 @@
 - [036: 타입 검사 CLI만 TypeScript 7로 돌린다](./records/036-typescript-7-typecheck.md) (accepted)
 - [037: lint를 ESLint에서 oxlint로 옮긴다](./records/037-oxlint.md) (accepted)
 - [038: web 번들러를 webpack에서 Turbopack으로 바꾼다](./records/038-turbopack.md) (accepted)
+- [039: 어드민은 SPA를 유지하고 Vercel 함수 BFF로 인증·API를 잇는다](./records/039-admin-bff-on-vercel.md) (accepted)

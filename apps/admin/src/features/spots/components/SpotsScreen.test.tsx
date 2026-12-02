@@ -198,10 +198,11 @@ describe('SpotsScreen', () => {
     expect(within(dialog).getByRole('button', { name: '노출 중지하기' })).toBeInTheDocument();
   });
 
-  it('종료된 스팟은 노출 중지 버튼이 없다', async () => {
+  it('종료된 스팟은 노출 중지·수정하기 버튼이 없다(기능명세 9.4.13 로직 4)', async () => {
     renderScreen();
     const dialog = await openDetail('을지로 LP바');
     expect(await within(dialog).findByText('30,210', {}, SLOW)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: '노출 중지하기' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: '수정하기' })).toBeNull();
   });
 });

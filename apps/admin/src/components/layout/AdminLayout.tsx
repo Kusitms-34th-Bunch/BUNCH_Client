@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AdminSideBar, type AdminSideBarProps } from './AdminSideBar';
+import { InAdminLayoutContext } from './inAdminLayoutContext';
 
 export type AdminLayoutProps = AdminSideBarProps & {
   children: ReactNode;
@@ -13,7 +14,9 @@ export function AdminLayout({ children, ...sideBarProps }: AdminLayoutProps) {
   return (
     <div className="bg-surface-primary flex min-h-dvh">
       <AdminSideBar {...sideBarProps} />
-      <main className="px-s14 pb-s14 min-w-0 flex-1 pt-9">{children}</main>
+      <main className="px-s14 pb-s14 min-w-0 flex-1 pt-9">
+        <InAdminLayoutContext value={true}>{children}</InAdminLayoutContext>
+      </main>
     </div>
   );
 }

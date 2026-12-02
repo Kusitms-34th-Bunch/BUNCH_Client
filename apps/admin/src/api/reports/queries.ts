@@ -24,6 +24,7 @@ const LIST_STALE_MS = 5_000;
 
 export const reportsQueryOptions = (params: ReportsParams) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: reportsKeys.list(params),
     queryFn: ({ signal }) => getReports(params, signal),
     staleTime: LIST_STALE_MS,
@@ -42,7 +43,7 @@ export const pendingReportCountQueryOptions = () =>
 export const useReportSearchCheck = () => {
   const queryClient = useQueryClient();
   return async (params: ReportsParams) => {
-    const result = await queryClient.fetchQuery(reportsQueryOptions(params));
+    const result = await queryClient.fetchQuery({ ...reportsQueryOptions(params), retry: false });
     return Object.values(result.tabCounts).some((count) => count > 0);
   };
 };
@@ -54,6 +55,7 @@ export const useReportSearchCheck = () => {
  */
 export const reportDetailQueryOptions = (id: string | null) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: reportsKeys.detail(id ?? ''),
     queryFn: id === null ? skipToken : ({ signal }) => getReportDetail(id, signal),
     staleTime: 5_000,

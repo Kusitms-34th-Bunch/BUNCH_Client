@@ -1,4 +1,4 @@
-import { Button, LineAddLargeIcon, PageHeader, toast } from '@app/design-system';
+import { Button, LineAddLargeIcon, PageHeader } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -7,7 +7,7 @@ import type { SpotRow } from '@/api/spots/types';
 import { spotsQueryOptions, useSpotSearchCheck } from '@/api/spots/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
-import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   EMPTY_TAB_TEXT,
@@ -63,10 +63,6 @@ export function SpotsScreen() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // 노출 중지로 연 행이 지금 탭 목록에서 빠지면 상세를 닫은 뒤 초점을 건수 요약으로
   const summaryRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   // 탭·조회 조건·검색·정렬을 바꾸면 1페이지로, 나머지 조건은 유지
   const updateSearch = (patch: Partial<SpotsSearch>) =>

@@ -1,7 +1,7 @@
-import { Button, ConfirmDialog, Skeleton, toast } from '@app/design-system';
+import { Button, ConfirmDialog, Skeleton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   bunchDetailQueryOptions,
   memberDetailQueryOptions,
@@ -98,10 +98,6 @@ export function SuspensionDrawer({
   const requestingRef = useRef(false);
   // 해제에 성공하면 확인창이 다 닫힌 뒤 Drawer를 닫음(두 대화상자가 같은 틱에 닫히면 초점 복원 순서가 정해지지 않음)
   const closeAfterConfirmRef = useRef(false);
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
 
   const confirmUnsuspend = () => {
     if (target === null || requestingRef.current) return;

@@ -4,10 +4,13 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { adminBffPlugin } from './server/vitePlugin';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
+    // 로컬 BFF: 서버 전용 변수(API_BASE_URL)는 브라우저 번들에 넣지 않고 개발 서버에서만 씀
+    adminBffPlugin({ apiBaseUrl: loadEnv(mode, process.cwd(), '').API_BASE_URL }),
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     babel({ presets: [reactCompilerPreset()] }),
@@ -44,4 +47,4 @@ export default defineConfig({
       '**/pnpm-workspace.yaml',
     ],
   },
-});
+}));

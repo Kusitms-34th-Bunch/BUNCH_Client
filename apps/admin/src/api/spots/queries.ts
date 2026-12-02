@@ -23,6 +23,7 @@ const LIST_STALE_MS = 5_000;
 
 export const spotsQueryOptions = (params: SpotsParams) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: spotsKeys.list(params),
     queryFn: ({ signal }) => getSpots(params, signal),
     staleTime: LIST_STALE_MS,
@@ -32,6 +33,7 @@ export const spotsQueryOptions = (params: SpotsParams) =>
 
 export const spotDetailQueryOptions = (id: string | null) =>
   queryOptions({
+    meta: { errorMessage: TEMPORARY_ERROR },
     queryKey: spotsKeys.detail(id ?? ''),
     queryFn: id === null ? skipToken : ({ signal }) => getSpotDetail(id, signal),
   });
@@ -40,7 +42,7 @@ export const spotDetailQueryOptions = (id: string | null) =>
 export const useSpotSearchCheck = () => {
   const queryClient = useQueryClient();
   return async (params: SpotsParams) => {
-    const result = await queryClient.fetchQuery(spotsQueryOptions(params));
+    const result = await queryClient.fetchQuery({ ...spotsQueryOptions(params), retry: false });
     return result.tabCounts.all > 0;
   };
 };
