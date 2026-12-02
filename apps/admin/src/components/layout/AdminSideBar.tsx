@@ -18,14 +18,15 @@ const text = {
 
 type MenuPath = '/members' | '/reports' | '/spots';
 
+// 화면설계서 6: 신고 조회 및 처리 → 회원・번치 관리 → 번치 스팟 관리
 const MENUS: { to: MenuPath; label: string; icon: ReactNode }[] = [
-  { to: '/members', label: '회원 조회 및 정지', icon: <LineUserMediumIcon /> },
   { to: '/reports', label: '신고 조회 및 처리', icon: <LineAlertMediumIcon /> },
+  { to: '/members', label: '회원・번치 관리', icon: <LineUserMediumIcon /> },
   { to: '/spots', label: '번치 스팟 관리', icon: <LineMapPinMediumIcon /> },
 ];
 
 export type AdminSideBarProps = {
-  /** 「접수」 상태 신고 건수. 0이면 배지 숨김(기능명세 9.2.1) */
+  /** 「접수」 상태 신고 건수. 0이면 배지 숨김(기능명세 9.3.1) */
   pendingReportCount: number;
   /** 로그인한 관리자 계정명 */
   accountName: string;
