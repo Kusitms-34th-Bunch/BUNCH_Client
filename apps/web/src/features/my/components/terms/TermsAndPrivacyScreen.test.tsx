@@ -27,6 +27,17 @@ const toggle = () =>
   });
 
 describe('TermsAndPrivacyScreen', () => {
+  it('동의 상태를 받기 전·실패로 토글이 비활성이면 제목과 토글을 흐리게 보인다(토글엔 비활성 모양이 없음)', () => {
+    render(<TermsAndPrivacyScreen consent={false} consentDisabled onChangeConsent={vi.fn()} />, {
+      wrapper: createQueryWrapper(),
+    });
+
+    expect(toggle().disabled).toBe(true);
+    expect(toggle().parentElement?.className).toContain('opacity-(--semantic-opacity-disabled)');
+    const title = document.getElementById(toggle().getAttribute('aria-labelledby') ?? '');
+    expect(title?.className).toContain('text-text-disabled');
+  });
+
   it('이용약관·개인정보 처리 및 동의 묶음과 약관 링크를 보인다(Figma 6737:45454)', () => {
     renderScreen(false);
 

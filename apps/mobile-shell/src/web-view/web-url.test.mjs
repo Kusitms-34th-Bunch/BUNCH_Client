@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blocksBackNavigation, isAppWebUrl, resolveWebUrl } from './web-url.ts';
+import { blocksBackNavigation, canOpenExternally, isAppWebUrl, resolveWebUrl } from './web-url.ts';
 
 test('개발 앱은 로컬 주소, Release 앱은 운영 주소를 선택한다', () => {
   const local = 'http://localhost:3000';
@@ -57,8 +57,39 @@ test('앱 출처의 경로만 WebView에 허용한다', () => {
     'about:blank',
     'file:///page.html',
     'invalid',
+    // 앱 런타임 URL 해석 차이로 userinfo·쿼리를 호스트로 읽을 수 있는 주소
+    'https://evil.test?@bunch.example.com',
+    'https://evil.test#@bunch.example.com',
+    'https://evil.test\\@bunch.example.com',
+    ' https://bunch.example.com/',
+    'https://bunch.example.com\\evil.test',
   ]) {
     assert.equal(isAppWebUrl(value, appUrl), false, value);
+  }
+  for (const value of [appUrl, `${appUrl}?tab=feed`, `${appUrl}#top`]) {
+    assert.equal(isAppWebUrl(value, appUrl), true, value);
+  }
+  // 환경 변수에 대문자 호스트가 들어와도 WebView가 넘기는 소문자 주소를 앱 출처로 봄
+  assert.equal(isAppWebUrl(`${appUrl}/feed`, 'https://Bunch.Example.com'), true);
+});
+
+test('앱 밖으로는 https·메일·전화 주소만 넘긴다', () => {
+  for (const value of [
+    'https://open.bunch.kr/invite/x',
+    'mailto:help@example.com',
+    'tel:0212345678',
+  ]) {
+    assert.equal(canOpenExternally(value), true, value);
+  }
+  for (const value of [
+    'http://example.com',
+    'javascript:alert(1)',
+    'file:///etc',
+    'sms:010',
+    'kakaotalk://x',
+    'about:blank',
+  ]) {
+    assert.equal(canOpenExternally(value), false, value);
   }
 });
 

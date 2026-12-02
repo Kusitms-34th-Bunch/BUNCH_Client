@@ -1,6 +1,6 @@
 'use client';
 
-import { ChipButton } from '@app/design-system/web';
+import { ChipButton } from '@app/design-system';
 import { useRef, type KeyboardEvent } from 'react';
 import { ALL_MEMBERS, type PhotoBoxMember } from '@/shared/lib/photos/types';
 

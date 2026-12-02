@@ -1,6 +1,6 @@
 import { Dropdown } from '@app/design-system/admin';
 import { useState } from 'react';
-import type { ReportDetail } from '@/api/reports';
+import type { ReportDetail } from '@/api/reports/types';
 import { formatDateTime, formatFullDate } from '@/lib/format';
 import { REPORT_REASON_LABEL } from '@/lib/reportLabels';
 import { REPORT_REASONS } from '../../model';

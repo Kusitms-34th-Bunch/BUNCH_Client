@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -48,7 +48,7 @@ jobs:
       # TurboSnap이 쓰는 모듈 그래프(preview-stats.json)를 함께 만듦
       - run: yarn workspace @app/design-system build-storybook --stats-json
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: storybook-static
           path: packages/design-system/storybook-static
@@ -70,13 +70,13 @@ jobs:
         run: echo "enabled=${{ env.CHROMATIC_PROJECT_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
 
       # TurboSnap이 바뀐 파일을 git 기록으로 찾음. 의존성 설치·빌드 없이 받은 정적 빌드만 올림
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: steps.chromatic.outputs.enabled == 'true'
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: steps.chromatic.outputs.enabled == 'true'
         with:
           name: storybook-static
@@ -84,7 +84,7 @@ jobs:
 
       - if: steps.chromatic.outputs.enabled == 'true'
         # 서드파티 action은 커밋 SHA로 고정(태그가 바뀌어도 같은 코드). 올릴 때 릴리스 뒤 2주 지난 태그로
-        uses: chromaui/action@80379940a37537422d4419aa4c9578673b8bcd34 # v18.13.9
+        uses: chromaui/action@0a7067e5ffc663a631b14db505d8a94b26e1bf2f # v18.15.3
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           storybookBuildDir: packages/design-system/storybook-static
@@ -105,7 +105,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: node turbo/workflows/check-suspicious.mjs
@@ -115,7 +115,7 @@ jobs:
           node-version: 24
           cache: yarn
       - run: yarn install --immutable
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: storybook-static
           path: packages/design-system/storybook-static

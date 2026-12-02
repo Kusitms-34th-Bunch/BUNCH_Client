@@ -1,7 +1,7 @@
 import { ColorBadge, LineChevronRightSmallIcon } from '@app/design-system';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
-import type { Accumulation } from '@/api/reports';
+import type { Accumulation } from '@/api/reports/types';
 import { formatDateTime } from '@/lib/format';
 
 /** 이용 정지 기준(기능명세 9.3.14 상세 동작 3) */

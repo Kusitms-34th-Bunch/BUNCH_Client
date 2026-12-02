@@ -1,6 +1,5 @@
 import type { ColorBadgeColor } from '@app/design-system';
-import type { BunchStatus } from '@/api/bunches';
-import type { MemberStatus, SignupProvider } from '@/api/members';
+import type { BunchStatus, MemberStatus, SignupProvider } from '@/api/suspensions/types';
 import type { BunchRole } from '@/api/types';
 
 // 서버 요청·응답 모양은 `src/api`가 소유, 이 파일은 화면 문구·색·상수만(features → api 한 방향)

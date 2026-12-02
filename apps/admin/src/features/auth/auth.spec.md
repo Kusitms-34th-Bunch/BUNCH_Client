@@ -41,7 +41,7 @@
 
 ### 임시 동작 (인증 연결 전)
 
-- [ ] 임시 계정(사용자 이름 `demo`, 비밀번호 `demo`)만 통과해 `/reports`로 이동하고, 나머지는 오류 상태로 바꾼다(2026-12-01 사용자 결정). 화면 확인용 가짜 판정이라 보안 경계가 아니다. 백엔드 계정이 아니고 어디에서도 통하지 않으며, 실제 계정에 재사용하지 않는다. 판정은 `src/api/auth.ts`, 요청은 `features/auth/queries/session.ts`의 mutation.
+- [ ] 임시 계정(사용자 이름 `demo`, 비밀번호 `demo`)만 통과해 `/reports`로 이동하고, 나머지는 오류 상태로 바꾼다(2026-12-01 사용자 결정). 화면 확인용 가짜 판정이라 보안 경계가 아니다. 백엔드 계정이 아니고 어디에서도 통하지 않으며, 실제 계정에 재사용하지 않는다. 판정은 `src/api/auth/fakeSession.ts`, 요청은 `src/api/auth/queries.ts`의 mutation.
 
 ## 상태
 
@@ -57,7 +57,7 @@
 
 ## 실제 인증으로 바꿀 때 지울 것·지킬 것
 
-- `src/api/auth.ts`의 임시 계정과 브라우저 판정(성공 여부는 서버 응답만 전달), 테스트·이 문서의 임시 계정.
+- `src/api/auth/fakeSession.ts`의 임시 계정과 브라우저 판정(성공 여부는 서버 응답만 전달), 테스트·이 문서의 임시 계정.
 - 접근 제어: `_admin` route의 `beforeLoad`는 화면 이동용이고, 실제 거절은 서버가 모든 관리 API에서 한다. `e2e/admin/home.spec.ts`(로그인 없이 `/reports` 도착)를 갱신한다.
 - 로그아웃: 서버 로그아웃(쿠키 무효화)과 Query 캐시 비우기.
 - 토큰은 `localStorage`·`sessionStorage`·JS가 읽는 쿠키에 두지 않는다. 인증 시크릿을 `VITE_` 환경 변수에 넣지 않는다.

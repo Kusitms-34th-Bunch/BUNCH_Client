@@ -1,7 +1,6 @@
 'use client';
 
-import { cn } from '@app/design-system';
-import { ChipButton } from '@app/design-system/web';
+import { cn, ChipButton } from '@app/design-system';
 import { useState } from 'react';
 import type { FeedMemberComment } from '../../lib/types';
 import { FEED_MESSAGES as text } from '../../constants/messages';

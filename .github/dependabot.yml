@@ -25,6 +25,24 @@ updates:
           - minor
           - patch
 
+  # 모바일 쉘은 Yarn workspace 밖의 별도 pnpm 프로젝트라 따로 둠(앱 번들에 들어가는 Expo·RN 의존성)
+  - package-ecosystem: npm
+    directory: /apps/mobile-shell
+    schedule:
+      interval: monthly
+      time: '09:00'
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      include: scope
+    # Expo SDK에 맞춰 고정한 버전이 많아 patch만 받음(SDK 올리기는 expo install로 따로, 보안 패치는 security updates가 별도로 엶)
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
