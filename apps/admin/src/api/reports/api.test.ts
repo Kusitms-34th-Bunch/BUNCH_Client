@@ -259,9 +259,9 @@ const conflict = new ApiError({
 });
 
 describe('processReport', () => {
-  it('처리 방법을 서버 값으로 보내고 이용 정지는 기간을, 빈 메모는 보내지 않는다', async () => {
+  it('처리 방법을 서버 값으로 보내고 이용 정지는 기간을, 메모는 앞뒤 공백을 빼고 빈 메모는 보내지 않는다', async () => {
     respond.mockReturnValue(null);
-    await processReport('1029', { action: 'suspend', period: 30, memo: '반복 광고' });
+    await processReport('1029', { action: 'suspend', period: 30, memo: '  반복 광고 ' });
     await processReport('1029', { action: 'dismiss', memo: '  ' });
     expect(calls.map((call) => call.options?.json)).toEqual([
       { action: 'SUSPEND', memo: '반복 광고', period: 'DAYS_30' },

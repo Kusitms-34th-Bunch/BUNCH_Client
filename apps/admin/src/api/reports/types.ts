@@ -1,4 +1,4 @@
-// 신고 화면 타입과 업무 오류. 서버 응답 모양은 api.ts의 zod 스키마가 정하고(생성 타입과 satisfies), api.ts가 이 타입으로 바꿈
+// 신고 화면 타입과 업무 오류. 서버 응답 모양은 schemas.ts의 zod 스키마가 정하고(생성 타입과 satisfies), mappers.ts가 이 타입으로 바꿈
 import type {
   ReportStatus,
   ReportReason,

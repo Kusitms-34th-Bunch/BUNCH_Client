@@ -140,7 +140,8 @@ const ALREADY_HANDLED = 'ADMIN_002';
  */
 export async function processReport(id: string, input: ProcessReportInput): Promise<void> {
   const body: Schemas['AdminReportActionRequest'] = { action: ACTION_TO_SERVER[input.action] };
-  if (input.memo.trim() !== '') body.memo = input.memo;
+  const memo = input.memo.trim();
+  if (memo !== '') body.memo = memo;
   if (input.action === 'suspend') body.period = periodToServer(input.period);
   try {
     await requestData(
