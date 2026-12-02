@@ -13,7 +13,7 @@
 
 - 목록의 한 항목 헤더(제목, 선택적 개수, 선택적 설명, 쉐브론)를 눌러 안의 내용을 펼치고 접는다.
 - 열림은 `open`(controlled) 또는 `defaultOpen`(uncontrolled)으로 정하고 바뀔 때 `onOpenChange`를 부른다.
-- 펼친 내용은 `children`으로 받고, 높이를 340ms(`cubic-bezier(0, 0, 0.35, 1)`)로 전환해 열고 닫는다(Figma 사진함 화면 설계서의 펼치기·접기 Interaction). `prefers-reduced-motion`에서는 즉시 전환한다. 닫는 동안에는 내용을 유지하되 `inert`로 포커스·읽기에서 즉시 빼고, 전환이 끝난 뒤 `visibility: hidden`과 `hidden`으로 숨긴다.
+- 펼친 내용은 `children`으로 받고, 높이를 340ms(`cubic-bezier(0.32, 0.72, 0, 1)`)로 전환해 열고 닫는다. 시간은 Figma 사진함 화면 설계서의 펼치기·접기 Interaction이고, 곡선은 설계서의 `0, 0, 0.35, 1`이 끝이 길게 늘어져 iOS 시트·목록 곡선으로 바꿨다(#678, A/B 녹화 비교 뒤 사용자 결정, 디자이너 공유 필요). `prefers-reduced-motion`에서는 즉시 전환한다. 닫는 동안에는 내용을 유지하되 `inert`로 포커스·읽기에서 즉시 빼고, 전환이 끝난 뒤 `visibility: hidden`과 `hidden`으로 숨긴다.
 
 ### 제공하지 않는 동작
 

@@ -114,7 +114,7 @@ export const Accordion = ({
           hidden={!mounted}
           inert={!isOpen}
           className={cn(
-            'grid transition-[grid-template-rows,visibility] duration-340 ease-[cubic-bezier(0,0,0.35,1)] motion-reduce:transition-none starting:grid-rows-[0fr]',
+            'grid transition-[grid-template-rows,visibility] duration-340 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none starting:grid-rows-[0fr]',
             isOpen ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]',
           )}
         >
