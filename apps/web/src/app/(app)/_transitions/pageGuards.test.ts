@@ -725,4 +725,18 @@ describe('holdHeroCopies(#664)', () => {
 
     expect(document.querySelector<HTMLElement>('[data-hero-enter-key]')!.style.opacity).toBe('0');
   });
+
+  it('사본이 img 자체(원본이 img)여도 숨기고 원본을 보인다', () => {
+    document.body.innerHTML = `
+      <section id="out"><img data-hero-exit-key="p1" style="opacity: 0" alt="" /></section>
+      <img data-ssgoi-crossfade="" alt="" />`;
+    const out = document.querySelector<HTMLElement>('#out')!;
+    const source = document.querySelector<HTMLElement>('[data-hero-exit-key]')!;
+    const copy = document.querySelector<HTMLElement>('[data-ssgoi-crossfade]')!;
+
+    holdHeroCopies(out);
+
+    expect(copy.style.visibility).toBe('hidden');
+    expect(source.style.opacity).toBe('');
+  });
 });

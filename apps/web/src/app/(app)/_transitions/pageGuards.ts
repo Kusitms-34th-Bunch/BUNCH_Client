@@ -135,13 +135,15 @@ export const heroImageReady = (incoming: HTMLElement | undefined, limitMs: numbe
 // 다른 전환과 같이 나가는 화면은 전환 동안 inert·나가는 화면 표식(초점·상태 바 배경)
 const HERO_COPY = '[data-ssgoi-crossfade]';
 const HERO_SOURCE = '[data-hero-enter-key], [data-hero-exit-key]';
+// 원본이 img면 SSGOI가 사본 자체를 img로 만들어 사본과 그 안의 img를 함께 찾음
+const HERO_COPY_IMAGE = `img${HERO_COPY}, ${HERO_COPY} img`;
 /**
  * hero 사본(SSGOI가 카드째 복제) 속 사진을 아직 그리지 못했으면 사본을 숨기고 숨겨진 원본을 그대로 보임(#664)
  * WebKit은 복제한 img를 디코딩 전 한두 프레임 비워, 카드 바탕(회색)만 보이는 깜빡임이 있었음. 다 그리면 되돌림
  */
 export const holdHeroCopies = (outgoing: HTMLElement | undefined) => {
-  const copies = [...document.querySelectorAll<HTMLElement>(HERO_COPY)].filter((copy) =>
-    copy.querySelector('img'),
+  const copies = [...document.querySelectorAll<HTMLElement>(HERO_COPY)].filter(
+    (copy) => copy instanceof HTMLImageElement || copy.querySelector('img'),
   );
   if (!outgoing || copies.length === 0) return () => {};
   // 나가는 화면의 출발 요소만 보임(도착 화면의 자리는 그대로 숨겨 두 장이 겹쳐 보이지 않게)
@@ -158,7 +160,7 @@ export const holdHeroCopies = (outgoing: HTMLElement | undefined) => {
   };
 };
 const copiesDecoded = (limitMs: number) => {
-  const images = [...document.querySelectorAll<HTMLImageElement>(`${HERO_COPY} img`)];
+  const images = [...document.querySelectorAll<HTMLImageElement>(HERO_COPY_IMAGE)];
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, limitMs);
