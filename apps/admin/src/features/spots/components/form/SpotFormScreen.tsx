@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import type { SpotDetail } from '@/api/spots/types';
 import { spotDetailQueryOptions } from '@/api/spots/queries';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import { EMPTY_SPOT_FORM, spotToForm } from '../../lib/spotForm';
+import { clearPastDates, EMPTY_SPOT_FORM, spotToForm } from '../../lib/spotForm';
 import { SpotForm } from './SpotForm';
 
 // 기능명세 9.4.5 문구. 수정 화면은 Figma·명세에 제목이 없어 「번치 스팟 수정」으로 둠(확인 필요)
@@ -111,7 +111,13 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
                   original: { startAt: spot?.startAt ?? null, endAt: spot?.endAt ?? null },
                 }
           }
-          initialValues={spot ? spotToForm(spot) : EMPTY_SPOT_FORM}
+          initialValues={
+            spot
+              ? props.kind === 'register'
+                ? clearPastDates(spotToForm(spot), today)
+                : spotToForm(spot)
+              : EMPTY_SPOT_FORM
+          }
           today={today}
           onDraftCreated={props.kind === 'register' ? props.onDraftCreated : undefined}
         />

@@ -142,6 +142,19 @@ export const startOfDay = (date: Date) => {
   return day;
 };
 
+/**
+ * 이어 쓰는 임시 저장의 지난 날짜 비우기(기능명세 9.4.9 「시작일은 오늘부터」, 2026-12-03 사용자 결정)
+ * 달력은 새로 고를 때만 지난 날을 막아, 저장해 둔 지난 날짜로 등록되지 않게 비워 다시 고르게 함. 수정 화면에는 쓰지 않음
+ */
+export const clearPastDates = (values: SpotFormValues, today: Date): SpotFormValues => {
+  const firstDay = startOfDay(today);
+  return {
+    ...values,
+    start: values.start && values.start < firstDay ? null : values.start,
+    end: values.end && values.end < firstDay ? null : values.end,
+  };
+};
+
 /** 빠른 선택(기능명세 9.4.9 로직 2): 오늘을 1일째로 셀 때 (7×N)일째가 종료일 */
 export const quickPeriod = (weeks: number, today: Date) => {
   const start = startOfDay(today);

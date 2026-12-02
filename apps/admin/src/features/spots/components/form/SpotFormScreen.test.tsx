@@ -11,7 +11,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
-import { getSpotDetail, getSpots, resetFakeSpots, stopSpot } from '@/api/spots/fakeSpots';
+import {
+  getSpotDetail,
+  getSpots,
+  resetFakeSpots,
+  saveSpotDraft,
+  stopSpot,
+} from '@/api/spots/fakeSpots';
 import { spotsKeys } from '@/api/spots/keys';
 import { createQueryClient } from '@/providers/queryClient';
 import { formatFieldDate, quickPeriod } from '../../lib/spotForm';
@@ -271,6 +277,34 @@ describe('SpotFormScreen 등록', () => {
 
     await router.navigate({ to: '/spots/new', search: {} });
     await waitFor(() => expect(field('장소명')).toHaveValue(''));
+  });
+
+  it('지난 노출 기간으로 저장한 임시 저장을 이어 쓰면 날짜를 비워 다시 고르게 한다', async () => {
+    const daysAgo = (days: number, hours: number, minutes: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() - days);
+      date.setHours(hours, minutes, 0, 0);
+      return date.toISOString();
+    };
+    const id = await saveSpotDraft(
+      {
+        photoUrl: 'data:image/png;base64,AA==',
+        name: '지난 기간 공방',
+        intro: '소개',
+        tags: [],
+        place: { id: 'place-x', name: '지난 기간 공방', address: '서울' },
+        locationGuide: '역 앞',
+        linkUrl: null,
+        startAt: daysAgo(3, 0, 0),
+        endAt: daysAgo(1, 23, 59),
+      },
+      null,
+    );
+    renderAt(`/spots/new?draft=${id}`);
+    await waitFor(() => expect(field('장소명')).toHaveValue('지난 기간 공방'), SLOW);
+    expect(screen.getByRole('combobox', { name: '노출 시작일' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: '노출 종료일' })).toHaveValue('');
+    expect(button('등록하기')).toBeDisabled();
   });
 
   it('임시 저장 행에서 오면 저장한 값을 채워 이어서 작성한다', async () => {

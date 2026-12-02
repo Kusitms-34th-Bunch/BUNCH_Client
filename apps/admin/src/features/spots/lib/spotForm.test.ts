@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearPastDates,
   EMPTY_SPOT_FORM,
   formToInput,
   isValidLink,
@@ -33,6 +34,19 @@ describe('spotForm', () => {
     // 노출 중지로 종료 시각이 15:20인 스팟
     const stoppedAt = new Date(2026, 11, 8, 15, 20).toISOString();
     expect(formToInput(values, { startAt: input.startAt, endAt: stoppedAt }).endAt).toBe(stoppedAt);
+  });
+
+  it('이어 쓰는 임시 저장은 오늘보다 앞선 날짜만 비운다', () => {
+    const today = new Date(2026, 11, 3, 15, 0);
+    const values = { ...EMPTY_SPOT_FORM, start: day(2026, 12, 1), end: day(2026, 12, 7) };
+    expect(clearPastDates(values, today)).toMatchObject({ start: null, end: day(2026, 12, 7) });
+    expect(clearPastDates({ ...values, end: day(2026, 12, 2) }, today)).toMatchObject({
+      start: null,
+      end: null,
+    });
+    expect(clearPastDates({ ...values, start: day(2026, 12, 3) }, today).start).toEqual(
+      day(2026, 12, 3),
+    );
   });
 
   it('등록 확인 설명은 같은 해면 종료일 연도를 뺌(기능명세 9.4.12 예시)', () => {
