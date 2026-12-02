@@ -67,8 +67,20 @@ for (const path of manifests) {
   }
 }
 
+// Corepack이 받는 pnpm을 해시로 검증하고, 루트와 모바일 쉘이 같은 pnpm을 쓰는지 확인
+const packageManagers = ['package.json', 'apps/mobile-shell/package.json'].map((path) => {
+  const value = JSON.parse(readFileSync(path, 'utf8')).packageManager ?? '';
+  if (!/^pnpm@\d+\.\d+\.\d+\+sha512\.[0-9a-f]{128}$/.test(value))
+    problems.push(
+      `${path}: packageManager가 "pnpm@<버전>+sha512.<해시>" 형태가 아님(corepack use pnpm@<버전>으로 갱신)`,
+    );
+  return value;
+});
+if (new Set(packageManagers).size > 1)
+  problems.push(`루트와 apps/mobile-shell의 packageManager가 다름: ${packageManagers.join(' / ')}`);
+
 if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`catalog·engines 규칙을 지킴(${manifests.length}개 package.json)`);
+console.log(`catalog·engines·packageManager 규칙을 지킴(${manifests.length}개 package.json)`);

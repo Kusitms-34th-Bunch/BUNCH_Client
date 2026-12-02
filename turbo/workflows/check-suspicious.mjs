@@ -96,6 +96,9 @@ const PNPM_WORKSPACES = new Set(['pnpm-workspace.yaml', 'apps/mobile-shell/pnpm-
 const ALLOWED_BUILDS = new Set(['esbuild', '@sentry/cli']);
 // 패치로 코드를 고쳐도 되는 패키지(patchedDependencies). 설치·개발 서버 때 실행되므로 코드 오너 확인 뒤 추가
 const ALLOWED_PATCHES = new Set(['@ssgoi/core']);
+// catalog·packageExtensions 값으로 허용하는 모양(semver 범위·`*`·peerDependenciesMeta의 true/false)
+const VERSION_RANGE =
+  /^(?:\*|true|false|(?:[\^~]|[<>]=?)?\d+(?:\.\d+){0,2}(?:-[\w.]+)?(?:\s*(?:\|\||\s)\s*(?:[\^~]|[<>]=?)?\d+(?:\.\d+){0,2}(?:-[\w.]+)?)*)$/;
 const AGENT_HOOK_COMMAND =
   /^node "(?:\$CLAUDE_PROJECT_DIR|\$\(git rev-parse --show-toplevel\))\/\.claude\/hooks\/[\w-]+\.mjs"$/;
 
@@ -227,6 +230,21 @@ export function scan(root) {
                 rel,
                 'pnpm-config-exec',
                 `allowBuilds 허용 목록 밖의 패키지이거나 '이름: true|false' 모양이 아니다: ${line.trim().slice(0, 80)}`,
+                i + 1,
+              );
+          } else if (section === 'catalog' || section === 'packageExtensions') {
+            // 값이 버전 범위가 아니면(npm: 별칭·git·https·file·link 등) 받는 패키지가 바뀜
+            const m = /^\s+(['"]?)([^'":]+)\1:(?:\s+(['"]?)([^'"]*?)\3)?\s*(\s#.*)?$/.exec(line);
+            const [key, value] = [m?.[2], m?.[4] ?? ''];
+            const allowedAlias =
+              section === 'catalog' &&
+              key === '@typescript/native' &&
+              /^npm:typescript@[\^~]?\d[\w.-]*$/.test(value ?? '');
+            if (!m || (value !== '' && !VERSION_RANGE.test(value) && !allowedAlias))
+              add(
+                rel,
+                'pnpm-config-exec',
+                `${section} 값은 버전 범위만 둔다(별칭·git·URL·file은 받는 패키지를 바꾼다): ${line.trim().slice(0, 80)}`,
                 i + 1,
               );
           } else if (
@@ -670,6 +688,14 @@ function selfTest() {
       "patchedDependencies:\n  'react@19.0.0': docs/x.patch\n",
       "patchedDependencies:\n  'react@19.0.0': patches/../x.patch\n",
       "patchedDependencies:\n  'esbuild@0.25.0': patches/esbuild.patch\n",
+      'catalog:\n  react: npm:evil-react@1.0.0\n',
+      "catalog:\n  react: 'git+https://x/r.git'\n",
+      'catalog:\n  react: file:../evil\n',
+      "catalog:\n  '@typescript/native': npm:evil@1.0.0\n",
+      "packageExtensions:\n  'a@*':\n    dependencies:\n      evil: link:../x\n",
+      'catalog:\n  react: { a: 1 }\n',
+      "packageExtensions:\n  'a@*':\n    dependencies:\n      evil:\n        link:1.0.0\n",
+      'catalog:\n  react: ^19.2.7#x\n',
     ]) {
       put('pnpm-workspace.yaml', evil);
       if (!scan(dir).some((f) => f.file === 'pnpm-workspace.yaml'))
