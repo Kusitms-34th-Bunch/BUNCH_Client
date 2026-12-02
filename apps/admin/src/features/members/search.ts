@@ -1,5 +1,4 @@
-import type { BunchesParams } from '@/api/bunches';
-import type { MembersParams } from '@/api/members';
+import type { BunchesParams, MembersParams } from '@/api/suspensions/types';
 import type { SuspensionStatus } from '@/api/types';
 import { pickSearchId } from '@/lib/searchParams';
 import type { SuspensionTab } from './model';

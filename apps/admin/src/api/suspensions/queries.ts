@@ -1,4 +1,3 @@
-import { toast } from '@app/design-system';
 import {
   keepPreviousData,
   queryOptions,
@@ -6,16 +5,19 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import type { BunchesParams, MembersParams } from '@/api/suspensions/types';
 import type { SuspensionStatus } from '@/api/types';
 import {
   getBunchDetail,
   getBunches,
   removeBunchSuspension,
-  type BunchesParams,
-} from '@/api/bunches';
-import { getMemberDetail, getMembers, removeSuspension, type MembersParams } from '@/api/members';
-import { getSuspensionCounts } from '@/api/suspensions';
+  getMemberDetail,
+  getMembers,
+  removeSuspension,
+  getSuspensionCounts,
+} from '@/api/suspensions/api';
 import { TEMPORARY_ERROR } from '@/lib/messages';
+import { reportsKeys } from '../reports/keys';
 import { suspensionKeys } from './keys';
 
 // 검색 확인으로 받은 목록을 바로 다시 받지 않게 잠깐 새것으로 봄(해제 뒤에는 invalidate가 바로 다시 받음)
@@ -68,30 +70,37 @@ export const useSuspensionSearchCheck = () => {
   };
 };
 
-/** 회원 이용 정지 해제(기능명세 9.2.6). 성공하면 회원 목록·상세 전체(members 아래)와 탭 건수 갱신 */
-export const useUnsuspendMemberMutation = () => {
+/**
+ * 정지 해제 뒤 다시 받을 범위: 그 대상(회원 또는 번치)의 목록·상세 전체, 탭 건수,
+ * 신고 상세(작성자·번치 「정지 중」 표시와 이용 정지 카드). 해제는 신고 상태를 바꾸지 않아 신고 목록·건수는 그대로
+ * 실패해도 다시 받음(이미 해제됐거나 기간이 끝나 화면이 낡았을 수 있음, data-layer 「완료 시 성공·실패 무관 갱신」)
+ */
+const useInvalidateAfterUnsuspend = (scope: readonly unknown[]) => {
   const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: scope }),
+      queryClient.invalidateQueries({ queryKey: suspensionKeys.countsAll() }),
+      queryClient.invalidateQueries({ queryKey: reportsKeys.details() }),
+    ]);
+};
+
+/** 회원 이용 정지 해제(기능명세 9.2.6) */
+export const useUnsuspendMemberMutation = () => {
+  const invalidate = useInvalidateAfterUnsuspend(suspensionKeys.members());
   return useMutation({
     mutationFn: (id: string) => removeSuspension(id),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: suspensionKeys.members() }),
-        queryClient.invalidateQueries({ queryKey: suspensionKeys.countsAll() }),
-      ]),
-    onError: () => toast(TEMPORARY_ERROR),
+    meta: { errorMessage: TEMPORARY_ERROR },
+    onSettled: () => invalidate(),
   });
 };
 
-/** 번치 이용 정지 해제(기능명세 9.2.10). 성공하면 번치 목록·상세 전체(bunches 아래)와 탭 건수 갱신 */
+/** 번치 이용 정지 해제(기능명세 9.2.10) */
 export const useUnsuspendBunchMutation = () => {
-  const queryClient = useQueryClient();
+  const invalidate = useInvalidateAfterUnsuspend(suspensionKeys.bunches());
   return useMutation({
     mutationFn: (id: string) => removeBunchSuspension(id),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: suspensionKeys.bunches() }),
-        queryClient.invalidateQueries({ queryKey: suspensionKeys.countsAll() }),
-      ]),
-    onError: () => toast(TEMPORARY_ERROR),
+    meta: { errorMessage: TEMPORARY_ERROR },
+    onSettled: () => invalidate(),
   });
 };

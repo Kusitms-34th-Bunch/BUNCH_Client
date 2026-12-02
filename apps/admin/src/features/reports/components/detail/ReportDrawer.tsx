@@ -1,7 +1,13 @@
 import { Button, ColorBadge, Dialog, Skeleton, toast } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useEffect, useRef, useState } from 'react';
-import { AutoClosedError, type ReportDetail } from '@/api/reports';
+import {
+  useProcessReportMutation,
+  useRefreshReportLists,
+  useReportDetail,
+  useUnhideReportMutation,
+} from '@/api/reports/queries';
+import { AutoClosedError, type ReportDetail } from '@/api/reports/types';
 import { isMemoOverLimit } from '@/lib/memo';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_STATUS_COLOR, REPORT_STATUS_LABEL } from '@/lib/reportLabels';
@@ -14,12 +20,6 @@ import {
   reportCode,
   type ConfirmText,
 } from '../../lib/reportText';
-import {
-  useProcessReportMutation,
-  useRefreshReportLists,
-  useReportDetail,
-  useUnhideReportMutation,
-} from '../../queries/reports';
 import { ProcessSection } from './ProcessSection';
 import { ReportDetailView } from './ReportDetailView';
 import { ReportEntriesView } from './ReportEntriesView';
@@ -98,7 +98,7 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
   };
   const viewMotion = direction ? VIEW_MOTION[direction] : undefined;
 
-  const { data: detail, isError } = useReportDetail(reportId);
+  const { data: detail, isError } = useReportDetail(reportId, open);
   const processMutation = useProcessReportMutation();
   const unhideMutation = useUnhideReportMutation();
   const pending = processMutation.isPending || unhideMutation.isPending;
@@ -141,6 +141,7 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
         },
         onError: (error) => {
           // 보는 사이 자동 조치됐으면 확인창을 닫고 삭제됨 상태로 다시 그림(9.3.3 예외). 그 밖의 실패는 확인창 유지
+          // 실패 안내 토스트는 mutation의 meta.errorMessage로 공통 처리(src/providers/queryClient.ts)
           if (error instanceof AutoClosedError) {
             setDraft(EMPTY_PROCESS_DRAFT);
             afterDone();

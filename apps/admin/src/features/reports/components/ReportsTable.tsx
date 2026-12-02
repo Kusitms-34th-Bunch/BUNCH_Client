@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn, ColorBadge, Skeleton } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
-import type { ReportRow } from '@/api/reports';
+import type { ReportRow } from '@/api/reports/types';
 import { formatDateTimeParts } from '@/lib/format';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import {

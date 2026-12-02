@@ -6,7 +6,7 @@ import type {
   CommentReportDetail,
   ReportDetail,
   ThreadPost,
-} from '@/api/reports';
+} from '@/api/reports/types';
 import defaultProfile from '@/assets/images/profile/default-profile.svg';
 import { formatDateTime, formatFullDate } from '@/lib/format';
 import { suspensionNote } from '../../lib/reportText';
