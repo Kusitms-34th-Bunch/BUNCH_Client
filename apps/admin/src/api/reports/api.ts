@@ -2,7 +2,6 @@
 // 기능명세 9.3, API 명세 「어드민 신고」, 백엔드 확인 대기 항목은 reports.spec.md 「API 계약」
 
 import type { components } from '@app/api-core/generated';
-import { isApiError } from '@app/api-core';
 import type { ReportStatus } from '../types';
 import { requestData } from '../http';
 import { periodToServer, reasonToServer, statusToServer, targetToServer } from '../serverValues';
@@ -17,6 +16,7 @@ import {
 } from './schemas';
 import {
   AutoClosedError,
+  isAlreadyHandled,
   type AutoClose,
   type ProcessReportInput,
   type ReportDetail,
@@ -43,7 +43,7 @@ export async function getReports(
   if (params.reason !== 'all') searchParams.reason = reasonToServer(params.reason);
   if (params.q !== '') searchParams.query = params.q;
   if (params.tab === 'actioned' && params.result !== 'all') {
-    searchParams.result = params.result.toUpperCase();
+    searchParams.result = RESULT_TO_SERVER[params.result];
   }
   const data = await requestData('v1/admin/reports', reportListSchema, 'adminReports', {
     searchParams,
@@ -124,15 +124,23 @@ export async function getReportDetail(id: string, signal?: AbortSignal): Promise
   return toDetail(detail, reports, pendingRelatedCount);
 }
 
+// 「조치」 탭 처리 결과 필터(생성 타입 query `result`)
+const RESULT_TO_SERVER: Record<
+  Exclude<ReportsParams['result'], 'all'>,
+  'HIDDEN' | 'DELETED' | 'SUSPENDED' | 'AUTO'
+> = {
+  hidden: 'HIDDEN',
+  deleted: 'DELETED',
+  suspended: 'SUSPENDED',
+  auto: 'AUTO',
+};
+
 const ACTION_TO_SERVER = {
   hide: 'HIDE',
   delete: 'DELETE',
   dismiss: 'DISMISS',
   suspend: 'SUSPEND',
 } as const;
-
-// 이미 처리됐거나 대상이 삭제된 신고, 이미 정지 중인 대상(409, 2026-12-03 백엔드 답변)
-const ALREADY_HANDLED = 'ADMIN_002';
 
 /**
  * 신고 처리(`POST /api/v1/admin/reports/{reportNo}/actions`, 9.3.5·9.3.9·9.3.12). 이용 정지는 SUSPEND + 기간(필수, 정지 대상은 서버가 정함, 2026-12-03 백엔드 확인)
@@ -151,7 +159,7 @@ export async function processReport(id: string, input: ProcessReportInput): Prom
       { method: 'post', json: body },
     );
   } catch (error) {
-    if (!(isApiError(error) && error.status === 409 && error.code === ALREADY_HANDLED)) throw error;
+    if (!isAlreadyHandled(error)) throw error;
     // 사유를 찾으려고 다시 받다가 실패하면 원래 409를 그대로 알림
     const detail = await fetchServerDetail(id).catch(() => null);
     const autoClosed = detail ? autoCloseOf(detail) : null;

@@ -1,4 +1,5 @@
 // 신고 화면 타입과 업무 오류. 서버 응답 모양은 schemas.ts의 zod 스키마가 정하고(생성 타입과 satisfies), mappers.ts가 이 타입으로 바꿈
+import { isApiError } from '@app/api-core';
 import type {
   ReportStatus,
   ReportReason,
@@ -132,6 +133,8 @@ export type ThreadPost = {
   /** 탈퇴했으면 null */
   authorNickname: string | null;
   authorId: string;
+  /** 작성자 프로필 이미지(탈퇴했거나 없으면 undefined, 화면은 기본 이미지) */
+  authorImageUrl?: string | undefined;
   bunchName: string;
   writtenAt: string;
   kind: 'comment' | 'reply';
@@ -183,6 +186,10 @@ export type ProcessReportInput =
  * 보는 사이 작성자가 지우거나 탈퇴해 자동 조치된 경우(처리하지 않음, 기능명세 9.3.3 예외)
  * 서버는 409 `ADMIN_002` 하나만 주므로, api.ts가 상세를 다시 받아 처리 이력의 자동 처리로 사유를 찾아 이 오류로 바꿈
  */
+/** 이미 처리됐거나 대상이 삭제된 신고, 이미 정지 중인 대상(409 ADMIN_002, 2026-12-03 백엔드 답변) */
+export const isAlreadyHandled = (error: unknown) =>
+  isApiError(error) && error.status === 409 && error.code === 'ADMIN_002';
+
 export class AutoClosedError extends Error {
   readonly reason: AutoClose;
   constructor(reason: AutoClose) {
