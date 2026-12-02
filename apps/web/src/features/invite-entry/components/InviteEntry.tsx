@@ -4,7 +4,7 @@ import { isApiError } from '@app/api-core';
 import { Button, ButtonLink, toast } from '@app/design-system';
 import Image, { type StaticImageData } from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import wordmarkSvg from '@/shared/assets/images/login/wordmark.svg';
 import { appBridge, isNativeShell, nativeShellTab } from '@/shared/bridge/client';
 import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
@@ -72,16 +72,19 @@ export function InviteEntry({ token, continueHref }: InviteEntryProps) {
   // 앱 쉘 안(초대 링크가 유니버셜 링크로 앱을 엶)이면 설치 버튼을 숨기고 누르지 않아도 바로 확인
   const inShell = useSyncExternalStore(subscribeNothing, isNativeShell, outsideShellOnServer);
   const autoChecked = useRef(false);
+  // 앱 안에서는 진입 화면을 숨긴 채 확인하고 이어 감(`MARK_NATIVE_SHELL_SCRIPT`가 첫 페인트부터 숨김). 확인에 실패해 이 화면에 머물 때만 보임
+  const [shown, setShown] = useState(false);
   // iOS가 아닌 기기(Android·PC)는 App Store로 가는 링크 대신, 누르면 iOS 앱만 있다고 알리는 버튼(링크인데 이동하지 않는 혼란을 피함)
   const installable = useSyncExternalStore(subscribeNothing, isIosDevice, installableOnServer);
 
   // 앱 안에서 확인을 기다리는 중에 문서를 떠났다가 그대로 복원되면(bfcache) 잠금이 남아 버튼이 다시 동작하지 않으므로 처음 상태로 되돌림
-  // 앱 밖은 조회·잠금 없이 바로 넘겨 해당하지 않음
+  // 자동 확인은 다시 하지 않아 숨긴 진입 화면도 보임(다시 누를 수 있게). 앱 밖은 조회·잠금 없이 바로 넘겨 해당하지 않음
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       submitted.current = false;
       reset();
+      setShown(true);
     };
     window.addEventListener('pageshow', onPageShow);
     return () => window.removeEventListener('pageshow', onPageShow);
@@ -119,7 +122,9 @@ export function InviteEntry({ token, continueHref }: InviteEntryProps) {
     // 앱 안에서 링크로 처음 실행됐으면 접근 가드를 거치지 않아 이 화면에 머물 때 스플래시를 직접 닫음(여러 번 불러도 쉘이 한 번만 처리)
     // 어느 WebView인지 함께 보내야 쉘이 다시 불러온 화면의 덮개도 걷음(보내지 않으면 10초 안전장치까지 남음)
     const showThisScreen = () => {
-      if (inShell) void appBridge.appReady(nativeShellTab()).catch(() => {});
+      if (!inShell) return;
+      setShown(true);
+      void appBridge.appReady(nativeShellTab()).catch(() => {});
     };
     if (!isInviteToken(token)) {
       showThisScreen();
@@ -173,81 +178,86 @@ export function InviteEntry({ token, continueHref }: InviteEntryProps) {
   }, [token]);
 
   return (
-    <main className="relative isolate mx-auto flex min-h-dvh w-full max-w-(--app-max-width) flex-col overflow-hidden bg-black">
-      <Image
-        src={BACKGROUND}
-        alt=""
-        fill
-        priority
-        // 이미 적정 압축된 한 장짜리 배경이라 기본 최적화(품질 75로 다시 압축)를 건너뛰고 원본 품질로 냄
-        unoptimized
-        sizes="(max-width: 430px) 100vw, 430px"
-        className="-z-20 object-cover"
-      />
-      {/* Figma 딤 검정 40%(`primitive-black-alpha-40`)와 아래 그라데이션(높이 226, 위로 갈수록 투명) */}
-      <div
-        aria-hidden="true"
-        className="bg-primitive-black-alpha-40 pointer-events-none absolute inset-0 -z-10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-56.5 bg-[linear-gradient(to_top,rgb(0_0_0/0.4)_16.499%,rgb(0_0_0/0.1)_48.072%,rgb(0_0_0/0.04)_65.847%,rgb(0_0_0/0)_98.68%)]"
-      />
-
-      <PixelPattern className={`${styles.patternLeft} top-[25.34%] left-[10.67%]`} />
-      <PixelPattern className={`${styles.patternRight} top-[13.53%] right-[8.53%]`} />
-      <span
-        aria-hidden="true"
-        className={`${styles.module} bg-icon-inversed absolute top-58.25 left-[calc(20%-2px)] size-2.25`}
-      />
-
-      <div
-        className={`${styles.logo} gap-s8 px-padding-p8 relative flex flex-col items-center pt-31.5`}
+    <>
+      <main
+        data-shown={shown || undefined}
+        // 앱 안(`data-native-shell`)이면 hydration 전부터 숨김: 서버·hydration은 앱 밖 화면(설치 버튼)이라 앱에서 브라우저로 돌아간 것처럼 보였음(#686)
+        className="relative isolate mx-auto flex min-h-dvh w-full max-w-(--app-max-width) flex-col overflow-hidden bg-black [html[data-native-shell]_&:not([data-shown])]:invisible"
       >
-        <h1>
-          <Image src={WORDMARK} alt="Bunch" width={226} height={57} priority />
-        </h1>
-        <p className="typography-body-3-regular text-text-inversed text-center">
-          함께한 순간이 모이는 곳
-        </p>
-      </div>
+        <Image
+          src={BACKGROUND}
+          alt=""
+          fill
+          priority
+          // 이미 적정 압축된 한 장짜리 배경이라 기본 최적화(품질 75로 다시 압축)를 건너뛰고 원본 품질로 냄
+          unoptimized
+          sizes="(max-width: 430px) 100vw, 430px"
+          className="-z-20 object-cover"
+        />
+        {/* Figma 딤 검정 40%(`primitive-black-alpha-40`)와 아래 그라데이션(높이 226, 위로 갈수록 투명) */}
+        <div
+          aria-hidden="true"
+          className="bg-primitive-black-alpha-40 pointer-events-none absolute inset-0 -z-10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-56.5 bg-[linear-gradient(to_top,rgb(0_0_0/0.4)_16.499%,rgb(0_0_0/0.1)_48.072%,rgb(0_0_0/0.04)_65.847%,rgb(0_0_0/0)_98.68%)]"
+        />
 
-      <div className="flex-1" />
-      {/* data-toast-anchor: toast()가 이 영역 위 4px에 토스트를 놓음(로그인 화면과 같은 방식) */}
-      <div
-        data-toast-anchor="wrapper"
-        className="gap-s3 px-padding-p8 pb-padding-p19 flex flex-col"
-      >
-        {/* iPhone·iPad는 외부 주소로 가는 동작이라 링크(같은 탭에서 열어 인앱 브라우저의 새 탭 차단을 피함, 기능명세 2.7.1)
-            그 밖의 기기는 이동할 곳이 없어 같은 모양의 버튼으로 안내만, 이미 앱 안이면 숨김 */}
-        {inShell ? null : installable ? (
-          <ButtonLink href={APP_STORE_URL} variant="primary" className="w-full">
-            앱 설치하기
-          </ButtonLink>
-        ) : (
-          <Button
-            variant="primary"
-            className="w-full"
-            onClick={() => toast(INVITE_ENTRY_MESSAGES.iosOnly)}
-          >
-            앱 설치하기
-          </Button>
-        )}
-        <Button
-          variant="secondary"
-          className="w-full"
-          // 앱 안에서 확인하는 동안과 이동할 때까지 비활성(화면을 덮지 않고 누름만 막음). 앱 밖은 잠그지 않고 바로 넘김
-          ref={checkRef}
-          disabled={checkDisabled}
-          aria-busy={checkDisabled || undefined}
-          onClick={check}
+        <PixelPattern className={`${styles.patternLeft} top-[25.34%] left-[10.67%]`} />
+        <PixelPattern className={`${styles.patternRight} top-[13.53%] right-[8.53%]`} />
+        <span
+          aria-hidden="true"
+          className={`${styles.module} bg-icon-inversed absolute top-58.25 left-[calc(20%-2px)] size-2.25`}
+        />
+
+        <div
+          className={`${styles.logo} gap-s8 px-padding-p8 relative flex flex-col items-center pt-31.5`}
         >
-          초대장 확인하기
-        </Button>
-      </div>
-      <div aria-hidden="true" className="h-(--safe-area-bottom) shrink-0" />
+          <h1>
+            <Image src={WORDMARK} alt="Bunch" width={226} height={57} priority />
+          </h1>
+          <p className="typography-body-3-regular text-text-inversed text-center">
+            함께한 순간이 모이는 곳
+          </p>
+        </div>
 
-      {/* 확인 중 상태를 스크린 리더에 알림(화면에는 숨김) */}
+        <div className="flex-1" />
+        {/* data-toast-anchor: toast()가 이 영역 위 4px에 토스트를 놓음(로그인 화면과 같은 방식) */}
+        <div
+          data-toast-anchor="wrapper"
+          className="gap-s3 px-padding-p8 pb-padding-p19 flex flex-col"
+        >
+          {/* iPhone·iPad는 외부 주소로 가는 동작이라 링크(같은 탭에서 열어 인앱 브라우저의 새 탭 차단을 피함, 기능명세 2.7.1)
+            그 밖의 기기는 이동할 곳이 없어 같은 모양의 버튼으로 안내만, 이미 앱 안이면 숨김 */}
+          {inShell ? null : installable ? (
+            <ButtonLink href={APP_STORE_URL} variant="primary" className="w-full">
+              앱 설치하기
+            </ButtonLink>
+          ) : (
+            <Button
+              variant="primary"
+              className="w-full"
+              onClick={() => toast(INVITE_ENTRY_MESSAGES.iosOnly)}
+            >
+              앱 설치하기
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            className="w-full"
+            // 앱 안에서 확인하는 동안과 이동할 때까지 비활성(화면을 덮지 않고 누름만 막음). 앱 밖은 잠그지 않고 바로 넘김
+            ref={checkRef}
+            disabled={checkDisabled}
+            aria-busy={checkDisabled || undefined}
+            onClick={check}
+          >
+            초대장 확인하기
+          </Button>
+        </div>
+        <div aria-hidden="true" className="h-(--safe-area-bottom) shrink-0" />
+      </main>
+      {/* 확인 중 상태를 스크린 리더에 알림(화면에는 숨김). 앱 안에서 숨긴 진입 화면 밖에 둬야 읽힘 */}
       <p role="status" className="sr-only">
         {lookup.isPending
           ? '초대 링크를 확인하는 중이에요'
@@ -255,8 +265,8 @@ export function InviteEntry({ token, continueHref }: InviteEntryProps) {
             ? '화면을 이동하는 중이에요'
             : ''}
       </p>
-      {/* 짧은 동작이라 버튼만 비활성, 1초를 넘기면 그때 덮음(motion.md 로딩 상태) */}
+      {/* 짧은 동작이라 버튼만 비활성, 1초를 넘기면 그때 덮음(motion.md 로딩 상태). 앱 안에서 숨긴 진입 화면 밖에 둠 */}
       {lookup.isPending || lookup.isSuccess ? <PageLoading delayMs={LATE_OVERLAY_MS} /> : null}
-    </main>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { InviteEntry } from '@/features/invite-entry/components';
 import { APP_STORE_APP_ID, INVITE_LINK_ORIGIN } from '@/features/invite-entry/constants/messages';
+import { MARK_NATIVE_SHELL_SCRIPT } from '@/features/invite-entry/lib/platform';
 import { isInviteToken } from '@/features/invite-entry/lib/token';
 import { ONBOARDING_PATHS } from '@/features/onboarding/constants/paths';
 import { readInvitationBunchName } from '@/shared/api/server/invitationPreview';
@@ -56,5 +57,12 @@ export const viewport: Viewport = { themeColor: '#000000' };
 
 export default async function InvitePage({ params }: InvitePageProps) {
   const { token } = await params;
-  return <InviteEntry token={token} continueHref={ONBOARDING_PATHS.joinBunchEnter} />;
+  return (
+    <>
+      {/* 서버는 쉘 여부를 몰라 브라우저용 화면을 그림. 쉘이 문서 시작 때 넣는 ReactNativeWebView로 첫 페인트 전에 표시해 진입 화면을 숨김(#686)
+          빌드 때 정해지는 고정 문자열(사용자 입력 없음) */}
+      <script dangerouslySetInnerHTML={{ __html: MARK_NATIVE_SHELL_SCRIPT }} />
+      <InviteEntry token={token} continueHref={ONBOARDING_PATHS.joinBunchEnter} />
+    </>
+  );
 }

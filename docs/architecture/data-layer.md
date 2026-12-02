@@ -146,7 +146,7 @@ block.mutate({ targetId }, { onSuccess: () => toast(BUNCH_HOME_MESSAGES.blockedD
     - 다시 시도하는 동안 실패 안내와 버튼을 유지하고 초점을 버튼에 둔다. 경계는 다시 시도하면 받는 중으로 바뀌어 초점을 영역에 둔다(옮긴 화면은 이 방식).
     - 동시에 받던 요청이 경계 안에서 차례로 바뀐다. `usePrefetchQuery`·`usePrefetchInfiniteQuery`로 렌더 중에 미리 시작하면 막을 수 있다.
     - 탭·영역마다 따로 실패를 보이거나 실패해도 값을 비우고 화면은 둔다(팔로워·팔로잉, 요청 수). 영역마다 경계를 두면 되지만 보이지 않는 탭은 누른 뒤에야 받는다.
-  - Suspense 조회에 들어올 때마다 다시 받기가 필요하면 `refetchOnMount: 'always'` 대신 `refetchOnEntry`(`features/bunch-home/queries/refetchOnEntry.ts`)를 쓴다. `'always'`는 경계가 방금 받은 값을 붙이자마자 한 번 더 요청한다. 다른 feature에서 쓰게 되면 `shared/query`로 옮긴다.
+  - Suspense 조회에 들어올 때마다 다시 받기가 필요하면 `refetchOnMount: 'always'` 대신 `refetchOnEntry`(`shared/query/refetchOnEntry.ts`)를 쓴다. `'always'`는 경계가 방금 받은 값을 붙이자마자 한 번 더 요청한다. 기본 `staleTime`(5분)은 그대로라 포커스 복귀 때는 다시 받지 않는다. 번치 홈 알림·팔로우와 콕한 장소가 쓴다. 콕한 장소는 콕이 다른 탭(iOS 쉘은 탭마다 캐시가 따로)에서 생겨 이 캐시에 알릴 수 없어서다(#686).
 - `useQuery`: 실행 조건이 있거나, 검색·필터·탭·form 상태가 fetch를 제어하거나, 이전 데이터를 화면에 유지해야 하거나, 화면 일부만 loading·error를 표시하거나, 수동 refetch가 상호작용의 일부이거나, 여러 독립 query를 한 컴포넌트에서 병렬로 시작해야 할 때 사용한다.
 - `useInfiniteQuery`: 첫 렌더 이후 추가 페이지를 불러오고 다음 페이지 상태를 화면에서 바로 다뤄야 할 때 사용한다.
 - `useSuspenseInfiniteQuery`: 첫 페이지가 route 진입에 필수이고 같은 Suspense fallback이 첫 fetch에도 맞을 때만 사용한다.
