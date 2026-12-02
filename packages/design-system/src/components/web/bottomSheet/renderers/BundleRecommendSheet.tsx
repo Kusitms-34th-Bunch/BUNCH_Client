@@ -45,7 +45,8 @@ export const BundleRecommendSheet = ({
   const empty = bundles.length === 0;
   return (
     <BottomSheet.Root {...rootProps}>
-      <BottomSheet.Content className="bg-surface-secondary h-[calc(100dvh-var(--safe-area-top,env(safe-area-inset-top,0px))-var(--spacing-s12))]">
+      {/* 거의 전체 높이라 열고 닫는 동안 투명도가 바뀌면 뒤 화면이 비쳐 보여 위치만 움직임(#686, 동작 줄이기는 공용 투명도 전환 그대로) */}
+      <BottomSheet.Content className="bg-surface-secondary h-[calc(100dvh-var(--safe-area-top,env(safe-area-inset-top,0px))-var(--spacing-s12))] motion-safe:data-ending-style:opacity-100 motion-safe:data-starting-style:opacity-100">
         <BottomSheet.Header>
           {empty ? (
             <BottomSheet.Title className="sr-only">{emptyLabel}</BottomSheet.Title>
