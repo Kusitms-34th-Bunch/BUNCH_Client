@@ -12,7 +12,8 @@
 ### 제공하는 동작
 
 - 52×28 켬·끔 토글. native `<input type="checkbox" role="switch">`를 쓰고 트랙과 노브를 덮어 그린다.
-- 상태: Figma `Status`의 `Default`·`Disabled` × 값 `False`(꺼짐)·`True`(켜짐) 네 가지.
+- 상태: Figma `Status`의 `Default - False`(꺼짐)·`Default - True`(켜짐) 두 가지.
+- 비활성 모양은 토글이 따로 갖지 않는다. 설정 행 `ToggleListItem`이 행 전체를 흐리게 해 나타낸다(디자이너와 결정, #678). `disabled`를 주면 누를 수 없고 커서만 바뀐다.
 
 ### 제공하지 않는 동작
 
@@ -27,9 +28,9 @@
 
 ## 상태와 동작
 
-- 기본: 트랙 `surface-inversed-lighter`, 흰 노브 20px이 꺼짐은 왼쪽, 켜짐은 오른쪽.
-- 비활성: 트랙 `surface-disabled`. 켜진 채 비활성이면 `overlay-hover`(10%)를 겹친다.
-- 노브 이동: 150ms ease-out(Radio 선택 전환과 같은 값). 동작 줄이기에서는 바로 바뀐다.
+- 꺼짐: 트랙 `surface-tertiary`, 흰 노브 20px이 왼쪽.
+- 켜짐: 트랙 `surface-inversed-lighter`, 노브가 오른쪽.
+- 노브 이동과 트랙 색 전환: 150ms ease-out(Radio 선택 전환과 같은 값). 동작 줄이기에서는 바로 바뀐다.
 - 키보드 포커스(`:focus-visible`): 2px `border-brand` 윤곽선.
 
 ## 접근성
@@ -37,26 +38,27 @@
 - Semantic element: `role="switch"`인 native 체크박스. 스크린 리더는 "스위치, 켜짐/꺼짐"으로 읽는다.
 - Keyboard·focus: Tab으로 들어가고 Space로 켜고 끈다.
 - 터치 영역: 52×28로 WCAG 2.5.8 최소 크기를 충족한다.
-- 색만으로 전달하지 않는다: 켜짐·꺼짐은 노브 위치로 구분된다.
+- 색만으로 전달하지 않는다: 켜짐·꺼짐은 트랙 색과 함께 노브 위치로도 구분된다.
 - 강제 색상 모드: 트랙 테두리와 노브를 `CanvasText`로 칠한다. 실제 고대비 테마 렌더는 확인하지 않았다.
 
 ## Styling과 의존성
 
-| Figma          | 값                      | 사용한 토큰·utility                               |
-| -------------- | ----------------------- | ------------------------------------------------- |
-| 크기           | 52×28, radius full      | `w-s19 h-s13 rounded-full`                        |
-| 노브           | 흰 원 20px, 안쪽 여백 4 | `size-s10 top-s2 left-s2 bg-surface-primary`      |
-| 켜짐 노브 위치 | 24px 오른쪽             | `peer-checked:translate-x-s12`                    |
-| 기본 트랙      | `#535A61`               | `bg-surface-inversed-lighter`                     |
-| 비활성 트랙    | `#EAEAEA`(+ 켜짐 10%)   | `bg-surface-disabled`, `overlay-hover`(배경 겹침) |
+| Figma          | 값                      | 사용한 토큰·utility                          |
+| -------------- | ----------------------- | -------------------------------------------- |
+| 크기           | 52×28, radius full      | `w-s19 h-s13 rounded-full`                   |
+| 노브           | 흰 원 20px, 안쪽 여백 4 | `size-s10 top-s2 left-s2 bg-surface-primary` |
+| 켜짐 노브 위치 | 24px 오른쪽             | `peer-checked:translate-x-s12`               |
+| 꺼짐 트랙      | `#EAEAEA`               | `bg-surface-tertiary`                        |
+| 켜짐 트랙      | `#535A61`               | `peer-checked:bg-surface-inversed-lighter`   |
 
 - dependency 추가 없음. Base UI Switch 대신 Radio·Checkbox와 같은 native input 방식을 썼다. 폼 제출·label 연결이 브라우저 기본으로 동작한다.
-- Storybook state matrix: Off·On·Disabled·States(4상태).
+- Storybook state matrix: Off·On·States(2상태). 비활성은 `ToggleListItem`의 Disabled.
 
 ## 확인할 항목
 
-- 켜짐·꺼짐 색 (확인 필요, 디자이너): Figma 값대로 기본 상태는 켜짐·꺼짐 모두 트랙이 `#535A61`이고 노브 위치만 다르다. 켜짐을 색으로도 구분할지 확인한다.
-- 노브 전환 (제안): Figma에 전환 정의가 없어 150ms ease-out을 넣었다.
+- 켜짐·꺼짐 색 (반영함, #678): Figma가 꺼짐 `#EAEAEA`·켜짐 `#535A61`로 바뀌어 트랙 색으로도 구분한다. 비활성 4상태는 Figma에서 빠졌다.
+- 꺼짐 트랙 대비 (확인 필요, 디자이너): 흰 배경 위 `#EAEAEA` 트랙은 약 1.2:1이라 WCAG 1.4.11(UI 3:1)에 못 미친다. 흰 노브도 트랙과 대비가 낮다. 꺼짐 상태가 흐리게 보이는 것이 의도인지 확인한다.
+- 노브·트랙 전환 (제안): Figma에 전환 정의가 없어 150ms ease-out을 넣었다.
 
 ## 검증
 
