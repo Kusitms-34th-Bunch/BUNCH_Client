@@ -14,7 +14,7 @@ describe('GET /api/app-version', () => {
     expect(response.headers.get('Cache-Control')).toBe('public, max-age=60');
     expect(await response.json()).toEqual({ updateRequired: true });
     expect(await get('?version=99.0.0&build=1').json()).toEqual({ updateRequired: false });
-    // 이전 쉘(1.1.1로 봄)은 최소 버전 1.2.3보다 낮아 막힘(#678)
+    // 이전 쉘(1.1.1로 봄)은 최소 버전 1.2.1보다 낮아 막힘(#632)
     expect(await get('?version=legacy').json()).toEqual({ updateRequired: true });
   });
 
