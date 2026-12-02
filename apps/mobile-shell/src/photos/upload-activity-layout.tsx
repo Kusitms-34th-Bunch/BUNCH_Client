@@ -3,6 +3,7 @@ import {
   accessibilityHidden,
   accessibilityLabel,
   activityBackgroundTint,
+  aspectRatio,
   clipShape,
   font,
   foregroundStyle,
@@ -11,6 +12,7 @@ import {
   monospacedDigit,
   privacySensitive,
   progressViewStyle,
+  resizable,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
@@ -69,7 +71,10 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
     props.thumbnail ? (
       <Image
         uiImage={props.thumbnail}
+        // 원본 크기 사진을 칸에 맞게 줄이고 비율을 지킨 채 채운 뒤 넘치는 부분만 자름
         modifiers={[
+          resizable(),
+          aspectRatio({ contentMode: 'fill' }),
           frame({ width: size, height: size }),
           clipShape('roundedRectangle', size / 4),
           accessibilityHidden(true),
@@ -103,6 +108,7 @@ function UploadActivity(props: UploadActivityProps, environment: LiveActivityEnv
       <Image
         uiImage={props.appMark}
         modifiers={[
+          resizable(),
           frame({ width: size, height: size }),
           clipShape('roundedRectangle', size / 4),
           accessibilityHidden(true),
