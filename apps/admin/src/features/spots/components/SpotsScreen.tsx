@@ -7,7 +7,7 @@ import type { SpotRow } from '@/api/spots/types';
 import { spotsQueryOptions, useSpotSearchCheck } from '@/api/spots/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
-import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   EMPTY_TAB_TEXT,

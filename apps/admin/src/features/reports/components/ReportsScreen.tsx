@@ -7,7 +7,7 @@ import type { ReportRow } from '@/api/reports/types';
 import { reportsQueryOptions, useReportSearchCheck } from '@/api/reports/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
-import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_REASON_LABEL, REPORT_STATUS_LABEL, TARGET_LABEL } from '@/lib/reportLabels';
 import {

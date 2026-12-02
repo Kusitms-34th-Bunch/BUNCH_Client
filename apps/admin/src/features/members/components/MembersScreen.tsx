@@ -13,7 +13,7 @@ import {
 } from '@/api/suspensions/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
-import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { WITHDRAWN_NAME } from '../lib/detailModel';
 import {
