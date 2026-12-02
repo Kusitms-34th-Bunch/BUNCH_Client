@@ -332,25 +332,18 @@ describe('SpotFormScreen 이어 쓰기 등록', () => {
 });
 
 describe('SpotFormScreen 수정', () => {
-  it('노출 중지한 스팟은 종료일을 바꾸지 않고 고치면 종료로 남는다', async () => {
-    // #S-0009: 노출 예정에서 중지해 미래 기간이 남은 모퉁이 서가
-    await stopSpot('0009');
-    const router = renderAt('/spots/0009/edit');
-    await waitFor(() => expect(field('장소명')).toHaveValue('모퉁이 서가'), SLOW);
-    type('한 줄 소개', '조용한 북카페');
-    fireEvent.click(button('수정하기'));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
-    expect((await getSpotDetail('0009')).status).toBe('ended');
-  });
-
-  it('종료된 스팟도 고칠 수 있고, 기간을 오늘 이후로 바꾸면 다시 노출 중이 된다', async () => {
+  it('기간이 끝난 스팟은 수정 주소로 와도 고치지 못하고 목록으로 돌아간다', async () => {
     // #S-0007: 기간이 끝난 을지로 LP바
     const router = renderAt('/spots/0007/edit');
-    await waitFor(() => expect(field('장소명')).toHaveValue('을지로 LP바'), SLOW);
-    fireEvent.click(button('1주'));
-    fireEvent.click(button('수정하기'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
-    expect((await getSpotDetail('0007')).status).toBe('active');
+  });
+
+  it('노출을 중지한 스팟은 수정 주소로 와도 고치지 못하고 목록으로 돌아간다', async () => {
+    // #S-0009: 노출 예정에서 중지한 모퉁이 서가
+    await stopSpot('0009');
+    const next = renderAt('/spots/0009/edit');
+    await waitFor(() => expect(next.state.location.pathname).toBe('/spots'), SLOW);
+    expect((await getSpotDetail('0009')).status).toBe('ended');
   });
 
   it('상세 캐시가 있어도 다시 받은 최신 값으로 폼을 채운다', async () => {

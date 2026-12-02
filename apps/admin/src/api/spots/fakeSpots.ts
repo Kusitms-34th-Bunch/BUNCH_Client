@@ -482,29 +482,26 @@ const historyText = (previous: SpotInput, next: SpotInput) =>
 
 /**
  * 수정(기능명세 9.4.13 상세 동작 3). 노출 중이면 시작일을 바꿀 수 없고, 바뀐 내용을 변경 이력에 남김
- * 종료된 스팟도 고칠 수 있고 종료 시각을 지금 이후로 바꾸면 기간에 따라 노출 중·노출 예정으로 돌아감
  * 임시 저장은 수정이 아니라 이어서 작성(registerSpot·saveSpotDraft)
  */
 export async function updateSpot(id: string, input: SpotInput): Promise<void> {
   await wait();
   const spot = findSpot(id);
-  if (spot.status === 'draft' || !isComplete(input) || input.startAt === null) {
+  // 종료(기간 만료·중지)는 고칠 수 없음(기능명세 9.4.13 로직 4, 중지한 스팟은 다시 노출 불가 9.4.14 로직 2)
+  if (
+    (spot.status !== 'active' && spot.status !== 'scheduled') ||
+    !isComplete(input) ||
+    input.startAt === null
+  ) {
     throw new Error('수정할 수 없는 값');
   }
   if (spot.status === 'active' && input.startAt !== spot.startAt) {
     throw new Error('노출 중인 스팟의 시작일은 바꿀 수 없음');
   }
   const detail = historyText(before(spot), input);
-  // 종료일을 실제로 바꿨을 때만 다시 노출(중지한 노출 예정 스팟은 미래 기간이 남아 있어 문구만 고쳐도 풀리지 않게)
-  const endChanged = input.endAt !== spot.endAt;
   applyInput(spot, input);
-  // 노출 예정은 기간으로 다시 계산. 종료된 스팟도 종료 시각을 지금 이후로 바꾸면 다시 노출(2026-12-03 사용자 결정, 실제로는 서버 몫)
-  const reopened =
-    spot.status === 'ended' &&
-    endChanged &&
-    input.endAt !== null &&
-    Date.parse(input.endAt) > Date.now();
-  if (spot.status === 'scheduled' || reopened) spot.status = statusByPeriod(input.startAt);
+  // 노출 예정은 기간으로 다시 계산(실제로는 서버 몫)
+  if (spot.status === 'scheduled') spot.status = statusByPeriod(input.startAt);
   if (spot.status === 'active') spot.metrics ??= { impressions: 0, picks: 0, clicks: 0, hides: 0 };
   if (detail !== '') {
     spot.history = [{ at: new Date().toISOString(), type: '수정', detail }, ...spot.history];

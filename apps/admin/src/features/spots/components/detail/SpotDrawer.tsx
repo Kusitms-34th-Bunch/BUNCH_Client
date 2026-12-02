@@ -103,18 +103,17 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
             <SpotDetailView spot={spot} now={now} performanceTitleRef={performanceTitleRef} />
           )}
         </Drawer.Body>
-        {spot ? (
+        {/* 종료된 스팟은 「노출 중지하기」·「수정하기」를 모두 보여주지 않음(기능명세 9.4.13 로직 4, 중지한 스팟은 다시 노출할 수 없음 9.4.14 로직 2) */}
+        {spot && stoppable ? (
           <Drawer.Footer>
-            {stoppable ? (
-              <TextButton
-                variant="warning"
-                className="w-50"
-                disabled={pending}
-                onClick={() => setConfirmOpen(true)}
-              >
-                노출 중지하기
-              </TextButton>
-            ) : null}
+            <TextButton
+              variant="warning"
+              className="w-50"
+              disabled={pending}
+              onClick={() => setConfirmOpen(true)}
+            >
+              노출 중지하기
+            </TextButton>
             {/* 등록 화면과 같은 폼에 기존 값을 채워 엶(기능명세 9.4.13 상세 동작 3) */}
             <Button
               className="flex-1"

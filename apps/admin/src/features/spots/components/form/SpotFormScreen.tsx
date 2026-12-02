@@ -49,7 +49,10 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
   // 임시 저장이 아닌 스팟을 이어서 쓰거나, 임시 저장을 수정하려 하면 맞지 않는 주소
   const mismatch =
     spot !== undefined &&
-    (props.kind === 'register' ? spot.status !== 'draft' : spot.status === 'draft');
+    // 수정은 노출 중·노출 예정만(종료는 수정하기가 없음, 9.4.13 로직 4)
+    (props.kind === 'register'
+      ? spot.status !== 'draft'
+      : spot.status !== 'active' && spot.status !== 'scheduled');
 
   useEffect(() => {
     if (isError) toast(TEMPORARY_ERROR);
