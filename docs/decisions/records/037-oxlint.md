@@ -28,7 +28,7 @@
 - 자체 규칙으로 대체(`packages/lint-config/rules/`, `RuleTester` 단위 테스트):
   - `@tanstack/query/no-void-query-fn` → `bunch/query-fn-returns`. 타입 정보 없이 문법으로 판정한다. `queryFn`의 함수 리터럴(조건식 `id ? fn : skipToken`의 양쪽, `as`로 감싼 것 포함)에서 값을 돌려주는 `return`이 없거나 `undefined`·`void`만 돌려주면 잡는다. 함수 참조·호출 결과로 넘긴 `queryFn`과 `() => logOnly()`처럼 호출 결과가 void인 화살표 함수는 놓친다.
   - `@next/next/no-location-assign-relative-destination` → `bunch/no-location-assign-relative`. 원 규칙은 전역 변수를 scope 목록에서 찾는데 oxlint는 env 전역을 넣지 않아 그대로 실으면 동작하지 않는다. 판정 기준(`location.assign`·`location.href =`, 상대 주소, 지역 선언 제외, `let`·`var`는 읽기 직전 마지막 대입값 추적)은 같고, 상수 식 접기(`getStringIfConstant`)는 문자열·템플릿·`+` 왼쪽만 본다. 수준은 원 규칙(`warn`)보다 엄격한 `error`다.
-- 남은 차이: `import/no-duplicates`는 `import type {A}`와 `import {type B}`를 같은 모듈에서 따로 가져오는 경우를 잡지 않는다. `export * from '@tanstack/react-query'`는 web 경계 규칙이 잡지 않는다(이름 없는 재내보내기).
+- oxlint `import/no-duplicates`는 `import type` 선언을 따로 세어, 같은 모듈에 `import type` 선언과 값 import 선언이 함께 있는 경우를 잡지 않는다. 자체 규칙 `bunch/no-split-type-import`가 보완한다(type 선언끼리 중복은 `import/no-duplicates` 담당, TS 문법이라 oxlint로 판정하는 테스트). web 경계 규칙은 `export *`도 네임스페이스 import처럼 판정한다.
 - 바뀐 판정: web 경계 규칙은 ESLint 블록 덮어쓰기 대신 합집합이라, feature `api/` 파일도 admin 구역·query 정의 검사를 받는다(`useMutation` import 한 줄이 두 건으로 보고될 수 있음).
 - `eslint`는 `packages/lint-config`의 개발 의존성으로만 남는다(자체 규칙 단위 테스트의 `RuleTester`, TanStack 플러그인의 peer).
 

@@ -147,6 +147,7 @@ CI의 E2E job은 Playwright 공식 이미지(`mcr.microsoft.com/playwright:v<버
   - `package.json`의 설치 시점 스크립트(`preinstall`, `postinstall` 등, `prepare: "husky"`만 허용), `curl`·`wget`·`eval`, 허용 경로(`turbo/`, `.agents/`, `.github/`, `scripts/`) 밖 파일의 `node` 실행. 단 `node --test <이름>.test.mjs`처럼 테스트 파일을 실행하는 형태는 허용한다. 파일 내용은 검사하지 못하므로 악의적인 테스트 파일은 코드 오너 리뷰로 막는다.
   - `.gitignore`에서 `.env`가 빠지는 변경
   - `pnpm-workspace.yaml`(루트와 `apps/mobile-shell`)의 최상위 키는 허용 목록(`packages`·`catalog`·`packageExtensions`·`patchedDependencies`·`allowBuilds`)만 둔다. `pnpmfile`·`configDependencies`·`overrides` 등은 설치 때 저장소 코드를 실행하거나 받을 패키지를 바꿔치기하는데, 금지 키 목록은 YAML의 다른 문법(flow map·명시적 키 등)으로 피할 수 있어 허용 목록으로 본다. BOM이나 들여쓴 최상위 키로 시작하는 파일, 그 밖의 폴더에 있는 `pnpm-workspace.yaml`도 걸린다
+  - `catalog`·`packageExtensions` 값은 버전 범위(`^1.2.3`·`~6.0.3`·`*`)와 `true`/`false`만 둔다. `npm:` 별칭·git·URL·`file:`·`link:`는 받는 패키지를 바꾸므로 막고, TS 7 별칭(`'@typescript/native': npm:typescript@…`, 결정 036)만 허용한다
   - 최상위 키 줄에는 값을 두지 않는다(flow map·앵커 금지). `allowBuilds` 아래는 `이름: true|false` 모양만 두고, 설치 스크립트를 켜는(`true`) 패키지는 허용 목록(`esbuild`·`@sentry/cli`)만 둔다. `True`·태그·다음 줄 값도 걸린다
   - `patchedDependencies`는 허용한 패키지(`@ssgoi/core`)만 `patches/` 바로 아래 `.patch` 파일로 고친다. 패치 파일도 코드 검사 대상이다
   - oxlint 설정(`.oxlintrc.json(c)`·`oxlint.config.*`)은 루트·web·admin·design-system·api-core·bridge와 `packages/lint-config/oxlint/`에만 둔다. oxlint가 하위 폴더 설정도 읽어 `jsPlugins`·설정 코드를 lint 때 실행하기 때문이다(결정 037). `jsPlugins`는 허용 목록(자체 규칙 2개·TanStack 플러그인)만, `extends`는 `packages/lint-config/oxlint/*.json`만 가리킨다. `build`처럼 이름만으로 건너뛰는 폴더 안도 본다

@@ -1,6 +1,6 @@
 # Workspace Rules
 
-- pnpm 11 workspace를 쓴다. 모든 패키지 명령은 `pnpm`으로 실행하고(`pnpm --filter <이름> <스크립트>`, `pnpm exec`, `pnpm dlx`), `npm`·`npx`·`yarn`은 쓰지 않는다. 버전은 루트 `package.json`의 `packageManager`를 Corepack이 고른다.
+- pnpm 11 workspace를 쓴다. 모든 패키지 명령은 `pnpm`으로 실행하고(`pnpm --filter <이름> <스크립트>`, `pnpm exec`, `pnpm dlx`), `npm`·`npx`·`yarn`은 쓰지 않는다. 버전은 루트 `package.json`의 `packageManager`(`pnpm@<버전>+sha512.<해시>`)를 Corepack이 받아 해시로 검증한다. 모바일 쉘도 같은 값을 쓰고, `pnpm check:catalog`가 두 값이 같고 해시가 붙어 있는지 확인한다. 올릴 때는 루트와 `apps/mobile-shell`에서 각각 `corepack use pnpm@<버전>`을 실행한다.
 - Yarn PnP에서 옮긴 배경과 재검토 조건은 `docs/decisions/records/035-pnpm-workspace.md`을 따른다(이전 결정 002·003은 대체됨).
 - workspace 목록·`catalog`·`packageExtensions`·`patchedDependencies`·`allowBuilds`는 루트 `pnpm-workspace.yaml`에 둔다. pnpm 11은 설치 때 패키지 스크립트를 기본으로 막아, 실행이 필요한 패키지만 `allowBuilds`에 `true`로 둔다(변조 가드가 허용 목록 밖의 `true`를 막음).
 - TypeScript는 두 버전을 함께 받는다. `typescript`(6.0)는 에디터·Next 빌드가 쓰는 API이고, `@typescript/native`(7.0 별칭)는 `tsc` 실행 파일이라 `typecheck`가 7.0으로 돈다. 타입 검사를 하는 workspace는 둘 다 `catalog:`로 받는다. 배경은 `docs/decisions/records/036-typescript-7-typecheck.md`를 따른다.
