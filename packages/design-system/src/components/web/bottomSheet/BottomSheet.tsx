@@ -29,7 +29,7 @@ export type BottomSheetCloseProps = Omit<ComponentProps<'button'>, 'children'> &
 export type BottomSheetBodyProps = ComponentProps<'div'>;
 export type BottomSheetFooterProps = ComponentProps<'div'>;
 
-// Figma 바텀시트 모션(docs/architecture/motion.md): 열기 340ms·닫기 240ms, 아래→위 이동·투명도 40%→100%
+// 바텀시트 모션(docs/architecture/motion.md): 열기 340ms·닫기 280ms(Figma 240ms보다 늦춤, #666), 아래→위 이동·투명도 40%→100%
 const ease = 'ease-[cubic-bezier(0,0,0.35,1)]';
 // 끌어서 닫을 때만: 손을 뗀 속도에 맞춘 시간(Base UI `--drawer-swipe-strength` 0.1~1 × 400ms, 배경과 맞추려 최소 200ms), 흐림 없이 iOS 시트 감속
 // 배경은 시트가 끝나면 함께 사라지고 속도 변수를 못 받아 200ms 고정. Tailwind가 소스의 글자로만 클래스를 만들어 그대로 씀
@@ -70,7 +70,7 @@ const Content = ({
       className={cn(
         // z-40: 겹쳐 뜬 화면(사진 상세 등 z-40) 위에서 열어도 가리지 않게(Dialog와 같은 층)
         'bg-overlay-dim-subtle fixed inset-0 z-40 opacity-[calc(1-var(--drawer-swipe-progress,0))]',
-        `transition-opacity duration-340 ${ease} data-ending-style:duration-240`,
+        `transition-opacity duration-340 ${ease} data-ending-style:duration-280`,
         // 닫히는 동안 두 번째 탭이 아래 화면으로 넘어가지 않게 받음(Base UI 인라인 none을 덮어씀)
         'data-ending-style:pointer-events-auto! data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0',
         // 시트가 끌려 닫히는 동안 배경도 같은 곡선으로 걷힘(배경에는 끌어 닫기 표식이 없어 화면 전체에서 확인)
@@ -96,7 +96,7 @@ const Content = ({
           'max-h-[calc(100dvh-var(--safe-area-top,env(safe-area-inset-top,0px))-var(--spacing-s12))]',
           // 위로 끌 때의 음수 값 무시(아래 방향만 추적)
           'translate-y-[max(0px,var(--drawer-swipe-movement-y,0px))]',
-          `transition-[translate,opacity] duration-340 ${ease} data-ending-style:duration-240`,
+          `transition-[translate,opacity] duration-340 ${ease} data-ending-style:duration-280`,
           'data-starting-style:translate-y-full data-starting-style:opacity-40',
           // 닫힘은 투명도 0까지(Figma 40%면 감속 곡선의 느린 끝이 탭 바 자리에 흐리게 남아 튐, #596)
           'data-ending-style:translate-y-full data-ending-style:opacity-0',
