@@ -39,7 +39,8 @@ const Card = ({ children, className }: { children: ReactNode; className?: string
 /** 번들 신고 대상(Figma 8273:146589): 번치·발행일·참여 멤버, 제목, 사진 4장(+N), 설명 */
 function BundleTarget({ detail }: { detail: BundleReportDetail }) {
   const { bunch, bundle } = detail;
-  const note = suspensionNote(bunch);
+  // 자동 조치된 신고는 처리할 수 없는 상태라 정지 표시를 붙이지 않음(기능명세 9.3.17 예외)
+  const note = detail.autoClosed === null ? suspensionNote(bunch) : null;
   const extra = bundle.photoCount - PHOTO_SLOTS;
   return (
     <Card>
@@ -166,7 +167,7 @@ function ThreadItem({
 /** 댓글·답글 신고 대상(Figma 8273:146156): 원본 번들 한 줄, 부모 댓글, 신고된 글(빨간 테두리), 신고되지 않은 답글 수 */
 function ThreadTarget({ detail }: { detail: CommentReportDetail }) {
   const { origin, parent, reported, otherReplies } = detail;
-  const reportedNote = suspensionNote(detail.author);
+  const reportedNote = detail.autoClosed === null ? suspensionNote(detail.author) : null;
   const reportedItem = (
     <ThreadItem post={reported} reported note={reportedNote} deleted={reported.deleted} />
   );
@@ -203,7 +204,8 @@ function ThreadTarget({ detail }: { detail: CommentReportDetail }) {
 /** 번치 신고 대상(Figma 8273:145670): 프로필·이름·공개 여부·소개·수치, 차단한 번치 수 카드 */
 function BunchTarget({ detail }: { detail: BunchReportDetail }) {
   const { bunch } = detail;
-  const note = suspensionNote(bunch);
+  // 자동 조치된 신고는 처리할 수 없는 상태라 정지 표시를 붙이지 않음(기능명세 9.3.17 예외)
+  const note = detail.autoClosed === null ? suspensionNote(bunch) : null;
   return (
     <div className="gap-s3 flex flex-col">
       <Card className="gap-s5 flex-row items-center">

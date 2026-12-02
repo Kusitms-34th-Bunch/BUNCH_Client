@@ -139,6 +139,8 @@ describe('ReportsScreen', () => {
 
     expect(await within(dialog).findByText('검토 중')).toBeInTheDocument();
     expect(within(dialog).getByText('#R-1030')).toBeInTheDocument();
+    // 검토 중 전환은 처리 이력에 남기지 않음
+    expect(within(dialog).getByText('처리 이력이 없어요.')).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: /번치 누적 신고/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('radio', { name: '숨김' })).toBeInTheDocument();
     expect(within(dialog).getByRole('radio', { name: '번치 이용 정지' })).toBeInTheDocument();
@@ -205,6 +207,19 @@ describe('ReportsScreen', () => {
     expect(within(dialog).queryByRole('button', { name: '숨김 해제' })).toBeNull();
   });
 
+  it('답글을 삭제하면 삭제됨을 붙이고 작성자 누적 신고에 내부 메모와 함께 남긴다', async () => {
+    renderScreen();
+    const dialog = await openDetail('"너네 번치 다 알바지?"', '댓글・답글 신고');
+    fireEvent.click(await within(dialog).findByRole('radio', { name: '삭제' }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /내부 메모/ }), {
+      target: { value: '반복 비하 확인' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '삭제로 처리' }));
+
+    expect(await within(dialog).findByText('삭제됨', {}, SLOW)).toBeInTheDocument();
+    expect(await within(dialog).findByText('메모 반복 비하 확인')).toBeInTheDocument();
+  });
+
   it('번치 신고는 이용 정지·기각 두 가지이고 기간에 맞춰 버튼 문구가 바뀐다', async () => {
     renderScreen();
     const dialog = await openDetail(BUNCH, '번치 신고');
@@ -213,19 +228,25 @@ describe('ReportsScreen', () => {
 
     fireEvent.click(within(dialog).getByRole('radio', { name: '이용 정지' }));
     expect(within(dialog).getByRole('button', { name: '30일 정지하기' })).toBeEnabled();
+    expect(within(dialog).getByText(/정지 기간이 끝나면 자동으로 풀려요/)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: '영구정지' }));
     expect(within(dialog).getByRole('button', { name: '영구 정지하기' })).toBeEnabled();
+    // 영구정지는 풀리지 않아 자동 해제 안내를 빼고 보임
+    expect(within(dialog).queryByText(/자동으로 풀려요/)).toBeNull();
   });
 
   it('보는 사이 작성자가 지운 신고는 처리하지 않고 삭제됨 상태로 다시 그린다', async () => {
     renderScreen('/reports?page=2');
     const dialog = await openDetail('"광고 그만 올려라ㅋㅋ"', '댓글・답글 신고');
+    expect(await within(dialog).findByText('・ 정지 이력 1회')).toBeInTheDocument();
     fireEvent.click(await within(dialog).findByRole('radio', { name: '숨김' }));
     fireEvent.click(within(dialog).getByRole('button', { name: '숨김으로 처리' }));
 
     expect(await within(dialog).findByText('삭제됨', {}, { timeout: 3000 })).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).queryByRole('radio')).toBeNull());
     expect(historyHas(dialog, '작성자 삭제자동 처리')).toBe(true);
+    // 자동 조치된 신고에는 정지 표시를 붙이지 않음(9.3.17 예외)
+    expect(within(dialog).queryByText('・ 정지 이력 1회')).toBeNull();
   });
 
   it('신고 목록 보기에서 신고 사유로 거르고 0건이면 문구를 보인다', async () => {

@@ -28,8 +28,15 @@ export const processTitle = (detail: ReportDetail) =>
 
 export type ProcessOption = { action: ReportAction; title: string; description: string };
 
-/** 처리 방법 카드(기능명세 9.3.5·9.3.9·9.3.12). 이미 정지 중이면 이용 정지 카드는 빠짐(9.3.20 로직 2) */
-export const processOptions = (detail: ReportDetail): ProcessOption[] => {
+/**
+ * 처리 방법 카드(기능명세 9.3.5·9.3.9·9.3.12). 이미 정지 중이면 이용 정지 카드는 빠짐(9.3.20 로직 2)
+ * 영구정지를 고르면 자동 해제 안내 문장은 빼고 보임(풀리지 않는 정지라)
+ */
+export const processOptions = (
+  detail: ReportDetail,
+  period: SuspensionPeriod | null = null,
+): ProcessOption[] => {
+  const release = (sentence: string) => (period === 'permanent' ? '' : ` ${sentence}`);
   const dismiss: ProcessOption = {
     action: 'dismiss',
     title: '기각',
@@ -42,7 +49,8 @@ export const processOptions = (detail: ReportDetail): ProcessOption[] => {
         action: 'suspend',
         title: '이용 정지',
         description:
-          '피드와 검색에서 보이지 않고 번들 발행이 막혀요. 정지 기간이 끝나면 자동으로 풀려요.',
+          '피드와 검색에서 보이지 않고 번들 발행이 막혀요.' +
+          release('정지 기간이 끝나면 자동으로 풀려요.'),
       },
       dismiss,
     ];
@@ -67,7 +75,8 @@ export const processOptions = (detail: ReportDetail): ProcessOption[] => {
         action: 'suspend',
         title: '번치 이용 정지',
         description:
-          '선택 기간 동안 피드 노출과 번들 발행이 막혀요. 기간이 끝나면 자동으로 풀려요.',
+          '선택 기간 동안 피드 노출과 번들 발행이 막혀요.' +
+          release('기간이 끝나면 자동으로 풀려요.'),
       });
     }
     return [...options, dismiss];
@@ -85,7 +94,7 @@ export const processOptions = (detail: ReportDetail): ProcessOption[] => {
     options.push({
       action: 'suspend',
       title: '회원 이용 정지',
-      description: `이 ${word}은 숨김 처리되고, 작성자는 정지 기간 동안 앱 이용이 제한돼요. 기간이 끝나면 자동으로 풀려요.`,
+      description: `이 ${word}은 숨김 처리되고, 작성자는 정지 기간 동안 앱 이용이 제한돼요.${release('기간이 끝나면 자동으로 풀려요.')}`,
     });
   }
   return [...options, dismiss];

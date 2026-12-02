@@ -12,15 +12,9 @@ const Divider = () => (
 
 /**
  * 누적 신고 영역: 기준 이상이고 정지 중이 아니며 자동 조치(작성자 삭제·탈퇴)가 아닐 때만(9.3.15·9.3.16 예외)
- * 처리 판단을 돕는 영역이라 접수·검토 중일 때만(처리한 뒤에는 숨김)
  */
 const accumulationOf = (detail: ReportDetail) => {
-  if (
-    detail.target === 'bunch' ||
-    detail.autoClosed !== null ||
-    detail.accumulation === null ||
-    (detail.status !== 'received' && detail.status !== 'reviewing')
-  ) {
+  if (detail.target === 'bunch' || detail.autoClosed !== null || detail.accumulation === null) {
     return null;
   }
   const suspended = detail.target === 'bundle' ? detail.bunch.suspended : detail.author.suspended;

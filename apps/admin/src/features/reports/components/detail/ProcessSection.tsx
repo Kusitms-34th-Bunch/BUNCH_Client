@@ -24,7 +24,7 @@ export type ProcessSectionProps = {
  */
 export function ProcessSection({ detail, draft, onChange }: ProcessSectionProps) {
   const id = useId();
-  const options = processOptions(detail);
+  const options = processOptions(detail, draft.period);
   return (
     <section aria-labelledby={`${id}-title`} className="gap-s8 flex flex-col">
       <h3 id={`${id}-title`} className="typography-heading-2-semibold text-text-primary">

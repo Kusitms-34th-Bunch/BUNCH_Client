@@ -524,14 +524,12 @@ const stripQuotes = (preview: string) => preview.replace(/^"|"$/g, '');
 const bundleTitleOf = (preview: string) => preview.match(/「(.+)」/)?.[1] ?? preview;
 const photoCountOf = (preview: string) => Number(preview.match(/사진 (\d+)장/)?.[1] ?? 0);
 
+// 처리 이력은 조치 유형만(검토 중 전환은 이력에 남기지 않음, 기능명세 9.3.4 처리 이력)
 const initialHistory = (row: ReportRow): HistoryItem[] => {
-  if (row.status === 'received') return [];
-  const opened = { at: at(row.receivedAt, 1), type: '신고 접수', detail: '검토 중' };
-  if (row.status === 'reviewing') return [opened];
+  if (row.status === 'received' || row.status === 'reviewing') return [];
   if (row.status === 'dismissed')
     return [
       { at: at(row.receivedAt, 3), type: '기각', detail: FAKE_REASON_TEXT[row.latestReason] },
-      opened,
     ];
   const label =
     row.result === 'hidden'
@@ -551,10 +549,7 @@ const initialHistory = (row: ReportRow): HistoryItem[] => {
       },
     ];
   }
-  return [
-    { at: at(row.receivedAt, 3), type: label, detail: FAKE_REASON_TEXT[row.latestReason] },
-    opened,
-  ];
+  return [{ at: at(row.receivedAt, 3), type: label, detail: FAKE_REASON_TEXT[row.latestReason] }];
 };
 
 const createDetail = (row: ReportRow, index: number): ReportDetail => {
@@ -593,8 +588,7 @@ const createDetail = (row: ReportRow, index: number): ReportDetail => {
         members: ['야르렁', '민수'],
         deleted: row.result === 'deleted' || row.result === 'auto',
       },
-      accumulation:
-        row.bunchName === '빵순이들' && row.status !== 'actioned' ? BUNCH_ACCUMULATION : null,
+      accumulation: row.bunchName === '빵순이들' ? structuredClone(BUNCH_ACCUMULATION) : null,
     };
   }
   if (row.target === 'bunch') {
@@ -649,10 +643,12 @@ const createDetail = (row: ReportRow, index: number): ReportDetail => {
         : null,
     reported,
     otherReplies: row.target === 'reply' ? 2 : 1,
-    // 경진은 누적 3회(Figma 5-3), 정지 이력 1회
-    author: { suspended: null, suspensionCount: row.author?.nickname === '경진' ? 1 : 0 },
-    accumulation:
-      row.author?.nickname === '경진' && row.status !== 'actioned' ? AUTHOR_ACCUMULATION : null,
+    // 경진은 누적 3회(Figma 5-3), 정지 이력 1회. 은우(보는 사이 자동 조치되는 #R-1040)도 정지 이력 1회
+    author: {
+      suspended: null,
+      suspensionCount: row.author?.nickname === '경진' || row.author?.nickname === '은우' ? 1 : 0,
+    },
+    accumulation: row.author?.nickname === '경진' ? structuredClone(AUTHOR_ACCUMULATION) : null,
   };
 };
 
@@ -726,18 +722,52 @@ const setStatus = (
   detail.result = result;
 };
 
+// 같은 정지 대상(댓글·답글은 작성자, 번들·번치는 번치)의 신고인지
+const sameSubject = (row: ReportRow, item: ReportRow) =>
+  row.target === 'comment' || row.target === 'reply'
+    ? // 탈퇴한 작성자(닉네임 없음)끼리는 같은 사람으로 보지 않음
+      row.author?.nickname != null && item.author?.nickname === row.author.nickname
+    : item.bunchName === row.bunchName && (item.target === 'bundle' || item.target === 'bunch');
+
 // 같은 번치(번들·번치 신고) 또는 같은 작성자(댓글·답글)의 남은 접수·검토 중 신고
 const relatedOpenRows = (row: ReportRow) =>
   reports.filter(
     (item) =>
       item.id !== row.id &&
       (item.status === 'received' || item.status === 'reviewing') &&
-      (row.target === 'comment' || row.target === 'reply'
-        ? // 탈퇴한 작성자(닉네임 없음)끼리는 같은 사람으로 보지 않음
-          row.author?.nickname != null && item.author?.nickname === row.author.nickname
-        : item.bunchName === row.bunchName &&
-          (item.target === 'bundle' || item.target === 'bunch')),
+      sameSubject(row, item),
   );
+
+const RECENT_ACCUMULATION_LIMIT = 3;
+
+// 숨김·삭제하면 같은 번치·작성자의 누적 신고에 1회 더하고 최근 조치에 내부 메모를 남김(기능명세 9.3.5 로직 5, 9.3.15·9.3.16)
+const recordAccumulation = (
+  row: ReportRow,
+  action: 'hidden' | 'deleted',
+  memo: string,
+  at: string,
+) => {
+  const comment = row.target === 'comment' || row.target === 'reply';
+  const entry: Accumulation['recent'][number] = {
+    at,
+    label: comment ? stripQuotes(row.preview) : bundleTitleOf(row.preview),
+    kind: row.target === 'comment' || row.target === 'reply' ? row.target : undefined,
+    action,
+    memo: memo.trim() === '' ? null : memo.trim(),
+  };
+  for (const item of reports) {
+    if (item.id !== row.id && !sameSubject(row, item)) continue;
+    const other = details.get(item.id);
+    if (!other || other.target === 'bunch' || !other.accumulation) continue;
+    const { accumulation } = other;
+    accumulation.count += 1;
+    accumulation.recent.unshift({ ...entry });
+    if (accumulation.recent.length > RECENT_ACCUMULATION_LIMIT) {
+      accumulation.recent.pop();
+      accumulation.moreCount += 1;
+    }
+  }
+};
 
 /**
  * 상세를 처음 열면 그 대상의 「접수」 신고를 「검토 중」으로 바꿈(기능명세 9.3.1 로직 3). 다시 열어도 바뀌지 않음
@@ -748,7 +778,6 @@ export async function getReportDetail(id: string, signal?: AbortSignal): Promise
   const { row, detail } = findRow(id);
   if (row.status === 'received') {
     setStatus(row, detail, 'reviewing', null);
-    detail.history.unshift({ at: new Date().toISOString(), type: '신고 접수', detail: '검토 중' });
   }
   detail.pendingRelatedCount = relatedOpenRows(row).length;
   return structuredClone(detail);
@@ -825,7 +854,13 @@ export async function processReport(id: string, input: ProcessReportInput): Prom
       type: input.action === 'hide' ? '숨김' : '삭제',
       detail: reason,
     });
-    if (input.action === 'delete' && detail.target === 'bundle') detail.bundle.deleted = true;
+    if (input.action === 'delete') {
+      if (detail.target === 'bundle') detail.bundle.deleted = true;
+      if (detail.target === 'comment' || detail.target === 'reply') detail.reported.deleted = true;
+    }
+    if (detail.target !== 'bunch') {
+      recordAccumulation(row, input.action === 'hide' ? 'hidden' : 'deleted', input.memo, now);
+    }
     return;
   }
   if (input.action !== 'suspend') return;
@@ -855,8 +890,12 @@ export async function processReport(id: string, input: ProcessReportInput): Prom
     // 같은 번치·작성자라 그 상세에도 정지 중으로 보임
     if (otherDetail.target === 'bundle' || otherDetail.target === 'bunch') {
       otherDetail.bunch.suspended = { endAt };
-    } else {
+      if (detail.target === 'bundle' || detail.target === 'bunch') {
+        otherDetail.bunch.suspensionCount = detail.bunch.suspensionCount;
+      }
+    } else if (detail.target === 'comment' || detail.target === 'reply') {
       otherDetail.author.suspended = { endAt };
+      otherDetail.author.suspensionCount = detail.author.suspensionCount;
     }
   }
 }
