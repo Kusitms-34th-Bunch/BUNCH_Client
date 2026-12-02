@@ -3,7 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DraftPhoto } from '@/features/bundle/lib/types';
-import type * as PhotoUpload from '@/features/photo-box/hooks/usePhotoUpload';
 import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { BUNDLE_MESSAGES } from '@/features/bundle/constants/messages';
 import { PHOTO_BOX_MESSAGES } from '@/features/photo-box/constants/messages';
@@ -27,10 +26,20 @@ const bridge = vi.hoisted(() => ({
   readPickedPhoto: vi.fn(),
   releasePickedPhotos: vi.fn(),
   openAppSettings: vi.fn(),
+  uploadPickedPhotos: vi.fn(),
+  listeners: new Set<(_event: unknown) => void>(),
 }));
 vi.mock('@/shared/bridge/client', () => ({
   isNativeShell: () => true,
+  // 쉘 백그라운드 전송의 사진별 결과 이벤트
+  appBridge: {
+    addEventListener: (_name: string, listener: (_event: unknown) => void) => {
+      bridge.listeners.add(listener);
+      return () => bridge.listeners.delete(listener);
+    },
+  },
   photoUploadBridge: {
+    uploadPickedPhotos: bridge.uploadPickedPhotos,
     isNativeMethodAvailable: () => true,
     pickGalleryImages: bridge.pickGalleryImages,
     capturePhoto: bridge.capturePhoto,
@@ -39,22 +48,6 @@ vi.mock('@/shared/bridge/client', () => ({
     openAppSettings: bridge.openAppSettings,
   },
 }));
-
-// 쉘 백그라운드 전송의 결과(id 모름)를 직접 주려고 올리기 결과만 바꿔 끼움. 비우면 실제 올리기
-const uploadResult = vi.hoisted(() => ({
-  current: undefined as PhotoUpload.UploadStartResult | undefined,
-}));
-vi.mock('@/features/photo-box/hooks/usePhotoUpload', async (importOriginal) => {
-  const actual = await importOriginal<typeof PhotoUpload>();
-  return {
-    ...actual,
-    usePhotoUpload: (id: string | undefined) => {
-      const real = actual.usePhotoUpload(id);
-      const fixed = uploadResult.current;
-      return fixed ? { start: () => Promise.resolve(fixed) } : real;
-    },
-  };
-});
 
 const bunchId = String(MOCK_BUNCH_ID);
 
@@ -87,6 +80,20 @@ const picked = (...ids: string[]) => ({
   status: 'picked' as const,
   photos: ids.map((id) => ({ id })),
 });
+
+// 쉘이 백그라운드 전송을 맡고 사진별 응답(HTTP 상태·본문)을 보냄. 빈 본문 2xx는 앱이 멈춘 사이 끝난 전송
+const shellResponds = (responses: Record<string, string>) =>
+  bridge.uploadPickedPhotos.mockImplementation(({ uploadBatchId }: { uploadBatchId: string }) => {
+    queueMicrotask(() => {
+      for (const [id, body] of Object.entries(responses)) {
+        const event = { type: 'uploaded', uploadBatchId, id, status: 201, body };
+        bridge.listeners.forEach((listener) => listener(event));
+      }
+    });
+    return Promise.resolve({ status: 'started' });
+  });
+const storedBody = (photoId: number) =>
+  JSON.stringify({ success: true, data: { photoId, result: 'STORED' }, error: null });
 
 // 올릴 때마다 서버가 정해 주는 사진함 사진 id(9001부터). 실패시킬 순번은 따로 받음
 const serveUploads = (failAt: number[] = []) => {
@@ -126,7 +133,9 @@ const render = (options: {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  uploadResult.current = undefined;
+  bridge.listeners.clear();
+  // 기본은 쉘이 맡지 않음(웹이 직접 올림)
+  bridge.uploadPickedPhotos.mockResolvedValue({ status: 'unsupported' });
   bridge.readPickedPhoto.mockImplementation((id: string) => Promise.resolve(imageOf(id)));
   bridge.releasePickedPhotos.mockResolvedValue(undefined);
 });
@@ -400,7 +409,8 @@ describe('usePhotoGalleryImport', () => {
   });
 
   it('id를 모르는 사진(쉘 백그라운드 전송의 빈 응답)이 있으면 아는 사진만 붙이고 번들에 못 붙였다고 알린다', async () => {
-    uploadResult.current = { status: 'done', photoIds: ['9001'], failed: 0, unidentified: 1 };
+    bridge.pickGalleryImages.mockResolvedValue(picked('p1', 'p2'));
+    shellResponds({ p1: storedBody(9001), p2: '' });
     const { result, replacePhotos } = render({});
 
     act(() => result.current.importFromGallery(5));
@@ -414,7 +424,8 @@ describe('usePhotoGalleryImport', () => {
   });
 
   it('올라간 사진의 id를 하나도 모르면 붙이지 않고 번들에 못 붙였다고 알린다', async () => {
-    uploadResult.current = { status: 'done', photoIds: [], failed: 0, unidentified: 2 };
+    bridge.pickGalleryImages.mockResolvedValue(picked('p1', 'p2'));
+    shellResponds({ p1: '', p2: '' });
     const { result, replacePhotos } = render({});
 
     act(() => result.current.importFromGallery(5));
