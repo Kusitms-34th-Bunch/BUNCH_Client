@@ -9,6 +9,9 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
   },
+  "oxc.enable.oxlint": true,
+  "oxc.requireConfig": true,
+  "oxc.unusedDisableDirectives": "warn",
   "[typescript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
   },
