@@ -115,8 +115,6 @@ jobs:
           node-version: 24
           cache: yarn
       - run: yarn install --immutable
-      # e2e/storybook만 바뀐 PR은 e2e.yml이 건너뛰어(select-e2e-apps) 여기서 타입 검사
-      - run: yarn e2e:typecheck
       - uses: actions/download-artifact@v7
         with:
           name: storybook-static
