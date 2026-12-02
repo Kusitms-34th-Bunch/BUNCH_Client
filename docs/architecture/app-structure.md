@@ -41,7 +41,7 @@
 - `src/routes`는 TanStack Router 파일 기반 route 정의와 route-level 설정만 담당한다.
 - `src/pages`는 화면을 조립하고, 사용자 행동 단위 로직은 `src/features`에 둔다.
 - 공용 UI는 `src/components`, API 호출은 `src/api`, 재사용 유틸리티는 `src/lib`에 둔다.
-- 서버 상태는 도메인 단위로 `src/api/<도메인>/` 폴더에 두고 feature에 두지 않는다(`docs/decisions/records/034-admin-queries-by-resource.md`, 2026-12-02 #676). 어드민은 여러 화면이 같은 서버 데이터(신고, 정지 대상)를 나란히 보는 구조라, 한 화면의 mutation이 다른 화면의 캐시도 갱신해야 하기 때문이다. 지금 도메인은 `reports`(신고), `suspensions`(정지 대상 회원·번치), `auth`(로그인), `spots`(번치 스팟)다. 도메인 폴더의 파일은 아래 다섯 종류로 나누고, 다른 이름의 파일도 화면·디자인 시스템은 import하지 않는다(ESLint 기본 검사).
+- 서버 상태는 도메인 단위로 `src/api/<도메인>/` 폴더에 두고 feature에 두지 않는다(`docs/decisions/records/034-admin-queries-by-resource.md`, 2026-12-02 #676). 어드민은 여러 화면이 같은 서버 데이터(신고, 정지 대상)를 나란히 보는 구조라, 한 화면의 mutation이 다른 화면의 캐시도 갱신해야 하기 때문이다. 지금 도메인은 `reports`(신고), `suspensions`(정지 대상 회원·번치), `auth`(로그인), `spots`(번치 스팟), `places`(장소 검색, 번들 위치와 같은 서비스)다. 도메인 폴더의 파일은 아래 다섯 종류로 나누고, 다른 이름의 파일도 화면·디자인 시스템은 import하지 않는다(ESLint 기본 검사).
   - `api.ts`: 요청 함수. React·TanStack Query와 무관하게 두어 API가 나오면 이 파일만 실제 요청으로 바꾼다. API 연결 전에는 같은 폴더의 가짜 요청(`fake*.ts`)을 다시 내보내고, 연결하면 `fake*.ts`를 지운다. 가짜 요청끼리 기대는 곳(신고 가짜 요청이 `suspensions/fakeBunches.ts`의 번치 ID 조회를 씀)과 `resetFake*`를 쓰는 테스트도 그때 함께 정리한다.
   - `types.ts`: 요청·응답 타입과 업무 오류(서버 계약). 여러 도메인이 함께 쓰는 값(신고 사유·처리 상태, 정지 정보 등)은 `src/api/types.ts`, 가짜 요청 공통 부품은 `src/api/fake.ts`에 둔다(2026-12-02 #661).
   - `keys.ts`: 그 도메인의 query key. 다른 도메인 캐시를 갱신할 때는 그 도메인의 `keys.ts`를 가져다 쓴다(예: 신고 처리 → 정지 대상, 정지 해제 → 신고 상세).
