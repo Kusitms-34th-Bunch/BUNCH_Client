@@ -1,0 +1,222 @@
+import { Button, LineAddLargeIcon, PageHeader, toast } from '@app/design-system';
+import { Dropdown, Tab, TabList } from '@app/design-system/admin';
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import type { SpotRow } from '@/api/spots/types';
+import { spotsQueryOptions, useSpotSearchCheck } from '@/api/spots/queries';
+import { Pagination } from '@/components/common/Pagination';
+import { SearchForm } from '@/components/common/SearchForm';
+import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { TEMPORARY_ERROR } from '@/lib/messages';
+import {
+  EMPTY_TAB_TEXT,
+  MIN_ROWS_PER_PAGE,
+  SPOT_FIELD_ITEMS,
+  SPOT_TAB_LABEL,
+  SPOT_TABS,
+  SPOT_FIELDS,
+} from '../model';
+import { toSpotsParams, type SpotsSearch } from '../search';
+import { SpotDrawer } from './detail/SpotDrawer';
+import { SpotsTable } from './SpotsTable';
+
+const routeApi = getRouteApi('/_admin/spots');
+
+const text = {
+  title: '번치 스팟 관리',
+  // Figma 헤더의 오타(BUNCH SOPT)는 기능명세 9.4.1대로 고침
+  description: '피드 번들 사이에 보이는 BUNCH SPOT 카드의 등록과 노출을 관리해요.',
+  tabs: '노출 상태',
+  field: '조회 조건',
+  searchLabel: '번치 스팟 검색',
+  searchPlaceholder: '장소명을 검색해주세요.',
+  register: '번치 스팟 등록',
+  sort: '정렬',
+  loading: '번치 스팟 목록을 불러오는 중',
+} as const;
+
+const SORT_ITEMS = [
+  { value: 'latest', label: '최신순' },
+  { value: 'oldest', label: '오래된순' },
+];
+
+const pick = <T extends string>(values: readonly T[], value: string | null): T | undefined =>
+  values.find((item) => item === value);
+
+/** 번치 스팟 관리 화면(기능명세 9.4.1~9.4.4): 노출 상태 탭·조회 조건·검색·정렬·표·페이지 */
+export function SpotsScreen() {
+  const search = routeApi.useSearch();
+  const navigate = routeApi.useNavigate();
+  // 한 페이지 행 수는 창 높이에 맞춰 계산, 재기 전에는 요청하지 않음(크기가 바뀌어 두 번 받지 않게)
+  const tableRef = useRef<HTMLDivElement>(null);
+  // 썸네일 행이라 글자 행보다 높음(다른 관리 목록은 글자 행)
+  const fittedRows = useFittingRowCount(tableRef, MIN_ROWS_PER_PAGE, MEDIA_ROW_HEIGHT);
+  const params = toSpotsParams(search, fittedRows ?? MIN_ROWS_PER_PAGE);
+  const { data, isError, isPlaceholderData } = useQuery({
+    ...spotsQueryOptions(params),
+    enabled: fittedRows !== null,
+  });
+  const checkSearch = useSpotSearchCheck();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  // 노출 중지로 연 행이 지금 탭 목록에서 빠지면 상세를 닫은 뒤 초점을 건수 요약으로
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (isError) toast(TEMPORARY_ERROR);
+  }, [isError]);
+
+  // 탭·조회 조건·검색·정렬을 바꾸면 1페이지로, 나머지 조건은 유지
+  const updateSearch = (patch: Partial<SpotsSearch>) =>
+    void navigate({ search: (prev) => ({ ...prev, ...patch }) });
+
+  // 창 크기가 바뀌어 행 수가 달라지면 보던 첫 행이 든 페이지로 옮겨 보던 위치 유지
+  const previousRowsRef = useRef(fittedRows);
+  useEffect(() => {
+    const previous = previousRowsRef.current;
+    previousRowsRef.current = fittedRows;
+    if (previous === null || fittedRows === null || previous === fittedRows) return;
+    const page = Math.floor(((params.page - 1) * previous) / fittedRows) + 1;
+    if (page === params.page) return;
+    void navigate({
+      search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
+      replace: true,
+    });
+  }, [fittedRows, navigate, params.page]);
+
+  // 범위를 넘는 페이지는 마지막 페이지로(받는 중에 보이는 이전 조건 목록의 페이지 수로는 판단하지 않음)
+  const pageCount = isPlaceholderData ? undefined : data?.pageCount;
+  useEffect(() => {
+    if (pageCount === undefined || params.page <= pageCount) return;
+    void navigate({
+      search: (prev) => ({ ...prev, page: pageCount > 1 ? pageCount : undefined }),
+      replace: true,
+    });
+  }, [navigate, pageCount, params.page]);
+
+  return (
+    <div className="gap-s12 flex flex-col">
+      <PageHeader title={text.title} description={text.description} className="p-0" />
+      <div className="gap-s16 flex flex-col">
+        <TabList
+          aria-label={text.tabs}
+          value={params.tab}
+          onValueChange={(value) => {
+            const tab = pick(SPOT_TABS, value);
+            if (!tab) return;
+            updateSearch({ tab: tab === 'all' ? undefined : tab, page: undefined });
+          }}
+        >
+          {SPOT_TABS.map((tab) => (
+            <Tab key={tab} value={tab} count={data?.tabCounts[tab]}>
+              {SPOT_TAB_LABEL[tab]}
+            </Tab>
+          ))}
+        </TabList>
+        <div className="gap-s10 flex flex-col">
+          {/* Figma 조회 줄(8377:126132): 조회 조건·검색창 16, 오른쪽 끝에 등록 버튼 */}
+          <div className="flex items-start justify-between">
+            <div className="gap-s8 flex items-start">
+              <Dropdown
+                aria-label={text.field}
+                items={SPOT_FIELD_ITEMS}
+                value={params.field}
+                onValueChange={(value) =>
+                  updateSearch({
+                    field: pick(SPOT_FIELDS, value),
+                    page: undefined,
+                  })
+                }
+                className="w-49.25"
+              />
+              <SearchForm
+                label={text.searchLabel}
+                placeholder={text.searchPlaceholder}
+                // URL 검색어(뒤로 가기 포함)·탭·조회 조건이 바뀌면 입력값·오류 문구를 URL 기준으로 다시 시작
+                resetKey={`${search.q ?? ''}|${params.tab}|${params.field}`}
+                initialKeyword={search.q ?? ''}
+                // 결과 유무는 모든 탭 합계 기준(다른 관리 목록과 같음)
+                checkResult={(keyword) => checkSearch({ ...params, q: keyword, page: 1 })}
+                onSearch={(keyword) => updateSearch({ q: keyword, page: undefined })}
+                // 반영한 검색어가 있을 때만 검색 전 조건으로(기능명세 9.4.3 상세 동작 4)
+                onClear={() => {
+                  if (search.q) updateSearch({ q: undefined, page: undefined });
+                }}
+              />
+            </div>
+            {/* 등록 화면은 #682에서 연결 */}
+            <Button leftIcon={<LineAddLargeIcon />} disabled>
+              {text.register}
+            </Button>
+          </div>
+          <div className="gap-s12 flex flex-col items-center">
+            <div className="gap-s6 flex w-full flex-col">
+              <div className="flex items-center justify-between">
+                {/* 조건을 바꿔 건수가 달라지면 읽힘 */}
+                <p
+                  ref={summaryRef}
+                  role="status"
+                  tabIndex={-1}
+                  className="gap-s4 text-text-secondary flex items-center outline-none"
+                >
+                  <span className="typography-body-3-semibold">전체</span>
+                  <span className="typography-body-4-regular">
+                    {data ? (
+                      `${data.total}개`
+                    ) : (
+                      <span className="sr-only">{isError ? TEMPORARY_ERROR : text.loading}</span>
+                    )}
+                  </span>
+                </p>
+                <Dropdown
+                  aria-label={text.sort}
+                  size="sm"
+                  items={SORT_ITEMS}
+                  value={params.sort}
+                  onValueChange={(value) =>
+                    updateSearch({
+                      sort: value === 'oldest' ? 'oldest' : undefined,
+                      page: undefined,
+                    })
+                  }
+                  className="w-43.75"
+                />
+              </div>
+              <div ref={tableRef}>
+                <SpotsTable
+                  rows={data?.items}
+                  skeletonRows={params.size}
+                  failed={isError}
+                  emptyText={EMPTY_TAB_TEXT[params.tab]}
+                  selectedId={drawerOpen ? selectedId : null}
+                  onSelect={(row: SpotRow) => {
+                    setSelectedId(row.id);
+                    setDrawerOpen(true);
+                  }}
+                />
+              </div>
+            </div>
+            {data && data.total > 0 ? (
+              <Pagination
+                page={Math.min(params.page, data.pageCount)}
+                pageCount={data.pageCount}
+                onPageChange={(page) => updateSearch({ page: page > 1 ? page : undefined })}
+              />
+            ) : null}
+          </div>
+        </div>
+      </div>
+      <SpotDrawer
+        spotId={selectedId}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        finalFocus={() =>
+          (selectedId !== null &&
+            tableRef.current?.querySelector<HTMLElement>(`[data-row-id="${selectedId}"]`)) ||
+          summaryRef.current
+        }
+      />
+    </div>
+  );
+}
