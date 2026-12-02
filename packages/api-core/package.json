@@ -27,7 +27,7 @@
     "@app/ts-config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
-    "globals": "^17.7.0",
+    "globals": "^17.14.0",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

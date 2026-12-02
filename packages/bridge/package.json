@@ -16,7 +16,7 @@
     "lint": "eslint . --cache --cache-strategy content"
   },
   "dependencies": {
-    "@webview-bridge/types": "^1.8.0",
+    "@webview-bridge/types": "^1.9.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -24,7 +24,7 @@
     "@app/ts-config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
-    "globals": "^17.13.0",
+    "globals": "^17.14.0",
     "typescript": "catalog:"
   }
 }
