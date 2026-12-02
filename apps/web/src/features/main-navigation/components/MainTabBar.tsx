@@ -43,6 +43,8 @@ const subscribeNone = () => () => {};
 
 // 지금 탭을 이 시간 안에 두 번 다시 누르면 두 번 누르기(번치 탭은 최근 번치로 전환)
 const DOUBLE_PRESS_MS = 300;
+// iOS 시스템 탭 바 판정 여유(CI 시뮬레이터는 XCTest 탭 처리로 두 누름이 400~520ms 간격, docs/workflows/mobile-e2e.md)
+const NATIVE_DOUBLE_PRESS_MS = 500;
 // 지금 탭을 이만큼 누르고 있으면 꾹 누르기(번치 탭은 전환 시트, iOS 기본 길게 누르기 시간). 손가락이 많이 움직이면 취소
 const LONG_PRESS_MS = 500;
 // 막대 끌기(탭 사이 훑기)가 시작되는 거리와 같게: 끌기가 포인터를 가져가기 전에 꾹 누르기를 끝냄
@@ -64,22 +66,24 @@ export function MainTabBar() {
   const [usesNativeBar, setUsesNativeBar] = useState<boolean | null>(null);
   // 지금 탭 다시 누르기: 맨 위로, 짧은 간격의 두 번째면 그 탭 화면에 두 번 누르기를 알림(웹 막대·iOS 시스템 탭 바 공통)
   const lastReselect = useRef<{ tab: string; at: number }>(undefined);
-  const reselect = usePreservedCallback((tab: string, countable = true) => {
-    scrollPageToTop();
-    // 키보드 클릭(Enter 누르고 있으면 반복)은 세지 않음: 키보드 사용자는 헤더 번치 이름으로 전환
-    if (!countable) {
-      lastReselect.current = undefined;
-      return;
-    }
-    const now = performance.now();
-    const last = lastReselect.current;
-    if (last?.tab === tab && now - last.at < DOUBLE_PRESS_MS) {
-      lastReselect.current = undefined;
-      emitMainTabGesture({ tab, kind: 'doublePress' });
-    } else {
-      lastReselect.current = { tab, at: now };
-    }
-  });
+  const reselect = usePreservedCallback(
+    (tab: string, countable = true, windowMs = DOUBLE_PRESS_MS) => {
+      scrollPageToTop();
+      // 키보드 클릭(Enter 누르고 있으면 반복)은 세지 않음: 키보드 사용자는 헤더 번치 이름으로 전환
+      if (!countable) {
+        lastReselect.current = undefined;
+        return;
+      }
+      const now = performance.now();
+      const last = lastReselect.current;
+      if (last?.tab === tab && now - last.at < windowMs) {
+        lastReselect.current = undefined;
+        emitMainTabGesture({ tab, kind: 'doublePress' });
+      } else {
+        lastReselect.current = { tab, at: now };
+      }
+    },
+  );
 
   useEffect(() => {
     if (!inShell) return;
@@ -118,7 +122,8 @@ export function MainTabBar() {
   useEffect(() => {
     if (!inShell) return;
     return appBridge.addEventListener('nativeTabReselect', (event) => {
-      if (event.tab === selectedId && document.visibilityState === 'visible') reselect(event.tab);
+      if (event.tab === selectedId && document.visibilityState === 'visible')
+        reselect(event.tab, true, NATIVE_DOUBLE_PRESS_MS);
     });
   }, [inShell, selectedId, reselect]);
 
