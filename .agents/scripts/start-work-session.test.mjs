@@ -70,7 +70,7 @@ function fakeLaunch(events, exitCode = 0) {
       ]);
       assert.equal(options.shell, false);
       assert.equal('NODE_OPTIONS' in options.env, false);
-      assert.equal('PROJECT_CWD' in options.env, false);
+      assert.equal('INIT_CWD' in options.env, false);
       process.nextTick(() => {
         for (const event of events) child.stdout.write(`${JSON.stringify(event)}\n`);
         child.stdout.end();
@@ -189,26 +189,26 @@ test('Claude 명령은 비대화형 stream-json과 확인된 권한 옵션만 �
   assert.doesNotMatch(joined, /dangerously|bypassPermissions|skip-permissions/);
   const tools = args.slice(args.indexOf('--allowedTools') + 1);
   assert.deepEqual(tools, [
-    'Bash(yarn verify)',
-    'Bash(yarn test)',
-    'Bash(yarn test *)',
-    'Bash(yarn lint)',
-    'Bash(yarn typecheck)',
-    'Bash(yarn build)',
-    'Bash(yarn format:check)',
-    'Bash(yarn check:suspicious)',
-    'Bash(yarn check:generated)',
-    'Bash(yarn check:catalog)',
-    'Bash(yarn check:agent-docs)',
-    'Bash(yarn check:boundaries)',
+    'Bash(pnpm verify)',
+    'Bash(pnpm test)',
+    'Bash(pnpm test *)',
+    'Bash(pnpm lint)',
+    'Bash(pnpm typecheck)',
+    'Bash(pnpm build)',
+    'Bash(pnpm format:check)',
+    'Bash(pnpm check:suspicious)',
+    'Bash(pnpm check:generated)',
+    'Bash(pnpm check:catalog)',
+    'Bash(pnpm check:agent-docs)',
+    'Bash(pnpm check:boundaries)',
   ]);
   // 접두사 허용은 공백을 둔 `<명령> *` 형태만, 공백 없는 `*`는 이름이 비슷한 다른 명령까지 허용
   assert.ok(tools.every((tool) => !tool.includes('*') || / \*\)$/.test(tool)));
   assert.ok(tools.every((tool) => !/dlx|format\)|lint \*/.test(tool)));
 });
 
-test('자식 프로세스에는 호출 폴더의 Yarn 실행 정보를 넘기지 않는다', async () => {
-  const keys = ['NODE_OPTIONS', 'NODE_PATH', 'PROJECT_CWD', 'INIT_CWD', 'BERRY_BIN_FOLDER'];
+test('자식 프로세스에는 호출 폴더의 패키지 매니저 실행 정보를 넘기지 않는다', async () => {
+  const keys = ['NODE_OPTIONS', 'NODE_PATH', 'INIT_CWD'];
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   for (const key of keys) process.env[key] = '/tmp/caller';
   try {

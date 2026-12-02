@@ -32,7 +32,7 @@ const failures = [];
 
 const run = (label, args, cwd) => {
   try {
-    execFileSync('yarn', args, {
+    execFileSync('pnpm', args, {
       cwd,
       encoding: 'utf8',
       timeout: 30_000,
@@ -47,11 +47,11 @@ const run = (label, args, cwd) => {
   }
 };
 
-run('eslint', ['eslint', '--quiet', relativeFilePath], workspaceDir);
+run('eslint', ['exec', 'eslint', '--quiet', relativeFilePath], workspaceDir);
 
 // Tailwind 표준 클래스 검사(편집기 suggestCanonicalClasses와 같은 판정, 대상 밖 파일은 스크립트가 제외)
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-run('tailwind', ['workspace', '@app/design-system', 'check:tailwind', absFilePath], repoRoot);
+run('tailwind', ['--filter', '@app/design-system', 'run', 'check:tailwind', absFilePath], repoRoot);
 
 // 편집은 이미 끝났으므로 되돌리지 않고, 두 도구가 함께 지원하는 decision·reason으로 고칠 내용을 전달
 if (failures.length > 0) {

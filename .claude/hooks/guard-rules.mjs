@@ -53,16 +53,10 @@ if (isCommentCheckableFile && !isGeneratedFile && !isGeneratedContent) {
   }
 }
 
-// apps/mobile-shell은 Expo/Metro가 Yarn PnP를 지원하지 않아 pnpm을 쓰는 예외.
-// docs/architecture/mobile-shell.md, docs/decisions/records/003-mobile-shell-pnpm-exception.md 참고.
-// 명령에 경로가 있거나 작업 위치(hook 입력의 cwd, Claude Code·Codex 공통)가 쉘 폴더면 예외
-// ponytail: 쉘 폴더에서 `cd ../web && pnpm` 같은 우회는 못 막음, 방어의 한 겹이라 CI·리뷰가 최종 관문
-const inMobileShell = /\/apps\/mobile-shell(\/|$)/.test(payload.cwd ?? '');
-const targetsMobileShell = inMobileShell || /apps\/mobile-shell/.test(content);
-
-if (toolName === 'Bash' && !targetsMobileShell && /(^|\s)(npm|pnpm|npx)\s/.test(content)) {
+// 저장소 전체(웹·패키지·모바일 쉘)가 pnpm 하나를 씀(docs/decisions 참고). 다른 패키지 매니저 명령은 lockfile을 어긋나게 해 막음
+if (toolName === 'Bash' && /(^|[\s;&|(])(npm|npx|yarn)\s/.test(content)) {
   deny(
-    '이 프로젝트는 Yarn 4 PnP만 사용합니다. npm, pnpm, npx 대신 yarn을 사용하세요(단, apps/mobile-shell은 예외).',
+    '이 프로젝트는 pnpm만 사용합니다. npm, npx, yarn 대신 pnpm을 사용하세요(`pnpm --filter <패키지> <스크립트>`, `pnpm exec`, `pnpm dlx`).',
   );
 }
 
