@@ -87,6 +87,8 @@ export const PHOTO_BOX_MESSAGES = {
   // 사진함 상단 업로드 상태 줄(Figma 사진함_02 Upload Status) 「{번치 이름}에 N장 업로드 중..」의 번치 이름 뒤 부분
   // 번치 이름이 길면 이름만 줄이려고 나눠 둠. 완료 문구는 결과 토스트 문구를 그대로 씀
   uploadStatusTitleSuffix: (total: number) => `에 ${total}장 업로드 중..`,
+  // 선택기를 연 뒤 장수를 아직 모를 때(#669, Figma에 없는 상태라 디자이너 확인 필요)
+  uploadStatusPreparingSuffix: '에 올릴 사진을 준비하는 중..',
   uploadStatusBundleHint: '번들을 업로드해보세요.',
   cameraPermissionTitle: '권한 설정이 필요해요',
   cameraPermissionDescription:
