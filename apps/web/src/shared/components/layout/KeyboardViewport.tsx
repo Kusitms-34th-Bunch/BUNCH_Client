@@ -21,6 +21,9 @@ const SPACER = '[data-app-frame] > [data-safe-area-bottom]';
 const MAINS = '[data-app-frame] main';
 // 쉘 알림과 보이는 높이가 이만큼 안쪽으로 다르면 같은 목표로 보고 처음부터 다시 움직이지 않음
 const SAME_TARGET_PX = 2;
+// 초점 직후 iOS가 본문을 한 번에 옮기는 스크롤로 보는 크기·시간(부드러운 스크롤의 한 프레임 이동보다 큼)
+const NATIVE_JUMP_PX = 24;
+const NATIVE_JUMP_WAIT_MS = 300;
 const FOLLOW_CURVE = [0.2, 0.8, 0.2, 1] as const;
 const followEase = cubicBezierEasing(FOLLOW_CURVE);
 const FOLLOW_EASING = `cubic-bezier(${FOLLOW_CURVE.join(', ')})`;
@@ -30,8 +33,9 @@ const reducedMotion = () =>
 /**
  * 본문(main)만 스크롤해 초점 입력란을 보이게(scrollIntoView는 문서까지 스크롤해 다시 밀림)
  * `shrink`: 곧 줄어들 본문 아래 경계(앱 틀 높이를 끝에 줄이는 열림에서 시작할 때 미리 맞춤)
+ * `smooth`: 열린 채 입력란을 옮기거나 키보드 높이만 바뀔 때 부드럽게(한 번에 옮기면 툭 튐, #678). 열림과 함께 미리 맞출 때는 즉시
  */
-const revealFocused = (shrink = 0) => {
+const revealFocused = (shrink = 0, smooth = true) => {
   // 확대해 읽는 중에는 시점을 입력란으로 되돌리지 않음
   if (window.visualViewport && window.visualViewport.scale > 1.01) return;
   const active = document.activeElement;
@@ -41,8 +45,15 @@ const revealFocused = (shrink = 0) => {
   const box = main.getBoundingClientRect();
   const bottom = box.bottom - shrink;
   const rect = active.getBoundingClientRect();
-  if (rect.bottom > bottom) main.scrollTop += rect.bottom - bottom + REVEAL_MARGIN;
-  else if (rect.top < box.top) main.scrollTop -= box.top - rect.top + REVEAL_MARGIN;
+  let delta = 0;
+  if (rect.bottom > bottom) delta = rect.bottom - bottom + REVEAL_MARGIN;
+  else if (rect.top < box.top) delta = -(box.top - rect.top + REVEAL_MARGIN);
+  if (delta === 0) return;
+  // 지금 위치 기준 절대 목표라 부드럽게 움직이는 도중 다시 불려도 겹쳐 더하지 않음
+  const top = main.scrollTop + delta;
+  if (smooth && !reducedMotion() && typeof main.scrollTo === 'function') {
+    main.scrollTo({ top, behavior: 'smooth' });
+  } else main.scrollTop = top;
 };
 
 /**
@@ -56,6 +67,8 @@ export function KeyboardViewport() {
     if (!viewport) return;
     const root = document.documentElement;
     let frame = 0;
+    // 입력란을 옮긴 직후 iOS가 본문을 한 번에 옮기는지 지켜보는 중(onScroll)
+    let jump: { main: HTMLElement; last: number; until: number } | null = null;
     // 앱 틀에 넣은 높이(null이면 100dvh)
     let committed: number | null = null;
     let heightFrame = 0;
@@ -120,6 +133,8 @@ export function KeyboardViewport() {
       if (heading === target) return;
       if (heading != null && target != null && Math.abs(heading - target) < SAME_TARGET_PX) return;
       heading = target;
+      // 키보드 높이가 바뀌기 시작하면 위치는 아래 처리(붙잡기·미리 맞추기)가 맡아 iOS 이동 감시를 끝냄
+      jump = null;
       cancelAnimationFrame(heightFrame);
       const spacer = document.querySelector(SPACER);
       const before = spacer?.getBoundingClientRect().top ?? 0;
@@ -132,6 +147,14 @@ export function KeyboardViewport() {
             main,
             top: main.scrollTop,
           }));
+      // 늘어날 때 본문 스크롤이 남은 내용 높이에 맞춰 바로 잘리면 내용이 한 프레임에 툭 내려옴(#653)
+      // 표식·여백을 바꾸기 전에 재야 그사이 잘린 만큼도 붙잡음(닫힐 때 첫 프레임 약 15px 내려감, #678 실기기 녹화)
+      const scrolled = grow
+        ? [...document.querySelectorAll<HTMLElement>(MAINS)].map((main) => ({
+            main,
+            top: main.scrollTop,
+          }))
+        : [];
       land();
       if (target === null) root.removeAttribute('data-keyboard-open');
       else root.setAttribute('data-keyboard-open', '');
@@ -141,13 +164,6 @@ export function KeyboardViewport() {
         addRoom(main, cut);
         main.scrollTop = top;
       }
-      // 늘어날 때 본문 스크롤이 남은 내용 높이에 맞춰 바로 잘리면 내용이 한 프레임에 툭 내려옴(#653)
-      const scrolled = grow
-        ? [...document.querySelectorAll<HTMLElement>(MAINS)].map((main) => ({
-            main,
-            top: main.scrollTop,
-          }))
-        : [];
       if (grow) commit(target);
       const end = grow ? 0 : target - (committed ?? window.innerHeight);
       const start = before - (spacer?.getBoundingClientRect().top ?? 0);
@@ -167,7 +183,7 @@ export function KeyboardViewport() {
       // 본문이 아직 줄지 않아 스크롤할 범위가 없을 수 있어 그만큼 아래 여백을 먼저 늘림
       if (!grow) {
         makeRoom(-end);
-        revealFocused(-end);
+        revealFocused(-end, false);
       }
       // 지원하면 Web Animations(합성 단계에서 재생해 매 프레임 JS로 옮길 때의 끊김이 없음), 없으면 매 프레임 직접 옮김
       if (lifted.every((element) => typeof element.animate === 'function')) {
@@ -270,9 +286,30 @@ export function KeyboardViewport() {
         if (nativeOpen === false) nativeOpen = undefined;
       }
       if (!root.hasAttribute('data-keyboard-open')) return;
+      const main = target instanceof Element ? target.closest('main') : null;
+      if (main && !reducedMotion()) {
+        jump = { main, last: main.scrollTop, until: performance.now() + NATIVE_JUMP_WAIT_MS };
+      }
       cancelAnimationFrame(frame);
       // rAF가 넘기는 시각을 축소량으로 받지 않게 감쌈
       frame = requestAnimationFrame(() => revealFocused());
+    };
+    // 키보드가 열린 채 입력란을 옮기면 iOS가 그 입력란을 보이려고 본문을 한 프레임에 크게 옮김(scroll-behavior도 따르지 않음, #678 실기기 기록)
+    // 그리기 전 스크롤 이벤트에서 직전 위치로 되돌리고 부드럽게 옮김(한 번만). 이벤트 사이 변화량만 봐 부드러운 스크롤·손가락 스크롤은 지나감
+    const onScroll = (event: Event) => {
+      if (!jump || event.target !== jump.main) return;
+      const { main, last, until } = jump;
+      if (performance.now() > until) {
+        jump = null;
+        return;
+      }
+      const to = main.scrollTop;
+      jump.last = to;
+      if (Math.abs(to - last) < NATIVE_JUMP_PX) return;
+      jump = null;
+      main.scrollTop = last;
+      if (typeof main.scrollTo === 'function') main.scrollTo({ top: to, behavior: 'smooth' });
+      else main.scrollTop = to;
     };
     // iOS 쉘은 키보드가 움직이기 직전 덮는 높이·시간을 알려 줌(늦게 오는 보이는 높이 대신 이 값으로 같은 시간에 시작)
     // 쓸어 닫기처럼 초점이 그대로인 닫힘도 잡음. 이전 쉘·브라우저는 알림이 없어 보이는 높이·초점으로 맞춤
@@ -304,6 +341,8 @@ export function KeyboardViewport() {
     viewport.addEventListener('scroll', sync);
     document.addEventListener('focusout', onFocusOut);
     document.addEventListener('focusin', onFocusIn);
+    // 본문 스크롤은 버블링되지 않아 캡처로 받음
+    document.addEventListener('scroll', onScroll, true);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('pageshow', resync);
     return () => {
@@ -314,6 +353,7 @@ export function KeyboardViewport() {
       viewport.removeEventListener('scroll', sync);
       document.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('scroll', onScroll, true);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('pageshow', resync);
       root.style.removeProperty(HEIGHT_VAR);
