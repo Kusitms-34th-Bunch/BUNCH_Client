@@ -58,7 +58,6 @@ export const Playground: Story = {
   render: (args) => <PlaygroundDialog {...args} />,
 };
 
-// 모달 바깥 Sonner 접근 제한 재현용
 /** 확인이 warning(빨강)이면 취소는 tertiary(흰 바탕·테두리) 짝(어드민 노출 중지 Figma 8377:126554) */
 export const WarningConfirm: Story = {
   render: () => (
@@ -78,6 +77,7 @@ export const WarningConfirm: Story = {
   ),
 };
 
+// 모달 바깥 Sonner 접근 제한 재현용
 export const ToastWhileOpen: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: () => (
