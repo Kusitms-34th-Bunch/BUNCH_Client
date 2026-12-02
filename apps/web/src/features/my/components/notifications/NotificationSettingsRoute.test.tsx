@@ -35,6 +35,9 @@ vi.mock('../../hooks/useDeviceNotificationPermission', () => ({
   }),
 }));
 
+const haptic = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/lib/native/haptic', () => ({ playHaptic: haptic }));
+
 const ALL_KEYS: readonly string[] = PUSH_PREFERENCE_CATEGORIES;
 
 /** 응답 시점을 test가 정하는 대기(시간 지연에 기대지 않고 순서를 결정적으로 만듦) */
@@ -148,6 +151,21 @@ describe('NotificationSettingsRoute', () => {
     // 다른 종류와 전체는 그대로
     expect(toggle('번들 소식').checked).toBe(true);
     expect(toggle('앱 푸시 알림').checked).toBe(true);
+  });
+
+  it('토글을 켜고 끌 때마다 가벼운 햅틱을 울리고, 저장 실패로 되돌아갈 때는 울리지 않는다', async () => {
+    useServer({}, { failPatch: true });
+    renderRoute();
+    await ready();
+
+    await userEvent.click(toggle('팔로우'));
+    expect(haptic).toHaveBeenCalledExactlyOnceWith('tap');
+    // 저장 실패로 켜짐으로 되돌아온 뒤에도 추가 햅틱 없음
+    await waitFor(() => expect(toggle('팔로우').checked).toBe(true));
+    expect(haptic).toHaveBeenCalledOnce();
+
+    await userEvent.click(toggle('앱 푸시 알림'));
+    expect(haptic).toHaveBeenCalledTimes(2);
   });
 
   it('앱 푸시 전체 토글은 enabled만 저장하고 종류별 값은 지우지 않는다', async () => {
