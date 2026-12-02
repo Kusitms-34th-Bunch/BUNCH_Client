@@ -1,5 +1,4 @@
-import type { ZodType } from 'zod';
-import { ApiError, parseOrThrow } from '@app/api-core';
+import { ApiError } from '@app/api-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getPendingReportCount,
@@ -10,22 +9,42 @@ import {
 } from './api';
 import { AutoClosedError, type ReportsParams } from './types';
 
-// 요청만 흉내 내고 스키마 검사는 실제로 거침(서버 응답 계약 검사와 화면 타입 변환을 함께 확인)
-type Call = { path: string; options?: { searchParams?: unknown; json?: unknown; method?: string } };
+// HTTP 경계(fetch)만 흉내 냄. 실제 요청 도구가 envelope 해제·스키마 검사·오류 변환을 거침
+// respond(경로)는 성공 data를 돌려주거나, ApiError를 던지면 그 상태·코드의 실패 envelope로 응답
+type Call = {
+  path: string;
+  options: { searchParams: Record<string, string>; method: string; json?: unknown };
+};
+const API_PREFIX = '/api/';
 const calls: Call[] = [];
-const respond = vi.hoisted(() => vi.fn<(path: string, options?: unknown) => unknown>());
-vi.mock('../http', () => ({
-  requestData: async (
-    path: string,
-    schema: ZodType,
-    context: string,
-    options?: Call['options'],
-  ) => {
-    calls.push({ path, ...(options ? { options } : {}) });
-    const body = await respond(path, options);
-    return parseOrThrow(schema, body, context);
-  },
-}));
+const respond = vi.hoisted(() => vi.fn<(path: string) => unknown>());
+vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+  const request = input instanceof Request ? input : new Request(input, init);
+  const url = new URL(request.url);
+  const body = await request.text();
+  calls.push({
+    path: url.pathname.slice(API_PREFIX.length),
+    options: {
+      searchParams: Object.fromEntries(url.searchParams),
+      method: request.method.toLowerCase(),
+      ...(body ? { json: JSON.parse(body) as unknown } : {}),
+    },
+  });
+  try {
+    const data = await respond(url.pathname.slice(API_PREFIX.length));
+    return Response.json({ success: true, data, error: null });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return Response.json(
+      {
+        success: false,
+        data: null,
+        error: { code: error.code, message: error.message, detail: null },
+      },
+      { status: error.status ?? 500 },
+    );
+  }
+});
 
 afterEach(() => {
   calls.length = 0;
@@ -70,16 +89,16 @@ describe('getReports', () => {
       query: '야르렁',
       result: 'HIDDEN',
       sort: 'OLDEST',
-      page: 2,
-      size: 8,
+      page: '2',
+      size: '8',
     });
 
     await getReports({ ...PARAMS, tab: 'received', target: 'all', reason: 'all', q: '' });
     expect(calls[1]?.options?.searchParams).toEqual({
       status: 'RECEIVED',
       sort: 'OLDEST',
-      page: 2,
-      size: 8,
+      page: '2',
+      size: '8',
     });
   });
 
@@ -295,7 +314,10 @@ describe('processReport', () => {
         bunch: { name: '광고번치24', createdAt: '2026-01-01T00:00:00Z' },
       };
     });
-    await expect(processReport('1029', { action: 'dismiss', memo: '' })).rejects.toBe(conflict);
+    await expect(processReport('1029', { action: 'dismiss', memo: '' })).rejects.toMatchObject({
+      status: 409,
+      code: 'ADMIN_002',
+    });
   });
 
   it('사유를 찾으려고 다시 받다가 실패하면 원래 409를 던진다', async () => {
@@ -303,7 +325,10 @@ describe('processReport', () => {
       if (path.endsWith('/actions')) throw conflict;
       throw new ApiError({ message: '서버 오류', category: 'server', status: 500 });
     });
-    await expect(processReport('1029', { action: 'hide', memo: '' })).rejects.toBe(conflict);
+    await expect(processReport('1029', { action: 'hide', memo: '' })).rejects.toMatchObject({
+      status: 409,
+      code: 'ADMIN_002',
+    });
   });
 });
 
