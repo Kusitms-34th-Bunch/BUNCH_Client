@@ -63,7 +63,7 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
 | `visual-phone`     | 가짜 서버 웹의 피드·사진함·사진 상세와 날짜 바꾸기 시트·번치 홈·인트로·가이드·로그인 | 393×852              |
 | `visual-tablet`    | 위와 같은 화면                                                                       | 1032×1376(iPad 세로) |
 
-- 엔진은 chromium 하나다. 터치 기기로 띄워 `tablet:` 변형이 켜지고, 동작 줄이기·`ko-KR`·`Asia/Seoul`로 고정한다. 화면 spec은 시각을 2026-12-01 12:00(KST)로 고정하고, 보이는 사진·글꼴을 받은 뒤 찍으며, 재생 중인 영상은 가린다(`e2e/visual/stabilize.ts`).
+- 엔진은 chromium 하나다. 터치 기기로 띄워 `tablet:` 변형이 켜지고, 동작 줄이기·`ko-KR`·`Asia/Seoul`로 고정한다. 화면 spec은 시각을 2026-12-01 12:00(KST)로 고정하고, 보이는 사진·글꼴을 받은 뒤 찍으며(불러오지 못해 컴포넌트가 `data-failed`로 숨긴 사진은 기다리지 않음), 재생 중인 영상은 가린다(`e2e/visual/stabilize.ts`).
 - 허용 차이는 픽셀의 0.1%(`maxDiffPixelRatio`)이고, 시각 비교는 재시도하지 않는다. 다시 찍어 통과하면 흔들리는 화면을 숨기기 때문이다.
 - 시간·무작위로 그림이 바뀌는 스토리는 스토리 `tags`에 `skip-visual`을 넣어 뺀다.
 - 기준 이미지는 `e2e/visual/__screenshots__/{OS}/{프로젝트}/`에 둔다. 글꼴 렌더링이 OS마다 달라 CI와 같은 `linux`만 커밋한다(`.gitignore`). 맥에서 돌리면 `darwin` 기준이 따로 생겨 로컬 비교에만 쓴다.

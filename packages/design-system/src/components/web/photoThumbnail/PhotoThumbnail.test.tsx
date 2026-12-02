@@ -109,4 +109,15 @@ describe('PhotoThumbnail', () => {
     fireEvent.error(container.querySelector('img') as HTMLImageElement);
     expect(onImageError).toHaveBeenCalledTimes(1);
   });
+
+  it('불러오지 못한 사진은 숨겨 깨진 이미지 표시를 보이지 않고, 주소가 바뀌면 다시 보인다', () => {
+    const { container, rerender } = render(<PhotoThumbnail src="expired.jpg" alt="사진" />);
+    const image = container.querySelector('img') as HTMLImageElement;
+    fireEvent.error(image);
+    expect(image.hasAttribute('data-failed')).toBe(true);
+    expect(image.className).toContain('data-failed:opacity-0');
+
+    rerender(<PhotoThumbnail src="renewed.jpg" alt="사진" />);
+    expect(image.hasAttribute('data-failed')).toBe(false);
+  });
 });

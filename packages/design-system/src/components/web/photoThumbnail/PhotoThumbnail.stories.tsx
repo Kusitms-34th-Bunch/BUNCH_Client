@@ -20,6 +20,16 @@ export const Default: Story = {};
 
 export const SelectionMode: Story = { args: { selectionMode: true } };
 
+// 오른쪽은 불러오지 못한 사진(깨진 데이터 주소): 깨진 이미지 표시 대신 빈 칸(대신 보일 모양은 호출하는 쪽이 정함, #666)
+export const LoadFailed: Story = {
+  render: (args) => (
+    <div className="gap-s8 flex">
+      <PhotoThumbnail {...args} />
+      <PhotoThumbnail {...args} src="data:image/png;base64,AAAA" className="bg-surface-secondary" />
+    </div>
+  ),
+};
+
 export const Selected: Story = {
   args: { selectionMode: true, selected: true, selectionOrder: 1 },
 };

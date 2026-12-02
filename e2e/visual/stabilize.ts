@@ -18,7 +18,10 @@ export const waitForStillScreen = async (page: Page) => {
         const { top, bottom, width, height } = image.getBoundingClientRect();
         return width > 0 && height > 0 && bottom > 0 && top < innerHeight;
       })
-      .every((image) => image.complete && image.naturalWidth > 0),
+      // 불러오지 못한 사진은 컴포넌트가 data-failed로 표시해 숨김(실패 상태 스토리, #666)
+      .every(
+        (image) => image.complete && (image.naturalWidth > 0 || image.dataset.failed !== undefined),
+      ),
   );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 };

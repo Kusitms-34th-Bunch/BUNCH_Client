@@ -20,9 +20,11 @@ import {
 } from '../../hooks/useOpenBundle';
 import { useOpenDraft } from '../../hooks/useOpenDraft';
 import { useServerBunchHome } from '../../hooks/useServerBunchHome';
+import { recentBunchIdOf } from '../../lib/bunchSwitch';
 import {
   bunchAccessNoticeQueryOptions,
   useDeleteBunchNoticeMutation,
+  usePrefetchBunchHome,
   useRefreshBunchHomeLists,
   useRefreshCurrentBunch,
   useSwitchBunchMutation,
@@ -178,6 +180,10 @@ export function BunchHome({
   const prefetchMemberships = usePrefetchMemberships();
   const prefetchLists = usePrefetchMyBunchLists();
   const readyBunchId = notReady ? undefined : profile?.bunch?.id;
+  // 번치 탭 두 번 누르기로 갈 번치를 미리 받아 전환하자마자 그려지게 함
+  const recentBunchId =
+    server.kind === 'ready' ? recentBunchIdOf(server.bunches, server.current.id) : undefined;
+  usePrefetchBunchHome(recentBunchId);
   useEffect(() => {
     if (!readyBunchId) return;
     prefetchMemberships(readyBunchId);
@@ -252,6 +258,7 @@ export function BunchHome({
         initialTab={initialTab}
         completedMore={server.kind === 'ready' ? server.completedMore : undefined}
         bundlesLoading={server.kind === 'ready' && server.bundlesLoading}
+        recentBunchId={recentBunchId}
         // 멤버가 2명 미만이면 번들 만들기로 들어가지 않고 초대 안내, 초안이 이미 10개면 토스트(기능명세 4.1.1 상세 동작 1)
         onCreateBundle={() =>
           creatingBundle.current

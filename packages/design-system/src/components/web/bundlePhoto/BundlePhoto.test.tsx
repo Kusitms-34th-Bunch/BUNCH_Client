@@ -80,6 +80,20 @@ describe('BundlePhoto', () => {
     expect(second.style.backgroundImage).toBe('');
   });
 
+  it('불러오지 못한 사진만 숨겨 칸 바탕을 보이고, 새 주소를 받으면 다시 보인다', () => {
+    const { container, rerender } = render(
+      <BundlePhoto variant="detail" photos={[{ src: 'expired.jpg' }, { src: 'b.jpg' }]} />,
+    );
+    const [first, second] = container.querySelectorAll('img');
+    fireEvent.error(first!);
+    expect(first!.hasAttribute('data-failed')).toBe(true);
+    expect(first!.className).toContain('data-failed:opacity-0');
+    expect(second!.hasAttribute('data-failed')).toBe(false);
+
+    rerender(<BundlePhoto variant="detail" photos={[{ src: 'renewed.jpg' }, { src: 'b.jpg' }]} />);
+    expect(container.querySelector('img')!.hasAttribute('data-failed')).toBe(false);
+  });
+
   it('공유 요소 키는 thumbnail이면 카드 전체, detail이면 첫 사진에만 붙는다', () => {
     const { container, rerender } = render(
       <BundlePhoto photos={photos} heroKey="bundle-photo-1" />,

@@ -54,3 +54,8 @@ export const Picked: Story = {
 
 /** 사진 1장이면 순번 없음 */
 export const SinglePhoto: Story = { args: { variant: 'detail', photos: photos.slice(0, 1) } };
+
+// 첫 사진을 불러오지 못함(깨진 데이터 주소): 깨진 이미지 표시 대신 칸 바탕(#666)
+export const LoadFailed: Story = {
+  args: { variant: 'detail', photos: [{ src: 'data:image/png;base64,AAAA' }, ...photos.slice(1)] },
+};
