@@ -25,6 +25,10 @@
 
 admin은 Vite `strictPort`를 사용한다. E2E는 같은 `5173` 포트를 사용한다.
 
+web 개발 서버와 운영 빌드는 Turbopack이다. React DevTools MCP로 렌더를 확인할 때만 `pnpm --filter @app/web dev:mcp`(webpack 개발 서버)를 띄운다(`docs/agent/react-devtools-mcp.md`, 결정 기록 038).
+
+에디터(VS Code)는 `.vscode/extensions.json`의 추천 확장을 쓴다. oxc 확장이 포맷(oxfmt)을 맡고, 저장할 때 `source.fixAll.oxc`로 고칠 수 있는 lint 문제를 고치도록 설정돼 있다. 에디터에서 oxlint 진단이 뜨는지는 아직 확인하지 않았다(#684). 확실한 판정은 `pnpm lint`와 커밋 때 `lint-staged`가 낸다. TypeScript는 저장소의 TS 6(`node_modules/typescript/lib`)을 쓴다(타입 검사 CLI만 TS 7, 결정 기록 036).
+
 모바일 쉘은 웹 서버(`3000`)와 Metro(`8081`)를 함께 사용한다.
 최초 빌드·시뮬레이터·실기기·Expo Go 실행은 [모바일 앱 실행과 테스트](./mobile-testing.md)를 따른다.
 
