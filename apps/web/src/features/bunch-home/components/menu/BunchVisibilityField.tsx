@@ -1,5 +1,4 @@
-import { cn } from '@app/design-system';
-import { DescriptionRadioCard } from '@app/design-system';
+import { cn, DescriptionRadioCard } from '@app/design-system';
 import { BUNCH_HOME_MESSAGES } from '../../constants/messages';
 
 type BunchVisibilityFieldProps = {
