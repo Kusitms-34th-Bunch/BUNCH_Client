@@ -19,7 +19,7 @@
 ## Public API
 
 - 공통: `title`(필수), native `<article>` 속성.
-- 기본: `imageSrc`(필수)·`imageAlt`, `logoSrc`, `badge`(기본 「BUNCH SPOT」), `tagline`(필수), `description`, `location`, `tags`, `picked`·`onPick`, `onMore`·`moreLabel`, `titleAs`(기본 `h3`).
+- 기본: `imageSrc`(없으면 사진 없는 빈 카드, 2026-12-02 #682)·`imageAlt`, `logoSrc`, `badge`(기본 「BUNCH SPOT」), `tagline`(필수), `description`, `location`, `tags`, `picked`·`onPick`, `onMore`·`moreLabel`, `titleAs`(기본 `h3`).
 - 숨김: `state="hidden"`, `hiddenLabel`.
 
 ## 접근성
@@ -36,6 +36,8 @@
 ## Styling과 의존성
 
 - 사진을 받기 전이나 받지 못했을 때도 흰 글자가 보이게 카드 바탕은 `surface-inversed`(어두운 회색)다(Figma에 없음).
+- `imageSrc`가 없으면 어드민 등록 미리보기의 빈 카드(Figma `9023:71570`)처럼 바탕 `surface-tertiary`에 옅은 그라데이션(위 22%→0, 아래 50%→0)을 쓴다. 사진 자리 안내(아이콘·「사진을 올리면 여기에 보여요」)는 Figma에서도 카드 밖 요소라 화면이 겹쳐 그린다.
+- 소개와 위치는 위아래 두 줄(간격 4, Figma `Meta` 세로 배치), 위치 아이콘은 `icon-quaternary`(Figma `Icon / Location` #BCBEC2, 묶음 투명도 80 안). 2026-12-02 #682에서 Figma 대조로 바로잡음.
 - 그라데이션은 Figma 값을 그대로 썼다(위 검정 35%→0 높이 112, 아래 60%→50%→8%→0 높이 136, 토큰 없음).
 - 배지는 `primitive-white-alpha-20` 배경에 흰 글자, 태그는 `ColorBadge` gray(sm).
 - 숨김 모션: 0.567s 동안 크기 0 → 1.2 → 1(`cubic-bezier(0.55,0.06,0.36,1)`), 투명도는 앞 0.233s에 0 → 1. Figma는 2초 반복 미리보기라 한 번만 재생한다.

@@ -170,12 +170,15 @@ export const PlaceSearch = ({
     <div className={cn('gap-s4 flex w-full flex-col', className)}>
       <label
         htmlFor={inputId}
-        className="typography-body-3-semibold text-text-secondary flex items-start gap-0.5"
+        className="typography-body-3-semibold text-text-secondary gap-s2 flex items-center"
       >
         {label}
-        {/* 필수는 Figma 별표(입력칸의 aria-required가 낭독) */}
+        {/* 필수는 입력칸 라벨(LabeledTextField)과 같은 검정 「*」(입력칸의 aria-required가 낭독) */}
         {required ? (
-          <span aria-hidden="true" className="text-icon-brand">
+          <span
+            aria-hidden="true"
+            className="typography-body-1-semi-bold text-icon-secondary shrink-0"
+          >
             *
           </span>
         ) : null}
