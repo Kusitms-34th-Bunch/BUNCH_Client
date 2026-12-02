@@ -41,11 +41,27 @@ export function blocksBackNavigation(value: string, appUrl: string) {
   return isAppWebUrl(value, appUrl) && NO_BACK_PATHS.has(new URL(value).pathname);
 }
 
+/**
+ * 네이티브 브리지를 쓸 수 있는 앱 출처의 주소인지: 문자열이 앱 출처 그대로 시작하고 바로 경로·쿼리·해시가 오는지로 판정
+ * 앱 런타임의 URL 해석이 표준과 달라(위 LOOPBACK_HTTP 참고) 요청 주소는 파싱하지 않음
+ * 앱 출처는 WebView가 넘기는 주소처럼 소문자로 맞춤(앱 런타임 URL은 호스트를 정규화하지 않음)
+ */
 export function isAppWebUrl(value: string, appUrl: string) {
+  let origin: string;
   try {
-    const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) && url.origin === new URL(appUrl).origin;
+    origin = new URL(appUrl).origin.toLowerCase();
   } catch {
     return false;
   }
+  if (!value.startsWith(origin)) return false;
+  const rest = value.slice(origin.length);
+  return rest === '' || ['/', '?', '#'].includes(rest[0] ?? '');
+}
+
+// 앱 밖으로 넘겨 여는 주소의 스킴(웹 링크·약관의 메일 주소·전화). 그 밖의 스킴은 열지 않음
+const EXTERNAL_SCHEMES = /^(https|mailto|tel):/i;
+
+/** WebView 밖(Safari·메일 등)으로 넘겨도 되는 주소인지 */
+export function canOpenExternally(value: string) {
+  return EXTERNAL_SCHEMES.test(value);
 }
