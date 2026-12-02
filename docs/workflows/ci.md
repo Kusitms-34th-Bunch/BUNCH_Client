@@ -135,9 +135,11 @@ CI의 E2E job은 Playwright 공식 이미지(`mcr.microsoft.com/playwright:v<버
 
 `static-analysis.yml`은 SonarQube Cloud로 코드를 스캔해 CodeQL·oxlint와 별도로 보안 취약점·버그·보안 hotspot을 한 번 더 알린다(#708). 머지를 막는 것은 CodeQL(위 「필수 체크」)이고, 이 workflow는 결과만 알린다. 분석 범위는 저장소 루트의 `sonar-project.properties`다. 테스트는 테스트로만 보고, 빌드 산출물과 생성물(아이콘·OpenAPI 타입·route tree·토큰 CSS), 쉘 네이티브 모듈의 iOS 코드는 뺀다. ObjC는 빌드 래퍼 없이 분석하면 스캔이 실패해 C 계열 분석을 끈다.
 
-- 요금제: Free 플랜이다. 공개 저장소는 줄 수 제한 없이 분석하지만, 기본 브랜치(`develop`)와 그 대상 PR만 분석하고 Quality Gate를 바꿀 수 없다(2026-12-03 공식 문서 기준). 그래서 `develop` 대상 PR과 `develop` push에서만 돌고, `main` 대상 릴리스 PR은 분석하지 않는다.
-- 막지 않는 이유: 기본 Gate(Sonar way)는 새 코드 커버리지 80% 이상을 요구하는데 아직 커버리지를 보내지 않아 대부분의 PR이 실패로 표시된다. Gate 결과를 기다리지 않아 job은 스캔이 끝나면 통과하고, Gate 결과는 SonarQube Cloud GitHub App의 PR check·댓글로 본다. 그 check도 필수로 두지 않는다.
-- 막는 체크로 올리는 조건: 저장소에 OSI 라이선스를 두면 OSS 플랜(무료, PR·브랜치 분석과 Gate 직접 만들기 지원)을 쓸 수 있다. 그때 새 코드의 보안 등급·신뢰성 등급 A, 보안 hotspot 검토 100%만 둔 Gate를 지정하고, 스캔에 `sonar.qualitygate.wait=true`를 넣어 job을 필수 체크로 올린다.
+- 요금제: OSS 플랜(무료, 공개 저장소 전용)이다. PR·브랜치 분석과 Quality Gate 직접 만들기를 지원한다. 기존 조직은 OSS로 바꿀 수 없어 조직을 만들 때 OSS를 골랐다(2026-12-03). 저장소 라이선스 도입은 추후 논의한다.
+- Quality Gate: 새 코드의 신뢰성 등급·보안 등급 A, 보안 hotspot 검토 100%만 둔 Gate(`Bunch security`)를 이 프로젝트에 지정했다. 커버리지를 아직 보내지 않아 기본 Gate(Sonar way)의 커버리지 80% 조건은 쓰지 않는다. 새 코드 기준이라 기존 코드의 문제로는 실패하지 않는다.
+- 분석 범위: `develop` 대상 PR과 `develop` push에서 돈다. `main` 대상 릴리스 PR은 develop에서 이미 본 변경이라 돌리지 않는다.
+- 알림만 하는 이유: 머지 차단은 CodeQL이 맡고, SonarQube는 같은 영역을 다른 규칙으로 한 번 더 알린다(2026-12-03 결정). Gate 결과를 기다리지 않아 job은 스캔이 끝나면 통과하고, Gate 결과는 SonarQube Cloud GitHub App의 PR check·댓글로 본다. 그 check도 필수로 두지 않는다.
+- 막는 체크로 올릴 때: 스캔에 `sonar.qualitygate.wait=true`를 넣고 job을 필수 체크로 지정한다. 이때 fork PR은 건너뛰지 말고 실패시켜야 하고(건너뛰면 통과로 표시돼 우회 경로가 됨), `sonar-project.properties`의 제외 경로가 판정을 바꾸므로 CODEOWNERS에 따로 적는다. Gate 변경과 hotspot 검토(Safe 처리) 권한도 코드 오너만 갖게 한다.
 - 분석 방식: CI 분석이다. 자동 분석(Automatic Analysis)은 모노레포와 커버리지를 지원하지 않고, 자동 분석이 켜져 있으면 CI 분석이 실패한다(2026-12-03 공식 문서 기준).
 - 인증: 저장소에 토큰 secret을 두지 않는 secretless 분석이다. job이 GitHub OIDC 토큰을 받아(`id-token: write`) `sonarqube-auth-action`이 이 저장소에 연결된 프로젝트의 30분짜리 토큰으로 바꾸고, 조직 키·프로젝트 키도 이 action이 넘긴다. 이 저장소의 어떤 workflow·브랜치든 같은 토큰을 받을 수 있다(아래 「변조 가드와 CODEOWNERS」).
 - 건너뛰기: Dependabot이 시작한 실행(`github.actor`)과 fork PR(OIDC 토큰을 받지 못함)은 건너뛴다. 건너뛰어도 job은 통과로 표시되니, 분석 여부는 실행 로그의 notice로 본다. 프로젝트 연결이나 secretless 설정이 빠지면 인증 단계가 실패한다.
@@ -145,10 +147,11 @@ CI의 E2E job은 Playwright 공식 이미지(`mcr.microsoft.com/playwright:v<버
 
 저장소 관리자가 SonarQube Cloud와 GitHub에서 한 번 설정한다(코드로는 확인할 수 없다).
 
-1. SonarQube Cloud에 GitHub 조직으로 로그인해 조직을 만들고 이 저장소만 프로젝트로 가져온다. 새 저장소 자동 가져오기는 끈다(GitHub App에 모든 저장소 권한을 주지 않게).
-2. 프로젝트의 Administration → Analysis Method에서 자동 분석을 끈다.
-3. 조직 설정의 Analysis에서 「Enable secretless analysis for GitHub Actions」를 켠다(기본은 꺼짐). 토큰 secret과 저장소 변수는 만들지 않는다.
-4. GitHub의 `develop`·`main` ruleset에 **Require code scanning results**를 추가한다(도구 CodeQL, 보안 경고 High or higher, 경고 Errors).
+1. SonarQube Cloud에 GitHub 조직으로 로그인해 조직을 만든다. 조직 만들기 화면 아래쪽의 OSS 링크로 「Create your OSS organization」을 연다(기본 버튼은 Team 체험으로 만들어짐). 이 저장소만 프로젝트로 가져오고 새 저장소 자동 가져오기는 끈다(GitHub App에 모든 저장소 권한을 주지 않게).
+2. Quality Gates에서 위 세 조건만 둔 Gate를 만들어 이 프로젝트에 지정한다.
+3. 프로젝트의 Administration → Analysis Method에서 자동 분석을 끈다.
+4. 조직 설정의 Analysis에서 「Enable secretless analysis for GitHub Actions」를 켠다(기본은 꺼짐). 토큰 secret과 저장소 변수는 만들지 않는다.
+5. GitHub의 `develop`·`main` ruleset에 **Require code scanning results**를 추가한다(도구 CodeQL, 보안 경고 High or higher, 경고 Errors).
 
 ## 시크릿 스캔
 
@@ -202,7 +205,7 @@ Dependabot 버전 업데이트는 공개 14일이 지난 버전만 연다(`coold
 `codeql.yml`, `storybook-deploy.yml`, `static-analysis.yml`은 저장소가 공개일 때만 동작한다.
 
 - CodeQL: 비공개 저장소의 code scanning에는 GitHub Advanced Security가 필요하다. 결과는 저장소 Security 탭의 Code scanning에 쌓인다.
-- 정적 분석: SonarQube Cloud Free 플랜은 공개 저장소만 줄 수 제한 없이 분석한다. 비공개로 돌리면 5만 줄 제한에 걸려 분석이 멈춘다(「정적 분석」).
+- 정적 분석: SonarQube Cloud OSS 플랜은 공개 저장소만 분석한다. 비공개로 돌리면 유료 플랜이 필요하다(「정적 분석」).
 - Storybook 배포: 저장소 Settings → Pages의 Source를 GitHub Actions로 지정해야 배포된다. 주소는 `https://<owner>.github.io/<repo>/`이다.
 
 ## Storybook 시각 검토
