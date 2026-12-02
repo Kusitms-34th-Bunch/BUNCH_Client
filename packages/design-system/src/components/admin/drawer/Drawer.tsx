@@ -164,6 +164,7 @@ const Header = ({ close, ...props }: DrawerHeaderProps) => {
 const Body = ({ className, ...props }: DrawerBodyProps) => {
   return (
     <div
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 누를 것 없는 스크롤 영역을 키보드로 스크롤하려면 초점 필요(axe scrollable-region-focusable)
       tabIndex={0}
       // 스크롤바는 얇게(2026-12-01 사용자 요청)
       className={cn(
