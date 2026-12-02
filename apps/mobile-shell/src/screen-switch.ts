@@ -128,7 +128,7 @@ export const cancelScreenSwitch = () => settle(() => ScreenSwitch?.cancel(), 'no
 // 스플래시가 닫힌 뒤 이만큼 지나 숨은 탭을 미리 그림(지금 탭의 첫 그리기와 겹치지 않게, 처음 누르기 전에 끝나게 #608)
 const WARM_UP_DELAY_MS = 300;
 
-/** 숨은 탭 WebView를 하나씩 웹이 다 그릴 때까지 붙여 둠(처음 누른 탭이 늦게 열리지 않게, #532·#608). 동작 줄이기와 무관 */
+/** 숨은 탭 WebView를 한꺼번에 붙여 웹이 그리게 둠(처음 누른 탭이 늦게 열리지 않게, #532·#608). 동작 줄이기와 무관 */
 export const warmUpTabsLater = () => {
   const timer = setTimeout(
     () => void ScreenSwitch?.warmUpTabs?.().catch(() => {}),

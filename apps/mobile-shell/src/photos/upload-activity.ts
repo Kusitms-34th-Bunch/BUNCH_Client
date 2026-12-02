@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
 import { Platform } from 'react-native';
 import type { UploadActivityProps } from './upload-activity-layout';
+import { APP_MARK_PNG_BASE64 } from './upload-activity-mark';
 import {
   addPhotos,
   EMPTY_PROGRESS,
@@ -65,13 +66,34 @@ export function endLeftoverUploadActivities() {
   }
 }
 
-const props = (): UploadActivityProps => ({
-  total: progress.total,
-  settled: progress.settled,
-  failed: progress.failed,
-  finished: isFinished(progress),
-  ...(thumbnail ? { thumbnail } : {}),
-});
+// 위젯 폴더에 실행마다 한 번 써 두는 앱 표시(위젯은 앱 자원을 못 읽음). 덮어써 깨진 파일·바뀐 아이콘이 남지 않게, 쓰지 못하면 표시 없이
+let appMark: string | null | undefined;
+const getAppMark = () => {
+  if (appMark !== undefined) return appMark;
+  appMark = null;
+  const directory = getWidgets()?.widgetsDirectory;
+  if (!directory) return appMark;
+  try {
+    const file = new File(`${directory.replace(/\/$/, '')}/app-mark.png`);
+    file.writeSync(APP_MARK_PNG_BASE64, { encoding: 'base64' });
+    appMark = file.uri;
+  } catch {
+    appMark = null;
+  }
+  return appMark;
+};
+
+const props = (): UploadActivityProps => {
+  const mark = getAppMark();
+  return {
+    total: progress.total,
+    settled: progress.settled,
+    failed: progress.failed,
+    finished: isFinished(progress),
+    ...(thumbnail ? { thumbnail } : {}),
+    ...(mark ? { appMark: mark } : {}),
+  };
+};
 
 const staleDate = () => new Date(Date.now() + STALE_AFTER_MS);
 

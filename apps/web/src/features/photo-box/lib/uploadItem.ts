@@ -31,8 +31,8 @@ export type RetryTarget =
   | { kind: 'shell'; photo: PickedPhoto };
 
 export type UploadResult =
-  /** 사진함에 들어간 사진(새로 저장·합쳐짐·내가 이미 올린 같은 사진)과 그 id */
-  | { outcome: 'added' | 'skipped'; photoId: string }
+  /** 사진함에 들어간 사진(새로 저장·합쳐짐·내가 이미 올린 같은 사진)과 그 id(쉘 전송이 성공했지만 응답 본문을 받지 못하면 없음) */
+  | { outcome: 'added' | 'skipped'; photoId: string | undefined }
   | { outcome: 'failed-retryable'; retry: RetryTarget }
   | {
       outcome: 'failed';

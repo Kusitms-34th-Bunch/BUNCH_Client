@@ -158,7 +158,8 @@ public class ScreenSwitchModule: Module {
     }.runOnQueue(.main)
 
     // 선택되지 않은 탭 WebView는 창에 붙을 때에야 WKWebView를 만들고 주소를 불러옴(react-native-webview). 처음 누르면 그때부터 불러와 늦음(#532, #608)
-    // 지금 화면 뒤(가장 아래)에 하나씩 붙여 웹이 다 그릴 때까지 둠. 스플래시가 닫힌 뒤 쉘 JS가 부름(뒤 탭의 준비 신호가 스플래시를 닫지 않게)
+    // 지금 화면 뒤(가장 아래)에 차례로 붙여 탭마다 웹이 다 그릴 때까지 둠. 스플래시가 닫힌 뒤 쉘 JS가 부름(뒤 탭의 준비 신호가 스플래시를 닫지 않게)
+    // 붙인 탭이 다 그리기를 기다리지 않고 바로 다음 탭을 붙임(앱을 켜고 곧 누른 탭도 그려져 있게, #664)
     AsyncFunction("warmUpTabs") { () in
       self.startWarmUp()
     }.runOnQueue(.main)
@@ -172,7 +173,7 @@ public class ScreenSwitchModule: Module {
     warmUp(controller, index: 0)
   }
 
-  // 탭 하나씩: 지금 탭·이미 창에 붙은 탭·다 그린 탭은 건너뜀. 탭 화면이 창에서 떨어지면 멈추고, 앱이 비활성이면 멈췄다가 활성화될 때 이어 감
+  // 탭마다 차례로 붙임: 지금 탭·이미 창에 붙은 탭·다 그린 탭은 건너뜀. 탭 화면이 창에서 떨어지면 멈추고, 앱이 비활성이면 멈췄다가 활성화될 때 이어 감
   private func warmUp(_ controller: UITabBarController, index: Int) {
     let children = controller.viewControllers ?? []
     guard index < children.count, controller.view.window != nil else {
@@ -230,6 +231,8 @@ public class ScreenSwitchModule: Module {
     view.accessibilityElementsHidden = true
     view.frame = host.bounds
     host.insertSubview(view, at: 0)
+    // 이 탭이 다 그리기를 기다리지 않고 다음 탭으로(각 탭은 아래 check가 따로 뗌)
+    warmUp(controller, index: index + 1)
     let deadline = Date().addingTimeInterval(warmUpCap)
     var detached = false
     // 그사이 그 탭을 골랐으면 떼지 않음(iOS가 옮겨 갔거나 아직 같은 자리에 둔 채 보이는 중)
@@ -240,15 +243,10 @@ public class ScreenSwitchModule: Module {
       if view.superview === host, let controller, child !== controller.selectedViewController {
         view.removeFromSuperview()
       }
-      guard let self, let controller else {
-        self?.warmingUp = false
-        return
-      }
+      // 앱이 비활성이 되어 뗐으면 다시 활성화될 때 처음부터 다시 돎(다 그린 탭은 건너뜀)
       if interrupted {
-        self.warmingUp = false
-        self.warmUpInterrupted = true
-      } else {
-        self.warmUp(controller, index: index + 1)
+        self?.warmingUp = false
+        self?.warmUpInterrupted = true
       }
     }
     func check() {

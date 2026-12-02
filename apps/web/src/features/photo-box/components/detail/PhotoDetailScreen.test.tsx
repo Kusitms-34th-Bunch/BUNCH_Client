@@ -14,8 +14,13 @@ import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { MissingPhotosError } from '../../lib/missingPhotos';
 import { PhotoDetailScreen } from './PhotoDetailScreen';
 
-const toastAfterNavigation = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/lib/navigation/toastAfterNavigation', () => ({ toastAfterNavigation }));
+const toastAfterNavigation = vi.hoisted(() => vi.fn<(_message: string) => void>());
+const settlePendingToast = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/lib/navigation/toastAfterNavigation', () => ({
+  toastAfterNavigation,
+  settlePendingToast,
+  getPendingToast: () => ({ message: toastAfterNavigation.mock.lastCall?.[0] }),
+}));
 
 // 재생·제스처 라이브러리는 모양과 제스처를 검증하지 않으므로 mock하고 이벤트는 붙잡아 직접 호출
 type SwiperLike = {
@@ -638,11 +643,11 @@ describe('PhotoDetailScreen 삭제', () => {
     expect(onLeave).not.toHaveBeenCalled();
   });
 
-  it('삭제하는 동안 화면 전체 로딩과 안내를 보이고, 끝나면 사진함으로 돌아간다', async () => {
+  it('함께 올린 사진은 삭제하는 동안 화면 전체 로딩과 안내를 보이고, 사진이 사라지면 사진함으로 돌아간다', async () => {
     const user = userEvent.setup();
     let finish!: (_result: { removedCount: number }) => void;
     deletePhotos.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-    renderScreen();
+    renderScreen({}, 'p2');
     const dialog = await openDeleteDialog(user);
 
     await user.click(within(dialog).getByRole('button', { name: '삭제하기' }));
@@ -665,10 +670,10 @@ describe('PhotoDetailScreen 삭제', () => {
     expect(deletePhotos).toHaveBeenCalledWith(['p1']);
   });
 
-  it('보던 사진이 그사이 지워져 거절되면 삭제된 사진 안내와 함께 사진함으로 돌아간다', async () => {
+  it('함께 올린 사진이 그사이 지워져 거절되면 삭제된 사진 안내와 함께 사진함으로 돌아간다', async () => {
     const user = userEvent.setup();
-    deletePhotos.mockRejectedValue(new MissingPhotosError(['p1']));
-    renderScreen();
+    deletePhotos.mockRejectedValue(new MissingPhotosError(['p2']));
+    renderScreen({}, 'p2');
     const dialog = await openDeleteDialog(user);
 
     await user.click(within(dialog).getByRole('button', { name: '삭제하기' }));
@@ -678,16 +683,75 @@ describe('PhotoDetailScreen 삭제', () => {
     expect(toast).not.toHaveBeenCalledWith(PHOTO_BOX_MESSAGES.deleteFailed);
   });
 
-  it('사진이 사라지면 삭제 토스트를 띄우고 사진함으로 돌아간다', async () => {
+  it('혼자 올린 사진은 응답을 기다리지 않고 로딩 없이 삭제 토스트와 함께 사진함으로 돌아간다(#664)', async () => {
     const user = userEvent.setup();
+    deletePhotos.mockReturnValue(new Promise(() => {}));
     renderScreen();
     const dialog = await openDeleteDialog(user);
 
     await user.click(within(dialog).getByRole('button', { name: '삭제하기' }));
 
     expect(deletePhotos).toHaveBeenCalledWith(['p1']);
-    await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1));
+    expect(onLeave).toHaveBeenCalledTimes(1);
     expect(toastAfterNavigation).toHaveBeenCalledWith(PHOTO_BOX_MESSAGES.deleteDone(1));
+    expect(document.querySelector('.bg-overlay-dim-subtle')).toBeNull();
+  });
+
+  it('관리자가 다른 멤버들이 함께 올린 사진을 지우면 응답을 기다려 사진이 남으면 머문다(#664)', async () => {
+    const user = userEvent.setup();
+    deletePhotos.mockResolvedValue({ removedCount: 0 });
+    renderScreen({ photos: [...photos, photo('p6', '2026-09-25T09:00', ['b', 'c'])] }, 'p6');
+    const dialog = await openDeleteDialog(user);
+
+    await user.click(within(dialog).getByRole('button', { name: '삭제하기' }));
+
+    await waitFor(() => expect(deletePhotos).toHaveBeenCalledWith(['p6']));
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(toastAfterNavigation).not.toHaveBeenCalled();
+  });
+
+  it('바로 나가는 동안에는 메뉴로 다시 지우지 않는다', async () => {
+    const user = userEvent.setup();
+    deletePhotos.mockReturnValue(new Promise(() => {}));
+    renderScreen();
+    await user.click(
+      within(await openDeleteDialog(user)).getByRole('button', { name: '삭제하기' }),
+    );
+
+    await user.click(screen.getByRole('button', { name: '더보기' }));
+    const again = screen.queryByRole('menuitem', { name: '삭제' });
+    if (again) await user.click(again);
+
+    expect(deletePhotos).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: '더보기' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('혼자 올린 사진이 그사이 지워져 거절돼도 실패 토스트를 띄우지 않는다', async () => {
+    const user = userEvent.setup();
+    deletePhotos.mockRejectedValue(new MissingPhotosError(['p1']));
+    renderScreen();
+    const dialog = await openDeleteDialog(user);
+
+    await user.click(within(dialog).getByRole('button', { name: '삭제하기' }));
+
+    await waitFor(() => expect(deletePhotos).toHaveBeenCalled());
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalledWith(PHOTO_BOX_MESSAGES.deleteFailed);
+  });
+
+  it('혼자 올린 사진의 삭제가 실패하면 사진함에서 실패 토스트를 띄운다', async () => {
+    const user = userEvent.setup();
+    deletePhotos.mockRejectedValue(new Error('network'));
+    renderScreen();
+    const dialog = await openDeleteDialog(user);
+
+    await user.click(within(dialog).getByRole('button', { name: '삭제하기' }));
+
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(PHOTO_BOX_MESSAGES.deleteReverted));
+    // 예약한 삭제 토스트는 버려 실패 뒤에 뜨지 않게 함
+    expect(settlePendingToast).toHaveBeenCalledWith(false);
   });
 
   it('내 이름만 빠지고 사진이 남으면 토스트 없이 상세에 머문다', async () => {
@@ -703,10 +767,10 @@ describe('PhotoDetailScreen 삭제', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('삭제 요청이 실패하면 오류 토스트를 띄우고 머문다', async () => {
+  it('함께 올린 사진의 삭제 요청이 실패하면 오류 토스트를 띄우고 머문다', async () => {
     const user = userEvent.setup();
     deletePhotos.mockRejectedValue(new Error('network'));
-    renderScreen();
+    renderScreen({}, 'p2');
     const dialog = await openDeleteDialog(user);
 
     await user.click(within(dialog).getByRole('button', { name: '삭제하기' }));

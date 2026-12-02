@@ -4,6 +4,7 @@
 export { BunchBlockedList } from './menu/BunchBlockedList';
 export { BunchDelete } from './menu/BunchDelete';
 export { BunchHome } from './home/BunchHome';
+export { BunchHomeSkeleton } from './home/BunchHomeSkeleton';
 export { BunchLeave } from './menu/BunchLeave';
 export { BunchMembers } from './members/BunchMembers';
 export { BunchMenu } from './menu/BunchMenu';
