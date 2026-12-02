@@ -1,4 +1,4 @@
-// 여러 도메인이 함께 쓰는 서버 값 ↔ 화면 값 변환(신고 사유·처리 상태·대상 유형·정지 기간). 도메인 api.ts만 씀
+// 여러 도메인이 함께 쓰는 서버 값 ↔ 화면 값 변환(신고 사유·처리 상태·대상 유형·정지 기간). 도메인 api·schemas·mappers만 씀
 
 import type { components } from '@app/api-core/generated';
 import { z } from 'zod';

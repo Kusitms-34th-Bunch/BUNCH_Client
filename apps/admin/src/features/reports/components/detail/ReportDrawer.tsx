@@ -8,6 +8,7 @@ import {
   useUnhideReportMutation,
 } from '@/api/reports/queries';
 import { AutoClosedError, type ReportDetail } from '@/api/reports/types';
+import { isAlreadyHandled } from '@/lib/apiErrors';
 import { isMemoOverLimit } from '@/lib/memo';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_STATUS_COLOR, REPORT_STATUS_LABEL } from '@/lib/reportLabels';
@@ -141,6 +142,11 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
           if (error instanceof AutoClosedError) {
             setDraft(EMPTY_PROCESS_DRAFT);
             afterDone();
+            return;
+          }
+          // 다른 관리자가 먼저 처리했거나 이미 정지 중(409 ADMIN_002)이면 확인창만 닫음. 다시 받은 상세에는 처리 영역이 없어 같은 요청이 반복되지 않음
+          if (isAlreadyHandled(error)) {
+            changeConfirmOpen(false);
           }
         },
         onSettled: () => {

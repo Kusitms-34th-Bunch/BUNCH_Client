@@ -1,8 +1,9 @@
 // 테스트 전용 신고 가짜 서버(#710에서 실제 API로 바꾸며 src/api/reports에서 옮김). 화면 테스트가 `@/api/reports/api` 대신 끼워 씀
 // `api.ts`와 같은 함수 모양(화면 타입)을 돌려줌. 정지 대상 가짜 서버(`./suspensionBunches.ts`)의 번치 ID 조회를 씀
 
+import { ApiError } from '@app/api-core';
 import type * as RealApi from '@/api/reports/api';
-import type { HistoryItem, ReportReason, ReportStatus, SuspensionPeriod } from '@/api/types';
+import type { HistoryItem, ReportReason, ReportStatus } from '@/api/types';
 import { paginate, wait } from '@/api/fake';
 import {
   type DetailBase,
@@ -20,6 +21,7 @@ import {
   AutoClosedError,
 } from '@/api/reports/types';
 import { suspensionEndDate } from '@/lib/date';
+import { suspensionPeriodLabel } from '@/lib/reportLabels';
 import { fakeBunchIdByName } from './suspensionBunches';
 import { FAKE_REASON_TEXT } from './suspensionList';
 
@@ -646,13 +648,19 @@ const processReason = (entries: ReportEntry[]): ReportReason => {
   return best;
 };
 
-const periodText = (period: SuspensionPeriod) => (period === 'permanent' ? '영구' : `${period}일`);
-
 export async function processReport(id: string, input: ProcessReportInput): Promise<void> {
   await wait();
   const { row, detail } = findRow(id);
   // 이미 처리된 신고는 다시 처리하지 않음(일괄 조치된 신고를 낡은 화면에서 누른 경우)
-  if (row.status !== 'received' && row.status !== 'reviewing') throw new Error('이미 처리된 신고');
+  if (row.status !== 'received' && row.status !== 'reviewing') {
+    // 실제 서버처럼 409 ADMIN_002
+    throw new ApiError({
+      message: '이미 처리됨',
+      category: 'server',
+      status: 409,
+      code: 'ADMIN_002',
+    });
+  }
   const autoClose = pendingAutoClose[id];
   if (autoClose) {
     delete pendingAutoClose[id];
@@ -702,7 +710,11 @@ export async function processReport(id: string, input: ProcessReportInput): Prom
   setStatus(row, detail, 'actioned', 'suspended');
   const type =
     detail.target === 'comment' || detail.target === 'reply' ? '이용 정지' : '번치 이용 정지';
-  detail.history.unshift({ at: now, type: `${type} ${periodText(input.period)}`, detail: reason });
+  detail.history.unshift({
+    at: now,
+    type: `${type} ${suspensionPeriodLabel(input.period)}`,
+    detail: reason,
+  });
   if (detail.target === 'bundle') {
     detail.bundle.deleted = true;
     detail.bunch.suspended = { endAt };

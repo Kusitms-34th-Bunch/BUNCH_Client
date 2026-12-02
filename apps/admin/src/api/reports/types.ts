@@ -132,6 +132,8 @@ export type ThreadPost = {
   /** 탈퇴했으면 null */
   authorNickname: string | null;
   authorId: string;
+  /** 작성자 프로필 이미지(탈퇴했거나 없으면 undefined, 화면은 기본 이미지) */
+  authorImageUrl?: string | undefined;
   bunchName: string;
   writtenAt: string;
   kind: 'comment' | 'reply';

@@ -132,6 +132,12 @@ const resultOf = (
   return last ? 'suspended' : null;
 };
 
+// 누적 신고 최근 조치의 글 종류(번들은 표시 없음)
+const ACCUMULATION_KIND: Partial<Record<ServerDetail['type'], 'comment' | 'reply'>> = {
+  COMMENT: 'comment',
+  REPLY: 'reply',
+};
+
 const toAccumulation = (
   accumulation: z.infer<typeof accumulationSchema> | null | undefined,
 ): Accumulation | null => {
@@ -146,7 +152,7 @@ const toAccumulation = (
       .map((entry) => ({
         at: entry.processedAt,
         label: entry.title ?? entry.text ?? '',
-        kind: entry.type === 'COMMENT' ? 'comment' : entry.type === 'REPLY' ? 'reply' : undefined,
+        kind: ACCUMULATION_KIND[entry.type],
         action: entry.action === 'HIDE' ? 'hidden' : 'deleted',
         memo: entry.memo ?? null,
       })),
@@ -156,10 +162,8 @@ const toAccumulation = (
 
 const toThreadPost = (comment: z.infer<typeof commentSchema>): ThreadPost => ({
   authorNickname: comment.authorWithdrawn ? null : (comment.authorNickname ?? null),
-  authorId:
-    comment.authorMemberId === null || comment.authorMemberId === undefined
-      ? ''
-      : String(comment.authorMemberId),
+  authorId: comment.authorMemberId == null ? '' : String(comment.authorMemberId),
+  authorImageUrl: comment.authorWithdrawn ? undefined : (comment.authorImageUrl ?? undefined),
   bunchName: comment.bunchName ?? '',
   writtenAt: comment.createdAt,
   kind: comment.type === 'REPLY' ? 'reply' : 'comment',

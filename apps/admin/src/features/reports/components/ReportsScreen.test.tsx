@@ -12,7 +12,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
 import { createQueryClient } from '@/providers/queryClient';
-import { resetFakeReports } from '@/test/fakes/reports';
+import { processReport, resetFakeReports } from '@/test/fakes/reports';
 import { validateReportsSearch } from '../search';
 import { ReportsScreen } from './ReportsScreen';
 
@@ -177,6 +177,21 @@ describe('ReportsScreen', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 3000 });
     await waitFor(() => expect(screen.queryByRole('button', { name: BUNDLE })).toBeNull());
+  });
+
+  it('보는 사이 다른 관리자가 처리한 신고(409)면 확인창만 닫고 처리 영역이 사라진다', async () => {
+    renderScreen();
+    const dialog = await openDetail(BUNDLE, '번들 신고');
+    fireEvent.click(await within(dialog).findByRole('radio', { name: '삭제' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '삭제로 처리' }));
+    const confirm = await screen.findByRole('alertdialog', { name: '이 번들을 삭제할까요?' });
+    // 다른 관리자가 먼저 기각함
+    await processReport('1030', { action: 'dismiss', memo: '' });
+    fireEvent.click(within(confirm).getByRole('button', { name: '삭제하기' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
+    await waitFor(() => expect(within(dialog).queryByRole('radio')).toBeNull(), SLOW);
+    expect(within(dialog).getAllByText('기각').length).toBeGreaterThan(0);
   });
 
   it('번들 삭제는 확인창을 거치고 삭제하면 조치로 바뀌며 처리 영역이 사라진다', async () => {

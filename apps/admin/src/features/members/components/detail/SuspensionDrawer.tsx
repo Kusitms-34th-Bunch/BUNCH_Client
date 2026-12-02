@@ -1,4 +1,3 @@
-import { isApiError } from '@app/api-core';
 import { Button, ConfirmDialog, Skeleton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +8,7 @@ import {
   useUnsuspendBunchMutation,
   useUnsuspendMemberMutation,
 } from '@/api/suspensions/queries';
+import { isAlreadyHandled } from '@/lib/apiErrors';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import type { SuspensionTab } from '../../model';
 import { bunchDetailModel, memberDetailModel } from '../../lib/detailModel';
@@ -111,8 +111,7 @@ export function SuspensionDrawer({
       },
       // 이미 해제된 대상(409 ADMIN_002)이면 확인창만 닫음. 다시 받은 상세에는 해제 버튼이 없어 반복 요청을 막음(안내는 공통 토스트)
       onError: (error) => {
-        if (isApiError(error) && error.status === 409 && error.code === 'ADMIN_002')
-          setConfirmOpen(false);
+        if (isAlreadyHandled(error)) setConfirmOpen(false);
       },
       onSettled: () => {
         requestingRef.current = false;

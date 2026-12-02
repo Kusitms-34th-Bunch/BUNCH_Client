@@ -93,21 +93,18 @@ export function AccumulationSection({
               ) : null}
             </li>
           ))}
-          {accumulation.moreCount > 0 ? (
+          {/* 「외 N건 더보기」는 번치 누적에만 있고(9.3.15, 작성자 누적 9.3.16에는 없음), 번치 ID가 와야 이동할 수 있어 그때까지 숨김 */}
+          {kind === 'bunch' && moreBunchId && accumulation.moreCount > 0 ? (
             <li className="typography-caption-1-regular text-text-tertiary">
-              {moreBunchId ? (
-                // 3건을 넘으면 번치 번들 신고 내역으로(기능명세 9.3.15 상세 동작 2 → 9.2.9)
-                <Link
-                  to="/members"
-                  search={{ tab: 'bunches', open: moreBunchId, view: 'reports' }}
-                  className="gap-s1 typography-body-4-semi-bold text-text-secondary focus-visible:outline-border-brand inline-flex items-center focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                  외 {accumulation.moreCount}건 더보기
-                  <LineChevronRightSmallIcon aria-hidden="true" />
-                </Link>
-              ) : (
-                `외 ${accumulation.moreCount}건`
-              )}
+              {/* 3건을 넘으면 번치 번들 신고 내역으로(기능명세 9.3.15 상세 동작 2 → 9.2.9) */}
+              <Link
+                to="/members"
+                search={{ tab: 'bunches', open: moreBunchId, view: 'reports' }}
+                className="gap-s1 typography-body-4-semi-bold text-text-secondary focus-visible:outline-border-brand inline-flex items-center focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                외 {accumulation.moreCount}건 더보기
+                <LineChevronRightSmallIcon aria-hidden="true" />
+              </Link>
             </li>
           ) : null}
         </ul>

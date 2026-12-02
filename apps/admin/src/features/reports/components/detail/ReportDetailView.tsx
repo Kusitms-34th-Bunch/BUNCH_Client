@@ -97,7 +97,9 @@ export function ReportDetailView({
                   {REPORT_REASON_LABEL[latest.reason]}
                   <Divider />
                 </span>
-                <span className="text-text-secondary truncate">“{latest.detail}”</span>
+                {latest.detail ? (
+                  <span className="text-text-secondary truncate">“{latest.detail}”</span>
+                ) : null}
               </p>
             </div>
           </div>
