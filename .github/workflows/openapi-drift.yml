@@ -16,22 +16,32 @@ concurrency:
 permissions:
   contents: read
 
+# job 둘: drift(토큰 없음, 설치·생성으로 서드파티 코드 실행) → publish(쓰기 토큰, 설치·저장소 스크립트 없음)
+# install script가 $GITHUB_PATH·$GITHUB_ENV로 같은 runner의 다음 단계(gh·git)를 바꿔 토큰에 닿는 경로를 job 경계로 막음(sync-design-tokens.yml과 같음)
+env:
+  GENERATED_PATH: packages/api-core/src/generated/openapi.ts
+  SYNC_BRANCH: openapi-sync
+  BASE_BRANCH: develop
+
 jobs:
   drift:
     name: OpenAPI 타입 드리프트
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      GENERATED_PATH: packages/api-core/src/generated/openapi.ts
-      SYNC_BRANCH: openapi-sync
-      BASE_BRANCH: develop
-      HAS_PR_TOKEN: ${{ secrets.OPENAPI_SYNC_PR_TOKEN != '' }}
+    outputs:
+      drift: ${{ steps.diff.outputs.drift }}
+      lines: ${{ steps.diff.outputs.lines }}
+      sha: ${{ steps.base.outputs.sha }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.BASE_BRANCH }}
-          # 설치·생성 단계(서드파티 스크립트 실행)에 쓰기 자격 증명을 남기지 않음. PAT는 마지막 PR 단계에서만 씀
           persist-credentials: false
+
+      # publish가 같은 커밋 위에 생성물을 올리게 기준 커밋을 넘김
+      - name: 기준 커밋
+        id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # 스펙 주소가 없으면 설치 전에 중단
       - name: 스펙 주소 확인
@@ -122,11 +132,7 @@ jobs:
             echo ""
             echo "**결과: 변경 있음** — 커밋된 생성 타입이 스펙과 다릅니다 (추가 ${added}줄, 삭제 ${removed}줄)"
             echo ""
-            if [ "$HAS_PR_TOKEN" = "true" ]; then
-              echo "갱신 PR(브랜치 \`${SYNC_BRANCH}\`)을 열거나 갱신합니다. 타입이 깨지는 곳은 그 PR의 CI에서 확인하세요."
-            else
-              echo "로컬에서 \`yarn gen:api-types\`를 실행해 갱신한 뒤 커밋하세요(포맷까지 적용됨). 자동 PR은 repo secret \`OPENAPI_SYNC_PR_TOKEN\`을 설정하면 켜집니다."
-            fi
+            echo "다음 job(\`publish\`)이 갱신 PR(브랜치 \`${SYNC_BRANCH}\`)을 열거나 갱신합니다. 타입이 깨지는 곳은 그 PR의 CI에서 확인하세요. 자동 PR 토큰(environment \`openapi-sync\`의 \`OPENAPI_SYNC_PR_TOKEN\`)이 없으면 그 job이 실패로 알리니, 로컬에서 \`yarn gen:api-types\`로 갱신해 커밋하세요."
             echo ""
             cat "$RUNNER_TEMP/openapi-drift-summary.md"
             echo ""
@@ -141,18 +147,88 @@ jobs:
           path: ${{ runner.temp }}/openapi-drift.diff
           retention-days: 3
 
+      # publish에 넘길 것: 새 생성 파일과 변경 요약 두 개만
+      - name: 생성물 넘기기
+        if: steps.diff.outputs.drift == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/openapi-sync"
+          cp "$GENERATED_PATH" "$RUNNER_TEMP/openapi-sync/openapi.ts"
+          cp "$RUNNER_TEMP/openapi-drift-summary.md" "$RUNNER_TEMP/openapi-sync/summary.md"
+      - if: steps.diff.outputs.drift == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: openapi-sync
+          path: ${{ runner.temp }}/openapi-sync
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: OpenAPI 갱신 PR
+    needs: drift
+    if: needs.drift.outputs.drift == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 쓰기 토큰은 배포 브랜치를 develop으로 제한한 environment에 둠(다른 브랜치의 workflow가 읽지 못하게, docs/workflows/ci.md)
+    environment: openapi-sync
+    steps:
+      # PR을 열 수 없으면(토큰 없음) 드리프트를 실패로 알림
+      - name: 자동 PR 토큰 확인
+        env:
+          PR_TOKEN: ${{ secrets.OPENAPI_SYNC_PR_TOKEN }}
+        run: |
+          if [ -z "$PR_TOKEN" ]; then
+            echo "::error file=${GENERATED_PATH}::커밋된 생성 타입이 스펙과 다릅니다. 자동 PR 토큰이 없어 PR을 열지 않았습니다. Summary와 artifact를 확인하세요."
+            exit 1
+          fi
+
+      # drift가 비교한 커밋 그대로. 토큰은 .git에 남기지 않음
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.drift.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: openapi-sync
+          path: ${{ runner.temp }}/openapi-sync
+
+      # 받은 것이 일반 파일 두 개(생성 타입·요약)이고 크기가 정상일 때만 씀
+      - name: 받은 파일 확인
+        run: |
+          dir="$RUNNER_TEMP/openapi-sync"
+          if [ -n "$(find "$dir" -mindepth 1 ! -type f)" ] || [ "$(find "$dir" -type f | wc -l)" -ne 2 ]; then
+            echo "Artifact must contain exactly two regular files."
+            exit 1
+          fi
+          for name in openapi.ts summary.md; do
+            test -s "$dir/$name" || { echo "Missing or empty: $name"; exit 1; }
+          done
+          size=$(du -sk "$dir/openapi.ts" | cut -f1)
+          if [ "$size" -gt 10240 ]; then
+            echo "Unexpected openapi.ts size: ${size}KB."
+            exit 1
+          fi
+          # PR 본문 길이 제한(약 64KB) 안쪽
+          if [ "$(du -sk "$dir/summary.md" | cut -f1)" -gt 48 ]; then
+            echo "Unexpected summary.md size."
+            exit 1
+          fi
+          if [ "$(realpath -m "$GENERATED_PATH")" != "$PWD/$GENERATED_PATH" ]; then
+            echo "$GENERATED_PATH must resolve inside the repository."
+            exit 1
+          fi
+          cp "$dir/openapi.ts" "$RUNNER_TEMP/openapi.ts"
+          cp "$dir/summary.md" "$RUNNER_TEMP/openapi-drift-summary.md"
+
       # 열린 갱신 PR이 있으면 그 브랜치 위에 새 생성물만 커밋(사람이 올린 수정 커밋을 지우지 않음)
       # 열린 PR이 없으면 develop에서 브랜치를 새로 만듦(이전 브랜치는 머지됐거나 버려진 것)
       - name: 갱신 PR 열기·갱신
-        if: steps.diff.outputs.drift == 'true' && env.HAS_PR_TOKEN == 'true'
         env:
           GH_TOKEN: ${{ secrets.OPENAPI_SYNC_PR_TOKEN }}
-          DIFF_LINES: ${{ steps.diff.outputs.lines }}
+          DIFF_LINES: ${{ needs.drift.outputs.lines }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          cp "$GENERATED_PATH" "$RUNNER_TEMP/openapi.ts"
-          git checkout -- "$GENERATED_PATH"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # 이 단계의 fetch·push에만 PAT 자격 증명을 씀
@@ -169,6 +245,11 @@ jobs:
             git switch -c "$SYNC_BRANCH"
           fi
 
+          # 열린 PR 브랜치로 바꾼 뒤 다시 확인(그 브랜치에서 생성 파일이 링크로 바뀌었으면 저장소 밖에 쓰지 않게)
+          if [ -L "$GENERATED_PATH" ] || [ "$(realpath -m "$GENERATED_PATH")" != "$PWD/$GENERATED_PATH" ]; then
+            echo "$GENERATED_PATH must be a regular path inside the repository."
+            exit 1
+          fi
           cp "$RUNNER_TEMP/openapi.ts" "$GENERATED_PATH"
           git add -- "$GENERATED_PATH"
           if git diff --cached --quiet; then
@@ -251,10 +332,3 @@ jobs:
               --title "[Chore] OpenAPI 생성 타입 갱신" \
               --body-file "$RUNNER_TEMP/openapi-sync-pr.md"
           fi
-
-      # PR을 열 수 없으면(토큰 없음) 지금처럼 실패로 알림
-      - name: 드리프트 시 실패
-        if: steps.diff.outputs.drift == 'true' && env.HAS_PR_TOKEN != 'true'
-        run: |
-          echo "::error file=${GENERATED_PATH}::커밋된 생성 타입이 스펙과 다릅니다. Summary와 artifact를 확인하세요."
-          exit 1
