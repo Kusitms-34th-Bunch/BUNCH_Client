@@ -4,7 +4,7 @@ import { summarizeUpload, uploadResultMessage, type UploadOutcome } from './phot
 /**
  * 사진함 업로드 상태 줄의 시간(Figma 「Upload Status 애니메이션 스펙」 `7724:48227`)
  * 진행 바 채움 → 기존 문구 나감 → 새 문구 들어옴 → 완료 유지 → 접힘 순서로 겹치지 않게 이어 재생함
- * 스펙의 채움 전 대기(450ms)는 프로토타입이 50%에서 시작하는 시연용이라 넣지 않음. 진행 바는 사진을 받을 때와 결과가 나올 때마다 `fill` 동안 채워지고, 마지막 사진이 끝나면 그 채움이 끝난 뒤부터 이어 감
+ * 스펙의 채움 전 대기(450ms)는 넣지 않음. 진행 바는 칸 단위 대신 계속 차고(#669, `uploadFillCeiling`), 문구 교체는 완료 뒤 `fill`만큼 기다려 이어 감
  */
 export const UPLOAD_STATUS_TIMING = {
   fill: 900,
@@ -17,7 +17,6 @@ export const UPLOAD_STATUS_TIMING = {
 
 /** 스펙의 곡선 */
 export const UPLOAD_STATUS_EASING = {
-  fill: 'cubic-bezier(0.4, 0, 0.2, 1)',
   out: 'cubic-bezier(0.4, 0, 1, 1)',
   in: 'cubic-bezier(0.2, 0, 0, 1)',
   collapse: 'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -150,6 +149,35 @@ export const uploadStatusStore = {
   },
   /** 이 번치의 상태 줄을 보이는 화면이 있는지. 없으면(다른 번치·사진 상세·오류 화면) 결과를 토스트로 대신 알림 */
   isWatched: (bunchId: string) => (watchers.get(bunchId) ?? 0) > 0,
+  /**
+   * 선택기를 열 때 상태 줄을 「준비 중」(장수 모름, `total` 0)으로 미리 깔아 둠(#669)
+   * 선택기가 화면을 덮어 보이지 않다가 닫히는 순간 바로 보임. 올리는 중이거나 완료 문구가 떠 있으면 그 줄을 그대로 둠(취소해도 남게)
+   */
+  prepare: (bunchId: string) => {
+    if (entries.has(bunchId)) return;
+    entries.set(bunchId, {
+      status: {
+        phase: 'uploading',
+        id: nextId++,
+        total: 0,
+        done: 0,
+        steps: 0,
+        progress: 0,
+        thumbnailUrl: undefined,
+      },
+      running: 0,
+      outcomes: [],
+      removeTimer: undefined,
+    });
+    emit();
+  },
+  /** 준비 중으로 깔아 둔 줄을 묶음이 시작되지 않았으면 지움(취소·권한 거부·선택기 오류) */
+  cancelPrepare: (bunchId: string) => {
+    const entry = entries.get(bunchId);
+    if (!entry || entry.status.phase !== 'uploading' || entry.running > 0) return;
+    remove(bunchId);
+    emit();
+  },
   /** 묶음 하나를 시작함. 완료 문구가 떠 있는 동안 새로 올리면 새 줄로 다시 시작함 */
   begin: (bunchId: string, count: number) => {
     const entry = entries.get(bunchId);
@@ -248,3 +276,29 @@ export const uploadStatusStore = {
     emit();
   },
 };
+
+/** 선택기를 연 뒤 아직 장수를 모르는 「준비 중」 줄인지 */
+export const isPreparingUpload = (status: UploadStatus | undefined) =>
+  status?.phase === 'uploading' && status.total === 0;
+
+// 진행 바가 늘 조금씩 다가가는 상한(#669): 준비 중은 장수를 몰라 앞 8%만, 올리는 중은 나머지 구간에 실제 진행 + 지금 칸의 90%
+const PREPARING_CEILING = 0.08;
+const STEP_LEAD = 0.9;
+/** 칸 안에서 다가가는 속도(시정수). 클수록 느리게 다가가 응답이 늦어도 오래 움직임 */
+export const UPLOAD_FILL_CREEP_MS = 2500;
+/** 끝났을 때 남은 부분을 채우는 속도. 결과 문구가 나가기 시작하는 시점(fill) 전에 거의 다 참 */
+export const UPLOAD_FILL_FINISH_MS = 250;
+
+/** 진행 바가 다가갈 상한. 끝나야 1이고, 그 전에는 지금 칸을 다 채우지 않음 */
+export const uploadFillCeiling = (status: UploadStatus) => {
+  if (status.phase === 'complete') return 1;
+  if (status.total === 0) return PREPARING_CEILING;
+  const step = 1 / (status.total * 2);
+  // 준비 중 몫 위에 얹어 장수가 정해져도 상한이 낮아져 멈추지 않게 함. 마지막 칸도 다 채우지 않음
+  const lead = Math.min(status.progress, 1 - step) + STEP_LEAD * step;
+  return PREPARING_CEILING + (1 - PREPARING_CEILING) * lead;
+};
+
+/** 보이는 값을 상한 쪽으로 `elapsedMs`만큼 옮김. 가까울수록 느려지고, 상한이 더 낮아져도 뒤로 가지 않음 */
+export const approachFill = (shown: number, ceiling: number, elapsedMs: number, tauMs: number) =>
+  ceiling <= shown ? shown : ceiling - (ceiling - shown) * Math.exp(-elapsedMs / tauMs);

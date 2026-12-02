@@ -10,7 +10,7 @@ import { server } from '@/mocks/server';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
 import type * as PhotoUploadLib from '../lib/photoUpload';
 import { PHOTO_BOX_MESSAGES } from '../constants/messages';
-import { uploadStatusStore } from '../lib/uploadStatus';
+import { isPreparingUpload, uploadStatusStore } from '../lib/uploadStatus';
 import { photoBoxKeys } from '../queries/keys';
 import { usePhotoUpload } from './usePhotoUpload';
 
@@ -528,6 +528,26 @@ describe('usePhotoUpload 업로드 상태 줄', () => {
   });
   afterEach(() => {
     unwatch();
+  });
+
+  it('선택창이 열려 있는 동안 준비 중 상태를 미리 띄우고, 취소하면 지운다', async () => {
+    let resolvePick: (_value: { status: 'canceled' }) => void = () => {};
+    bridge.pickGalleryImages.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePick = resolve;
+      }),
+    );
+    const { result } = render();
+
+    let started: Promise<unknown> = Promise.resolve();
+    act(() => {
+      started = result.current.start('album', { statusLine: true });
+    });
+    await waitFor(() => expect(isPreparingUpload(statusOf())).toBe(true));
+
+    resolvePick({ status: 'canceled' });
+    await act(() => started);
+    expect(statusOf()).toBeUndefined();
   });
 
   it('올리는 동안 전체·끝난 장수와 첫 사진 썸네일을 기록하고, 끝나면 결과 문구를 남기며 토스트는 띄우지 않는다', async () => {
