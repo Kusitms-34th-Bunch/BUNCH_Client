@@ -1,53 +1,48 @@
 {
   "name": "bunch",
   "private": true,
-  "packageManager": "yarn@4.17.1",
+  "packageManager": "pnpm@11.24.0",
   "engines": {
     "node": ">=24"
   },
-  "workspaces": [
-    "apps/*",
-    "!apps/mobile-shell",
-    "packages/*"
-  ],
   "scripts": {
     "prepare": "husky",
-    "dev": "yarn workspace @app/web dev",
+    "dev": "pnpm --filter @app/web dev",
     "build": "turbo build",
     "typecheck": "turbo typecheck",
-    "lint": "eslint . --cache --cache-strategy content && yarn check:tailwind && yarn check:mock-imports && yarn check:contracts && yarn check:feature-exceptions && yarn check:file-size && turbo lint",
+    "lint": "eslint . --cache --cache-strategy content && pnpm check:tailwind && pnpm check:mock-imports && pnpm check:contracts && pnpm check:feature-exceptions && pnpm check:file-size && turbo lint",
     "test": "turbo test",
-    "storybook": "yarn workspace @app/design-system storybook",
+    "storybook": "pnpm --filter @app/design-system storybook",
     "build-storybook": "turbo build-storybook",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:report": "playwright show-report",
     "e2e:install": "playwright install chromium webkit",
     "e2e:typecheck": "tsc -p e2e/tsconfig.json --noEmit",
-    "e2e:visual": "yarn workspace @app/design-system build-storybook && E2E_VISUAL=1 playwright test",
-    "e2e:visual:update": "yarn e2e:visual --update-snapshots",
+    "e2e:visual": "pnpm --filter @app/design-system build-storybook && E2E_VISUAL=1 playwright test",
+    "e2e:visual:update": "pnpm e2e:visual --update-snapshots",
     "e2e:storybook-a11y": "E2E_STORYBOOK_A11Y=1 playwright test",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "gen:feature-index": "node turbo/workflows/gen-feature-barrels.mjs",
-    "check:generated": "node turbo/workflows/check-generated.mjs && yarn tokens:check",
+    "check:generated": "node turbo/workflows/check-generated.mjs && pnpm tokens:check",
     "check:catalog": "node turbo/workflows/check-catalog.mjs",
     "check:agent-docs": "node .agents/scripts/check-agent-docs.mjs && node .agents/scripts/check-stale-notes.mjs",
     "agent:session": "node .agents/scripts/start-work-session.mjs",
     "check:boundaries": "node turbo/workflows/check-boundaries.mjs",
     "check:suspicious": "node turbo/workflows/check-suspicious.mjs",
-    "check:tailwind": "yarn workspace @app/design-system check:tailwind",
-    "check:mock-imports": "yarn workspace @app/web check:mock-imports",
-    "check:contracts": "yarn workspace @app/web check:contracts",
+    "check:tailwind": "pnpm --filter @app/design-system check:tailwind",
+    "check:mock-imports": "pnpm --filter @app/web check:mock-imports",
+    "check:contracts": "pnpm --filter @app/web check:contracts",
     "check:file-size": "node scripts/check-file-size.mjs",
-    "check:feature-exceptions": "yarn workspace @app/web check:feature-exceptions",
+    "check:feature-exceptions": "pnpm --filter @app/web check:feature-exceptions",
     "gen": "turbo gen",
     "gen:api-types": "node scripts/generate-openapi-types.mjs",
     "gen:ds-component": "turbo gen ds-component --args",
     "review:pr": "node .agents/scripts/publish-pr-review.mjs",
-    "verify": "yarn check:suspicious && yarn check:generated && yarn check:catalog && yarn check:agent-docs && yarn check:boundaries && yarn format:check && yarn lint && yarn typecheck && yarn test && yarn build",
-    "tokens:build": "yarn workspace @app/design-system tokens:build",
-    "tokens:check": "yarn workspace @app/design-system tokens:check"
+    "verify": "pnpm check:suspicious && pnpm check:generated && pnpm check:catalog && pnpm check:agent-docs && pnpm check:boundaries && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "tokens:build": "pnpm --filter @app/design-system tokens:build",
+    "tokens:check": "pnpm --filter @app/design-system tokens:check"
   },
   "devDependencies": {
     "@app/lint-config": "workspace:*",
@@ -58,7 +53,6 @@
     "@playwright/test": "catalog:",
     "@turbo/gen": "^2.10.5",
     "@types/node": "catalog:",
-    "@yarnpkg/types": "^4.0.1",
     "eslint": "catalog:",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.8",
@@ -66,8 +60,5 @@
     "oxfmt": "0.74.0",
     "turbo": "^2.10.5",
     "typescript": "catalog:"
-  },
-  "resolutions": {
-    "@ssgoi/core@npm:^7.4.1": "patch:@ssgoi/core@npm%3A7.4.1#~/.yarn/patches/@ssgoi-core-npm-7.4.1-4c853c2efc.patch"
   }
 }

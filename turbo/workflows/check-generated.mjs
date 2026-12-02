@@ -3,11 +3,11 @@ import { spawnSync } from 'node:child_process';
 const checks = [
   {
     name: 'Design-system icons',
-    command: ['workspace', '@app/design-system', 'icons:check'],
+    command: ['--filter', '@app/design-system', 'run', 'icons:check'],
   },
   {
     name: 'Design-system barrel exports',
-    command: ['workspace', '@app/design-system', 'gen:index:check'],
+    command: ['--filter', '@app/design-system', 'run', 'gen:index:check'],
   },
   {
     name: 'Web feature component barrels',
@@ -21,9 +21,9 @@ const checks = [
   },
 ];
 
-const yarnCommand = process.platform === 'win32' ? 'yarn.cmd' : 'yarn';
+const pnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
 
-for (const { name, bin = yarnCommand, command } of checks) {
+for (const { name, bin = pnpmCommand, command } of checks) {
   console.log(`Checking ${name}...`);
 
   const result = spawnSync(bin, command, { stdio: 'inherit' });

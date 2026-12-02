@@ -1,7 +1,8 @@
-nodeLinker: pnp
-enableGlobalCache: false
-pnpIgnorePatterns:
-  - './apps/mobile-shell/**'
+# pnpm 워크스페이스(웹·어드민·공용 패키지). 모바일 쉘은 Expo 설정이 따로라 자체 pnpm-workspace.yaml로 둠
+packages:
+  - 'apps/*'
+  - '!apps/mobile-shell'
+  - 'packages/*'
 
 catalog:
   '@babel/core': ^8.0.1
@@ -39,6 +40,7 @@ catalog:
   vitest: ^4.1.10
   zod: ^4.6.5
 
+# 상위 패키지가 peer·의존성을 빠뜨린 곳을 보정(Yarn packageExtensions에서 옮김)
 packageExtensions:
   '@sentry/nextjs@*':
     peerDependencies:
@@ -67,3 +69,12 @@ packageExtensions:
     peerDependenciesMeta:
       vitest:
         optional: true
+
+# @ssgoi/core 수정(Yarn resolutions patch에서 옮김)
+patchedDependencies:
+  '@ssgoi/core@7.4.1': patches/@ssgoi__core@7.4.1.patch
+
+# 설치 때 스크립트를 돌려도 되는 패키지(pnpm 11은 기본 차단). esbuild는 플랫폼 바이너리 확인, core-js는 후원 안내만 출력
+allowBuilds:
+  esbuild: true
+  core-js: false

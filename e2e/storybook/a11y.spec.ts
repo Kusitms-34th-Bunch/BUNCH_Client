@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 type IndexEntry = { id: string; title: string; type: string };
 
-// design-system 스토리 하나하나를 axe로 검사(WCAG 2.2 A·AA). 정적 빌드가 먼저 있어야 함(yarn e2e:storybook-a11y)
+// design-system 스토리 하나하나를 axe로 검사(WCAG 2.2 A·AA). 정적 빌드가 먼저 있어야 함(pnpm e2e:storybook-a11y)
 // 화면 단위 규칙(랜드마크·h1 등 best-practice)은 컴포넌트만 그린 스토리에 맞지 않아 뺌. 화면 검사는 e2e/web/a11y.spec.ts
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // label-content-name-mismatch(실험 규칙)가 보이는 글자를 이름이 담아도 잡는 컴포넌트(2026-12-02 확인한 오탐)

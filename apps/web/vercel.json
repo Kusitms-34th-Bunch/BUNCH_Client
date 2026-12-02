@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "regions": ["icn1"],
-  "installCommand": "cd ../.. && yarn install --immutable",
-  "buildCommand": "cd ../.. && yarn workspace @app/web build"
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm --filter @app/web build"
 }

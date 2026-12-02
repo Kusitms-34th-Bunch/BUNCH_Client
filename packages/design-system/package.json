@@ -24,7 +24,7 @@
     "test:watch": "vitest",
     "gen:index": "tsx scripts/genIndex.ts",
     "gen:index:check": "tsx scripts/genIndex.ts --check",
-    "icons:build": "node scripts/generate-icons.mjs && yarn gen:index",
+    "icons:build": "node scripts/generate-icons.mjs && pnpm gen:index",
     "icons:check": "node scripts/generate-icons.mjs --check",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",

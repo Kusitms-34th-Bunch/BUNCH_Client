@@ -6,8 +6,6 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     "node_modules/",
-    ".yarn/",
-    ".pnp.*",
     ".turbo/",
     "dist/",
     "build/",
@@ -18,7 +16,6 @@
     "playwright-report/",
     "test-results/",
     "*.tsbuildinfo",
-    "yarn.lock",
     "pnpm-lock.yaml",
     "turbo/generators/templates/**/*.hbs",
     "apps/admin/src/routeTree.gen.ts",

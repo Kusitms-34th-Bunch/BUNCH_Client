@@ -12,7 +12,7 @@ import { gzipSync } from 'node:zlib';
 // web 빌드 산출물의 클라이언트 JS 크기(gzip)를 기록하고 기준선보다 10% 넘게 커지면 경고(실패시키지 않음)
 // ANALYZE=true 빌드면 패키지·소스 폴더별 크기로 무엇이 커졌는지도 표로 남김
 // 기준선: CI는 develop·main push 빌드가 `--update`로 저장한 결과를 캐시로 받아 비교(머지될 때마다 자동 갱신, 커밋하지 않음)
-// 로컬 비교는 `ANALYZE=true yarn workspace @app/web build` 뒤 `--update`로 내 기준선을 만든 다음 다시 빌드해 실행
+// 로컬 비교는 `ANALYZE=true pnpm --filter @app/web build` 뒤 `--update`로 내 기준선을 만든 다음 다시 빌드해 실행
 const repositoryRoot = resolve(import.meta.dirname, '..');
 const nextDir = resolve(repositoryRoot, 'apps/web/.next');
 const baselinePath = resolve(repositoryRoot, 'apps/web/bundle-size-baseline.json');

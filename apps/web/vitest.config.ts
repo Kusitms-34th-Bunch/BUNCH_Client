@@ -1,25 +1,10 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
-import { createLogger, defineConfig } from 'vite';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [
-    react(),
-    {
-      name: 'filter-pnp-warning',
-      enforce: 'post',
-      config(config) {
-        const logger = config.customLogger ?? createLogger();
-        const warnOnce = logger.warnOnce.bind(logger);
-        logger.warnOnce = (message, options) => {
-          if (message.includes('Using Yarn PnP with Vite is discouraged')) return;
-          warnOnce(message, options);
-        };
-        return { customLogger: logger };
-      },
-    },
-  ],
+  plugins: [react()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -40,8 +25,8 @@ export default defineConfig({
       '**/{vitest,vite}.config.*/**',
       '**/vitest.setup.*',
       '**/tsconfig*.json',
-      '**/yarn.lock',
-      '**/.yarnrc.yml',
+      '**/!(mobile-shell)/pnpm-lock.yaml',
+      '**/pnpm-workspace.yaml',
     ],
   },
 });
