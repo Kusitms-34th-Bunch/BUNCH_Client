@@ -12,6 +12,7 @@ import {
   readlinkSync,
   readSync,
   closeSync,
+  lstatSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -112,11 +113,16 @@ function walk(root, dir = root, out = []) {
     if (entry.isDirectory()) {
       if (entry.name === '.yarn' && dir === root) {
         for (const yarnDir of SCANNED_YARN_DIRS) {
+          const yarnAbs = join(root, yarnDir);
+          let stat;
           try {
-            walk(root, join(root, yarnDir), out);
+            stat = lstatSync(yarnAbs);
           } catch {
-            // 없으면 건너뜀
+            continue; // 없으면 건너뜀
           }
+          // 폴더 자체가 링크면 따라가지 않고 링크 규칙으로 판정
+          if (stat.isSymbolicLink()) out.push({ abs: yarnAbs, rel: yarnDir, link: true });
+          else if (stat.isDirectory()) walk(root, yarnAbs, out);
         }
         continue;
       }
@@ -487,6 +493,12 @@ function selfTest() {
       if (!scan(dir).some((f) => f.file === '.yarnrc.yml' && f.detail.includes('BOM')))
         throw new Error(`들여쓴 키·BOM rc 를 놓쳤다: ${JSON.stringify(evil)}`);
     }
+    // .yarn/sdks 폴더 자체를 링크로 바꾼 경우
+    rmSync(join(dir, '.yarn/sdks'), { recursive: true, force: true });
+    mkdirSync(join(dir, 'outside'), { recursive: true });
+    symlinkSync('../outside', join(dir, '.yarn/sdks'));
+    if (!scan(dir).some((f) => f.file === '.yarn/sdks' && f.rule === 'symlink'))
+      throw new Error('.yarn/sdks 링크를 놓쳤다');
     // CR만 쓴 줄바꿈(파일 전체가 한 줄로 읽혀 허용 키로 보이던 우회)
     put('.yarnrc.yml', 'nodeLinker: pnp\ryarnPath: ./e.cjs\r');
     if (!scan(dir).some((f) => f.file === '.yarnrc.yml' && f.detail.includes('yarnPath')))
