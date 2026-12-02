@@ -1,6 +1,7 @@
 import { Button, ColorBadge, Dialog, Skeleton, TextButton, toast } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { spotDetailQueryOptions, useStopSpotMutation } from '@/api/spots/queries';
 import { TEMPORARY_ERROR } from '@/lib/messages';
@@ -32,10 +33,11 @@ export type SpotDrawerProps = {
 
 /**
  * 번치 스팟 상세 Drawer(기능명세 9.4.13): 스팟 정보·성과·등록 정보·변경 이력, 노출 중지(9.4.14)
- * 「수정하기」는 등록·수정 화면 이슈(#682)에서 연결
+ * 「수정하기」는 수정 화면(/spots/$spotId/edit)으로 이동
  */
 export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawerProps) {
   const { data: spot, isError } = useQuery({ ...spotDetailQueryOptions(spotId), enabled: open });
+  const navigate = useNavigate();
   const stopMutation = useStopSpotMutation();
   const pending = stopMutation.isPending;
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -111,7 +113,14 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
                 노출 중지하기
               </TextButton>
             ) : null}
-            <Button className="flex-1" disabled>
+            {/* 등록 화면과 같은 폼에 기존 값을 채워 엶(기능명세 9.4.13 상세 동작 3) */}
+            <Button
+              className="flex-1"
+              disabled={pending}
+              onClick={() =>
+                void navigate({ to: '/spots/$spotId/edit', params: { spotId: spot.id } })
+              }
+            >
               수정하기
             </Button>
           </Drawer.Footer>
