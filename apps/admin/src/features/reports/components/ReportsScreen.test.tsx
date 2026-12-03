@@ -574,6 +574,35 @@ describe('ReportsScreen', () => {
     expect(server.callsTo('GET', 'v1/admin/reports/1029')).toHaveLength(1);
   });
 
+  it('탭을 바꾸면 새 탭 목록을 받는 동안 이전 탭 행을 남기지 않는다(Skeleton)', async () => {
+    let answer = () => {};
+    server.on('GET', 'v1/admin/reports', ({ searchParams }) =>
+      searchParams.status === 'DISMISSED'
+        ? new Promise((resolve) => {
+            answer = () =>
+              resolve(
+                reportList([reportSummary(1040, { status: 'DISMISSED' })], {
+                  statusCounts: STATUS_COUNTS,
+                }),
+              );
+          })
+        : receivedPage(),
+    );
+    renderScreen();
+    expect(await screen.findByRole('button', { name: BUNDLE }, SLOW)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /기각/ }));
+    // 탭은 이미 바뀌었고, 아래에 접수 탭 행이 남지 않음(탭 건수는 그대로)
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: /기각/ })).toHaveAttribute('aria-selected', 'true'),
+    );
+    expect(screen.queryByRole('button', { name: BUNDLE })).toBeNull();
+    expect(screen.getByRole('tab', { name: /접수/ })).toHaveTextContent('11');
+
+    answer();
+    expect(await within(table()).findAllByRole('button', {}, SLOW)).toHaveLength(1);
+  });
+
   it('상세를 받지 못하면 「다시 시도」로 다시 받는다', async () => {
     let failing = true;
     serveDetail(1030, () => (failing ? fail(500, 'SERVER_ERROR') : bundleDetail()), {

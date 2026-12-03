@@ -10,6 +10,7 @@ import { SearchForm } from '@/components/common/SearchForm';
 import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
 import { useRetryState } from '@/hooks/useRetryState';
+import { useSkeletonOnSwitch } from '@/hooks/useSkeletonOnSwitch';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   EMPTY_TAB_TEXT,
@@ -65,6 +66,13 @@ export function SpotsScreen() {
   const retry = useRetryState({ isError, hasData: data !== undefined && !isPlaceholderData });
   // 「다시 시도」를 보이는 동안은 대신 보여 주던 이전 값(행·건수)을 숨김
   const shown = retry.showRetry ? undefined : data;
+  // 탭을 바꾼 직후에는 이전 탭 행·건수·페이지 대신 Skeleton(탭 건수는 그대로)
+  const list = useSkeletonOnSwitch(params.tab, {
+    isPlaceholderData,
+    hasData: data !== undefined && !isPlaceholderData,
+  })
+    ? undefined
+    : shown;
   const checkSearch = useSpotSearchCheck();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -156,8 +164,8 @@ export function SpotsScreen() {
                 >
                   <span className="typography-body-3-semibold">전체</span>
                   <span className="typography-body-4-regular">
-                    {shown ? (
-                      `${shown.total}개`
+                    {list ? (
+                      `${list.total}개`
                     ) : (
                       <span className="sr-only">{isError ? TEMPORARY_ERROR : text.loading}</span>
                     )}
@@ -179,7 +187,7 @@ export function SpotsScreen() {
               </div>
               <div ref={tableRef}>
                 <SpotsTable
-                  rows={shown?.items}
+                  rows={list?.items}
                   skeletonRows={params.size}
                   failed={retry.showRetry}
                   onRetry={() => retry.retry(refetch, () => summaryRef.current)}
@@ -199,10 +207,10 @@ export function SpotsScreen() {
                 />
               </div>
             </div>
-            {shown && shown.total > 0 ? (
+            {list && list.total > 0 ? (
               <Pagination
-                page={Math.min(params.page, shown.pageCount)}
-                pageCount={shown.pageCount}
+                page={Math.min(params.page, list.pageCount)}
+                pageCount={list.pageCount}
                 onPageChange={(page) => updateSearch({ page: page > 1 ? page : undefined })}
               />
             ) : null}
