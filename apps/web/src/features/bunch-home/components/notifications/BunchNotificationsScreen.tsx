@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
+import { useHoldScrollOnLeave } from '@/shared/hooks/scroll/useHoldScrollOnLeave';
+import { useScrollInHistory } from '@/shared/hooks/scroll/useScrollInHistory';
 import type { ListMoreQuery } from '../../lib/pages';
 import type { BunchNotification } from '../../lib/types';
 import { BUNCH_HOME_MESSAGES } from '../../constants/messages';
@@ -53,6 +55,10 @@ export function BunchNotificationsScreen({
   // 모두 읽은 뒤 버튼이 비활성이 되면 초점을 잃으므로 화면 제목으로 옮김
   const titleRef = useRef<HTMLHeadingElement>(null);
   const readAllRef = useRef<HTMLButtonElement>(null);
+  // 알림을 눌러 상세에 갔다 뒤로 오면 보던 위치로(목록을 받은 뒤 복원, #736)
+  useScrollInHistory(titleRef, notifications !== undefined);
+  // 상세로 밀려 나가는 동안 맨 위로 튀지 않게(같은 짝: 피드·콕한 장소)
+  useHoldScrollOnLeave(titleRef, notifications !== undefined);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // 빈 목록 안내는 화면이 붙은 다음 프레임에 채움(받는 중 화면에서 바뀌며 새로 붙은 상태 영역이 처음부터 글자를 담으면 읽히지 않음)
   const empty = notifications?.length === 0;
@@ -88,7 +94,8 @@ export function BunchNotificationsScreen({
             focusedButton &&
             (active === readAllRef.current || active === document.body || active === null)
           ) {
-            titleRef.current?.focus();
+            // 맨 위 sr-only 제목이라 보던 위치에서 끌어올리지 않게
+            titleRef.current?.focus({ preventScroll: true });
           }
           announce(BUNCH_HOME_MESSAGES.readAllDone);
         },
