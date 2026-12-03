@@ -3,16 +3,19 @@
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-// en-CA는 「YYYY-MM-DD」 형식
-const KST_DATE = new Intl.DateTimeFormat('en-CA', {
+const KST_DATE = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Seoul',
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
 });
 
-/** 그 시각의 한국 시간 날짜 「YYYY-MM-DD」 */
-export const kstDateString = (now: Date) => KST_DATE.format(now);
+/** 그 시각의 한국 시간 날짜 「YYYY-MM-DD」. 지역별 표기 순서에 기대지 않게 조각으로 조합 */
+export const kstDateString = (now: Date) => {
+  const part = (type: 'year' | 'month' | 'day') =>
+    KST_DATE.formatToParts(now).find((item) => item.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
 
 /** 「YYYY-MM-DD」 → 그 날짜의 달력 Date */
 export const calendarDate = (date: string) => {

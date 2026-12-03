@@ -123,6 +123,11 @@ describe('상세', () => {
     });
   });
 
+  it('노출 기간이 날짜만(「YYYY-MM-DD」)이 아니면 응답 계약 오류로 막는다', async () => {
+    respond.mockReturnValue({ ...detail, startDate: '2026-12-03T00:00:00' });
+    await expect(getSpotDetail('12')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+  });
+
   it('성과가 오면 그 값, 노출 예정은 성과 없음(null)', async () => {
     respond.mockReturnValueOnce({
       ...detail,

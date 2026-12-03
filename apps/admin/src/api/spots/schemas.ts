@@ -8,6 +8,9 @@ type Schemas = components['schemas'];
 
 export const serverSpotStatus = z.enum(['DRAFT', 'SCHEDULED', 'LIVE', 'ENDED']);
 
+// 노출 기간은 한국 시간 날짜(「YYYY-MM-DD」). 화면이 문자열을 그대로 날짜로 읽으므로 형식을 경계에서 검사
+const spotDate = z.iso.date().nullish();
+
 const tabCountsSchema = z.object({
   all: z.number(),
   live: z.number(),
@@ -23,8 +26,8 @@ export const spotListItemSchema = z.object({
   introduction: z.string().nullish(),
   photoUrl: z.string().nullish(),
   locationGuide: z.string().nullish(),
-  startDate: z.string().nullish(),
-  endDate: z.string().nullish(),
+  startDate: spotDate,
+  endDate: spotDate,
   createdAt: z.string(),
   // API 명세에만 있음(1시간마다 집계, 임시 저장·노출 예정은 null)
   kokBunches: z.number().nullish(),
@@ -69,8 +72,8 @@ export const spotDetailSchema = z.object({
   locationGuide: z.string().nullish(),
   externalLink: z.string().nullish(),
   place: placeSchema.nullish(),
-  startDate: z.string().nullish(),
-  endDate: z.string().nullish(),
+  startDate: spotDate,
+  endDate: spotDate,
   photoUrl: z.string().nullish(),
   createdAt: z.string(),
   updatedAt: z.string(),
