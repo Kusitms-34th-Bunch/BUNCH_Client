@@ -2,13 +2,15 @@ import { ColorBadge } from '@app/design-system';
 import { Dropdown } from '@app/design-system/admin';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ReportReason, ReportStatus } from '@/api/types';
 import { receivedReportsQueryOptions } from '@/api/suspensions/queries';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
+import { focusIfLost, useRetryState } from '@/hooks/useRetryState';
 import { formatDateTime, formatDateTimeParts } from '@/lib/format';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { useLoadMoreOnScroll } from '../../hooks/useLoadMoreOnScroll';
-import { WITHDRAWN_NAME, type SuspensionDetailModel } from '../../lib/detailModel';
+import { bunchReportsHeader, WITHDRAWN_NAME, type ReportsHeader } from '../../lib/detailModel';
 import {
   REPORT_REASON_LABEL,
   REPORT_REASONS,
@@ -27,7 +29,7 @@ const Bar = () => (
 const isOneOf = <T extends string>(values: readonly T[], value: string | null): value is T =>
   (values as readonly string[]).includes(value ?? '');
 
-/** 상태 영역 문구와 화면에 보일지(받기 실패·0건만 보임). 필터 결과 건수는 바뀔 때 화면 읽기가 읽음 */
+/** 상태 영역 문구와 화면에 보일지(0건만 보임, 받기 실패는 아래 다시 시도가 보임). 필터 결과 건수는 바뀔 때 화면 읽기가 읽음 */
 const statusTextOf = (state: {
   loaded: boolean;
   failed: boolean;
@@ -40,7 +42,7 @@ const statusTextOf = (state: {
 }): { text: string; visible: boolean } => {
   if (!state.loaded) {
     return state.failed
-      ? { text: TEMPORARY_ERROR, visible: true }
+      ? { text: TEMPORARY_ERROR, visible: false }
       : { text: '신고 내역을 불러오는 중', visible: false };
   }
   if (state.nextFailed) return { text: TEMPORARY_ERROR, visible: false };
@@ -53,7 +55,8 @@ const statusTextOf = (state: {
 };
 
 export type SuspensionReportsViewProps = {
-  model: SuspensionDetailModel;
+  /** 상세에서 만든 머리말. 없으면(정지 이력이 없어 상세가 없는 번치) 응답의 번치 요약으로 그림 */
+  header?: ReportsHeader | undefined;
   /** 신고 내역을 받을 대상(회원 탭이면 회원, 번치 탭이면 번치) */
   subject: 'members' | 'bunches';
   id: string;
@@ -64,7 +67,7 @@ export type SuspensionReportsViewProps = {
  * 서버가 필터로 거르고 50건씩 줌. 목록 끝이 보이면 다음 묶음을 이어 받음(기능명세 9.2.5·9.2.9)
  */
 export function SuspensionReportsView({
-  model,
+  header: detailHeader,
   subject,
   id: targetId,
 }: SuspensionReportsViewProps) {
@@ -74,16 +77,24 @@ export function SuspensionReportsView({
   const {
     data,
     isError,
+    refetch,
     isPlaceholderData,
     isFetchNextPageError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery(receivedReportsQueryOptions(subject, targetId, { status, reason }));
+  // 첫 묶음을 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴
+  const retry = useRetryState({ isError, hasData: data !== undefined && !isPlaceholderData });
+  const listRef = useRef<HTMLUListElement>(null);
   const firstPage = data?.pages[0];
-  const reports = data?.pages.flatMap((page) => page.items) ?? [];
+  const header =
+    detailHeader ?? (firstPage?.bunch ? bunchReportsHeader(firstPage.bunch) : undefined);
+  // 「다시 시도」를 보이는 동안은 대신 보여 주던 이전 조건의 카드를 숨김
+  const reports = retry.showRetry ? [] : (data?.pages.flatMap((page) => page.items) ?? []);
   // 처리 상태별 건수는 필터와 관계없는 서버 값(「전체」는 합계)
-  const statusCounts = firstPage?.statusCounts;
+  // 「다시 시도」를 보이는 동안은 이전 조건의 건수를 보이지 않음
+  const statusCounts = retry.showRetry ? undefined : firstPage?.statusCounts;
   const countOf = (value: ReportStatus | 'all') => {
     if (statusCounts === undefined) return 0;
     if (value !== 'all') return statusCounts[value];
@@ -123,15 +134,17 @@ export function SuspensionReportsView({
 
   return (
     <div className="gap-s13 flex flex-col">
-      <div className="bg-surface-secondary rounded-r5 px-padding-p8 py-padding-p5 gap-s3 flex flex-col">
-        <p className="gap-s3 flex items-start">
-          <span className="typography-heading-1-semibold text-text-primary">{model.title}</span>
-          <ColorBadge variant="weak" color={model.badge.color}>
-            {model.badge.label}
-          </ColorBadge>
-        </p>
-        <p className="typography-body-4-regular text-text-tertiary">{model.reportsSummary}</p>
-      </div>
+      {header ? (
+        <div className="bg-surface-secondary rounded-r5 px-padding-p8 py-padding-p5 gap-s3 flex flex-col">
+          <p className="gap-s3 flex items-start">
+            <span className="typography-heading-1-semibold text-text-primary">{header.title}</span>
+            <ColorBadge variant="weak" color={header.badge.color}>
+              {header.badge.label}
+            </ColorBadge>
+          </p>
+          <p className="typography-body-4-regular text-text-tertiary">{header.reportsSummary}</p>
+        </div>
+      ) : null}
       <div className="gap-s6 flex flex-col">
         <div className="gap-s3 flex items-end">
           <div className="gap-s2 flex flex-col">
@@ -169,7 +182,20 @@ export function SuspensionReportsView({
         >
           {statusText.text}
         </p>
-        <ul aria-label="신고 목록" aria-busy={isPlaceholderData} className="gap-s4 flex flex-col">
+        {retry.showRetry ? (
+          // 화면 읽기에는 위 상태 영역이 알려 여기 글자는 읽히지 않게
+          <ErrorRetry
+            speech="hidden"
+            onRetry={() => retry.retry(refetch, () => listRef.current)}
+            retrying={retry.retrying}
+          />
+        ) : null}
+        <ul
+          ref={listRef}
+          aria-label="신고 목록"
+          aria-busy={isPlaceholderData}
+          className="gap-s4 flex flex-col"
+        >
           {reports.map((report) => (
             <li key={report.id}>
               {/* 누르면 신고 조회 및 처리의 그 신고 상세(기능명세 9.2.5·9.2.9 상세 동작 5) */}
@@ -208,12 +234,14 @@ export function SuspensionReportsView({
           ))}
         </ul>
         {hasNextPage ? <div ref={endRef} aria-hidden="true" className="h-px" /> : null}
-        {/* 다음 묶음 실패 시 자동 재요청 없이 알림(필터를 바꾸거나 다시 열면 처음부터). 다시 시도 버튼은 기획 문구가 없어 미배치 */}
+        {/* 다음 묶음 실패 시 자동 재요청 없이 알리고 「다시 시도」로 이어 받음. 화면 읽기에는 위 상태 영역이 알림 */}
         {isFetchNextPageError ? (
-          // 화면 읽기에는 위 상태 영역이 알려 여기서는 숨김(두 번 읽히지 않게)
-          <p aria-hidden="true" className="typography-body-3-regular text-text-quaternary">
-            {TEMPORARY_ERROR}
-          </p>
+          <ErrorRetry
+            speech="hidden"
+            // 이어 받으면 버튼이 사라져 초점은 목록으로
+            onRetry={() => void fetchNextPage().then(() => focusIfLost(listRef.current))}
+            retrying={isFetchingNextPage}
+          />
         ) : null}
       </div>
     </div>

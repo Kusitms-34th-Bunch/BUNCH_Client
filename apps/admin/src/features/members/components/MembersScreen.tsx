@@ -15,6 +15,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
+import { useRetryState } from '@/hooks/useRetryState';
 import { useSearchEntry } from '@/hooks/useSearchEntry';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { bunchName, isWithdrawn, WITHDRAWN_NAME } from '../lib/detailModel';
@@ -111,7 +112,13 @@ export function MembersScreen() {
     ...bunchesQueryOptions(params),
     enabled: enabled && tab === 'bunches',
   });
-  const { data, isError, isPlaceholderData } = tab === 'members' ? membersQuery : bunchesQuery;
+  const { data, isError, isPlaceholderData, refetch } =
+    tab === 'members' ? membersQuery : bunchesQuery;
+  // 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴
+  // 조건을 바꿔 이전 값을 대신 보여 주는 동안(placeholder)은 받은 값으로 치지 않음(다시 시도 중 버튼 유지)
+  const retry = useRetryState({ isError, hasData: data !== undefined && !isPlaceholderData });
+  // 「다시 시도」를 보이는 동안은 대신 보여 주던 이전 값(행·건수)을 숨김
+  const shown = retry.showRetry ? undefined : data;
   const { data: counts } = useQuery(suspensionCountsQueryOptions(params.status));
   const checkSearch = useSuspensionSearchCheck();
 
@@ -222,8 +229,8 @@ export function MembersScreen() {
                 >
                   <span className="typography-body-3-semibold">전체</span>
                   <span className="typography-body-4-regular">
-                    {data ? (
-                      `${data.total}개`
+                    {shown ? (
+                      `${shown.total}개`
                     ) : (
                       // 못 받았으면 「불러오는 중」 대신 오류를 읽힘
                       <span className="sr-only">{isError ? TEMPORARY_ERROR : text.loading}</span>
@@ -248,9 +255,11 @@ export function MembersScreen() {
                 <SuspensionTable
                   tab={tab}
                   status={params.status}
-                  rows={rows}
+                  rows={retry.showRetry ? undefined : rows}
                   skeletonRows={params.size}
-                  failed={isError}
+                  failed={retry.showRetry}
+                  onRetry={() => retry.retry(refetch, () => summaryRef.current)}
+                  retrying={retry.retrying}
                   selectedId={drawerOpen && selected?.tab === tab ? selected.id : null}
                   onSelect={(id) => {
                     setSelected({ tab, id });
@@ -259,10 +268,10 @@ export function MembersScreen() {
                 />
               </div>
             </div>
-            {data && data.total > 0 ? (
+            {shown && shown.total > 0 ? (
               <Pagination
-                page={Math.min(params.page, data.pageCount)}
-                pageCount={data.pageCount}
+                page={Math.min(params.page, shown.pageCount)}
+                pageCount={shown.pageCount}
                 onPageChange={(page) => updateSearch({ page: page > 1 ? page : undefined })}
               />
             ) : null}

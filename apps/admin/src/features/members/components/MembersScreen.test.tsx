@@ -522,6 +522,47 @@ describe('MembersScreen', () => {
     ).toEqual([{ size: '50' }, { size: '50', cursor: 'next-1' }]);
   });
 
+  it('신고 내역 다음 묶음을 받지 못하면 「다시 시도」로 이어 받는다', async () => {
+    const observer = { show: () => {} };
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          observer.show = () => callback([{ isIntersecting: true }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    let failing = true;
+    server.on('GET', 'v1/admin/members/:id/reports', ({ searchParams }) => {
+      if (searchParams.cursor !== 'next-1') {
+        return receivedReportList([receivedReport(1029)], {
+          statusCounts: { REVIEWING: 2 },
+          nextCursor: 'next-1',
+        });
+      }
+      return failing
+        ? fail(500, 'SERVER_ERROR')
+        : receivedReportList([receivedReport(1041, { content: '"두 번째 묶음"' })], {
+            statusCounts: { REVIEWING: 2 },
+          });
+    });
+    renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: '야르렁' }));
+    const dialog = await screen.findByRole('dialog', { name: '야르렁' });
+    fireEvent.click(await within(dialog).findByRole('button', { name: '신고 목록 보기' }));
+    const list = await screen.findByRole('list', { name: '신고 목록' });
+    expect(await within(list).findAllByRole('link')).toHaveLength(1);
+    act(() => observer.show());
+
+    const retry = await within(dialog).findByRole('button', { name: '다시 시도' });
+    failing = false;
+    fireEvent.click(retry);
+
+    expect(await within(list).findByText('"두 번째 묶음"')).toBeInTheDocument();
+  });
+
   it('창 높이에 맞춰 한 페이지 행 수를 정하고 창을 키우면 보던 회원이 든 페이지로 옮긴다', async () => {
     // 「페이지/행 수」별 정지 중 응답
     const pages: Record<string, typeof SUSPENDED> = {
@@ -653,5 +694,45 @@ describe('MembersScreen', () => {
     expect(within(dialog).getByText(/번치 ID 2041/)).toBeInTheDocument();
     await waitFor(() => expect(router.state.location.search).toEqual({ tab: 'bunches' }));
     expect(server.callsTo('GET', 'v1/admin/bunches/2041/reports')).not.toHaveLength(0);
+  });
+
+  it('정지 이력이 없어 번치 상세가 없어도 주소로 열면 응답의 번치 요약으로 번들 신고 내역을 연다', async () => {
+    server.on('GET', 'v1/admin/bunches/:id/reports', () =>
+      receivedReportList([receivedReport(1030, { type: 'BUNDLE' })], {
+        bunch: {
+          bunchId: 3100,
+          name: '퇴근런클럽',
+          status: 'NORMAL',
+          deleted: false,
+          adminNickname: '하람',
+          memberCount: 4,
+        },
+      }),
+    );
+    renderScreen('/members?tab=bunches&open=3100&view=reports');
+
+    const dialog = await screen.findByRole('dialog', { name: '번들 신고 내역' });
+    expect(await within(dialog).findByText('퇴근런클럽')).toBeInTheDocument();
+    expect(within(dialog).getByText('번치 ID 3100 ・ 관리자 하람 ・ 멤버 4명')).toBeInTheDocument();
+    expect(within(dialog).getByText('정상')).toBeInTheDocument();
+    expect(server.callsTo('GET', 'v1/admin/bunches/3100')).not.toHaveLength(0);
+    // 상세가 없어(404) 돌아갈 곳이 없으니 「상세로」를 두지 않음
+    await waitFor(() =>
+      expect(within(dialog).queryByRole('button', { name: '상세로' })).toBeNull(),
+    );
+  });
+
+  it('목록을 받지 못하면 「다시 시도」로 다시 받는다', async () => {
+    let failing = true;
+    server.on('GET', 'v1/admin/members', (call) =>
+      failing ? fail(500, 'SERVER_ERROR') : membersReply(defaultMembers)(call),
+    );
+    renderScreen();
+
+    const retry = await screen.findByRole('button', { name: '다시 시도' }, { timeout: 3000 });
+    failing = false;
+    fireEvent.click(retry);
+
+    expect(await screen.findByRole('button', { name: '야르렁' })).toBeInTheDocument();
   });
 });

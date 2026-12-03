@@ -8,9 +8,10 @@ import {
   useUnhideReportMutation,
 } from '@/api/reports/queries';
 import { AutoClosedError, type ReportDetail } from '@/api/reports/types';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
+import { useRetryState } from '@/hooks/useRetryState';
 import { isAlreadyHandled } from '@/lib/apiErrors';
 import { isMemoOverLimit } from '@/lib/memo';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_STATUS_COLOR, REPORT_STATUS_LABEL } from '@/lib/reportLabels';
 import { EMPTY_PROCESS_DRAFT, MEMO_MAX_LENGTH, type ProcessDraft } from '../../lib/processDraft';
 import {
@@ -99,7 +100,8 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
   };
   const viewMotion = direction ? VIEW_MOTION[direction] : undefined;
 
-  const { data: detail, isError } = useReportDetail(reportId, open);
+  const { data: detail, isError, refetch } = useReportDetail(reportId, open);
+  const retry = useRetryState({ isError, hasData: detail !== undefined });
   const processMutation = useProcessReportMutation();
   const unhideMutation = useUnhideReportMutation();
   const pending = processMutation.isPending || unhideMutation.isPending;
@@ -196,8 +198,13 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
         {/* 오른쪽에서 밀려 들어오는 동안 가로 스크롤바가 잠깐 생기지 않게 */}
         <Drawer.Body className="overflow-x-clip">
           <div key={view} className={viewMotion}>
-            {detail === undefined && isError ? (
-              <p className="typography-body-3-regular text-text-tertiary">{TEMPORARY_ERROR}</p>
+            {retry.showRetry ? (
+              // 실패 토스트가 알려 글자만
+              <ErrorRetry
+                onRetry={() => retry.retry(refetch)}
+                retrying={retry.retrying}
+                busyText="신고 상세를 불러오는 중"
+              />
             ) : detail === undefined ? (
               <DetailSkeleton />
             ) : view === 'detail' ? (
