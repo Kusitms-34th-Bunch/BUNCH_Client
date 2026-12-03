@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { spotDetailQueryOptions, useStopSpotMutation } from '@/api/spots/queries';
+import { isSpotNotStoppable } from '@/lib/apiErrors';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { spotCode } from '../../lib/spotText';
 import { SPOT_STATUS_COLOR, SPOT_TAB_LABEL } from '../../model';
@@ -58,6 +59,13 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
     requestingRef.current = true;
     stopMutation.mutate(spotId, {
       onSuccess: () => {
+        focusAfterStopRef.current = true;
+        setConfirmOpen(false);
+      },
+      // 이미 종료된 스팟(409 ADMIN_003)이면 확인창을 닫음. 다시 받은 상세에는 중지 버튼이 없어
+      // 성공과 같이 「성과」 제목으로 초점을 옮김(안내는 공통 토스트)
+      onError: (error) => {
+        if (!isSpotNotStoppable(error)) return;
         focusAfterStopRef.current = true;
         setConfirmOpen(false);
       },

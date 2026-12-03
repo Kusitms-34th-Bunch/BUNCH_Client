@@ -268,3 +268,105 @@ describe('handleBffRequest 본문·예외 응답', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('handleBffRequest 장소 검색', () => {
+  const KAKAO_ENV = { ...ENV, kakaoRestApiKey: 'kakao-key' };
+  const cookie = `${ADMIN_TOKEN_COOKIE}=secret-token`;
+  const kakaoBody = {
+    documents: [
+      {
+        id: '123',
+        place_name: '플로디스튜디오',
+        category_name: '문화,예술 > 공방',
+        address_name: '서울 성동구 성수동',
+        road_address_name: '서울 성동구 서울숲길 1',
+      },
+      // id·주소가 없는 결과는 고를 수 없어 뺌
+      { id: '', place_name: '이름만', address_name: '' },
+    ],
+  };
+
+  it('어드민 토큰을 백엔드로 확인한 뒤 카카오 키로 검색하고, 키·토큰은 응답에 넣지 않는다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(envelope({ username: 'admin' }))
+      .mockResolvedValueOnce(Response.json(kakaoBody));
+    const response = await handleBffRequest(
+      request('/api/places/search?q=%ED%94%8C%EB%A1%9C%EB%94%94', { cookie }),
+      KAKAO_ENV,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      success: true,
+      data: {
+        places: [
+          {
+            provider: 'kakao',
+            externalId: '123',
+            name: '플로디스튜디오',
+            category: '공방',
+            address: '서울 성동구 서울숲길 1',
+          },
+        ],
+      },
+      error: null,
+    });
+    // BFF는 fetch에 URL 객체를 넘김
+    const [meUrl, meInit] = fetchMock.mock.calls[0] ?? [];
+    expect(meUrl).toEqual(new URL('https://backend.test/api/v1/admin/me'));
+    expect(new Headers(meInit?.headers).get('authorization')).toBe('Bearer secret-token');
+    const [kakaoUrl, kakaoInit] = fetchMock.mock.calls[1] ?? [];
+    expect(kakaoUrl instanceof URL ? kakaoUrl.searchParams.get('query') : null).toBe('플로디');
+    expect(new Headers(kakaoInit?.headers).get('authorization')).toBe('KakaoAK kakao-key');
+    expect(response.headers.get('cache-control')).toContain('no-store');
+  });
+
+  it('쿠키가 없으면 401, 백엔드가 토큰을 인정하지 않으면 401을 넘기고 쿠키를 지우며 카카오를 부르지 않는다', async () => {
+    const noCookie = await handleBffRequest(request('/api/places/search?q=a'), KAKAO_ENV);
+    expect(noCookie.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce(envelope(null, 401));
+    const expired = await handleBffRequest(
+      request('/api/places/search?q=a', { cookie }),
+      KAKAO_ENV,
+    );
+    expect(expired.status).toBe(401);
+    expect(expired.headers.get('set-cookie')).toContain('Max-Age=0');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('검색어가 비거나 50자를 넘으면 400, 키가 없으면 503, GET이 아니면 405(모두 백엔드·카카오를 부르지 않음)', async () => {
+    const empty = await handleBffRequest(
+      request('/api/places/search?q=%20', { cookie }),
+      KAKAO_ENV,
+    );
+    expect(empty.status).toBe(400);
+    const long = await handleBffRequest(
+      request(`/api/places/search?q=${'a'.repeat(51)}`, { cookie }),
+      KAKAO_ENV,
+    );
+    expect(long.status).toBe(400);
+    const noKey = await handleBffRequest(request('/api/places/search?q=a', { cookie }), ENV);
+    expect(noKey.status).toBe(503);
+    const post = await handleBffRequest(
+      request('/api/places/search?q=a', { method: 'POST', cookie, headers: sameOrigin }),
+      KAKAO_ENV,
+    );
+    expect(post.status).toBe(405);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('카카오가 실패하면 502', async () => {
+    fetchMock
+      .mockResolvedValueOnce(envelope({ username: 'admin' }))
+      .mockResolvedValueOnce(new Response('error', { status: 500 }));
+    const response = await handleBffRequest(
+      request('/api/places/search?q=a', { cookie }),
+      KAKAO_ENV,
+    );
+    expect(response.status).toBe(502);
+    expect((await response.json()) as unknown).toMatchObject({
+      error: { code: 'BFF_PLACE_SEARCH_FAILED' },
+    });
+  });
+});

@@ -107,7 +107,6 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
                   kind: 'edit',
                   spotId: props.spotId,
                   startLocked: spot?.status === 'active',
-                  original: { startAt: spot?.startAt ?? null, endAt: spot?.endAt ?? null },
                 }
           }
           initialValues={

@@ -9,21 +9,24 @@ import {
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
+import { spotsKeys } from '@/api/spots/keys';
+import { createQueryClient } from '@/providers/queryClient';
 import {
   getSpotDetail,
   getSpots,
   resetFakeSpots,
   saveSpotDraft,
   stopSpot,
-} from '@/api/spots/fakeSpots';
-import { spotsKeys } from '@/api/spots/keys';
-import { createQueryClient } from '@/providers/queryClient';
+} from '@/test/fakes/spots';
 import { formatFieldDate, quickPeriod } from '../../lib/spotForm';
 import { validateSpotFormSearch } from '../../search';
 import { SpotFormScreen } from './SpotFormScreen';
 import { SpotRegisterScreen } from './SpotRegisterScreen';
+
+vi.mock('@/api/spots/api', () => import('@/test/fakes/spots'));
+vi.mock('@/api/places/api', () => import('@/test/fakes/places'));
 
 let queryClient: QueryClient | null = null;
 beforeEach(() => {
@@ -280,23 +283,25 @@ describe('SpotFormScreen 등록', () => {
   });
 
   it('지난 노출 기간으로 저장한 임시 저장을 이어 쓰면 날짜를 비워 다시 고르게 한다', async () => {
-    const daysAgo = (days: number, hours: number, minutes: number) => {
+    // 서버 날짜(YYYY-MM-DD, 브라우저 시간대 기준 며칠 전)
+    const daysAgo = (days: number) => {
       const date = new Date();
       date.setDate(date.getDate() - days);
-      date.setHours(hours, minutes, 0, 0);
-      return date.toISOString();
+      const pad = (value: number) => String(value).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     };
     const id = await saveSpotDraft(
       {
-        photoUrl: 'data:image/png;base64,AA==',
+        photoFile: new File(['x'], 'photo.png', { type: 'image/png' }),
+        hasPhoto: true,
         name: '지난 기간 공방',
         intro: '소개',
         tags: [],
-        place: { id: 'place-x', name: '지난 기간 공방', address: '서울' },
+        place: { provider: 'kakao', id: 'place-x', name: '지난 기간 공방', address: '서울' },
         locationGuide: '역 앞',
         linkUrl: null,
-        startAt: daysAgo(3, 0, 0),
-        endAt: daysAgo(1, 23, 59),
+        startDate: daysAgo(3),
+        endDate: daysAgo(1),
       },
       null,
     );

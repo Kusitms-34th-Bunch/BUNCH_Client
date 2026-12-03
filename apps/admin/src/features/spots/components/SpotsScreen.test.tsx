@@ -8,12 +8,15 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAKE_DELAY_MS } from '@/api/fake';
-import { resetFakeSpots } from '@/api/spots/fakeSpots';
 import { createQueryClient } from '@/providers/queryClient';
+import { resetFakeSpots } from '@/test/fakes/spots';
 import { validateSpotFormSearch, validateSpotsSearch } from '../search';
 import { SpotsScreen } from './SpotsScreen';
+
+vi.mock('@/api/spots/api', () => import('@/test/fakes/spots'));
+vi.mock('@/api/places/api', () => import('@/test/fakes/places'));
 
 // 한 페이지에 임시 데이터 12개가 다 들어가는 창 높이
 const TALL_WINDOW = 2000;

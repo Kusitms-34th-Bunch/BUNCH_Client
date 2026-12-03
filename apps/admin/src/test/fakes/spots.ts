@@ -1,5 +1,9 @@
-// TODO(API 연결 전 임시, #681): 번치 스팟 가짜 요청. API가 나오면 api.ts에 실제 요청을 쓰고 이 파일을 지움(spots.spec.md 「임시 동작」)
-import { paginate, wait } from '../fake';
+// 테스트 전용 번치 스팟 가짜 서버. 테스트에서 `vi.mock('@/api/spots/api', () => import('@/test/fakes/spots'))`로 끼움
+// 날짜는 오늘 기준으로 만들어 상태(노출 중·예정·종료)가 늘 맞게 보임. 응답은 실제 api.ts처럼 화면 타입으로 돌려줌
+
+import { ApiError } from '@app/api-core';
+import type * as RealApi from '@/api/spots/api';
+import { paginate, wait } from '@/api/fake';
 import {
   SPOT_STATUSES,
   type SpotDetail,
@@ -9,7 +13,7 @@ import {
   type SpotsResult,
   type SpotStatus,
   type SpotTab,
-} from './types';
+} from '@/api/spots/types';
 
 type Seed = {
   name: string;
@@ -247,7 +251,7 @@ const createDetail = (seed: Seed, index: number): SpotDetail => {
     place:
       seed.address === null
         ? null
-        : { id: `place-${index}`, name: seed.name, address: seed.address },
+        : { provider: 'kakao', id: `place-${index}`, name: seed.name, address: seed.address },
     linkUrl: seed.linkUrl,
     metrics: withData
       ? {
@@ -296,18 +300,19 @@ const matches = (spot: SpotDetail, field: SpotsParams['field'], query: string) =
   return field === 'name' ? inName : field === 'location' ? inLocation : inName || inLocation;
 };
 
+/** 목록. 서버처럼 검색은 선택한 탭 안에서, 탭 건수는 검색어와 관계없는 상태별 전체 건수 */
 export async function getSpots(params: SpotsParams, signal?: AbortSignal): Promise<SpotsResult> {
   await wait(signal);
-  const searched = spots.filter((spot) => matches(spot, params.field, params.q));
   const tabCounts = Object.fromEntries([
-    ['all', searched.length],
-    ...SPOT_STATUSES.map((status) => [
+    ['all', spots.length],
+    ...SPOT_STATUSES.map((status: SpotStatus) => [
       status,
-      searched.filter((spot) => spot.status === status).length,
+      spots.filter((spot) => spot.status === status).length,
     ]),
   ]) as Record<SpotTab, number>;
-  const rows = searched
+  const rows = spots
     .filter((spot) => params.tab === 'all' || spot.status === params.tab)
+    .filter((spot) => matches(spot, params.field, params.q.trim()))
     .sort((a, b) => {
       const diff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
       return params.sort === 'oldest' ? -diff : diff;
@@ -318,7 +323,14 @@ export async function getSpots(params: SpotsParams, signal?: AbortSignal): Promi
 
 const findSpot = (id: string) => {
   const spot = spots.find((item) => item.id === id);
-  if (!spot) throw new Error(`번치 스팟 없음: ${id}`);
+  if (!spot) {
+    throw new ApiError({
+      message: '없는 스팟',
+      category: 'server',
+      status: 404,
+      code: 'RESOURCE_001',
+    });
+  }
   return spot;
 };
 
@@ -328,22 +340,27 @@ export async function getSpotDetail(id: string, signal?: AbortSignal): Promise<S
 }
 
 /**
- * 노출 중지(기능명세 9.4.14): 상태를 「종료」로. 노출 중이었으면 노출 종료 시각을 지금으로
- * 이미 종료됐거나 임시 저장이면 거절(낡은 화면에서 누른 경우)
+ * 노출 중지(기능명세 9.4.14): 상태를 「종료」로. 노출 중이었으면 노출 종료일을 오늘로
+ * 이미 종료됐거나 임시 저장이면 실제 서버처럼 409 ADMIN_003(낡은 화면에서 누른 경우)
  */
 export async function stopSpot(id: string): Promise<void> {
   await wait();
   const spot = findSpot(id);
   if (spot.status !== 'active' && spot.status !== 'scheduled') {
-    throw new Error('중지할 수 없는 스팟');
+    throw new ApiError({
+      message: '중지할 수 없음',
+      category: 'server',
+      status: 409,
+      code: 'ADMIN_003',
+    });
   }
-  if (spot.status === 'active') spot.endAt = new Date().toISOString();
+  if (spot.status === 'active') spot.endAt = dayAt(0, 23, 59);
   // 노출 예정에서 중지하면 노출된 적이 없어 성과는 0
   spot.metrics ??= { impressions: 0, picks: 0, clicks: 0, hides: 0 };
   spot.status = 'ended';
 }
 
-// 사진 업로드: 실제로는 서버에 올리고 주소를 받음. 가짜는 파일을 data URL로 읽어 화면 안에서만 보임
+// 올린 사진은 실제로는 서버 저장소 주소. 가짜는 파일을 data URL로 읽어 화면 안에서만 보임
 const readAsDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -355,25 +372,34 @@ const readAsDataUrl = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-/** 대표 사진 올리기(기능명세 9.4.6). 형식·크기는 화면이 먼저 검사 */
-export async function uploadSpotPhoto(file: File): Promise<string> {
-  await wait();
-  return readAsDataUrl(file);
-}
-
 const nextId = () =>
   String(Math.max(0, ...spots.map((spot) => Number(spot.id))) + 1).padStart(4, '0');
 
-const applyInput = (spot: SpotDetail, input: SpotInput) => {
-  spot.thumbnailUrl = input.photoUrl;
+// 서버 날짜(YYYY-MM-DD) ↔ 화면 시각. 가짜는 브라우저 시간대로 둠(테스트가 오늘을 브라우저 시간대로 셈)
+const fromDate = (date: string | null, hours: number, minutes: number) => {
+  if (date === null) return null;
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1, hours, minutes).toISOString();
+};
+const pad = (value: number) => String(value).padStart(2, '0');
+const toDate = (iso: string | null) => {
+  if (iso === null) return null;
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+const applyInput = async (spot: SpotDetail, input: SpotInput) => {
+  // 새 사진을 보내지 않으면 기존 사진 유지, 지웠으면 없앰(removePhoto)
+  if (input.photoFile) spot.thumbnailUrl = await readAsDataUrl(input.photoFile);
+  else if (!input.hasPhoto) spot.thumbnailUrl = null;
   spot.name = input.name;
   spot.intro = input.intro;
   spot.tags = [...input.tags];
   spot.place = input.place;
   spot.locationGuide = input.locationGuide;
   spot.linkUrl = input.linkUrl;
-  spot.startAt = input.startAt;
-  spot.endAt = input.endAt;
+  spot.startAt = fromDate(input.startDate, 0, 0);
+  spot.endAt = fromDate(input.endDate, 23, 59);
 };
 
 const createEmpty = (): SpotDetail => ({
@@ -399,9 +425,12 @@ const createEmpty = (): SpotDetail => ({
 const statusByPeriod = (startAt: string): SpotStatus =>
   Date.parse(startAt) <= Date.now() ? 'active' : 'scheduled';
 
+const invalid = (message: string) =>
+  new ApiError({ message, category: 'server', status: 400, code: 'COMMON_001' });
+
 const findDraft = (id: string) => {
   const spot = findSpot(id);
-  if (spot.status !== 'draft') throw new Error(`임시 저장이 아님: ${id}`);
+  if (spot.status !== 'draft') throw invalid(`임시 저장이 아님: ${id}`);
   return spot;
 };
 
@@ -412,27 +441,27 @@ const findDraft = (id: string) => {
 export async function saveSpotDraft(input: SpotInput, draftId: string | null): Promise<string> {
   await wait();
   const spot = draftId === null ? createEmpty() : findDraft(draftId);
-  applyInput(spot, input);
+  await applyInput(spot, input);
   if (draftId === null) spots.push(spot);
   return spot.id;
 }
 
 const isComplete = (input: SpotInput) =>
-  input.photoUrl !== null &&
+  input.hasPhoto &&
   input.name.trim() !== '' &&
   input.intro.trim() !== '' &&
   input.place !== null &&
   input.locationGuide.trim() !== '' &&
-  input.startAt !== null &&
-  input.endAt !== null;
+  input.startDate !== null &&
+  input.endDate !== null;
 
-/** 등록(기능명세 9.4.12 「예」). 이어서 작성한 임시 저장이면 그 스팟을 등록으로 바꿈 */
+/** 등록(기능명세 9.4.12 「예」). 이어서 작성한 임시 저장이면 그 스팟을 등록으로 바꿈(ID 유지) */
 export async function registerSpot(input: SpotInput, draftId: string | null): Promise<string> {
   await wait();
-  if (!isComplete(input) || input.startAt === null) throw new Error('필수 항목 누락');
+  if (!isComplete(input)) throw invalid('필수 항목 누락');
   const spot = draftId === null ? createEmpty() : findDraft(draftId);
-  applyInput(spot, input);
-  spot.status = statusByPeriod(input.startAt);
+  await applyInput(spot, input);
+  spot.status = statusByPeriod(spot.startAt ?? '');
   spot.createdAt = new Date().toISOString();
   spot.pickCount = 0;
   spot.hiddenCount = 0;
@@ -442,68 +471,78 @@ export async function registerSpot(input: SpotInput, draftId: string | null): Pr
   return spot.id;
 }
 
+// 변경 이력에 남기는 항목(사진은 새로 골랐을 때만 「대표 사진 변경」)
+type HistoryFields = Omit<SpotInput, 'photoFile' | 'hasPhoto'>;
 const HISTORY_LABEL = {
-  photoUrl: '대표 사진',
   name: '장소명',
   intro: '한 줄 소개',
   tags: '태그',
   place: '장소',
   locationGuide: '위치 안내',
   linkUrl: '연결 링크',
-  startAt: '노출 시작일',
-  endAt: '노출 종료일',
-} as const satisfies Record<keyof SpotInput, string>;
+  startDate: '노출 시작일',
+  endDate: '노출 종료일',
+} as const satisfies Record<keyof HistoryFields, string>;
 
-const before = (spot: SpotDetail): SpotInput => ({
-  photoUrl: spot.thumbnailUrl,
+const before = (spot: SpotDetail): HistoryFields => ({
   name: spot.name,
   intro: spot.intro,
   tags: spot.tags,
   place: spot.place,
   locationGuide: spot.locationGuide,
   linkUrl: spot.linkUrl,
-  startAt: spot.startAt,
-  endAt: spot.endAt,
+  startDate: toDate(spot.startAt),
+  endDate: toDate(spot.endAt),
 });
 
 // 변경 이력 내용은 서버가 만든다고 보고 가짜 요청에서만 씀(예: 장소명 'A' → 'B')
-const historyText = (previous: SpotInput, next: SpotInput) =>
-  (Object.keys(HISTORY_LABEL) as (keyof SpotInput)[])
-    .filter((key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key]))
-    .map((key) => {
-      const label = HISTORY_LABEL[key];
-      const from = previous[key];
-      const to = next[key];
-      return typeof from === 'string' && typeof to === 'string'
-        ? `${label} '${from}' → '${to}'`
-        : `${label} 변경`;
-    })
-    .join(', ');
+const historyText = (previous: HistoryFields, next: SpotInput) =>
+  [
+    ...(next.photoFile ? ['대표 사진 변경'] : []),
+    ...(Object.keys(HISTORY_LABEL) as (keyof HistoryFields)[])
+      .filter((key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key]))
+      .map((key) => {
+        const label = HISTORY_LABEL[key];
+        const from = previous[key];
+        const to = next[key];
+        return typeof from === 'string' && typeof to === 'string'
+          ? `${label} '${from}' → '${to}'`
+          : `${label} 변경`;
+      }),
+  ].join(', ');
 
 /**
  * 수정(기능명세 9.4.13 상세 동작 3). 노출 중이면 시작일을 바꿀 수 없고, 바뀐 내용을 변경 이력에 남김
  * 임시 저장은 수정이 아니라 이어서 작성(registerSpot·saveSpotDraft)
  */
-export async function updateSpot(id: string, input: SpotInput): Promise<void> {
+export async function updateSpot(id: string, input: SpotInput): Promise<string> {
   await wait();
   const spot = findSpot(id);
   // 종료(기간 만료·중지)는 고칠 수 없음(기능명세 9.4.13 로직 4, 중지한 스팟은 다시 노출 불가 9.4.14 로직 2)
-  if (
-    (spot.status !== 'active' && spot.status !== 'scheduled') ||
-    !isComplete(input) ||
-    input.startAt === null
-  ) {
-    throw new Error('수정할 수 없는 값');
+  if ((spot.status !== 'active' && spot.status !== 'scheduled') || !isComplete(input)) {
+    throw invalid('수정할 수 없는 값');
   }
-  if (spot.status === 'active' && input.startAt !== spot.startAt) {
-    throw new Error('노출 중인 스팟의 시작일은 바꿀 수 없음');
+  if (spot.status === 'active' && input.startDate !== toDate(spot.startAt)) {
+    throw invalid('노출 중인 스팟의 시작일은 바꿀 수 없음');
   }
   const detail = historyText(before(spot), input);
-  applyInput(spot, input);
+  await applyInput(spot, input);
   // 노출 예정은 기간으로 다시 계산(실제로는 서버 몫)
-  if (spot.status === 'scheduled') spot.status = statusByPeriod(input.startAt);
+  if (spot.status === 'scheduled') spot.status = statusByPeriod(spot.startAt ?? '');
   if (spot.status === 'active') spot.metrics ??= { impressions: 0, picks: 0, clicks: 0, hides: 0 };
   if (detail !== '') {
     spot.history = [{ at: new Date().toISOString(), type: '수정', detail }, ...spot.history];
   }
+  return spot.id;
 }
+
+// 실제 api.ts와 같은 함수 모양인지 컴파일 때 확인(vi.mock 팩토리는 타입 검사를 받지 않음)
+const apiShape = {
+  getSpots,
+  getSpotDetail,
+  stopSpot,
+  saveSpotDraft,
+  registerSpot,
+  updateSpot,
+} satisfies typeof RealApi;
+void apiShape;

@@ -44,9 +44,12 @@ export function PlaceField({ value, onChange }: PlaceFieldProps) {
       ? 'idle'
       : typing || isFetching || (!data && !isError)
         ? 'loading'
-        : data && data.length > 0
-          ? 'results'
-          : 'empty';
+        : // 검색이 실패하면 결과 없음 문구 대신 비워 둠(안내는 공통 오류 토스트)
+          isError
+          ? 'idle'
+          : data && data.length > 0
+            ? 'results'
+            : 'empty';
 
   return (
     <PlaceSearch
@@ -57,7 +60,15 @@ export function PlaceField({ value, onChange }: PlaceFieldProps) {
       onQueryChange={setQuery}
       status={status}
       results={status === 'results' && data ? data : []}
-      onSelect={(place) => onChange({ id: place.id, name: place.name, address: place.address })}
+      onSelect={(place) =>
+        onChange({
+          // PlaceSearch 결과 타입에는 제공자가 없어 받은 결과에서 찾음
+          provider: data?.find((item) => item.id === place.id)?.provider ?? 'kakao',
+          id: place.id,
+          name: place.name,
+          address: place.address,
+        })
+      }
       selected={value}
       emptyTitle={text.empty}
       loadingLabel={text.loading}

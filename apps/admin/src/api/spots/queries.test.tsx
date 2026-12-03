@@ -5,11 +5,12 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { createQueryClient } from '@/providers/queryClient';
-import { resetFakeSpots } from './fakeSpots';
+import { resetFakeSpots } from '@/test/fakes/spots';
 import { spotsKeys } from './keys';
 import { useStopSpotMutation } from './queries';
 
 vi.mock('@app/design-system', () => ({ toast: vi.fn() }));
+vi.mock('./api', () => import('@/test/fakes/spots'));
 
 const setup = () => {
   const queryClient = createQueryClient();

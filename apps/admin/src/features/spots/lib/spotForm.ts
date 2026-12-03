@@ -3,7 +3,10 @@ import { formatFullDate } from '@/lib/format';
 
 /** 등록·수정 폼 값(기능명세 9.4.6~9.4.9). 날짜는 하루 단위로 고르고 시각은 보낼 때 붙임 */
 export type SpotFormValues = {
+  /** 미리보기·썸네일에 보이는 사진 주소(저장된 사진 주소 또는 새로 고른 파일의 data URL) */
   photoUrl: string | null;
+  /** 새로 고른 사진 파일(저장된 사진을 그대로 두면 null) */
+  photoFile: File | null;
   name: string;
   intro: string;
   tags: string[];
@@ -32,6 +35,7 @@ export const isAllowedPhoto = (file: File) =>
 
 export const EMPTY_SPOT_FORM: SpotFormValues = {
   photoUrl: null,
+  photoFile: null,
   name: '',
   intro: '',
   tags: [],
@@ -52,6 +56,7 @@ const toDay = (iso: string | null) => {
 /** 임시 저장·수정할 스팟을 폼 값으로(기능명세 9.4.4 예외, 9.4.13 상세 동작 3) */
 export const spotToForm = (spot: SpotDetail): SpotFormValues => ({
   photoUrl: spot.thumbnailUrl,
+  photoFile: null,
   name: spot.name,
   intro: spot.intro,
   tags: spot.tags,
@@ -62,38 +67,29 @@ export const spotToForm = (spot: SpotDetail): SpotFormValues => ({
   end: toDay(spot.endAt),
 });
 
-const at = (date: Date, hours: number, minutes: number) => {
-  const next = new Date(date);
-  next.setHours(hours, minutes, 0, 0);
-  return next.toISOString();
-};
+const pad = (value: number) => String(value).padStart(2, '0');
 
-const sameDay = (date: Date, iso: string | null) =>
-  iso !== null && toDay(iso)?.getTime() === date.getTime();
+/** 달력에서 고른 날(브라우저 시간대 0시) → 서버 날짜 「YYYY-MM-DD」 */
+const toDateString = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 /**
- * 요청 값으로: 시작 00:00, 종료 23:59(기능명세 9.4.9 로직 1), 빈 링크는 null
- * 수정할 때 날짜를 그대로 두면 원래 시각을 보냄(노출 중지로 종료 시각이 23:59가 아닌 스팟을 고치지 않았는데 바꾸지 않게)
+ * 요청 값으로: 날짜는 「YYYY-MM-DD」(서버가 시작일 00:00~종료일 23:59로 노출, 기능명세 9.4.9 로직 1), 빈 링크는 null
+ * 사진은 새로 고른 파일만 보내고, 저장된 사진을 지웠는지는 hasPhoto로 알림
  */
-export const formToInput = (
-  values: SpotFormValues,
-  original?: { startAt: string | null; endAt: string | null },
-): SpotInput => {
+export const formToInput = (values: SpotFormValues): SpotInput => {
   const link = values.linkUrl.trim();
-  const keep = (date: Date, iso: string | null | undefined) =>
-    iso !== undefined && sameDay(date, iso) ? iso : null;
   return {
-    photoUrl: values.photoUrl,
+    photoFile: values.photoFile,
+    hasPhoto: values.photoUrl !== null,
     name: values.name.trim(),
     intro: values.intro.trim(),
     tags: values.tags,
     place: values.place,
     locationGuide: values.locationGuide.trim(),
     linkUrl: link === '' ? null : link,
-    startAt: values.start
-      ? (keep(values.start, original?.startAt) ?? at(values.start, 0, 0))
-      : null,
-    endAt: values.end ? (keep(values.end, original?.endAt) ?? at(values.end, 23, 59)) : null,
+    startDate: values.start ? toDateString(values.start) : null,
+    endDate: values.end ? toDateString(values.end) : null,
   };
 };
 
@@ -166,7 +162,6 @@ export const quickPeriod = (weeks: number, today: Date) => {
 export const QUICK_WEEKS = [1, 2, 4] as const;
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const pad = (value: number) => String(value).padStart(2, '0');
 
 /** 입력칸 표시 「2026.11.25(수) 00:00」(기능명세 9.4.9 상세 동작 5) */
 export const formatFieldDate = (time: '00:00' | '23:59') => (date: Date) =>
