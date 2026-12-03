@@ -34,7 +34,8 @@ const statusTextOf = (state: {
   loading: boolean;
   allCount: number;
   shownCount: number;
-  filteredCount: number;
+  /** 사유 필터를 켜면 null(건수를 읽지 않음) */
+  filteredCount: number | null;
 }): { text: string; visible: boolean } => {
   if (!state.loaded) {
     return state.failed
@@ -46,6 +47,7 @@ const statusTextOf = (state: {
   // 0건 문구는 기능명세 9.2.5 예외(전체 0건은 보존 기간이 지나 파기된 경우)
   if (state.allCount === 0) return { text: '받은 신고가 없어요.', visible: true };
   if (state.shownCount === 0) return { text: '조건에 맞는 신고가 없어요.', visible: true };
+  if (state.filteredCount === null) return { text: '', visible: false };
   return { text: `신고 ${state.filteredCount}건`, visible: false };
 };
 
@@ -87,8 +89,8 @@ export function SuspensionReportsView({
     return REPORT_STATUSES.reduce((sum, item) => sum + statusCounts[item], 0);
   };
   const allCount = countOf('all');
-  // 필터 결과 건수. 사유 필터는 서버가 상태별로만 세어 줘서, 그때는 받은 만큼만 셈
-  const filteredCount = reason === 'all' ? countOf(status) : reports.length;
+  // 필터 결과 건수. 기능명세는 처리 상태 건수만 정하고 서버도 상태별로만 세어 줘서, 사유 필터를 켜면 읽지 않음
+  const filteredCount = reason === 'all' ? countOf(status) : null;
 
   const statusText = statusTextOf({
     loaded: data !== undefined,
