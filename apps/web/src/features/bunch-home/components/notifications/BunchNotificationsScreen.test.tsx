@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUNCH_HOME_MESSAGES } from '../../constants/messages';
 import { BunchNotificationsScreen } from './BunchNotificationsScreen';
@@ -48,6 +48,43 @@ describe('BunchNotificationsScreen 돌아왔을 때 스크롤', () => {
 
   afterEach(() => {
     window.history.replaceState(null, '');
+  });
+
+  it('내린 위치를 저장했다가 같은 history 항목으로 다시 그리면 그 위치로 간다(#736)', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      window.history.replaceState(null, '');
+      const first = render(renderScreen(list));
+      const leaving = first.container.querySelector('main')!;
+      trackScroll(leaving);
+      leaving.scrollTop = 420;
+      fireEvent.scroll(leaving);
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      first.unmount();
+
+      const { container, rerender } = render(renderScreen(undefined));
+      const main = container.querySelector('main')!;
+      trackScroll(main);
+      rerender(renderScreen(list));
+
+      expect(main.scrollTop).toBe(420);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('다른 항목에 저장한 위치는 새로 들어온 항목에서 쓰지 않아 맨 위다', () => {
+    window.history.replaceState({ pageScroll: 420 }, '');
+    window.history.pushState(null, '');
+    const { container, rerender } = render(renderScreen(undefined));
+    const main = container.querySelector('main')!;
+    trackScroll(main);
+
+    rerender(renderScreen(list));
+
+    expect(main.scrollTop).toBe(0);
   });
 
   it('상세에서 같은 history 항목으로 돌아오면 목록을 받은 뒤 저장한 위치로 간다(#736)', () => {
