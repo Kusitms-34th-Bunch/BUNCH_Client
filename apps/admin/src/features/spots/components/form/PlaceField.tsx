@@ -62,8 +62,7 @@ export function PlaceField({ value, onChange }: PlaceFieldProps) {
       results={status === 'results' && data ? data : []}
       onSelect={(place) =>
         onChange({
-          // PlaceSearch 결과 타입에는 제공자가 없어 받은 결과에서 찾음
-          provider: data?.find((item) => item.id === place.id)?.provider ?? 'kakao',
+          provider: place.provider,
           id: place.id,
           name: place.name,
           address: place.address,

@@ -21,7 +21,7 @@
 
 ## Public API
 
-- Props: `label`, `required`, `query`, `onQueryChange`, `status`(`idle`·`loading`·`results`·`empty`), `results`(`{ id, name, category?, address }[]`), `onSelect`, `selected`(`{ name, address }`), `onChangeSelected`, `changeLabel`(기본 「변경」), `placeholder`, `emptyTitle`, `emptyDescription`, `manualInput`(`{ label, onClick }`), `loadingLabel`, `formatResultsLabel`(결과 건수 낭독 글자), `formatSelectedLabel`(선택 낭독 글자), `disabled`, `className`.
+- Props: `label`, `required`, `query`, `onQueryChange`, `status`(`idle`·`loading`·`results`·`empty`), `results`(`{ id, name, category?, address }`를 포함하는 항목 배열, 추가 필드 허용), `onSelect`(넘긴 항목을 그대로 돌려줌, 제네릭 `PlaceSearch<T>`, #725), `selected`(`{ name, address }`), `onChangeSelected`, `changeLabel`(기본 「변경」), `placeholder`, `emptyTitle`, `emptyDescription`, `manualInput`(`{ label, onClick }`), `loadingLabel`, `formatResultsLabel`(결과 건수 낭독 글자), `formatSelectedLabel`(선택 낭독 글자), `disabled`, `className`.
 - Controlled / uncontrolled: controlled(검색어·고른 장소).
 - 호출자 소유 책임: 검색 요청과 상태, 문구, 고른 장소 보관, 「변경」·「직접 입력하기」 동작. 검색어가 비면 `status`를 `idle`로 둔다(남겨 두면 「변경」 뒤 비운 채 벗어나도 고른 장소로 되돌리지 않음). form 안에서 쓰면 가리킨 결과가 없을 때 Enter가 form을 제출하므로 화면에서 막는다(Base UI inline 동작).
 
