@@ -420,6 +420,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/feed/advertisements/{advertisementId}/impressions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['impression'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/feed/advertisements/{advertisementId}/clicks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['click'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/bundles/{bundleId}/reports': {
     parameters: {
       query?: never;
@@ -2285,6 +2317,29 @@ export interface components {
       type: 'EDIT';
       content: string;
     };
+    AdminSpotPerformance: {
+      /** Format: date */
+      startDate?: string;
+      /** Format: date */
+      lastDate?: string;
+      /** Format: int64 */
+      elapsedDays?: number;
+      /** Format: int64 */
+      impressions: number;
+      /** Format: int64 */
+      dailyAverageImpressions?: number;
+      /** Format: int64 */
+      kokBunches: number;
+      kokRate?: number;
+      /** Format: int64 */
+      clicks: number;
+      clickRate?: number;
+      /** Format: int64 */
+      hiddenBunches: number;
+      hiddenRate?: number;
+      /** Format: date-time */
+      aggregatedAt?: string;
+    };
     AdminSpotResponse: {
       /** Format: int64 */
       id: number;
@@ -2306,6 +2361,7 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
       changes: components['schemas']['AdminSpotChange'][];
+      performance?: components['schemas']['AdminSpotPerformance'];
     };
     ApiResponseAdminSpotResponse: {
       success: boolean;
@@ -2980,6 +3036,11 @@ export interface components {
       /** @enum {string} */
       visibility: 'PUBLIC' | 'PRIVATE';
     };
+    BunchSuspensionNotice: {
+      /** Format: date-time */
+      endsAt?: string;
+      permanent: boolean;
+    };
     MyBunchItem: {
       bunch: components['schemas']['BunchCardResponse'];
       myMembership: components['schemas']['MyMembershipResponse'];
@@ -2987,6 +3048,7 @@ export interface components {
       unreadCount: number;
       /** Format: date-time */
       lastUsedAt: string;
+      suspension?: components['schemas']['BunchSuspensionNotice'];
     };
     MyBunchesResponse: {
       /** Format: int64 */
@@ -3597,11 +3659,6 @@ export interface components {
       canInvite: boolean;
       canLeave: boolean;
     };
-    BunchSuspensionNotice: {
-      /** Format: date-time */
-      endsAt?: string;
-      permanent: boolean;
-    };
     ApiResponseBundlePage: {
       success: boolean;
       data?: components['schemas']['BundlePage'];
@@ -3680,6 +3737,10 @@ export interface components {
       endDate?: string;
       /** Format: date-time */
       createdAt: string;
+      /** Format: int64 */
+      kokBunches?: number;
+      /** Format: int64 */
+      hiddenBunches?: number;
     };
     AdminSpotListResponse: {
       items: components['schemas']['AdminSpotListItem'][];
@@ -5080,6 +5141,50 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponseJoinResponse'];
+        };
+      };
+    };
+  };
+  impression: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertisementId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  click: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertisementId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
         };
       };
     };

@@ -43,7 +43,22 @@ export const flodySpot = (overrides: Partial<ServerSpotDetail> = {}): ServerSpot
       content: "홍보 문구 '뭉쳐봐요' → '여기서 뭉쳐봐요!'",
     },
   ],
-  performance: { impressions: 12480, kokBunches: 128, clicks: 342, hiddenBunches: 4 },
+  // 서버 집계 값(시작일 1일째, 오늘까지 9일째, 비율은 퍼센트)
+  performance: {
+    startDate: kstDay(-8),
+    lastDate: kstDay(0),
+    elapsedDays: 9,
+    impressions: 12480,
+    // 화면이 계산하지 않고 서버 값을 쓰는지 보이게 계산값(1,387·1.0%·2.7%)과 일부러 다르게
+    dailyAverageImpressions: 1400,
+    kokBunches: 128,
+    kokRate: 1.5,
+    clicks: 342,
+    clickRate: 2.9,
+    hiddenBunches: 4,
+    hiddenRate: 0.032,
+    aggregatedAt: '2026-11-27T05:00:00Z',
+  },
   ...overrides,
 });
 
@@ -118,7 +133,20 @@ export const lpBarSpot = (overrides: Partial<ServerSpotDetail> = {}) =>
     photoUrl: 'https://photo.test/spots/7.jpg',
     createdAt: '2026-10-01T01:00:00Z',
     changes: [],
-    performance: { impressions: 30210, kokBunches: 342, clicks: 905, hiddenBunches: 11 },
+    performance: {
+      startDate: kstDay(-62),
+      lastDate: kstDay(-32),
+      elapsedDays: 31,
+      impressions: 30210,
+      dailyAverageImpressions: 975,
+      kokBunches: 342,
+      kokRate: 1.13,
+      clicks: 905,
+      clickRate: 3.0,
+      hiddenBunches: 11,
+      hiddenRate: 0.036,
+      aggregatedAt: '2026-10-31T15:00:00Z',
+    },
     ...overrides,
   });
 

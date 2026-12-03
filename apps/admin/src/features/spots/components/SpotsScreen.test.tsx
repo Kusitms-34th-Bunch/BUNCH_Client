@@ -300,7 +300,13 @@ describe('SpotsScreen', () => {
     const dialog = await openDetail('플로디스튜디오');
     expect(within(dialog).getByText('#S-0012')).toBeInTheDocument();
     expect(await within(dialog).findByText('12,480', {}, SLOW)).toBeInTheDocument();
-    expect(within(dialog).getByText('노출 대비 0.03%')).toBeInTheDocument();
+    // 하루평균·비율은 서버 값 그대로(비율은 퍼센트 값의 표시 형식만 화면이 맡음), 카드마다 확인
+    const card = (label: string) =>
+      within(dialog).getByText(label, { selector: 'dt' }).closest('dl') as HTMLElement;
+    expect(within(card('노출')).getByText('하루평균 1,400회')).toBeInTheDocument();
+    expect(within(card('콕한 번치')).getByText('노출 대비 1.5%')).toBeInTheDocument();
+    expect(within(card('사진 클릭 (링크 이동)')).getByText('노출 대비 2.9%')).toBeInTheDocument();
+    expect(within(card('숨김')).getByText('노출 대비 0.03%')).toBeInTheDocument();
     expect(within(dialog).getByText('서울 성동구 서울숲2길 32-14 2층')).toBeInTheDocument();
     const link = within(dialog).getByRole('link', { name: /flody\.studio\/oneday/ });
     expect(link).toHaveAttribute('target', '_blank');
