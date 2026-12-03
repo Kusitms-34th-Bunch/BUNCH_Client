@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 
 // `lhci collect`가 남긴 결과(.lighthouseci/lhr-*.json)로 페이지별 점수·기준선 차이·통과하지 못한 항목을 기록(실패시키지 않음)
 // 기준선: CI는 develop push 측정이 `--update`로 저장한 결과를 캐시로 받아 비교(머지될 때마다 자동 갱신, 커밋하지 않음)
-// 로컬 재현 절차는 docs/workflows/ci.md 「Lighthouse 결과 댓글」
+// 로컬 재현 절차는 docs/workflows/lighthouse.md 「Lighthouse 결과 댓글」
 const repositoryRoot = resolve(import.meta.dirname, '..');
 const resultsDir = resolve(repositoryRoot, process.env.LIGHTHOUSE_RESULTS ?? '.lighthouseci');
 const baselinePath = resolve(repositoryRoot, 'apps/web/lighthouse-baseline.json');

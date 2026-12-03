@@ -1,9 +1,178 @@
-// 신고 요청 함수(React·TanStack Query와 무관). API가 나오면 이 파일에 실제 요청을 쓰고 fakeReports.ts를 지움
-// 지금은 가짜 요청(fakeReports.ts)이 구현을 맡음
-export {
-  getPendingReportCount,
-  getReportDetail,
-  getReports,
-  processReport,
-  unhideReport,
-} from './fakeReports';
+// 신고 요청 함수(기능명세 9.3). 백엔드 확인 대기 항목은 reports.spec.md 「API 계약」
+
+import type { components } from '@app/api-core/generated';
+import { isAlreadyHandled } from '@/lib/apiErrors';
+import { newestFirst } from '@/lib/date';
+import { requestData } from '../http';
+import {
+  periodToServer,
+  reasonToServer,
+  statusCountsFromServer,
+  statusToServer,
+  targetToServer,
+} from '../serverValues';
+import { autoCloseOf, toDetail, toEntry, toRow, type ServerDetail } from './mappers';
+import {
+  emptySchema,
+  pendingCountSchema,
+  reportDetailSchema,
+  reportHistorySchema,
+  reportListSchema,
+  suspensionPreviewSchema,
+} from './schemas';
+import {
+  AutoClosedError,
+  type AutoClose,
+  type ProcessReportInput,
+  type ReportDetail,
+  type ReportsParams,
+  type ReportsResult,
+} from './types';
+
+type Schemas = components['schemas'];
+
+/** 신고 목록(`GET /api/v1/admin/reports`, 기능명세 9.3.1~9.3.3). 탭 건수는 필터와 관계없는 서버 값 */
+export async function getReports(
+  params: ReportsParams,
+  signal?: AbortSignal,
+): Promise<ReportsResult> {
+  const searchParams: Record<string, string | number> = {
+    status: statusToServer(params.tab),
+    sort: params.sort === 'oldest' ? 'OLDEST' : 'LATEST',
+    page: params.page,
+    size: params.size,
+  };
+  if (params.target !== 'all') searchParams.type = targetToServer(params.target);
+  if (params.reason !== 'all') searchParams.reason = reasonToServer(params.reason);
+  if (params.q !== '') searchParams.query = params.q;
+  if (params.tab === 'actioned' && params.result !== 'all') {
+    searchParams.result = RESULT_TO_SERVER[params.result];
+  }
+  const data = await requestData('v1/admin/reports', reportListSchema, 'adminReports', {
+    searchParams,
+    ...(signal ? { signal } : {}),
+  });
+  return {
+    items: data.items.map(toRow),
+    total: data.totalCount,
+    pageCount: Math.max(1, Math.ceil(data.totalCount / params.size)),
+    tabCounts: statusCountsFromServer(data.statusCounts),
+  };
+}
+
+/** 사이드바 「접수」 건수(`GET /api/v1/admin/reports/pending-count`, 9.3.1). 대상 수가 아니라 신고 수 */
+export async function getPendingReportCount(signal?: AbortSignal): Promise<number> {
+  const data = await requestData(
+    'v1/admin/reports/pending-count',
+    pendingCountSchema,
+    'adminPendingReportCount',
+    signal ? { signal } : undefined,
+  );
+  return data.count;
+}
+
+const fetchServerDetail = (id: string, signal?: AbortSignal) =>
+  requestData(
+    `v1/admin/reports/${encodeURIComponent(id)}`,
+    reportDetailSchema,
+    'adminReportDetail',
+    signal ? { signal } : undefined,
+  );
+
+/** 이용 정지하면 함께 「조치」될 신고 수(정지 확인창 문장, 9.3.18·9.3.19). 처리할 수 있는 신고에서만 받음 */
+const fetchPendingRelatedCount = async (
+  detail: ServerDetail,
+  autoClosed: AutoClose | null,
+  signal?: AbortSignal,
+) => {
+  const processable =
+    !detail.deleted &&
+    autoClosed === null &&
+    (detail.status === 'RECEIVED' || detail.status === 'REVIEWING');
+  if (!processable) return 0;
+  // 확인창 문장에만 쓰여 실패해도 0건 처리(상세 조회가 상태를 바꿔 재시도 유도 금지)
+  try {
+    const data = await requestData(
+      `v1/admin/reports/${encodeURIComponent(String(detail.reportNo))}/suspension-preview`,
+      suspensionPreviewSchema,
+      'adminReportSuspensionPreview',
+      signal ? { signal } : undefined,
+    );
+    return data.bulkCount;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return 0;
+  }
+};
+
+/**
+ * 신고 상세(9.3.4·9.3.8·9.3.11). 조회 시 서버가 「접수」를 「검토 중」으로 변경(9.3.1 로직 3)
+ * 상세 응답엔 최근 신고 한 건만 있어 `/history`·`/suspension-preview`를 함께 조회
+ */
+export async function getReportDetail(id: string, signal?: AbortSignal): Promise<ReportDetail> {
+  const detail = await fetchServerDetail(id, signal);
+  const [history, pendingRelatedCount] = await Promise.all([
+    requestData(
+      `v1/admin/reports/${encodeURIComponent(String(detail.reportNo))}/history`,
+      reportHistorySchema,
+      'adminReportHistory',
+      signal ? { signal } : undefined,
+    ),
+    fetchPendingRelatedCount(detail, autoCloseOf(detail), signal),
+  ]);
+  const reports = newestFirst(history.reports, (entry) => entry.reportedAt).map(toEntry);
+  return toDetail(detail, reports, pendingRelatedCount);
+}
+
+const RESULT_TO_SERVER: Record<
+  Exclude<ReportsParams['result'], 'all'>,
+  'HIDDEN' | 'DELETED' | 'SUSPENDED' | 'AUTO'
+> = {
+  hidden: 'HIDDEN',
+  deleted: 'DELETED',
+  suspended: 'SUSPENDED',
+  auto: 'AUTO',
+};
+
+const ACTION_TO_SERVER = {
+  hide: 'HIDE',
+  delete: 'DELETE',
+  dismiss: 'DISMISS',
+  suspend: 'SUSPEND',
+} as const;
+
+/**
+ * 신고 처리(9.3.5·9.3.9·9.3.12). 이용 정지는 기간 필수, 정지 대상은 서버가 결정
+ * 409면 상세를 재조회해 자동 조치 사유가 있으면 `AutoClosedError`로 변환(9.3.3 예외)
+ */
+export async function processReport(id: string, input: ProcessReportInput): Promise<void> {
+  const body: Schemas['AdminReportActionRequest'] = { action: ACTION_TO_SERVER[input.action] };
+  const memo = input.memo.trim();
+  if (memo !== '') body.memo = memo;
+  if (input.action === 'suspend') body.period = periodToServer(input.period);
+  try {
+    await requestData(
+      `v1/admin/reports/${encodeURIComponent(id)}/actions`,
+      emptySchema,
+      'adminReportAction',
+      { method: 'post', json: body },
+    );
+  } catch (error) {
+    if (!isAlreadyHandled(error)) throw error;
+    // 사유를 찾으려고 다시 받다가 실패하면 원래 409를 그대로 알림
+    const detail = await fetchServerDetail(id).catch(() => null);
+    const autoClosed = detail ? autoCloseOf(detail) : null;
+    if (autoClosed) throw new AutoClosedError(autoClosed);
+    throw error;
+  }
+}
+
+/** 숨김 해제(`POST /api/v1/admin/reports/{reportNo}/unhide`, 9.3.5 로직 3). 신고 상태는 그대로 */
+export async function unhideReport(id: string): Promise<void> {
+  await requestData(
+    `v1/admin/reports/${encodeURIComponent(id)}/unhide`,
+    emptySchema,
+    'adminReportUnhide',
+    { method: 'post' },
+  );
+}

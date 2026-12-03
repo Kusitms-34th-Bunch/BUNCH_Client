@@ -1,0 +1,271 @@
+name: Admin Deploy
+
+# 운영 어드민 배포(docs/workflows/admin-deployment.md). 구조는 Web Deploy와 같음(토큰 job은 저장소 코드를 실행하지 않고, 빌드 job에는 토큰을 주지 않음)
+# 블루그린: 새 버전을 운영 주소 없이 올려 확인한 뒤에만 운영 주소 전환(실패하면 사용자는 이전 버전을 계속 봄)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/setup/**'
+      - '.github/workflows/admin-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 배포할 커밋·태그·브랜치(main에 있던 커밋만)
+        required: true
+        default: main
+        type: string
+
+concurrency:
+  group: admin-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # 같은 커밋의 main CI(Frontend CI)가 성공해야 배포. 이유와 방식은 Web Deploy의 wait-ci와 같음
+  wait-ci:
+    name: CI 결과 확인
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            case "$REF" in
+              *[!A-Za-z0-9._/-]* | *..* | '') echo "ref 형식이 올바르지 않습니다: $REF"; exit 1 ;;
+            esac
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha) || { echo "ref를 찾지 못했습니다: $REF"; exit 1; }
+          fi
+          # 빈 값이면 아래 조회가 커밋 필터 없이 돌아 다른 커밋의 CI로 통과할 수 있어 전체 SHA만 받음
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "커밋을 확인하지 못했습니다: $SHA"; exit 1; }
+          for _ in $(seq 1 70); do
+            result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow 'Frontend CI' --commit "$SHA" --event push \
+              --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || echo 'retry')
+            case "$result" in
+              'completed success') echo "CI 성공: $SHA"; echo "sha=$SHA" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              completed*) echo "CI가 성공하지 않아 배포하지 않습니다: $result"; exit 1 ;;
+              'null null')
+                if [ "$EVENT" = workflow_dispatch ]; then
+                  echo "이 커밋의 push CI 기록이 없어 배포하지 않습니다: $SHA"; exit 1
+                fi ;;
+            esac
+            sleep 30
+          done
+          echo "CI 결과를 기다리다 시간이 지났습니다."; exit 1
+
+  settings:
+    name: 프로젝트 확인
+    needs: wait-ci
+    if: ${{ !cancelled() && needs.wait-ci.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ADMIN_PROJECT_ID }}
+    steps:
+      - name: secret 확인
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          test -n "$VERCEL_ORG_ID" || { echo "VERCEL_ORG_ID secret이 없습니다."; exit 1; }
+          test -n "$VERCEL_PROJECT_ID" || { echo "VERCEL_ADMIN_PROJECT_ID secret이 없습니다."; exit 1; }
+          test -n "$VERCEL_TOKEN" || { echo "VERCEL_TOKEN secret이 없습니다."; exit 1; }
+
+      # 다른 프로젝트 ID가 들어가도 그 프로젝트(예: web 운영)에 올라가지 않게 이름으로 확인
+      - name: 운영 프로젝트 확인
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          EXPECTED_PROJECT_NAME: bunch-admin
+        run: |
+          node -e '
+            const { VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_ORG_ID, EXPECTED_PROJECT_NAME } = process.env;
+            fetch("https://api.vercel.com/v9/projects/" + VERCEL_PROJECT_ID + "?teamId=" + VERCEL_ORG_ID, {
+              headers: { Authorization: "Bearer " + VERCEL_TOKEN },
+            })
+              .then(async (res) => {
+                if (!res.ok) throw new Error("프로젝트 조회 실패(HTTP " + res.status + ")");
+                const { name } = await res.json();
+                if (name !== EXPECTED_PROJECT_NAME) throw new Error("운영 프로젝트가 아닙니다: " + name);
+              })
+              .catch((error) => { console.error(error.message); process.exit(1); });
+          '
+
+      # 저장소가 없는 폴더라 npm exec로 고정 버전 CLI만 실행. 환경 변수 파일은 넘기지 않음
+      - name: 프로젝트 설정 받기
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npm exec --yes -- vercel@65.1.0 pull --yes --environment=production
+          find .vercel -type f ! -name project.json -delete
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vercel-project
+          path: .vercel/project.json
+          include-hidden-files: true
+          retention-days: 1
+
+  build:
+    name: 빌드
+    needs: [wait-ci, settings]
+    if: ${{ !cancelled() && needs.settings.result == 'success' && needs.wait-ci.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.wait-ci.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 저장소 코드를 실행하기 전에 리뷰를 거쳐 main에 들어온 커밋인지 확인
+      - name: main 커밋 확인
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || { echo "main에 없는 커밋입니다."; exit 1; }
+
+      - name: 변조 가드
+        run: node turbo/workflows/check-suspicious.mjs
+
+      - name: 의존성 설치
+        uses: ./.github/actions/setup
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-project
+          path: .vercel
+
+      # 서버 전용 값(API_BASE_URL·KAKAO_REST_API_KEY)은 Vercel 프로젝트 환경 변수로 실행할 때 들어감
+      # --standalone: 배포 job에는 저장소가 없으므로 BFF 함수가 쓰는 파일을 결과물 안에 복사
+      - name: 빌드
+        run: pnpm dlx vercel@65.1.0 build --prod --standalone
+
+      # 화면(정적 파일)과 BFF 함수(/api)가 함께 있어야 로그인·관리 화면이 동작
+      - name: 결과물 구성 확인
+        run: |
+          test -f .vercel/output/static/index.html || { echo "화면 결과물(index.html)이 없습니다."; exit 1; }
+          test -d .vercel/output/functions/api || { echo "BFF 함수(/api) 결과물이 없습니다."; exit 1; }
+
+      # 함수 결과물이 심볼릭 링크를 쓸 수 있어 링크를 보존하게 묶어서 넘김(artifact는 링크를 따라가 복사함)
+      - name: 결과물 묶기
+        run: tar -czf vercel-output.tgz -C .vercel output
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vercel-output
+          path: vercel-output.tgz
+          retention-days: 1
+
+  deploy:
+    name: 배포
+    needs: [wait-ci, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ADMIN_PROJECT_ID }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-project
+          path: .vercel
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-output
+
+      # 빌드 job은 저장소 코드를 실행하므로 묶음을 믿지 않음. 검사 내용은 Web Deploy와 같음
+      - name: 결과물 검사 후 풀기
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, posixpath, tarfile
+          with tarfile.open('vercel-output.tgz') as tar:
+              members = tar.getmembers()
+              links = {m.name for m in members if m.issym()}
+              for m in members:
+                  parts = m.name.split('/')
+                  if m.name.startswith('/') or '..' in parts or parts[0] != 'output':
+                      raise SystemExit(f'예상 밖 경로: {m.name}')
+                  if not (m.isfile() or m.isdir() or m.issym()):
+                      raise SystemExit(f'허용하지 않는 종류: {m.name}')
+                  if any(m.name.startswith(link + '/') for link in links):
+                      raise SystemExit(f'링크를 거치는 경로: {m.name}')
+                  if m.issym():
+                      target = posixpath.normpath(posixpath.join(posixpath.dirname(m.name), m.linkname))
+                      if m.linkname.startswith('/') or not target.startswith('output/'):
+                          raise SystemExit(f'결과물 밖을 가리키는 링크: {m.name} -> {m.linkname}')
+              tar.extractall('.vercel', members=members, filter='data')
+          root = os.path.realpath('.vercel/output')
+          for path in pathlib.Path('.vercel/output').rglob('*'):
+              if path.is_symlink() and not os.path.realpath(path).startswith(root + os.sep):
+                  raise SystemExit(f'결과물 밖을 가리키는 링크: {path}')
+          for config in pathlib.Path('.vercel/output/functions').rglob('.vc-config.json'):
+              if 'filePathMap' in json.loads(config.read_text()):
+                  raise SystemExit(f'결과물 밖 파일을 가리키는 함수 설정: {config}')
+          PY
+
+      # 프로젝트 Root Directory(apps/admin)가 있는지 CLI가 확인하므로 빈 폴더만 만듦(저장소는 받지 않음)
+      - name: Root Directory 자리 만들기
+        run: mkdir -p apps/admin
+
+      # 그린: 운영 환경 변수로 올리되 운영 주소는 아직 연결하지 않음
+      - name: 새 버전 올리기
+        id: upload
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        # --regions: --prebuilt 배포는 vercel.json의 regions 미적용이라 함수 지역 직접 지정(Web Deploy와 같음)
+        run: |
+          out=$(npm exec --yes -- vercel@65.1.0 deploy --prebuilt --prod --skip-domain --regions icn1)
+          url=$(printf '%s\n' "$out" | tail -n 1)
+          [[ "$url" =~ ^https://[a-z0-9.-]+\.vercel\.app$ ]] || { echo "배포 URL 형식이 아닙니다: $url"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # 새 버전에서 로그인 화면이 열리고, BFF 함수가 쿠키 없는 요청에 자기 401(BFF_UNAUTHENTICATED)을 주는지 확인
+      # 보호 계층의 401과 구분하려고 본문 코드까지 봄. API_BASE_URL 누락은 이 확인으로 잡지 못함(쿠키가 없으면 백엔드를 부르기 전에 401)
+      - name: 새 버전 확인
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          npm exec --yes -- vercel@65.1.0 curl /login --deployment "$URL" \
+            -- --fail --silent --show-error --output /dev/null --retry 3 --retry-all-errors
+          echo "통과: /login"
+          status=$(npm exec --yes -- vercel@65.1.0 curl /api/v1/admin/me --deployment "$URL" \
+            -- --silent --show-error --output bff.json --write-out '%{http_code}' --retry 3)
+          [ "$status" = 401 ] || { echo "BFF 응답이 401이 아닙니다: $status"; exit 1; }
+          node -e '
+            const body = JSON.parse(require("fs").readFileSync("bff.json", "utf8"));
+            if (body?.error?.code !== "BFF_UNAUTHENTICATED") { console.error("BFF가 아닌 401입니다"); process.exit(1); }
+          '
+          echo "통과: /api/v1/admin/me (BFF 401)"
+
+      - name: 운영 주소 전환
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ steps.upload.outputs.url }}
+          REF: ${{ inputs.ref || github.ref_name }}
+          SHA: ${{ needs.wait-ci.outputs.sha }}
+        run: |
+          npm exec --yes -- vercel@65.1.0 promote "$URL" --yes
+          echo "운영 배포: $URL (ref: $REF, 커밋: $SHA)" >> "$GITHUB_STEP_SUMMARY"

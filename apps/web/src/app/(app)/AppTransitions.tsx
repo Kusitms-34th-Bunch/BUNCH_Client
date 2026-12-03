@@ -186,6 +186,7 @@ const sheetOver = (behindId: string) =>
   );
 const bunchSheet = sheetOver(BUNCH_HOME_PATHS.home);
 const notificationSheet = sheetOver(BUNCH_HOME_PATHS.notifications);
+const photosSheet = sheetOver(MAIN_TAB_PATHS.photos);
 const tabPaths = Object.values(MAIN_TAB_PATHS);
 const tabRules: SsgoiTransitionRule[] = tabPaths.flatMap((from) =>
   tabPaths.filter((to) => to !== from).map((to) => ({ from, to, transition: tabCrossfade })),
@@ -205,6 +206,13 @@ const rules: SsgoiTransitionRule[] = [
     bidirectional: true,
     transition: bunchSheet,
   },
+  // 사진함 선택 모드 「번들 만들기」 → 멤버 선택도 번치 홈의 +와 같은 sheet(화면설계서에 정의 없음)
+  {
+    from: MAIN_TAB_PATHS.photos,
+    to: BUNDLE_SELECT_PATHS.members,
+    bidirectional: true,
+    transition: photosSheet,
+  },
   // 작성 중인 번들 → 번들 작성 화면도 만들기를 이어서 하는 흐름이라 같은 sheet(화면설계서에 정의 없음)
   {
     from: BUNCH_HOME_PATHS.home,
@@ -216,6 +224,14 @@ const rules: SsgoiTransitionRule[] = [
   {
     from: BUNDLE_SELECT_PATHS.members,
     to: BUNDLE_SELECT_PATHS.select,
+    bidirectional: true,
+    transition: pushSlide,
+  },
+  // 사진 선택 「다음」 → 만든 초안의 작성 화면도 같은 슬라이드(#697, 화면설계서에 정의 없음)
+  // 헤더 뒤로 가기는 번치 홈으로 가지만, 기기·브라우저 뒤로 가기는 기록대로 사진 선택으로 돌아와 양방향
+  {
+    from: BUNDLE_SELECT_PATHS.select,
+    to: BUNDLE_PATHS.transitionIds.draft,
     bidirectional: true,
     transition: pushSlide,
   },

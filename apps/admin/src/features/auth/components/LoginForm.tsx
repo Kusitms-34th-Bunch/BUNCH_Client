@@ -29,7 +29,8 @@ export type LoginFormProps = {
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState({ username: false, password: false });
+  // 인증 실패. 서버가 어느 쪽이 틀렸는지 알려 주지 않아 두 입력란에 함께 띄우고, 어느 쪽이든 고치면 함께 지움
+  const [invalid, setInvalid] = useState(false);
   const usernameId = useId();
   const login = useLoginMutation();
   // 같은 틱의 두 번째 제출은 state가 반영되기 전이라 ref로 막음(9.1.3 연타 방지)
@@ -41,8 +42,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   }, [username, password]);
 
   // 오류 상태에서는 고치기 전까지 누를 수 없음(9.1.4), 요청 중 중복 요청 방지(9.1.3)
-  const disabled =
-    isBlank(username) || isBlank(password) || errors.username || errors.password || login.isPending;
+  const disabled = isBlank(username) || isBlank(password) || invalid || login.isPending;
 
   const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,14 +52,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       { username, password },
       {
         onSuccess: (result) => {
-          if (result === 'success') {
+          if (result.status === 'success') {
             onSuccess();
             return;
           }
           const current = valuesRef.current;
           if (current.username !== username || current.password !== password) return;
           // 입력값은 그대로 두고 두 입력란 아래에 오류 문구. 버튼이 꺼져 초점이 사라지지 않게 첫 입력란으로
-          setErrors({ username: true, password: true });
+          setInvalid(true);
           document.getElementById(usernameId)?.focus();
         },
         // 네트워크·서버 오류는 입력값을 유지(안내 토스트는 mutation의 공통 처리, 9.1.3 예외 처리). 꺼졌던 버튼에서 초점이 사라지지 않게 첫 입력란으로
@@ -96,11 +96,11 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             autoComplete="username"
             placeholder={text.usernamePlaceholder}
             value={username}
-            error={errors.username ? text.usernameError : undefined}
+            error={invalid ? text.usernameError : undefined}
             className={FIELD_ROW_CLASS}
             onChange={(event) => {
               setUsername(event.target.value);
-              setErrors((prev) => ({ ...prev, username: false }));
+              setInvalid(false);
             }}
           />
           <LabeledTextField
@@ -110,11 +110,11 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             autoComplete="current-password"
             placeholder={text.passwordPlaceholder}
             value={password}
-            error={errors.password ? text.passwordError : undefined}
+            error={invalid ? text.passwordError : undefined}
             className={FIELD_ROW_CLASS}
             onChange={(event) => {
               setPassword(event.target.value);
-              setErrors((prev) => ({ ...prev, password: false }));
+              setInvalid(false);
             }}
           />
         </div>

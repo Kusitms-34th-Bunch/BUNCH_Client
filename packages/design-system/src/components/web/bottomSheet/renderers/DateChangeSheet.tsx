@@ -43,6 +43,8 @@ const DateChangeBody = ({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
+      // 열릴 때 렌더 중 상태 맞춤(React 허용 패턴)이라 매 렌더 호출이 아님
+      // oxlint-disable-next-line react/purity
       setToday(new Date());
       setSelected(initialDate);
     }

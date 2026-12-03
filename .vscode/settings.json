@@ -1,27 +1,24 @@
 {
   "search.exclude": {
     "**/node_modules": true,
-    "**/.yarn": true,
-    "**/.pnp.*": true,
     "**/dist": true
   },
   "files.eol": "\n",
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
+    "source.fixAll.oxc": "explicit"
   },
+  "oxc.enable.oxlint": true,
+  "oxc.requireConfig": true,
+  "oxc.unusedDisableDirectives": "warn",
   "[typescript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "[typescriptreact]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
   },
-  "eslint.nodePath": ".yarn/sdks",
-  "eslint.workingDirectories": [{ "mode": "auto" }],
-  "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
-  "npm.packageManager": "yarn",
-  "oxc.path.oxfmt": ".vscode/oxfmt.sh",
-  "js/ts.tsdk.path": ".yarn/sdks/typescript/lib",
+  "npm.packageManager": "pnpm",
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
   "js/ts.tsdk.promptToUseWorkspaceVersion": true
 }

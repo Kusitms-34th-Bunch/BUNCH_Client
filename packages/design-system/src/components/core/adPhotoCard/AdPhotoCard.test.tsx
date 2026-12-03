@@ -38,10 +38,48 @@ describe('AdPhotoCard', () => {
     expect(onMore).toHaveBeenCalledTimes(1);
   });
 
+  it('link를 주면 사진 영역이 그 링크(이름·새 탭·누름 알림), 없으면 링크가 없다', async () => {
+    const onClick = vi.fn((event?: unknown) => event);
+    const { rerender } = render(
+      <AdPhotoCard
+        {...base}
+        picked={false}
+        onPick={vi.fn()}
+        onMore={vi.fn()}
+        link={{
+          href: 'https://flody.studio',
+          target: '_blank',
+          label: '플로디스튜디오 링크 열기',
+          onClick,
+        }}
+      />,
+    );
+    const link = screen.getByRole('link', { name: '플로디스튜디오 링크 열기' });
+    expect(link.getAttribute('href')).toBe('https://flody.studio');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    link.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.click(link);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    rerender(<AdPhotoCard {...base} picked={false} onPick={vi.fn()} onMore={vi.fn()} />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('담긴 장소는 「콕 했어요」', () => {
     render(<AdPhotoCard {...base} picked onPick={() => {}} onMore={() => {}} />);
 
     expect(screen.getByRole('button', { name: '콕 했어요' })).toBeTruthy();
+  });
+
+  it('사진이 없으면 사진 없이 글자만 그린다(어드민 등록 미리보기의 빈 카드)', () => {
+    const { imageSrc: _, ...withoutImage } = base;
+    const { container } = render(
+      <AdPhotoCard {...withoutImage} picked={false} onPick={() => {}} onMore={() => {}} />,
+    );
+
+    expect(container.querySelector('img[src]:not([src=""])')).toBeNull();
+    expect(screen.getByRole('heading', { name: '플로디스튜디오' })).toBeTruthy();
   });
 
   it('숨김으로 바뀌면 같은 알림 영역에 안내를 채우고, 사진·버튼은 없으며 초점을 받을 수 있다', () => {

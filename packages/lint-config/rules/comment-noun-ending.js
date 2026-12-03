@@ -41,5 +41,3 @@ export const commentNounEnding = {
     };
   },
 };
-
-export const bunchPlugin = { rules: { 'comment-noun-ending': commentNounEnding } };

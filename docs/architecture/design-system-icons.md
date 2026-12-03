@@ -113,9 +113,9 @@ import { Button, LineCameraMediumIcon, FillCircleCheckLargeIcon, LineCameraIcon 
 
 1. Figma에서 small·medium·large 세 크기의 SVG를 모두 내려받고 이름·실제 크기·원본 색을 확인한다. 코드에서 정규화한 Figma 이름은 spec에 기록한다.
 2. 단색은 `svg/`, 원본 색 보존은 `svg-preserve/`에 둔다. SVG는 안전성 검증 후 정규화한다.
-3. `yarn workspace @app/design-system icons:build`를 실행한다. TSX 생성 뒤 `gen:index`가 전체 barrel을 갱신한다.
-4. `yarn check:generated`, 대상 test·lint·typecheck와 Gallery를 확인한다.
+3. `pnpm --filter @app/design-system icons:build`를 실행한다. TSX 생성 뒤 `gen:index`가 전체 barrel을 갱신한다.
+4. `pnpm check:generated`, 대상 test·lint·typecheck와 Gallery를 확인한다.
 
 생성기는 `packages/design-system/scripts/generate-icons.mjs`이며 `@svgr/core`·`@svgr/plugin-jsx`·`@svgr/plugin-svgo`는 개발 의존성이다. 생성기와 `gen:index`가 각각 TSX와 barrel을 소유하므로 생성 파일을 직접 수정하지 않는다. 아이콘 생성물은 일반 컴포넌트 scaffold 검사의 대상이 아니다.
 
-`turbo/workflows/check-generated.mjs`가 `icons:check`를 실행하므로 기존 local `yarn verify`와 CI의 Generated files check에서 함께 검증한다.
+`turbo/workflows/check-generated.mjs`가 `icons:check`를 실행하므로 기존 local `pnpm verify`와 CI의 Generated files check에서 함께 검증한다.

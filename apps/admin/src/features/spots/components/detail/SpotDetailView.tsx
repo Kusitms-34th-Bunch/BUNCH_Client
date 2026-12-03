@@ -4,37 +4,15 @@ import { useId, type ReactNode, type Ref } from 'react';
 import type { SpotDetail } from '@/api/spots/types';
 import { formatDateTimeParts } from '@/lib/format';
 import {
-  dailyAverage,
   formatCount,
-  metricDays,
   performancePeriodText,
-  ratioText,
+  percentText,
   registeredPeriodText,
 } from '../../lib/spotText';
+import { DashedBorder } from '../DashedBorder';
 
 const SECTION_TITLE = 'typography-heading-2-semibold text-text-primary outline-none';
 const EMPTY = 'typography-body-3-regular text-text-quaternary';
-
-/**
- * 점선 테두리(Figma 8377:126279: 1px `border-primary`, 점 4·간격 4, radius 8)
- * CSS `border-dashed`는 브라우저가 점 길이를 정해 Figma와 달라 SVG 점선으로 그림. 색은 토큰(currentColor)
- */
-const DashedBorder = () => (
-  <svg
-    aria-hidden="true"
-    className="text-border-primary pointer-events-none absolute inset-0 size-full overflow-visible"
-  >
-    <rect
-      x="0.5"
-      y="0.5"
-      rx="7.5"
-      fill="none"
-      stroke="currentColor"
-      strokeDasharray="4 4"
-      style={{ width: 'calc(100% - 1px)', height: 'calc(100% - 1px)' }}
-    />
-  </svg>
-);
 
 /** 태그 표시(Figma ChipButton Outline S 모양). 누를 수 없는 표시라 버튼인 ChipButton 대신 글자 칩 */
 const Tag = ({ children }: { children: string }) => (
@@ -66,7 +44,6 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
   const period = performancePeriodText(spot, now);
   const registered = registeredPeriodText(spot, now);
   const metrics = spot.metrics;
-  const days = metricDays(spot, now);
   const id = useId();
 
   return (
@@ -120,25 +97,25 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
               label="노출"
               value={formatCount(metrics.impressions)}
               unit="회"
-              description={`하루평균 ${dailyAverage(metrics.impressions, days)}회`}
+              description={`하루평균 ${formatCount(metrics.dailyAverage)}회`}
             />
             <MetricCard
               label="콕한 번치"
               value={formatCount(metrics.picks)}
               unit="곳"
-              description={`노출 대비 ${ratioText(metrics.picks, metrics.impressions)}`}
+              description={`노출 대비 ${percentText(metrics.pickRate)}`}
             />
             <MetricCard
               label="사진 클릭 (링크 이동)"
               value={formatCount(metrics.clicks)}
               unit="회"
-              description={`노출 대비 ${ratioText(metrics.clicks, metrics.impressions)}`}
+              description={`노출 대비 ${percentText(metrics.clickRate)}`}
             />
             <MetricCard
               label="숨김"
               value={formatCount(metrics.hides)}
               unit="곳"
-              description={`노출 대비 ${ratioText(metrics.hides, metrics.impressions)}`}
+              description={`노출 대비 ${percentText(metrics.hideRate)}`}
             />
           </div>
         ) : (
@@ -152,12 +129,13 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
         </h3>
         <dl className="gap-s4 typography-body-2-medium flex flex-col">
           {registered ? <InfoRow label="노출 기간" value={registered} /> : null}
-          <InfoRow label="장소" value={spot.address} />
+          {/* 서버가 주소 없이 준 장소는 칸을 두지 않음(빈 값 대신) */}
+          {spot.place?.address ? <InfoRow label="장소" value={spot.place.address} /> : null}
           {spot.linkUrl ? (
             <InfoRow
               label="연결 링크"
               value={
-                // 관리자가 링크를 바로 확인하게 새 탭으로(평소 모양은 Figma 글자 그대로, 2026-12-02 사용자 결정)
+                // 관리자가 링크를 바로 확인하게 새 탭으로(평소 모양은 Figma 글자 그대로)
                 <a
                   href={spot.linkUrl}
                   target="_blank"

@@ -7,10 +7,11 @@
 `.github/workflows/web-deploy.yml`이 배포한다.
 
 - **자동**: develop → main PR이 머지되면(main push) 배포한다. 웹 빌드에 영향이 없는 변경(문서 등)만 들어오면 실행하지 않는다(`paths`). 같은 커밋의 main CI(`Frontend CI`)가 성공한 뒤에만 다음 단계로 넘어가고, 실패하거나 취소되면 배포하지 않는다(`wait-ci`). CI를 다시 실행해 성공시켰다면 Web Deploy의 실패한 job을 다시 실행하면 이어서 배포된다. main에 연달아 push하면 앞 커밋의 CI가 취소(`cancel-in-progress`)되어 그 배포는 실패로 끝나고, 뒤 커밋이 배포된다. 빌드에 들어가는 필수 공개 변수(`NEXT_PUBLIC_SENTRY_DSN`·`NEXT_PUBLIC_POSTHOG_KEY`·`NEXT_PUBLIC_WS_URL`)가 비어 있으면 빌드 전에 실패한다.
-- **수동**: Actions 탭 → Web Deploy → Run workflow에서 ref를 골라 다시 올린다(기본 main, main에 있던 커밋만). 수동 실행도 ref를 커밋으로 바꿔 그 커밋의 push CI(`Frontend CI`, main·develop)가 성공했는지 확인하고, 실패했거나 기록이 없으면 배포하지 않는다(2026-11-30 #619). 빌드는 확인한 그 커밋을 받아, 실행하는 사이 main이 움직여도 확인한 커밋과 배포하는 커밋이 같다. 배포 요약에 ref와 실제 배포한 커밋을 함께 남긴다. Actions 기록 보관 기간이 지난 오래된 커밋은 기록이 없어 막히므로, 이전 버전으로 돌릴 때는 아래 Instant Rollback을 쓴다. workflow 파일이 기본 브랜치(develop)에 있어야 Actions 탭에 보인다. 루트 설정(`tsconfig.json`, `turbo/**` 등)만 바꾼 변경은 자동 배포되지 않으므로 필요하면 수동 실행한다.
+- **수동**: Actions 탭 → Web Deploy → Run workflow에서 「Use workflow from」(실행 브랜치)을 반드시 `main`으로 고른 뒤, 입력 ref에 배포할 커밋을 적는다(기본 main, main에 있던 커밋만). environment `production`이 main에서 실행된 workflow만 받으므로, develop(기본값)에서 실행하면 입력 ref와 관계없이 거절된다. 수동 실행도 ref를 커밋으로 바꿔 그 커밋의 push CI(`Frontend CI`, main·develop)가 성공했는지 확인하고, 실패했거나 기록이 없으면 배포하지 않는다(2026-11-30 #619). 빌드는 확인한 그 커밋을 받아, 실행하는 사이 main이 움직여도 확인한 커밋과 배포하는 커밋이 같다. 배포 요약에 ref와 실제 배포한 커밋을 함께 남긴다. Actions 기록 보관 기간이 지난 오래된 커밋은 기록이 없어 막히므로, 이전 버전으로 돌릴 때는 아래 Instant Rollback을 쓴다. workflow 파일이 기본 브랜치(develop)에 있어야 Actions 탭에 보인다. 루트 설정(`tsconfig.json`, `turbo/**` 등)만 바꾼 변경은 자동 배포되지 않으므로 필요하면 수동 실행한다.
 - **블루그린 전환**: 새 버전을 운영 환경 변수로 올리되 운영 주소는 연결하지 않고(`--skip-domain`), 그 배포 주소에서 `/login`과 `/manifest.webmanifest`가 열리는지 확인한 뒤에만 운영 주소를 넘긴다(`vercel promote`). 확인이 실패하면 사용자는 이전 버전을 계속 본다. 보호된 배포 주소는 `vercel curl`이 토큰으로 열어 별도 우회 secret이 필요 없다.
+- **실행 조건**: `workflow_run` 트리거는 기본 브랜치(develop) 범위로 돌아 main으로 제한한 environment를 쓰지 못해 쓰지 않는다.
 - **되돌리기**: Vercel 배포는 버전마다 그대로 남아 있어, 대시보드의 Instant Rollback(또는 이전 배포 promote)으로 다시 빌드하지 않고 바로 이전 버전으로 돌린다. 이전 커밋을 다시 빌드할 때만 수동 실행을 쓴다.
-- **빌드 캐시**: Next.js 빌드 캐시(`apps/web/.next/cache`)를 `yarn.lock`·소스 해시를 키로 이어 쓴다. 로컬 기준 캐시 없이 43초, 있을 때 21~23초였다(2026-11-10, CI 효과는 첫 배포 뒤 측정). 캐시는 main과 기본 브랜치(develop)에서 실행된 workflow만 쓸 수 있다. 공급망 사고(의존성·저장소 코드 오염)가 의심되면 Actions → Caches에서 `web-deploy-next-` 캐시를 지운 뒤 다시 배포한다(오염된 컴파일 결과가 캐시에 남을 수 있음).
+- **빌드 캐시**: Next.js 빌드 캐시(`apps/web/.next/cache`)를 `pnpm-lock.yaml`·소스 해시를 키로 이어 쓴다. 로컬 기준 캐시 없이 43초, 있을 때 21~23초였다(2026-11-10, CI 효과는 첫 배포 뒤 측정). 캐시는 main과 기본 브랜치(develop)에서 실행된 workflow만 쓸 수 있다. 공급망 사고(의존성·저장소 코드 오염)가 의심되면 Actions → Caches에서 `web-deploy-next-` 캐시를 지운 뒤 다시 배포한다(오염된 컴파일 결과가 캐시에 남을 수 있음).
 - 트래픽 일부만 새 버전으로 보내는 점진 배포(카나리)는 Vercel Rolling Releases가 필요하고 현재 요금제(Hobby)에서 쓸 수 있는지 확인하지 않았다.
 
 | job        | Vercel 토큰 | 저장소 코드 | 하는 일                                                                                                                                       |
@@ -19,8 +20,8 @@
 | `build`    | 없음        | 실행        | main 커밋 확인 → 변조 가드 → 설치 → 빌드 캐시 복원 → `vercel build --prod --standalone` → 결과물에 MSW 코드 없는지 확인 → 결과물을 tar로 묶음 |
 | `deploy`   | 있음        | 없음        | 묶음을 검사해 풂 → 빈 `apps/web` 폴더 만들기 → 새 버전 올리기(`--skip-domain`) → 확인 → 운영 주소 전환(`promote`)                             |
 
-- job을 나누는 이유: 같은 job 안에서는 앞 단계(의존성 설치·빌드가 실행하는 코드)가 `$GITHUB_ENV`·`$GITHUB_PATH`로 뒤 단계의 토큰을 가로챌 수 있다. 토큰이 있는 job은 checkout하지 않으므로 Yarn 대신 `npm exec`로 고정 버전 `vercel` CLI(65.1.0)만 실행한다. 버전을 올릴 때는 workflow의 모든 `vercel@`을 함께 바꾼다.
-- 저장소는 Yarn PnP라 Vercel의 Next.js 빌더가 `NEXT_NO_VERSION`으로 실패하므로 `build` job에서만 `YARN_NODE_LINKER=node-modules`로 설치한다(`.yarnrc.yml`은 그대로).
+- job을 나누는 이유: 같은 job 안에서는 앞 단계(의존성 설치·빌드가 실행하는 코드)가 `$GITHUB_ENV`·`$GITHUB_PATH`로 뒤 단계의 토큰을 가로챌 수 있다. 토큰이 있는 job은 checkout하지 않으므로 pnpm 대신 `npm exec`로 고정 버전 `vercel` CLI(65.1.0)만 실행한다. 버전을 올릴 때는 workflow의 모든 `vercel@`을 함께 바꾼다.
+- pnpm은 `node_modules`로 설치해 Vercel의 Next.js 빌더가 `next`를 바로 찾는다(Yarn PnP 때 쓰던 `build` job의 node-modules 우회는 #684에서 뺌)(`pnpm-workspace.yaml`은 그대로).
 - 가짜 서버 확인은 빌드 결과물을 본다(`_next` chunk에 `mockServiceWorker`가 있으면 멈춤). 꺼진 빌드는 0개, 켠 빌드는 1개 chunk인 것을 로컬 빌드로 확인했다(2026-11-10).
 - 롤백으로 수동 실행하면 그 커밋의 변조 가드·설치 단계가 실행되므로, 가드가 들어오기 전 커밋으로는 다시 빌드하지 않는다(Instant Rollback을 쓴다).
 - `--standalone`: 기본 빌드 결과물은 함수가 쓰는 파일(`node_modules` 등)을 복사하지 않고 저장소 경로로 가리켜(`filePathMap`), 저장소가 없는 배포 job에서 "File does not exist"로 실패한다. standalone은 그 파일을 함수 폴더 안에 담는다(2026-11-10 로컬 빌드로 함수 5개 모두 경로 참조 0개 확인, 결과물 86MB).
@@ -94,7 +95,7 @@
 - Sentry에 운영 환경(`production`) 오류가 들어온다.
 - 앱 쉘 Release 빌드가 운영 주소를 연다.
 - `/manifest.webmanifest`가 응답한다.
-- 배포가 성공하면 별도 workflow(`lighthouse-production.yml`)가 운영 주소를 측정해 릴리스 PR에 댓글을 단다(`docs/workflows/ci.md` 「운영 측정」). 배포 실행 안에서 돌지 않아 배포 캐시·artifact와 섞이지 않는다.
+- 배포가 성공하면 별도 workflow(`lighthouse-production.yml`)가 운영 주소를 측정해 릴리스 PR에 댓글을 단다(`docs/workflows/lighthouse.md` 「운영 측정」). 배포 실행 안에서 돌지 않아 배포 캐시·artifact와 섞이지 않는다.
 
 ## 홈 화면 추가(PWA)
 

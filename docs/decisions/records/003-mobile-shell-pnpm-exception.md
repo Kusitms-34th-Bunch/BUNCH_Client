@@ -1,6 +1,6 @@
 # 003: apps/mobile-shell은 Yarn PnP 예외로 pnpm을 쓴다
 
-- 상태: accepted
+- 상태: superseded([035](./035-pnpm-workspace.md)로 대체, #684)
 - 기록일: 2026-10-14
 
 ## 배경

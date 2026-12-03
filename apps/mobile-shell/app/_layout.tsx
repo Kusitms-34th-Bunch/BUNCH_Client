@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import { Stack } from 'expo-router';
-import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 // 스플래시 자동 닫힘을 가장 먼저 막음(애니메이션 화면이 덮은 뒤 닫힘)
 import '../src/splash/state';

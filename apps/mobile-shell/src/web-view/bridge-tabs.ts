@@ -1,6 +1,3 @@
-import { isLiquidGlassAvailable } from 'expo-glass-effect';
-import { router, type Href } from 'expo-router';
-import { Platform } from 'react-native';
 import {
   hideNativeToastParamsSchema,
   nativeTabBarVisibilitySchema,
@@ -9,6 +6,9 @@ import {
   showNativeToastParamsSchema,
   type AppBridgeMethods,
 } from '@app/bridge';
+import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import { router, type Href } from 'expo-router';
+import { Platform } from 'react-native';
 import { releasePickedPhotos } from '../photos/gallery-upload';
 import { beginContextSwitch, markContextSwitched } from '../screen-switch';
 import { isWebReady, waitForTabWebView } from '../splash/state';

@@ -1,8 +1,8 @@
-import { PageHeader, toast } from '@app/design-system';
+import { PageHeader } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { BunchRow, MemberRow } from '@/api/suspensions/types';
 import type { SuspensionStatus } from '@/api/types';
 import {
@@ -13,9 +13,13 @@ import {
 } from '@/api/suspensions/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
-import { useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { useFittingRowCount } from '@/hooks/useFittingRowCount';
+import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
+import { useRetryState } from '@/hooks/useRetryState';
+import { useSearchEntry } from '@/hooks/useSearchEntry';
+import { useSkeletonOnSwitch } from '@/hooks/useSkeletonOnSwitch';
 import { TEMPORARY_ERROR } from '@/lib/messages';
-import { WITHDRAWN_NAME } from '../lib/detailModel';
+import { bunchName, isWithdrawn, WITHDRAWN_NAME } from '../lib/detailModel';
 import {
   BUNCH_STATUS_COLOR,
   BUNCH_STATUS_LABEL,
@@ -60,17 +64,16 @@ const SORT_ITEMS: Record<SuspensionStatus, { value: string; label: string }[]> =
   released: [LATEST_ITEM],
 };
 
-const bunchLabel = (names: string[]) => {
-  const [first] = names;
-  if (first === undefined) return '-';
-  return names.length > 1 ? `${first} 외 ${names.length - 1}` : first;
+const bunchLabel = (row: MemberRow) => {
+  if (row.bunchName === null) return '-';
+  return row.otherBunchCount > 0 ? `${row.bunchName} 외 ${row.otherBunchCount}` : row.bunchName;
 };
 
 const memberTableRow = (row: MemberRow): SuspensionTableRow => ({
   id: row.id,
   // 해제 뒤 탈퇴한 회원은 「탈퇴한 회원」 + 회원 ID(기능명세 9.2.3 예외)
-  title: row.nickname ?? `${WITHDRAWN_NAME} ${row.id}`,
-  secondary: bunchLabel(row.bunchNames),
+  title: isWithdrawn(row) || row.nickname === null ? `${WITHDRAWN_NAME} ${row.id}` : row.nickname,
+  secondary: bunchLabel(row),
   badge: {
     label: MEMBER_STATUS_LABEL[row.memberStatus],
     color: MEMBER_STATUS_COLOR[row.memberStatus],
@@ -81,8 +84,8 @@ const memberTableRow = (row: MemberRow): SuspensionTableRow => ({
 
 const bunchTableRow = (row: BunchRow): SuspensionTableRow => ({
   id: row.id,
-  title: row.name,
-  secondary: row.adminNickname,
+  title: bunchName(row),
+  secondary: row.adminNickname ?? '-',
   badge: { label: BUNCH_STATUS_LABEL[row.bunchStatus], color: BUNCH_STATUS_COLOR[row.bunchStatus] },
   suspension: row.suspension,
   releasedAt: row.releasedAt,
@@ -110,64 +113,59 @@ export function MembersScreen() {
     ...bunchesQueryOptions(params),
     enabled: enabled && tab === 'bunches',
   });
-  const { data, isError, isPlaceholderData } = tab === 'members' ? membersQuery : bunchesQuery;
+  const { data, isError, isPlaceholderData, refetch } =
+    tab === 'members' ? membersQuery : bunchesQuery;
+  // 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴
+  // 조건을 바꿔 이전 값을 대신 보여 주는 동안(placeholder)은 받은 값으로 치지 않음(다시 시도 중 버튼 유지)
+  const retry = useRetryState({
+    isError,
+    hasData: data !== undefined && !isPlaceholderData,
+    queryKey: `${tab}|${JSON.stringify(params)}`,
+  });
+  // 「다시 시도」를 보이는 동안은 대신 보여 주던 이전 값(행·건수)을 숨김
+  const shown = retry.showRetry ? undefined : data;
+  // 탭을 바꾼 직후에는 이전 탭 행·건수·페이지 대신 Skeleton(탭 건수는 그대로)
+  const list = useSkeletonOnSwitch(tab, {
+    isPlaceholderData,
+    hasData: data !== undefined && !isPlaceholderData,
+  })
+    ? undefined
+    : shown;
   const { data: counts } = useQuery(suspensionCountsQueryOptions(params.status));
   const checkSearch = useSuspensionSearchCheck();
 
   const [selected, setSelected] = useState<SuspensionTarget | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // 신고 상세 누적 신고(「외 N건 더보기」)에서 오면 그 상세(신고 내역부터)를 열고, 주소에서는 지움(열린 Drawer는 URL에 쓰지 않음)
-  const [handledEntry, setHandledEntry] = useState<string | undefined>(undefined);
-  // 주소에서 지워지면 다음 진입(같은 ID여도)을 다시 받음
-  if (!search.open && handledEntry !== undefined) setHandledEntry(undefined);
-  if (search.open && search.open !== handledEntry) {
-    setHandledEntry(search.open);
-    setSelected({ tab, id: search.open, view: search.view });
-    setDrawerOpen(true);
-  }
-  useEffect(() => {
-    if (!search.open) return;
-    void navigate({
-      search: (prev) => ({ ...prev, open: undefined, view: undefined }),
-      replace: true,
-    });
-  }, [navigate, search.open]);
-
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
+  // 신고 상세 누적 신고(「외 N건 더보기」)에서 오면 그 상세(신고 내역부터)를 엶
+  useSearchEntry(
+    search.open,
+    (id) => {
+      setSelected({ tab, id, view: search.view });
+      setDrawerOpen(true);
+    },
+    () =>
+      void navigate({
+        search: (prev) => ({ ...prev, open: undefined, view: undefined }),
+        replace: true,
+      }),
+  );
 
   // 탭·필터·검색·정렬을 바꾸면 1페이지로, 나머지 조건은 유지
   const updateSearch = (patch: Partial<SuspensionsSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }) });
 
-  // 창 크기가 바뀌어 행 수가 달라지면 보던 첫 행이 든 페이지로 옮겨 보던 위치 유지
-  const previousRowsRef = useRef(fittedRows);
-  useEffect(() => {
-    const previous = previousRowsRef.current;
-    previousRowsRef.current = fittedRows;
-    if (previous === null || fittedRows === null || previous === fittedRows) return;
-    const firstIndex = (params.page - 1) * previous;
-    const page = Math.floor(firstIndex / fittedRows) + 1;
-    if (page === params.page) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
-      replace: true,
-    });
-  }, [fittedRows, navigate, params.page]);
+  useKeepPageInRange({
+    rowsPerPage: fittedRows,
+    page: params.page,
+    pageCount: isPlaceholderData ? undefined : data?.pageCount,
+    replacePage: (page) =>
+      void navigate({
+        search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
+        replace: true,
+      }),
+  });
 
-  // 범위를 넘는 페이지(주소 직접 입력, 마지막 페이지의 행이 빠짐)는 마지막 페이지로
-  // 받는 중에 보이는 이전 조건 목록(다른 행 수 기준)의 페이지 수로는 판단하지 않음
-  const pageCount = isPlaceholderData ? undefined : data?.pageCount;
-  useEffect(() => {
-    if (pageCount === undefined || params.page <= pageCount) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: pageCount > 1 ? pageCount : undefined }),
-      replace: true,
-    });
-  }, [navigate, pageCount, params.page]);
-
-  // 탭을 바꾼 직후에는 다른 탭 목록이 아직 없어 Skeleton
+  // 지금 탭 query의 행(Skeleton 여부는 아래 표에 넘기는 list가 정함)
   const rows =
     tab === 'members'
       ? membersQuery.data?.items.map(memberTableRow)
@@ -243,8 +241,8 @@ export function MembersScreen() {
                 >
                   <span className="typography-body-3-semibold">전체</span>
                   <span className="typography-body-4-regular">
-                    {data ? (
-                      `${data.total}개`
+                    {list ? (
+                      `${list.total}개`
                     ) : (
                       // 못 받았으면 「불러오는 중」 대신 오류를 읽힘
                       <span className="sr-only">{isError ? TEMPORARY_ERROR : text.loading}</span>
@@ -269,9 +267,11 @@ export function MembersScreen() {
                 <SuspensionTable
                   tab={tab}
                   status={params.status}
-                  rows={rows}
+                  rows={list === undefined ? undefined : rows}
                   skeletonRows={params.size}
-                  failed={isError}
+                  failed={retry.showRetry}
+                  onRetry={() => retry.retry(refetch, () => summaryRef.current)}
+                  retrying={retry.retrying}
                   selectedId={drawerOpen && selected?.tab === tab ? selected.id : null}
                   onSelect={(id) => {
                     setSelected({ tab, id });
@@ -280,10 +280,10 @@ export function MembersScreen() {
                 />
               </div>
             </div>
-            {data && data.total > 0 ? (
+            {list && list.total > 0 ? (
               <Pagination
-                page={Math.min(params.page, data.pageCount)}
-                pageCount={data.pageCount}
+                page={Math.min(params.page, list.pageCount)}
+                pageCount={list.pageCount}
                 onPageChange={(page) => updateSearch({ page: page > 1 ? page : undefined })}
               />
             ) : null}

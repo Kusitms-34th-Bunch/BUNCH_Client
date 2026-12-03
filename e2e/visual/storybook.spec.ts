@@ -5,7 +5,7 @@ import { freezeClock, waitForStillScreen } from './stabilize';
 
 type IndexEntry = { id: string; title: string; type: string; importPath: string; tags?: string[] };
 
-// 테스트를 모으기 전에 정적 빌드가 있어야 함(yarn e2e:visual이 먼저 build-storybook)
+// 테스트를 모으기 전에 정적 빌드가 있어야 함(pnpm e2e:visual이 먼저 build-storybook)
 const index = JSON.parse(
   readFileSync(join(__dirname, '../../packages/design-system/storybook-static/index.json'), 'utf8'),
 ) as { entries: Record<string, IndexEntry> };

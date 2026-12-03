@@ -1,4 +1,4 @@
-// 신고 서버 계약(요청·응답 타입, 업무 오류). 화면·가짜 요청·실제 요청이 함께 씀
+// 신고 화면 타입과 업무 오류. 서버 응답은 schemas.ts가 검증하고 mappers.ts가 이 타입으로 변환
 import type {
   ReportStatus,
   ReportReason,
@@ -19,7 +19,8 @@ export type ReportRow = {
   /** 신고 접수 때 저장한 미리보기(번들 「「제목」 사진 N장」, 댓글·답글 「"내용"」, 번치 한 줄 소개) */
   preview: string;
   /** 작성자 닉네임. 번들·번치처럼 작성자가 없으면 null, 탈퇴했으면 「탈퇴한 회원」을 화면이 그림 */
-  author: { nickname: string | null } | null;
+  /** 번들·번치 신고는 null. 탈퇴했으면 nickname이 null(회원 ID는 남음) */
+  author: { nickname: string | null; id: string } | null;
   bunchName: string;
   /** 가장 최근 신고 일시(ISO)·사유 */
   receivedAt: string;
@@ -27,8 +28,6 @@ export type ReportRow = {
   /** 지금까지 쌓인 전체 신고 건수(중복 포함) */
   reportCount: number;
   status: ReportStatus;
-  /** 「조치」면 처리 결과 */
-  result: ReportResult | null;
 };
 
 export type ReportsParams = {
@@ -47,7 +46,7 @@ export type ReportsResult = {
   items: ReportRow[];
   total: number;
   pageCount: number;
-  /** 지금 대상 유형·신고 사유·검색어 조건에서의 탭별 건수 */
+  /** 탭별 대상 수. 서버가 대상 유형·신고 사유·검색어와 관계없이 센 값(필터를 바꿔도 그대로, 9.3.1) */
   tabCounts: Record<ReportStatus, number>;
 };
 
@@ -68,7 +67,6 @@ export type ReportEntry = {
 export type SuspensionState = {
   /** 지금 정지 중이면 종료 일시(영구는 null) */
   suspended: { endAt: string | null } | null;
-  /** 지금까지 이용 정지된 횟수 */
   suspensionCount: number;
 };
 
@@ -119,7 +117,8 @@ export type BundleReportDetail = DetailBase & {
   bundle: {
     title: string;
     photoCount: number;
-    description: string;
+    /** 앞 사진 썸네일 주소(최대 4장). 삭제된 번들은 사진을 보관하지 않아 빈 배열 */
+    thumbnailUrls: string[];
     publishedAt: string;
     members: string[];
     /** 작성자 또는 관리자가 삭제함(사진은 보관하지 않음) */
@@ -128,11 +127,12 @@ export type BundleReportDetail = DetailBase & {
   accumulation: Accumulation | null;
 };
 
-/** 스레드의 댓글·답글 한 개 */
 export type ThreadPost = {
   /** 탈퇴했으면 null */
   authorNickname: string | null;
   authorId: string;
+  /** 작성자 프로필 이미지(탈퇴했거나 없으면 undefined, 화면은 기본 이미지) */
+  authorImageUrl?: string | undefined;
   bunchName: string;
   writtenAt: string;
   kind: 'comment' | 'reply';
@@ -145,7 +145,6 @@ export type CommentReportDetail = DetailBase & {
   origin: { bunchName: string; bundleTitle: string; publishedAt: string };
   /** 답글 신고면 부모 댓글 */
   parent: ThreadPost | null;
-  /** 신고된 댓글·답글 */
   reported: ThreadPost & { deleted: boolean };
   /** 신고되지 않은 답글 수 */
   otherReplies: number;
@@ -181,8 +180,8 @@ export type ProcessReportInput =
   | { action: Exclude<ReportAction, 'suspend'>; memo: string };
 
 /**
- * 보는 사이 작성자가 지우거나 탈퇴해 자동 조치된 경우(처리하지 않음, 기능명세 9.3.3 예외)
- * API가 나오면 요청 함수가 서버의 업무 오류 응답(예: 409 + 코드)을 이 오류로 바꿔 화면은 그대로 둠
+ * 보는 사이 작성자가 지우거나 탈퇴해 자동 조치된 경우(기능명세 9.3.3 예외)
+ * 서버는 409 `ADMIN_002`만 주므로 api.ts가 상세를 다시 받아 처리 이력에서 사유를 찾아 변환
  */
 export class AutoClosedError extends Error {
   readonly reason: AutoClose;

@@ -159,6 +159,17 @@ export const toFeedBundle = (card: BundleCard): FeedBundle => {
   };
 };
 
+// 외부 링크는 https만 허용(쉘이 앱 밖으로 여는 주소와 같은 기준, 그 밖의 주소·형식 오류는 링크 없음으로 처리)
+const externalLinkOf = (value: string | null | undefined) => {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 // 광고 이름은 카드 제목, 소개는 홍보 문구, 위치는 주소(주소 없는 지역은 장소 이름)
 export const toFeedAd = (ad: z.infer<typeof advertisementSchema>): FeedAd => ({
   id: toDomainId(ad.id),
@@ -170,6 +181,7 @@ export const toFeedAd = (ad: z.infer<typeof advertisementSchema>): FeedAd => ({
   tags: ad.tags,
   picked: ad.pinned,
   pinId: ad.pinId ?? undefined,
+  linkUrl: externalLinkOf(ad.externalLink),
 });
 
 /**

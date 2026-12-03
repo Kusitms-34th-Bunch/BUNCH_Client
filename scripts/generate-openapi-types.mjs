@@ -37,7 +37,7 @@ if (!schemaSource) {
   console.error(`OPENAPI_SCHEMA_URL이 필요합니다.
 
 일회성 실행:
-  OPENAPI_SCHEMA_URL=<raw-openapi-json-or-yaml-url> yarn gen:api-types
+  OPENAPI_SCHEMA_URL=<raw-openapi-json-or-yaml-url> pnpm gen:api-types
 
 로컬 환경 파일:
   .env.local 또는 .env.openapi.local
@@ -73,9 +73,9 @@ try {
     }
   }
 
-  const yarnCommand = process.platform === 'win32' ? 'yarn.cmd' : 'yarn';
+  const pnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
   const run = (args) => {
-    const result = spawnSync(yarnCommand, args, { cwd: repositoryRoot, stdio: 'inherit' });
+    const result = spawnSync(pnpmCommand, args, { cwd: repositoryRoot, stdio: 'inherit' });
     if (result.error) throw result.error;
     return result.status ?? 1;
   };

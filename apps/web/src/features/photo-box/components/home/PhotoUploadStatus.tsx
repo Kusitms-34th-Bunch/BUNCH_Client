@@ -85,7 +85,7 @@ export function PhotoUploadStatus({ status, bunchName }: PhotoUploadStatusProps)
             <div className="rounded-r2 border-border-tertiary bg-surface-tertiary size-8.5 shrink-0 overflow-hidden border">
               {status.thumbnailUrl ? (
                 // 쉘에서 받은 사진의 blob 주소라 next/image 최적화 대상이 아님
-                // eslint-disable-next-line @next/next/no-img-element
+                // oxlint-disable-next-line nextjs/no-img-element
                 <img src={status.thumbnailUrl} alt="" className="size-full object-cover" />
               ) : null}
             </div>

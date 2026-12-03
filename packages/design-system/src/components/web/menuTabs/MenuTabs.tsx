@@ -1,5 +1,5 @@
 'use client';
-/* eslint-disable react-refresh/only-export-components -- Compound API 부품을 객체 하나로 묶어 export */
+/* oxlint-disable react/only-export-components -- Compound API 부품을 객체 하나로 묶어 export */
 
 import type { ReactNode } from 'react';
 import { Tabs } from '@base-ui/react/tabs';

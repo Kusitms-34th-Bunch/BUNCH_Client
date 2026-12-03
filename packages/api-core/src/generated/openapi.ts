@@ -340,6 +340,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/spots/{spotId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['detail'];
+    put: operations['update_1'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/members/me/withdrawal': {
     parameters: {
       query?: never;
@@ -398,6 +414,38 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['join'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/feed/advertisements/{advertisementId}/impressions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['impression'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/feed/advertisements/{advertisementId}/clicks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['click'];
     delete?: never;
     options?: never;
     head?: never;
@@ -900,6 +948,134 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/spots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['list_3'];
+    put?: never;
+    post: operations['create_3'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/spots/{spotId}/stop': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['stop'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reports/{reportNo}/unhide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['unhide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reports/{reportNo}/actions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['act'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/members/{memberId}/suspension/release': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['release'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/bunches/{bunchId}/suspension/release': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['release_1'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['logout_1'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/auth/login': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['login'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/members/me/push-preferences': {
     parameters: {
       query?: never;
@@ -939,7 +1115,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['list_3'];
+    get: operations['list_4'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1035,7 +1211,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['list_4'];
+    get: operations['list_5'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1227,7 +1403,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['list_5'];
+    get: operations['list_6'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1243,7 +1419,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['detail'];
+    get: operations['detail_1'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1291,7 +1467,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['detail_1'];
+    get: operations['detail_2'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1323,7 +1499,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['list_6'];
+    get: operations['list_7'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1452,6 +1628,198 @@ export interface paths {
       cookie?: never;
     };
     get: operations['current'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['list_8'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reports/{reportNo}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['detail_3'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reports/{reportNo}/suspension-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['suspensionPreview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reports/{reportNo}/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['history'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reports/pending-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['pendingCount'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['list_9'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/members/{memberId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['detail_4'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/members/{memberId}/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['reports'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['me_1'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/bunches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['list_10'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/bunches/{bunchId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['detail_5'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/bunches/{bunchId}/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['reports_1'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1921,6 +2289,91 @@ export interface components {
       locationVersion: number;
       locations: components['schemas']['BundleLocationResponse'][];
     };
+    AdminSpotPlaceRequest: {
+      provider: string;
+      externalId: string;
+      name: string;
+      address?: string;
+    };
+    AdminSpotRequest: {
+      /** @enum {string} */
+      mode: 'DRAFT' | 'REGISTER';
+      name?: string;
+      introduction?: string;
+      tags: string[];
+      locationGuide?: string;
+      externalLink?: string;
+      place?: components['schemas']['AdminSpotPlaceRequest'];
+      /** Format: date */
+      startDate?: string;
+      /** Format: date */
+      endDate?: string;
+      removePhoto: boolean;
+    };
+    AdminSpotChange: {
+      /** Format: date-time */
+      changedAt: string;
+      /** @enum {string} */
+      type: 'EDIT';
+      content: string;
+    };
+    AdminSpotPerformance: {
+      /** Format: date */
+      startDate?: string;
+      /** Format: date */
+      lastDate?: string;
+      /** Format: int64 */
+      elapsedDays?: number;
+      /** Format: int64 */
+      impressions: number;
+      /** Format: int64 */
+      dailyAverageImpressions?: number;
+      /** Format: int64 */
+      kokBunches: number;
+      kokRate?: number;
+      /** Format: int64 */
+      clicks: number;
+      clickRate?: number;
+      /** Format: int64 */
+      hiddenBunches: number;
+      hiddenRate?: number;
+      /** Format: date-time */
+      aggregatedAt?: string;
+    };
+    AdminSpotResponse: {
+      /** Format: int64 */
+      id: number;
+      /** @enum {string} */
+      status: 'DRAFT' | 'SCHEDULED' | 'LIVE' | 'ENDED';
+      name?: string;
+      introduction?: string;
+      tags: string[];
+      locationGuide?: string;
+      externalLink?: string;
+      place?: components['schemas']['PlaceDetails'];
+      /** Format: date */
+      startDate?: string;
+      /** Format: date */
+      endDate?: string;
+      photoUrl?: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      changes: components['schemas']['AdminSpotChange'][];
+      performance?: components['schemas']['AdminSpotPerformance'];
+    };
+    ApiResponseAdminSpotResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminSpotResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    PlaceDetails: {
+      provider: string;
+      externalId: string;
+      name: string;
+      address?: string;
+    };
     WithdrawalRequest: {
       appleAuthorizationCode?: string;
     };
@@ -2022,6 +2475,7 @@ export interface components {
       parentId?: number;
       content: string;
       deleted: boolean;
+      hidden: boolean;
       /** Format: date-time */
       createdAt?: string;
       author: components['schemas']['SocialCommentAuthor'];
@@ -2102,6 +2556,8 @@ export interface components {
       originalFileHash?: string;
       capturedUtcOffset?: string;
       sourceType?: string;
+      capturedMillis?: string;
+      deviceModel?: string;
     };
     ApiResponsePhotoUploadResponse: {
       success: boolean;
@@ -2360,6 +2816,36 @@ export interface components {
     GoogleLoginRequest: {
       idToken: string;
     };
+    AdminReportActionRequest: {
+      /** @enum {string} */
+      action:
+        | 'HIDE'
+        | 'UNHIDE'
+        | 'DELETE'
+        | 'DISMISS'
+        | 'AUTHOR_DELETED'
+        | 'AUTHOR_WITHDRAWN'
+        | 'SUSPEND'
+        | 'SUSPEND_BULK'
+        | 'SUSPEND_RELEASE';
+      memo?: string;
+      /** @enum {string} */
+      period?: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+    };
+    AdminLoginRequest: {
+      username: string;
+      password: string;
+    };
+    AdminLoginResponse: {
+      accessToken: string;
+      username: string;
+      profileImageUrl?: string;
+    };
+    ApiResponseAdminLoginResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminLoginResponse'];
+      error?: components['schemas']['ApiError'];
+    };
     PushPreferencePatchRequest: {
       enabled?: boolean;
       categories?: {
@@ -2550,6 +3036,11 @@ export interface components {
       /** @enum {string} */
       visibility: 'PUBLIC' | 'PRIVATE';
     };
+    BunchSuspensionNotice: {
+      /** Format: date-time */
+      endsAt?: string;
+      permanent: boolean;
+    };
     MyBunchItem: {
       bunch: components['schemas']['BunchCardResponse'];
       myMembership: components['schemas']['MyMembershipResponse'];
@@ -2557,6 +3048,7 @@ export interface components {
       unreadCount: number;
       /** Format: date-time */
       lastUsedAt: string;
+      suspension?: components['schemas']['BunchSuspensionNotice'];
     };
     MyBunchesResponse: {
       /** Format: int64 */
@@ -2591,6 +3083,7 @@ export interface components {
       id: number;
       name: string;
       introduction: string;
+      locationGuide?: string;
       photoUrl: string;
       tags: string[];
       externalLink?: string;
@@ -2671,12 +3164,6 @@ export interface components {
       nextCursor?: string;
       hasNext: boolean;
       endReached: boolean;
-    };
-    PlaceDetails: {
-      provider: string;
-      externalId: string;
-      name: string;
-      address?: string;
     };
     ApiResponseAdvertisementResponse: {
       success: boolean;
@@ -2806,6 +3293,10 @@ export interface components {
       photoCount: number;
       uploaders: components['schemas']['RecommendedUploader'][];
       coverImageUrl: string;
+      /** Format: date-time */
+      startAt?: string;
+      /** Format: date-time */
+      endAt?: string;
     };
     RecommendedBundleListResponse: {
       bundles: components['schemas']['RecommendedBundleCard'][];
@@ -3157,6 +3648,7 @@ export interface components {
       canViewMembers: boolean;
       canViewRelations: boolean;
       isCurrentBunch: boolean;
+      suspension?: components['schemas']['BunchSuspensionNotice'];
     };
     BunchPermissions: {
       canEditProfile: boolean;
@@ -3228,6 +3720,544 @@ export interface components {
     ApiResponseObject: {
       success: boolean;
       data?: Record<string, never>;
+      error?: components['schemas']['ApiError'];
+    };
+    AdminSpotListItem: {
+      /** Format: int64 */
+      id: number;
+      /** @enum {string} */
+      status: 'DRAFT' | 'SCHEDULED' | 'LIVE' | 'ENDED';
+      name?: string;
+      introduction?: string;
+      photoUrl?: string;
+      locationGuide?: string;
+      /** Format: date */
+      startDate?: string;
+      /** Format: date */
+      endDate?: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: int64 */
+      kokBunches?: number;
+      /** Format: int64 */
+      hiddenBunches?: number;
+    };
+    AdminSpotListResponse: {
+      items: components['schemas']['AdminSpotListItem'][];
+      /** Format: int64 */
+      totalCount: number;
+      tabCounts: components['schemas']['AdminSpotTabCounts'];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+    };
+    AdminSpotTabCounts: {
+      /** Format: int64 */
+      all: number;
+      /** Format: int64 */
+      live: number;
+      /** Format: int64 */
+      scheduled: number;
+      /** Format: int64 */
+      draft: number;
+      /** Format: int64 */
+      ended: number;
+    };
+    ApiResponseAdminSpotListResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminSpotListResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminReportListResponse: {
+      items: components['schemas']['ReportSummary'][];
+      /** Format: int64 */
+      totalCount: number;
+      statusCounts: {
+        [key: string]: number;
+      };
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+    };
+    ApiResponseAdminReportListResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminReportListResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    ReportPreview: {
+      text?: string;
+      bundleTitle?: string;
+      /** Format: int32 */
+      photoCount?: number;
+      introduction?: string;
+    };
+    ReportSummary: {
+      /** Format: int64 */
+      reportNo: number;
+      /** @enum {string} */
+      type: 'BUNDLE' | 'COMMENT' | 'REPLY' | 'BUNCH';
+      preview: components['schemas']['ReportPreview'];
+      /** Format: int64 */
+      authorMemberId?: number;
+      authorNickname?: string;
+      authorWithdrawn: boolean;
+      bunchName?: string;
+      /** @enum {string} */
+      reason: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      /** Format: int32 */
+      reportCount: number;
+      /** @enum {string} */
+      status: 'RECEIVED' | 'REVIEWING' | 'ACTIONED' | 'DISMISSED';
+      /** Format: date-time */
+      latestReportedAt: string;
+      deleted: boolean;
+    };
+    AdminAccumulation: {
+      /** Format: int32 */
+      count: number;
+      /** Format: int32 */
+      threshold: number;
+      recent: components['schemas']['AdminAccumulationEntry'][];
+      /** Format: int32 */
+      moreCount: number;
+      /** Format: int64 */
+      selfDeletedCount: number;
+    };
+    AdminAccumulationEntry: {
+      /** Format: date-time */
+      processedAt: string;
+      /** @enum {string} */
+      type: 'BUNDLE' | 'COMMENT' | 'REPLY' | 'BUNCH';
+      title?: string;
+      text?: string;
+      /** @enum {string} */
+      action:
+        | 'HIDE'
+        | 'UNHIDE'
+        | 'DELETE'
+        | 'DISMISS'
+        | 'AUTHOR_DELETED'
+        | 'AUTHOR_WITHDRAWN'
+        | 'SUSPEND'
+        | 'SUSPEND_BULK'
+        | 'SUSPEND_RELEASE';
+      memo?: string;
+    };
+    AdminBunchTarget: {
+      name?: string;
+      imageUrl?: string;
+      visibility?: string;
+      introduction?: string;
+      /** Format: date-time */
+      createdAt?: string;
+      /** Format: int32 */
+      memberCount?: number;
+      /** Format: int32 */
+      bundleCount?: number;
+      /** Format: int32 */
+      followerCount?: number;
+      /** Format: int32 */
+      blockedByCount?: number;
+      mainAdminNickname?: string;
+      suspension?: components['schemas']['AdminSuspension'];
+    };
+    AdminBundleLine: {
+      title?: string;
+      bunchName?: string;
+      /** Format: date-time */
+      publishedAt?: string;
+    };
+    AdminBundleTarget: {
+      /** Format: int64 */
+      bunchId?: number;
+      title?: string;
+      bunchName?: string;
+      bunchImageUrl?: string;
+      /** Format: date-time */
+      publishedAt?: string;
+      participantNicknames: string[];
+      /** Format: int32 */
+      photoCount?: number;
+      thumbnailUrls: string[];
+      hidden: boolean;
+      suspension?: components['schemas']['AdminSuspension'];
+    };
+    AdminComment: {
+      /** @enum {string} */
+      type: 'BUNDLE' | 'COMMENT' | 'REPLY' | 'BUNCH';
+      /** Format: int64 */
+      authorMemberId?: number;
+      authorNickname?: string;
+      authorWithdrawn: boolean;
+      authorImageUrl?: string;
+      bunchName?: string;
+      /** Format: date-time */
+      createdAt?: string;
+      content?: string;
+      reported: boolean;
+      deleted: boolean;
+      hidden: boolean;
+    };
+    AdminCommentTarget: {
+      bundle: components['schemas']['AdminBundleLine'];
+      comments: components['schemas']['AdminComment'][];
+      /** Format: int32 */
+      otherReplyCount?: number;
+      authorSuspension?: components['schemas']['AdminSuspension'];
+    };
+    AdminReportDetailResponse: {
+      /** Format: int64 */
+      reportNo: number;
+      /** @enum {string} */
+      type: 'BUNDLE' | 'COMMENT' | 'REPLY' | 'BUNCH';
+      /** @enum {string} */
+      status: 'RECEIVED' | 'REVIEWING' | 'ACTIONED' | 'DISMISSED';
+      /** Format: int32 */
+      reportCount: number;
+      /** Format: int32 */
+      receivedCount: number;
+      /** Format: int32 */
+      unhandledCount: number;
+      deleted: boolean;
+      latestReport: components['schemas']['ReportEntry'];
+      actions: components['schemas']['ModerationEntry'][];
+      bundle?: components['schemas']['AdminBundleTarget'];
+      comment?: components['schemas']['AdminCommentTarget'];
+      bunch?: components['schemas']['AdminBunchTarget'];
+      /** Format: int32 */
+      suspensionCount?: number;
+      accumulation?: components['schemas']['AdminAccumulation'];
+    };
+    AdminSuspension: {
+      /** @enum {string} */
+      period: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: date-time */
+      endsAt?: string;
+    };
+    ApiResponseAdminReportDetailResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminReportDetailResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    ModerationEntry: {
+      /** @enum {string} */
+      action:
+        | 'HIDE'
+        | 'UNHIDE'
+        | 'DELETE'
+        | 'DISMISS'
+        | 'AUTHOR_DELETED'
+        | 'AUTHOR_WITHDRAWN'
+        | 'SUSPEND'
+        | 'SUSPEND_BULK'
+        | 'SUSPEND_RELEASE';
+      /** @enum {string} */
+      reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      memo?: string;
+      /** @enum {string} */
+      period?: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+      /** Format: date-time */
+      createdAt: string;
+    };
+    ReportEntry: {
+      /** Format: int64 */
+      reportNo: number;
+      /** @enum {string} */
+      reason: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      detail?: string;
+      reporterBunchName?: string;
+      reporterNickname?: string;
+      reporterWithdrawn: boolean;
+      /** Format: date-time */
+      reportedAt: string;
+      /** @enum {string} */
+      status: 'RECEIVED' | 'REVIEWING' | 'ACTIONED' | 'DISMISSED';
+      /** Format: date-time */
+      reviewedAt?: string;
+    };
+    AdminSuspensionPreviewResponse: {
+      /** Format: int32 */
+      bulkCount: number;
+    };
+    ApiResponseAdminSuspensionPreviewResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminSuspensionPreviewResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminReportHistoryResponse: {
+      reports: components['schemas']['ReportEntry'][];
+    };
+    ApiResponseAdminReportHistoryResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminReportHistoryResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminPendingReportResponse: {
+      /** Format: int64 */
+      count: number;
+    };
+    ApiResponseAdminPendingReportResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminPendingReportResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminSuspendedMember: {
+      /** Format: int64 */
+      memberId: number;
+      nickname?: string;
+      bunchName?: string;
+      /** Format: int32 */
+      otherBunchCount: number;
+      /** @enum {string} */
+      accountStatus: 'SUSPENDED' | 'NORMAL' | 'WITHDRAWN';
+      /** Format: date-time */
+      startedAt: string;
+      /** @enum {string} */
+      reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      /** @enum {string} */
+      period: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+      /** Format: date-time */
+      endsAt?: string;
+      /** Format: date-time */
+      releasedAt?: string;
+    };
+    AdminSuspendedMemberListResponse: {
+      items: components['schemas']['AdminSuspendedMember'][];
+      /** Format: int64 */
+      totalCount: number;
+      tabCounts: components['schemas']['AdminSuspensionTabCounts'];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+    };
+    AdminSuspensionTabCounts: {
+      /** Format: int64 */
+      members: number;
+      /** Format: int64 */
+      bunches: number;
+    };
+    ApiResponseAdminSuspendedMemberListResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminSuspendedMemberListResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminLastSuspension: {
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: date-time */
+      endsAt?: string;
+      /** @enum {string} */
+      period: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+      /** @enum {string} */
+      reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      /** Format: date-time */
+      releasedAt?: string;
+      /** @enum {string} */
+      releaseType?: 'ADMIN' | 'EXPIRED';
+    };
+    AdminMemberBunch: {
+      /** Format: int64 */
+      bunchId: number;
+      name: string;
+      /** @enum {string} */
+      role: 'OWNER' | 'CO_OWNER' | 'MEMBER';
+    };
+    AdminMemberDetailResponse: {
+      /** Format: int64 */
+      memberId: number;
+      nickname?: string;
+      profileImageUrl?: string;
+      provider?: string;
+      /** @enum {string} */
+      accountStatus: 'SUSPENDED' | 'NORMAL' | 'WITHDRAWN';
+      lastSuspension: components['schemas']['AdminLastSuspension'];
+      /** Format: int32 */
+      suspensionCount: number;
+      reportCounts: components['schemas']['AdminReceivedCounts'];
+      bunches: components['schemas']['AdminMemberBunch'][];
+      latestReport?: components['schemas']['AdminReceivedReport'];
+      history: components['schemas']['AdminSuspensionEvent'][];
+    };
+    AdminReceivedCounts: {
+      /** Format: int64 */
+      total: number;
+      /** Format: int64 */
+      actioned: number;
+      /** Format: int64 */
+      dismissed: number;
+      /** Format: int64 */
+      duplicate: number;
+      /** Format: int64 */
+      selfDeleted: number;
+    };
+    AdminReceivedReport: {
+      /** Format: int64 */
+      reportNo: number;
+      /** @enum {string} */
+      type: 'BUNDLE' | 'COMMENT' | 'REPLY' | 'BUNCH';
+      /** @enum {string} */
+      status: 'RECEIVED' | 'REVIEWING' | 'ACTIONED' | 'DISMISSED';
+      content?: string;
+      /** @enum {string} */
+      reason: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      reporterBunchName?: string;
+      reporterNickname?: string;
+      reporterWithdrawn: boolean;
+      /** Format: date-time */
+      reportedAt: string;
+      /** Format: date-time */
+      processedAt?: string;
+      /** @enum {string} */
+      result?:
+        | 'HIDDEN'
+        | 'DELETED'
+        | 'SUSPENDED'
+        | 'SUSPENDED_BULK'
+        | 'DISMISSED'
+        | 'AUTHOR_DELETED'
+        | 'AUTHOR_WITHDRAWN';
+      /** @enum {string} */
+      period?: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+    };
+    AdminSuspensionEvent: {
+      /** Format: date-time */
+      processedAt: string;
+      /** @enum {string} */
+      type:
+        | 'HIDE'
+        | 'UNHIDE'
+        | 'DELETE'
+        | 'DISMISS'
+        | 'AUTHOR_DELETED'
+        | 'AUTHOR_WITHDRAWN'
+        | 'SUSPEND'
+        | 'SUSPEND_BULK'
+        | 'SUSPEND_RELEASE';
+      /** @enum {string} */
+      period?: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+      /** @enum {string} */
+      reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      /** @enum {string} */
+      releaseType?: 'ADMIN' | 'EXPIRED';
+    };
+    ApiResponseAdminMemberDetailResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminMemberDetailResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminReceivedBunch: {
+      /** Format: int64 */
+      bunchId: number;
+      name?: string;
+      /** @enum {string} */
+      status: 'SUSPENDED' | 'NORMAL' | 'WITHDRAWN';
+      deleted: boolean;
+      adminNickname?: string;
+      /** Format: int32 */
+      memberCount: number;
+    };
+    AdminReceivedReportListResponse: {
+      items: components['schemas']['AdminReceivedReport'][];
+      /** Format: int64 */
+      totalCount: number;
+      statusCounts: {
+        [key: string]: number;
+      };
+      nextCursor?: string;
+      bunch?: components['schemas']['AdminReceivedBunch'];
+    };
+    ApiResponseAdminReceivedReportListResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminReceivedReportListResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminProfileResponse: {
+      username: string;
+      profileImageUrl?: string;
+    };
+    ApiResponseAdminProfileResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminProfileResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminSuspendedBunch: {
+      /** Format: int64 */
+      bunchId: number;
+      name?: string;
+      adminNickname?: string;
+      /** @enum {string} */
+      status: 'SUSPENDED' | 'NORMAL' | 'WITHDRAWN';
+      deleted: boolean;
+      /** Format: date-time */
+      startedAt: string;
+      /** @enum {string} */
+      reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      /** @enum {string} */
+      period: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+      /** Format: date-time */
+      endsAt?: string;
+      /** Format: date-time */
+      releasedAt?: string;
+    };
+    AdminSuspendedBunchListResponse: {
+      items: components['schemas']['AdminSuspendedBunch'][];
+      /** Format: int64 */
+      totalCount: number;
+      tabCounts: components['schemas']['AdminSuspensionTabCounts'];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+    };
+    ApiResponseAdminSuspendedBunchListResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminSuspendedBunchListResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    AdminBunchDetailResponse: {
+      /** Format: int64 */
+      bunchId: number;
+      name?: string;
+      imageUrl?: string;
+      /** Format: date-time */
+      createdAt?: string;
+      /** @enum {string} */
+      status: 'SUSPENDED' | 'NORMAL' | 'WITHDRAWN';
+      deleted: boolean;
+      adminNickname?: string;
+      /** Format: int32 */
+      memberCount: number;
+      lastSuspension: components['schemas']['AdminLastBunchSuspension'];
+      /** Format: int32 */
+      suspensionCount: number;
+      reportCounts: components['schemas']['AdminReceivedCounts'];
+      latestReport?: components['schemas']['AdminReceivedReport'];
+      history: components['schemas']['AdminSuspensionEvent'][];
+    };
+    AdminLastBunchSuspension: {
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: date-time */
+      endsAt?: string;
+      /** @enum {string} */
+      period: 'DAYS_7' | 'DAYS_30' | 'PERMANENT';
+      /** @enum {string} */
+      reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      /** Format: int32 */
+      cumulativeCount?: number;
+      /** Format: date-time */
+      releasedAt?: string;
+      /** @enum {string} */
+      releaseType?: 'ADMIN' | 'EXPIRED';
+    };
+    ApiResponseAdminBunchDetailResponse: {
+      success: boolean;
+      data?: components['schemas']['AdminBunchDetailResponse'];
       error?: components['schemas']['ApiError'];
     };
     ApiResponseFollowCancellationResult: {
@@ -3961,6 +4991,58 @@ export interface operations {
       };
     };
   };
+  detail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spotId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminSpotResponse'];
+        };
+      };
+    };
+  };
+  update_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spotId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          spot: components['schemas']['AdminSpotRequest'];
+          /** Format: binary */
+          photo?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminSpotResponse'];
+        };
+      };
+    };
+  };
   withdraw: {
     parameters: {
       query?: never;
@@ -4059,6 +5141,50 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponseJoinResponse'];
+        };
+      };
+    };
+  };
+  impression: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertisementId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  click: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        advertisementId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
         };
       };
     };
@@ -4943,6 +6069,219 @@ export interface operations {
       };
     };
   };
+  list_3: {
+    parameters: {
+      query?: {
+        status?: 'ALL' | 'LIVE' | 'SCHEDULED' | 'DRAFT' | 'ENDED';
+        searchField?: 'ALL' | 'NAME' | 'LOCATION_GUIDE';
+        query?: string;
+        sort?: 'LATEST' | 'OLDEST';
+        page?: number;
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminSpotListResponse'];
+        };
+      };
+    };
+  };
+  create_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          spot: components['schemas']['AdminSpotRequest'];
+          /** Format: binary */
+          photo?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminSpotResponse'];
+        };
+      };
+    };
+  };
+  stop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        spotId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  unhide: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportNo: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  act: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportNo: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReportActionRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  release: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        memberId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  release_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  logout_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseUnit'];
+        };
+      };
+    };
+  };
+  login: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminLoginRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminLoginResponse'];
+        };
+      };
+    };
+  };
   getPreferences: {
     parameters: {
       query?: never;
@@ -5016,7 +6355,7 @@ export interface operations {
       };
     };
   };
-  list_3: {
+  list_4: {
     parameters: {
       query?: {
         memberId?: number;
@@ -5144,7 +6483,7 @@ export interface operations {
       };
     };
   };
-  list_4: {
+  list_5: {
     parameters: {
       query?: never;
       header?: never;
@@ -5443,7 +6782,7 @@ export interface operations {
       };
     };
   };
-  list_5: {
+  list_6: {
     parameters: {
       query?: never;
       header?: never;
@@ -5465,7 +6804,7 @@ export interface operations {
       };
     };
   };
-  detail: {
+  detail_1: {
     parameters: {
       query?: never;
       header?: never;
@@ -5536,7 +6875,7 @@ export interface operations {
       };
     };
   };
-  detail_1: {
+  detail_2: {
     parameters: {
       query?: never;
       header?: never;
@@ -5585,7 +6924,7 @@ export interface operations {
       };
     };
   };
-  list_6: {
+  list_7: {
     parameters: {
       query?: {
         page?: number;
@@ -5808,6 +7147,293 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponseObject'];
+        };
+      };
+    };
+  };
+  list_8: {
+    parameters: {
+      query?: {
+        status?: 'RECEIVED' | 'REVIEWING' | 'ACTIONED' | 'DISMISSED';
+        type?: 'BUNDLE' | 'COMMENT' | 'REPLY' | 'BUNCH';
+        reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+        query?: string;
+        result?: 'HIDDEN' | 'DELETED' | 'SUSPENDED' | 'AUTO';
+        sort?: 'LATEST' | 'OLDEST';
+        page?: number;
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminReportListResponse'];
+        };
+      };
+    };
+  };
+  detail_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportNo: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminReportDetailResponse'];
+        };
+      };
+    };
+  };
+  suspensionPreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        reportNo: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminSuspensionPreviewResponse'];
+        };
+      };
+    };
+  };
+  history: {
+    parameters: {
+      query?: {
+        reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+      };
+      header?: never;
+      path: {
+        reportNo: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminReportHistoryResponse'];
+        };
+      };
+    };
+  };
+  pendingCount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminPendingReportResponse'];
+        };
+      };
+    };
+  };
+  list_9: {
+    parameters: {
+      query?: {
+        status?: 'ALL' | 'SUSPENDED' | 'RELEASED';
+        query?: string;
+        sort?: 'LATEST' | 'RELEASE_SOON';
+        page?: number;
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminSuspendedMemberListResponse'];
+        };
+      };
+    };
+  };
+  detail_4: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        memberId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminMemberDetailResponse'];
+        };
+      };
+    };
+  };
+  reports: {
+    parameters: {
+      query?: {
+        status?: 'RECEIVED' | 'REVIEWING' | 'ACTIONED' | 'DISMISSED';
+        reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+        cursor?: string;
+        size?: number;
+      };
+      header?: never;
+      path: {
+        memberId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminReceivedReportListResponse'];
+        };
+      };
+    };
+  };
+  me_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminProfileResponse'];
+        };
+      };
+    };
+  };
+  list_10: {
+    parameters: {
+      query?: {
+        status?: 'ALL' | 'SUSPENDED' | 'RELEASED';
+        query?: string;
+        sort?: 'LATEST' | 'RELEASE_SOON';
+        page?: number;
+        size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminSuspendedBunchListResponse'];
+        };
+      };
+    };
+  };
+  detail_5: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminBunchDetailResponse'];
+        };
+      };
+    };
+  };
+  reports_1: {
+    parameters: {
+      query?: {
+        status?: 'RECEIVED' | 'REVIEWING' | 'ACTIONED' | 'DISMISSED';
+        reason?: 'SPAM' | 'INAPPROPRIATE' | 'HARASSMENT' | 'PERSONAL_INFORMATION' | 'OTHER';
+        cursor?: string;
+        size?: number;
+      };
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseAdminReceivedReportListResponse'];
         };
       };
     };

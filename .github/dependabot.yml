@@ -8,11 +8,20 @@ updates:
       time: '09:00'
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
+    # pnpm 11은 공개 1일 안 된 버전을 설치하지 않아(minimum-release-age) 갓 나온 버전 PR은 CI 설치가 실패. 의존성 갱신 기준(14일)에 맞춤
+    cooldown:
+      default-days: 14
     labels:
       - dependencies
     commit-message:
       prefix: chore
       include: scope
+    # 정확히 고정한 도구는 함께 바꿀 것이 있어 사람이 올림(oxlint·tsgolint는 결정 037 대조, oxfmt는 포맷 결과, @playwright/test는 e2e 이미지 태그)
+    ignore:
+      - dependency-name: oxlint
+      - dependency-name: oxlint-tsgolint
+      - dependency-name: oxfmt
+      - dependency-name: '@playwright/test'
     groups:
       production-minor-and-patch:
         dependency-type: production
@@ -25,7 +34,7 @@ updates:
           - minor
           - patch
 
-  # 모바일 쉘은 Yarn workspace 밖의 별도 pnpm 프로젝트라 따로 둠(앱 번들에 들어가는 Expo·RN 의존성)
+  # 모바일 쉘은 루트 pnpm workspace 밖의 자체 workspace라 따로 둠(앱 번들에 들어가는 Expo·RN 의존성)
   - package-ecosystem: npm
     directory: /apps/mobile-shell
     schedule:
@@ -33,6 +42,8 @@ updates:
       time: '09:00'
       timezone: Asia/Seoul
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 14
     labels:
       - dependencies
     commit-message:

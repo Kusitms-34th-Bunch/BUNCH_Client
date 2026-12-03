@@ -6,41 +6,41 @@
 
 ## 도입한 것
 
-| 요구                                                                                      | 라이브러리                                                 | 위치                | 기준 문서                                                     |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------- | ------------------------------------------------------------- |
-| 접근성 있는 overlay·입력 부품(대화상자, 시트)                                             | `@base-ui/react`                                           | design-system       | ADR 009(Dialog), ADR 014(Drawer 바텀시트)                     |
-| 토스트                                                                                    | `sonner`                                                   | design-system       | ADR 008                                                       |
-| 시트·대화상자 열기·결과 받기(상태 제어)                                                   | `overlay-kit`                                              | web                 | ADR 014, 시트 렌더러는 `overlay.open`으로 연다                |
-| 끌어서 순서 바꾸기                                                                        | `@dnd-kit/core`·`sortable`                                 | web                 | ADR 016                                                       |
-| 좌우로 넘기는 사진 보기                                                                   | `swiper`                                                   | web                 | ADR 015                                                       |
-| 화면 전환                                                                                 | `@ssgoi/react`                                             | web                 | `docs/architecture/motion.md`, ADR 017                        |
-| 로티 애니메이션                                                                           | `lottie-react`(light 빌드)                                 | web                 | `docs/architecture/motion.md`                                 |
-| 서버 상태                                                                                 | `@tanstack/react-query`                                    | web·admin           | `docs/architecture/data-layer.md`                             |
-| 앱을 다시 열 때 지난 서버 상태 복원(쿼리 캐시 영속화, async storage persister 함께)       | `@tanstack/react-query-persist-client`                     | web                 | `data-layer.md` 「캐시 영속화」                               |
-| 데이터 없이 그릴 수 없는 화면의 받는 중·실패·다시 시도 경계                               | `@suspensive/react`(`ErrorBoundary`·`Suspense clientOnly`) | web                 | ADR 022, 공용 `shared/components/boundary/QueryBoundary`      |
-| 실시간 메시지(STOMP over WebSocket, 번들 공동 편집)                                       | `@stomp/stompjs`                                           | web                 | ADR 024                                                       |
-| 번들 제목 동시 편집 병합(CRDT, `slim` 동적 import + WASM 파일)                            | `@automerge/automerge`                                     | web                 | ADR 025                                                       |
-| HTTP 요청                                                                                 | `ky`                                                       | api-core·web        | `docs/architecture/api-boundary.md`                           |
-| 런타임 스키마 검증                                                                        | `zod`                                                      | api-core·web·bridge | `docs/architecture/data-layer.md`                             |
-| 변형 있는 Tailwind class                                                                  | `tailwind-variants`(+`tailwind-merge`, `clsx`)             | design-system       | `docs/architecture/design-system-components.md`               |
-| API 가짜 서버                                                                             | `msw`                                                      | web(개발)           | ADR 007, `docs/workflows/testing.md`                          |
-| 화면 접근성 자동 검사(E2E 안에서 axe 실행)                                                | `@axe-core/playwright`                                     | 루트(E2E)           | `docs/workflows/testing.md`                                   |
-| 번들 구성 분석(모듈별 크기, CI 번들 크기 보고의 원인 표)                                  | `@next/bundle-analyzer`                                    | web(개발·CI 빌드)   | `docs/workflows/performance.md`                               |
-| 오류 수집                                                                                 | `@sentry/nextjs`                                           | web                 | ADR 006                                                       |
-| 제품 분석(클릭 흐름·막힌 지점, 녹화 없음)                                                 | `posthog-js`                                               | web                 | ADR 018                                                       |
-| web↔앱 통신                                                                               | `@webview-bridge/web`                                      | web                 | `docs/architecture/mobile-shell.md`                           |
-| 앱 쉘에서 고른 사진 줄이기(웹이 직접 자를 원본 전달)                                      | `expo-image-manipulator`                                   | mobile-shell        | `docs/architecture/mobile-shell.md`                           |
-| 앱 쉘 업로드 진행을 다이나믹 아일랜드·잠금 화면에(Live Activity, 위젯 확장 타깃 포함)     | `expo-widgets`, `@expo/ui`                                 | mobile-shell        | `docs/decisions/records/033-shell-background-photo-upload.md` |
-| 브라우저·모바일 hook과 유틸(목록 끝 감지, 키보드 회피, 디바운스, 길게 누르기, ref 합치기) | `react-simplikit`                                          | web·design-system   | 아래 「react-simplikit」                                      |
+| 요구                                                                                      | 라이브러리                                                 | 위치                      | 기준 문서                                                     |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------- | ------------------------------------------------------------- |
+| 접근성 있는 overlay·입력 부품(대화상자, 시트)                                             | `@base-ui/react`                                           | design-system             | ADR 009(Dialog), ADR 014(Drawer 바텀시트)                     |
+| 토스트                                                                                    | `sonner`                                                   | design-system             | ADR 008                                                       |
+| 시트·대화상자 열기·결과 받기(상태 제어)                                                   | `overlay-kit`                                              | web                       | ADR 014, 시트 렌더러는 `overlay.open`으로 연다                |
+| 끌어서 순서 바꾸기                                                                        | `@dnd-kit/core`·`sortable`                                 | web                       | ADR 016                                                       |
+| 좌우로 넘기는 사진 보기                                                                   | `swiper`                                                   | web                       | ADR 015                                                       |
+| 화면 전환                                                                                 | `@ssgoi/react`                                             | web                       | `docs/architecture/motion.md`, ADR 017                        |
+| 로티 애니메이션                                                                           | `lottie-react`(light 빌드)                                 | web                       | `docs/architecture/motion.md`                                 |
+| 서버 상태                                                                                 | `@tanstack/react-query`                                    | web·admin                 | `docs/architecture/data-layer.md`                             |
+| 앱을 다시 열 때 지난 서버 상태 복원(쿼리 캐시 영속화, async storage persister 함께)       | `@tanstack/react-query-persist-client`                     | web                       | `data-layer.md` 「캐시 영속화」                               |
+| 데이터 없이 그릴 수 없는 화면의 받는 중·실패·다시 시도 경계                               | `@suspensive/react`(`ErrorBoundary`·`Suspense clientOnly`) | web                       | ADR 022, 공용 `shared/components/boundary/QueryBoundary`      |
+| 실시간 메시지(STOMP over WebSocket, 번들 공동 편집)                                       | `@stomp/stompjs`                                           | web                       | ADR 024                                                       |
+| 번들 제목 동시 편집 병합(CRDT, `slim` 동적 import + WASM 파일)                            | `@automerge/automerge`                                     | web                       | ADR 025                                                       |
+| HTTP 요청                                                                                 | `ky`                                                       | api-core·web              | `docs/architecture/api-boundary.md`                           |
+| 런타임 스키마 검증                                                                        | `zod`                                                      | api-core·web·admin·bridge | `docs/architecture/data-layer.md`                             |
+| 변형 있는 Tailwind class                                                                  | `tailwind-variants`(+`tailwind-merge`, `clsx`)             | design-system             | `docs/architecture/design-system-components.md`               |
+| API 가짜 서버                                                                             | `msw`                                                      | web(개발)                 | ADR 007, `docs/workflows/testing.md`                          |
+| 화면 접근성 자동 검사(E2E 안에서 axe 실행)                                                | `@axe-core/playwright`                                     | 루트(E2E)                 | `docs/workflows/testing.md`                                   |
+| 번들 구성 분석(모듈별 크기, CI 번들 크기 보고의 원인 표)                                  | Next 내장 `next analyze`(Turbopack 전용)                   | web(CI 빌드 뒤)           | `docs/workflows/performance.md`                               |
+| 오류 수집                                                                                 | `@sentry/nextjs`                                           | web                       | ADR 006                                                       |
+| 제품 분석(클릭 흐름·막힌 지점, 녹화 없음)                                                 | `posthog-js`                                               | web                       | ADR 018                                                       |
+| web↔앱 통신                                                                               | `@webview-bridge/web`                                      | web                       | `docs/architecture/mobile-shell.md`                           |
+| 앱 쉘에서 고른 사진 줄이기(웹이 직접 자를 원본 전달)                                      | `expo-image-manipulator`                                   | mobile-shell              | `docs/architecture/mobile-shell.md`                           |
+| 앱 쉘 업로드 진행을 다이나믹 아일랜드·잠금 화면에(Live Activity, 위젯 확장 타깃 포함)     | `expo-widgets`, `@expo/ui`                                 | mobile-shell              | `docs/decisions/records/033-shell-background-photo-upload.md` |
+| 브라우저·모바일 hook과 유틸(목록 끝 감지, 키보드 회피, 디바운스, 길게 누르기, ref 합치기) | `react-simplikit`                                          | web·design-system         | 아래 「react-simplikit」                                      |
 
-### 고쳐 쓰는 패키지(`yarn patch`)
+### 고쳐 쓰는 패키지(`pnpm patch`)
 
-| 패키지              | 패치                                                                             | 이유                                                                                                                                                                              |
-| ------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ssgoi/core` 7.4.1 | `.yarn/patches/@ssgoi-core-npm-7.4.1-*.patch`, 루트 `package.json` `resolutions` | 앱 쉘이 알리는 스와이프 뒤로 가기(`ssgoi:swipe-back` 이벤트)로 전환을 건너뜀(#587, `docs/architecture/motion.md`). 외부에서 다음 전환을 건너뛰게 할 공개 API가 없음(7.5.1도 같음) |
+| 패키지              | 패치                                                                            | 이유                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ssgoi/core` 7.4.1 | `patches/@ssgoi__core@7.4.1.patch`, `pnpm-workspace.yaml` `patchedDependencies` | 앱 쉘이 알리는 스와이프 뒤로 가기(`ssgoi:swipe-back` 이벤트)로 전환을 건너뜀(#587, `docs/architecture/motion.md`). 외부에서 다음 전환을 건너뛰게 할 공개 API가 없음(7.5.1도 같음) |
 
-- 패키지를 올리면 패치가 맞지 않을 수 있다. 새 버전에서 고쳐졌는지 먼저 보고, 아니면 `yarn patch <패키지>`로 같은 수정을 다시 만든다.
-- `resolutions`는 의존 범위(`@ssgoi/core@npm:^7.4.1`)에 묶여 있어, `@ssgoi/react`를 올려 범위가 바뀌면 오류 없이 패치가 빠진다. 올린 뒤 `yarn.lock`에 `@ssgoi/core@patch:` 항목이 남았는지 확인한다.
+- 패키지를 올리면 패치가 맞지 않을 수 있다. 새 버전에서 고쳐졌는지 먼저 보고, 아니면 `pnpm patch <패키지>`로 같은 수정을 다시 만든다.
+- `resolutions`는 의존 범위(`@ssgoi/core@npm:^7.4.1`)에 묶여 있어, `@ssgoi/react`를 올려 범위가 바뀌면 오류 없이 패치가 빠진다. 올린 뒤 `pnpm-lock.yaml`에 `@ssgoi/core@patch:` 항목이 남았는지 확인한다.
 - ESM `dist/internal.js`와 CJS `dist/internal.cjs`를 모두 고친다. ESM은 `bunch patch` 주석, 한 줄로 압축된 CJS는 `ssgoi:swipe-back`으로 찾는다.
 
 ## 후보 (조건이 생기면 검토)
@@ -55,7 +55,7 @@
 | 차트                                                      | `recharts`                                      | 통계·대시보드 화면이 생길 때                                                                              | 접근성(표 대체 제공), 번들 크기                                                                  |
 | 파일 시스템을 쓰는 테스트의 임시 폴더                     | `fixture-kit`                                   | generator 산출물 테스트처럼 임시 폴더 정리가 반복될 때                                                    | Node 버전과 `await using` 지원                                                                   |
 | Figma 아이콘을 repo로 내보내기                            | `icona`(`@icona/generator`)                     | 아이콘을 repo로 옮기는 수작업이 반복돼 번거로울 때                                                        | 지금 SVGR 파이프라인과 통일 여부, SVG 입력 검증 규칙(`docs/architecture/design-system-icons.md`) |
-| 여러 `package.json` 정렬, 흩어진 설정 파일 합치기         | `packlint`, `pull-up`                           | package 수가 늘어 일관성이 깨질 때                                                                        | 유지보수 상태, Yarn 4 PnP 호환                                                                   |
+| 여러 `package.json` 정렬, 흩어진 설정 파일 합치기         | `packlint`, `pull-up`                           | package 수가 늘어 일관성이 깨질 때                                                                        | 유지보수 상태, pnpm workspace 호환                                                               |
 
 후보에 없는 요구라면 직접 조사하고, 도입하면 위 표에 더한다. 상태 관리 라이브러리(`zustand` 등)는 서버 상태를 Query가, 화면 상태를 React가 맡는 지금 구조에서 필요하지 않다. 여러 화면이 함께 쓰는 클라이언트 상태가 실제로 생기면 그때 검토한다.
 

@@ -18,10 +18,7 @@ export type ProcessSectionProps = {
   onChange: (_draft: ProcessDraft) => void;
 };
 
-/**
- * 신고 처리 영역(기능명세 9.3.5·9.3.9·9.3.12): 처리 방법 Radio Card(하나만) · 이용 정지면 그 카드 아래 정지기간 · 내부 메모
- * 처음에는 아무것도 고르지 않은 상태
- */
+/** 신고 처리 영역(기능명세 9.3.5·9.3.9·9.3.12), 처음에는 아무것도 고르지 않은 상태 */
 export function ProcessSection({ detail, draft, onChange }: ProcessSectionProps) {
   const id = useId();
   const options = processOptions(detail, draft.period);

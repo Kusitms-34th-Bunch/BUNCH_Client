@@ -9,8 +9,8 @@ on:
       - 'apps/web/**'
       - 'packages/**'
       - 'package.json'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/actions/setup/**'
       - '.github/workflows/web-deploy.yml'
   workflow_dispatch:
@@ -133,9 +133,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: production
-    env:
-      # Vercel의 Next.js 빌더가 node_modules/next를 찾으므로 이 job만 node_modules로 설치(NEXT_NO_VERSION 방지)
-      YARN_NODE_LINKER: node-modules
+    # pnpm은 node_modules로 설치해 Vercel의 Next.js 빌더가 node_modules/next를 바로 찾음(Yarn PnP 때의 node-modules 우회 불필요)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -159,8 +157,8 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: apps/web/.next/cache
-          key: web-deploy-next-${{ hashFiles('yarn.lock') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
-          restore-keys: web-deploy-next-${{ hashFiles('yarn.lock') }}-
+          key: web-deploy-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'packages/*/src/**') }}
+          restore-keys: web-deploy-next-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - uses: actions/download-artifact@v8
         with:
@@ -193,7 +191,7 @@ jobs:
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           NAVER_SITE_VERIFICATION: ${{ vars.NAVER_SITE_VERIFICATION }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: yarn dlx vercel@65.1.0 build --prod --standalone
+        run: pnpm dlx vercel@65.1.0 build --prod --standalone
 
       # 어떤 경로로든 가짜 서버(MSW)가 켜진 빌드는 올리지 않음
       - name: 가짜 서버 꺼짐 확인

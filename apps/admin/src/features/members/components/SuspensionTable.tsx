@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { ColorBadge, Skeleton, type ColorBadgeColor } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { Suspension, SuspensionStatus } from '@/api/types';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
 import { formatDateTimeParts } from '@/lib/format';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_REASON_LABEL, type SuspensionTab } from '../model';
 
 // Figma 회원・번치 관리 표(9715:43554) 열 폭(간격 포함): 정지 일시 173 · 닉네임 184 · 소속번치 199 · 가입 상태 151 · 정지 사유 199 · 정지 기간 72 · 해제 예정 72
@@ -82,6 +82,10 @@ export type SuspensionTableProps = {
   rows: SuspensionTableRow[] | undefined;
   /** 처음 목록을 받지 못함(받은 목록이 없을 때만 스켈레톤 대신 안내) */
   failed?: boolean | undefined;
+  /** 못 받았을 때 「다시 시도」(목록을 다시 받음) */
+  onRetry?: (() => void) | undefined;
+  /** 다시 받는 중 */
+  retrying?: boolean | undefined;
   /** 받는 중 Skeleton 행 수(한 페이지 행 수와 같게) */
   skeletonRows: number;
   selectedId: string | null;
@@ -94,6 +98,8 @@ export function SuspensionTable({
   status,
   rows,
   failed = false,
+  onRetry,
+  retrying,
   skeletonRows,
   selectedId,
   onSelect,
@@ -155,7 +161,12 @@ export function SuspensionTable({
         <Table.Body>
           <Table.Row variant="text">
             <Table.Cell className="typography-body-2-regular text-text-tertiary py-s16 col-span-full text-center">
-              {rows === undefined ? TEMPORARY_ERROR : EMPTY_TEXT[tab][status]}
+              {rows === undefined ? (
+                // 화면 읽기에는 화면의 상태 영역이 알려 여기 글자는 읽히지 않게
+                <ErrorRetry speech="hidden" onRetry={() => onRetry?.()} retrying={retrying} />
+              ) : (
+                EMPTY_TEXT[tab][status]
+              )}
             </Table.Cell>
           </Table.Row>
         </Table.Body>
@@ -190,7 +201,7 @@ export function SuspensionTable({
                   </ColorBadge>
                 </Table.Cell>
                 <Table.Cell className="pe-s10 truncate">
-                  {REPORT_REASON_LABEL[row.suspension.reason]}
+                  {row.suspension.reason ? REPORT_REASON_LABEL[row.suspension.reason] : '-'}
                 </Table.Cell>
                 <Table.Cell>
                   <span className="typography-body-2-semibold inline-block w-13 text-end">

@@ -10,9 +10,7 @@ const Divider = () => (
   <span aria-hidden="true" className="bg-border-secondary h-2.5 w-px shrink-0" />
 );
 
-/**
- * 누적 신고 영역: 기준 이상이고 정지 중이 아니며 자동 조치(작성자 삭제·탈퇴)가 아닐 때만(9.3.15·9.3.16 예외)
- */
+/** 누적 신고 영역: 기준 이상·정지 중 아님·자동 조치(작성자 삭제·탈퇴) 아님일 때만(9.3.15·9.3.16 예외) */
 const accumulationOf = (detail: ReportDetail) => {
   if (detail.target === 'bunch' || detail.autoClosed !== null || detail.accumulation === null) {
     return null;
@@ -97,7 +95,9 @@ export function ReportDetailView({
                   {REPORT_REASON_LABEL[latest.reason]}
                   <Divider />
                 </span>
-                <span className="text-text-secondary truncate">“{latest.detail}”</span>
+                {latest.detail ? (
+                  <span className="text-text-secondary truncate">“{latest.detail}”</span>
+                ) : null}
               </p>
             </div>
           </div>

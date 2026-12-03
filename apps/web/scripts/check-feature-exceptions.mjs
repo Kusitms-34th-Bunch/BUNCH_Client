@@ -1,8 +1,9 @@
-// feature끼리의 예외 import(eslint.config.mjs FEATURE_IMPORT_EXCEPTIONS)가 늘지 않게 개수 상한 검사
+// feature끼리의 예외 import(lint/import-boundaries.mjs FEATURE_IMPORT_EXCEPTIONS)가 늘지 않게 개수 상한 검사
 // 예외는 shared로 옮기며 줄이는 대상이라 새로 늘리면 실패, 줄었으면 아래 상한도 같이 낮춤
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FEATURE_IMPORT_EXCEPTIONS } from '../lint/import-boundaries.mjs';
 
 const FEATURES = fileURLToPath(new URL('../src/features', import.meta.url));
 // [import하는 feature, import되는 feature, 상한(import 문 수, 2026-11-30 기준)]
@@ -19,19 +20,17 @@ const sourceFiles = (dir) =>
   });
 
 const problems = [];
-// eslint.config.mjs의 예외 목록과 이 상한 표가 같은 쌍을 다루는지 확인(한쪽에만 추가되지 않게)
-const eslintConfig = readFileSync(new URL('../eslint.config.mjs', import.meta.url), 'utf8');
-const exceptionBlock = /FEATURE_IMPORT_EXCEPTIONS = \{([^}]*)\}/.exec(eslintConfig)?.[1] ?? '';
-const configured = [...exceptionBlock.matchAll(/['"]?([\w-]+)['"]?\s*:\s*\[([^\]]*)\]/g)].flatMap(
-  ([, from, list]) => [...list.matchAll(/['"]([\w-]+)['"]/g)].map(([, to]) => `${from}→${to}`),
+// lint 규칙의 예외 목록과 이 상한 표가 같은 쌍을 다루는지 확인(한쪽에만 추가되지 않게)
+const configured = Object.entries(FEATURE_IMPORT_EXCEPTIONS).flatMap(([from, list]) =>
+  list.map((to) => `${from}→${to}`),
 );
 const limited = LIMITS.map(([from, to]) => `${from}→${to}`);
 for (const pair of configured.filter((item) => !limited.includes(item))) {
-  problems.push(`  - ${pair}: eslint 예외에는 있지만 상한 표(LIMITS)에 없습니다`);
+  problems.push(`  - ${pair}: lint 예외에는 있지만 상한 표(LIMITS)에 없습니다`);
 }
 for (const pair of limited.filter((item) => !configured.includes(item))) {
   problems.push(
-    `  - ${pair}: 상한 표에는 있지만 eslint 예외에 없습니다(예외를 없앴다면 표에서도 지웁니다)`,
+    `  - ${pair}: 상한 표에는 있지만 lint 예외에 없습니다(예외를 없앴다면 표에서도 지웁니다)`,
   );
 }
 for (const [from, to, limit] of LIMITS) {

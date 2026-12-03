@@ -1,7 +1,6 @@
-import { Button, toast } from '@app/design-system';
+import { Button } from '@app/design-system';
 import { SearchBar } from '@app/design-system/admin';
 import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 
 const text = {
   submit: '검색',
@@ -17,7 +16,7 @@ export type SearchFormProps = {
   initialKeyword: string;
   /** 바뀌면 입력값을 `initialKeyword`로, 결과 없음 문구를 처음으로(URL 검색어·탭·사유) */
   resetKey: string;
-  /** 검색어로 결과가 있는지 확인(있으면 true) */
+  /** 결과가 있으면 true. 실패 안내는 쿼리 공통 처리(`meta.errorMessage`) 담당 */
   checkResult: (_keyword: string) => Promise<boolean>;
   onSearch: (_keyword: string) => void;
   onClear: () => void;
@@ -74,8 +73,7 @@ export function SearchForm({
       // 「검색」이 꺼져 초점이 사라지지 않게 입력창으로
       document.getElementById(inputId)?.focus();
     } catch {
-      if (generation !== generationRef.current) return;
-      toast(TEMPORARY_ERROR);
+      // 실패하면 검색어를 반영하지 않고 그대로 둠(안내 토스트는 쿼리 공통 처리)
     } finally {
       checkingRef.current = false;
       setChecking(false);

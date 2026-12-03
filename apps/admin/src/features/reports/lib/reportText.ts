@@ -1,6 +1,7 @@
 import type { ReportAction, ReportDetail } from '@/api/reports/types';
 import type { SuspensionPeriod } from '@/api/types';
 import { formatDateTimeParts } from '@/lib/format';
+import { suspensionPeriodLabel } from '@/lib/reportLabels';
 
 /** 상세 Header 제목(기능명세 9.3.4·9.3.8·9.3.11) */
 export const detailTitle = (detail: Pick<ReportDetail, 'target'>) =>
@@ -9,6 +10,9 @@ export const detailTitle = (detail: Pick<ReportDetail, 'target'>) =>
     : detail.target === 'bunch'
       ? '번치 신고'
       : '댓글・답글 신고';
+
+/** 탈퇴한 작성자 표기 「탈퇴한 회원 {회원 ID}」, ID가 없으면 「탈퇴한 회원」(기능명세 9.3.3 로직 5) */
+export const withdrawnAuthor = (id: string) => (id ? `탈퇴한 회원 ${id}` : '탈퇴한 회원');
 
 /** 신고 ID 표시(「#R-1029」) */
 export const reportCode = (id: string) => `#R-${id}`;
@@ -26,7 +30,7 @@ const contentWord = (detail: ReportDetail) =>
 export const processTitle = (detail: ReportDetail) =>
   `동일 ${contentWord(detail)}에 접수된 신고 ${detail.reports.length}건`;
 
-export type ProcessOption = { action: ReportAction; title: string; description: string };
+type ProcessOption = { action: ReportAction; title: string; description: string };
 
 /**
  * 처리 방법 카드(기능명세 9.3.5·9.3.9·9.3.12). 이미 정지 중이면 이용 정지 카드는 빠짐(9.3.20 로직 2)
@@ -49,7 +53,7 @@ export const processOptions = (
         action: 'suspend',
         title: '이용 정지',
         description:
-          '피드와 검색에서 보이지 않고 번들 발행이 막혀요.' +
+          '피드와 검색에서 보이지 않고, 멤버도 번치를 이용할 수 없어요.' +
           release('정지 기간이 끝나면 자동으로 풀려요.'),
       },
       dismiss,
@@ -75,7 +79,7 @@ export const processOptions = (
         action: 'suspend',
         title: '번치 이용 정지',
         description:
-          '선택 기간 동안 피드 노출과 번들 발행이 막혀요.' +
+          '선택 기간 동안 번치가 피드와 검색에서 사라지고, 멤버도 번치를 이용할 수 없어요.' +
           release('기간이 끝나면 자동으로 풀려요.'),
       });
     }
@@ -100,10 +104,8 @@ export const processOptions = (
   return [...options, dismiss];
 };
 
-const periodText = (period: SuspensionPeriod) => (period === 'permanent' ? '영구' : `${period}일`);
-
 /** 처리 방법을 고르지 않았을 때 버튼 문구(기능명세 9.3.12 상세 동작 3, 번들·댓글도 같은 문구로) */
-export const UNSELECTED_BUTTON = '신고 처리 조건을 선택해 주세요.';
+const UNSELECTED_BUTTON = '신고 처리 조건을 선택해 주세요.';
 
 /** 하단 버튼 문구(기능명세 9.3.5 상세 동작 4, 9.3.9 상세 동작 5, 9.3.12 상세 동작 5·6) */
 export const processButtonLabel = (
@@ -115,9 +117,9 @@ export const processButtonLabel = (
   if (action === 'hide') return '숨김으로 처리';
   if (action === 'delete') return '삭제로 처리';
   if (action === 'dismiss') return '기각으로 처리';
-  if (detail.target === 'bunch') return `${periodText(period)} 정지하기`;
-  if (detail.target === 'bundle') return `번치 ${periodText(period)} 정지하기`;
-  return `회원 ${periodText(period)} 정지하기`;
+  if (detail.target === 'bunch') return `${suspensionPeriodLabel(period)} 정지하기`;
+  if (detail.target === 'bundle') return `번치 ${suspensionPeriodLabel(period)} 정지하기`;
+  return `회원 ${suspensionPeriodLabel(period)} 정지하기`;
 };
 
 /** 확인창이 필요한 처리(번들 삭제 9.3.7, 번치·회원 이용 정지 9.3.18·9.3.19). 번치 신고 정지와 댓글 삭제는 바로 요청 */
@@ -144,17 +146,17 @@ export const confirmText = (
   const count = detail.pendingRelatedCount;
   if (detail.target === 'bundle') {
     return {
-      title: `${detail.bunch.name} 번치를 ${periodText(period)} 정지할까요?`,
+      title: `${detail.bunch.name} 번치를 ${suspensionPeriodLabel(period)} 정지할까요?`,
       description:
         count > 0
-          ? `정지 기간 동안 번치가 피드와 검색에서 보이지 않고 번들 발행이 막혀요. 이 번들은 삭제되고, 이 번치에 남은 검토 중 신고 ${count}건도 함께 ‘조치’ 처리돼요.`
-          : '정지 기간 동안 번치가 피드와 검색에서 보이지 않고 번들 발행이 막혀요. 이 번들은 삭제돼요.',
+          ? `정지 기간 동안 번치가 피드와 검색에서 보이지 않고, 멤버도 번치를 이용할 수 없어요. 이 번들은 삭제되고, 이 번치에 남은 검토 중 신고 ${count}건도 함께 ‘조치’ 처리돼요.`
+          : '정지 기간 동안 번치가 피드와 검색에서 보이지 않고, 멤버도 번치를 이용할 수 없어요. 이 번들은 삭제돼요.',
       confirm: '정지하기',
     };
   }
   const word = contentWord(detail);
   return {
-    title: `${authorName} 님을 ${periodText(period)} 이용 정지할까요?`,
+    title: `${authorName} 님을 ${suspensionPeriodLabel(period)} 이용 정지할까요?`,
     description:
       count > 0
         ? `정지 기간 동안 앱 이용이 제한돼요. 이 ${word}은 숨김 처리되고, 이 회원에게 남은 검토 중 신고 ${count}건도 함께 ‘조치’ 처리돼요.`

@@ -1,13 +1,16 @@
-import { Button, LineAddLargeIcon, PageHeader, toast } from '@app/design-system';
+import { Button, LineAddLargeIcon, PageHeader } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { SpotRow } from '@/api/spots/types';
 import { spotsQueryOptions, useSpotSearchCheck } from '@/api/spots/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
-import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/common/useFittingRowCount';
+import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/useFittingRowCount';
+import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
+import { useRetryState } from '@/hooks/useRetryState';
+import { useSkeletonOnSwitch } from '@/hooks/useSkeletonOnSwitch';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   EMPTY_TAB_TEXT,
@@ -51,50 +54,49 @@ export function SpotsScreen() {
   const navigate = routeApi.useNavigate();
   // 한 페이지 행 수는 창 높이에 맞춰 계산, 재기 전에는 요청하지 않음(크기가 바뀌어 두 번 받지 않게)
   const tableRef = useRef<HTMLDivElement>(null);
-  // 썸네일 행이라 글자 행보다 높음(다른 관리 목록은 글자 행)
+  // 썸네일 행이라 글자 행보다 높음
   const fittedRows = useFittingRowCount(tableRef, MIN_ROWS_PER_PAGE, MEDIA_ROW_HEIGHT);
   const params = toSpotsParams(search, fittedRows ?? MIN_ROWS_PER_PAGE);
-  const { data, isError, isPlaceholderData } = useQuery({
+  const { data, isError, isPlaceholderData, refetch } = useQuery({
     ...spotsQueryOptions(params),
     enabled: fittedRows !== null,
   });
+  // 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴
+  // 조건을 바꿔 이전 값을 대신 보여 주는 동안(placeholder)은 받은 값으로 치지 않음(다시 시도 중 버튼 유지)
+  const retry = useRetryState({
+    isError,
+    hasData: data !== undefined && !isPlaceholderData,
+    queryKey: JSON.stringify(params),
+  });
+  // 「다시 시도」를 보이는 동안은 대신 보여 주던 이전 값(행·건수)을 숨김
+  const shown = retry.showRetry ? undefined : data;
+  // 탭을 바꾼 직후에는 이전 탭 행·건수·페이지 대신 Skeleton(탭 건수는 그대로)
+  const list = useSkeletonOnSwitch(params.tab, {
+    isPlaceholderData,
+    hasData: data !== undefined && !isPlaceholderData,
+  })
+    ? undefined
+    : shown;
   const checkSearch = useSpotSearchCheck();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // 노출 중지로 연 행이 지금 탭 목록에서 빠지면 상세를 닫은 뒤 초점을 건수 요약으로
   const summaryRef = useRef<HTMLParagraphElement>(null);
 
-  useEffect(() => {
-    if (isError) toast(TEMPORARY_ERROR);
-  }, [isError]);
-
   // 탭·조회 조건·검색·정렬을 바꾸면 1페이지로, 나머지 조건은 유지
   const updateSearch = (patch: Partial<SpotsSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }) });
 
-  // 창 크기가 바뀌어 행 수가 달라지면 보던 첫 행이 든 페이지로 옮겨 보던 위치 유지
-  const previousRowsRef = useRef(fittedRows);
-  useEffect(() => {
-    const previous = previousRowsRef.current;
-    previousRowsRef.current = fittedRows;
-    if (previous === null || fittedRows === null || previous === fittedRows) return;
-    const page = Math.floor(((params.page - 1) * previous) / fittedRows) + 1;
-    if (page === params.page) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
-      replace: true,
-    });
-  }, [fittedRows, navigate, params.page]);
-
-  // 범위를 넘는 페이지는 마지막 페이지로(받는 중에 보이는 이전 조건 목록의 페이지 수로는 판단하지 않음)
-  const pageCount = isPlaceholderData ? undefined : data?.pageCount;
-  useEffect(() => {
-    if (pageCount === undefined || params.page <= pageCount) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: pageCount > 1 ? pageCount : undefined }),
-      replace: true,
-    });
-  }, [navigate, pageCount, params.page]);
+  useKeepPageInRange({
+    rowsPerPage: fittedRows,
+    page: params.page,
+    pageCount: isPlaceholderData ? undefined : data?.pageCount,
+    replacePage: (page) =>
+      void navigate({
+        search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
+        replace: true,
+      }),
+  });
 
   return (
     <div className="gap-s12 flex flex-col">
@@ -110,7 +112,7 @@ export function SpotsScreen() {
           }}
         >
           {SPOT_TABS.map((tab) => (
-            <Tab key={tab} value={tab} count={data?.tabCounts[tab]}>
+            <Tab key={tab} value={tab} count={shown?.tabCounts[tab]}>
               {SPOT_TAB_LABEL[tab]}
             </Tab>
           ))}
@@ -137,7 +139,7 @@ export function SpotsScreen() {
                 // URL 검색어(뒤로 가기 포함)·탭·조회 조건이 바뀌면 입력값·오류 문구를 URL 기준으로 다시 시작
                 resetKey={`${search.q ?? ''}|${params.tab}|${params.field}`}
                 initialKeyword={search.q ?? ''}
-                // 결과 유무는 모든 탭 합계 기준(다른 관리 목록과 같음)
+                // 결과 유무는 선택한 탭 기준(서버가 탭 안에서 검색)
                 checkResult={(keyword) => checkSearch({ ...params, q: keyword, page: 1 })}
                 onSearch={(keyword) => updateSearch({ q: keyword, page: undefined })}
                 // 반영한 검색어가 있을 때만 검색 전 조건으로(기능명세 9.4.3 상세 동작 4)
@@ -146,8 +148,11 @@ export function SpotsScreen() {
                 }}
               />
             </div>
-            {/* 등록 화면은 #682에서 연결 */}
-            <Button leftIcon={<LineAddLargeIcon />} disabled>
+            {/* 등록 화면은 모든 입력값이 빈 상태로 열기(기능명세 9.4.4 상세 동작 4) */}
+            <Button
+              leftIcon={<LineAddLargeIcon />}
+              onClick={() => void navigate({ to: '/spots/new' })}
+            >
               {text.register}
             </Button>
           </div>
@@ -163,8 +168,8 @@ export function SpotsScreen() {
                 >
                   <span className="typography-body-3-semibold">전체</span>
                   <span className="typography-body-4-regular">
-                    {data ? (
-                      `${data.total}개`
+                    {list ? (
+                      `${list.total}개`
                     ) : (
                       <span className="sr-only">{isError ? TEMPORARY_ERROR : text.loading}</span>
                     )}
@@ -186,23 +191,30 @@ export function SpotsScreen() {
               </div>
               <div ref={tableRef}>
                 <SpotsTable
-                  rows={data?.items}
+                  rows={list?.items}
                   skeletonRows={params.size}
-                  failed={isError}
+                  failed={retry.showRetry}
+                  onRetry={() => retry.retry(refetch, () => summaryRef.current)}
+                  retrying={retry.retrying}
                   // 검색어가 있으면 검색 결과 없음, 없으면 탭별 0건 문구(기능명세 9.4.3·9.4.4 예외)
                   emptyText={params.q ? EMPTY_SEARCH_TEXT : EMPTY_TAB_TEXT[params.tab]}
                   selectedId={drawerOpen ? selectedId : null}
                   onSelect={(row: SpotRow) => {
+                    // 임시 저장은 상세 대신 등록 화면에 저장한 값을 채워 이어서 작성(기능명세 9.4.4 예외)
+                    if (row.status === 'draft') {
+                      void navigate({ to: '/spots/new', search: { draft: row.id } });
+                      return;
+                    }
                     setSelectedId(row.id);
                     setDrawerOpen(true);
                   }}
                 />
               </div>
             </div>
-            {data && data.total > 0 ? (
+            {list && list.total > 0 ? (
               <Pagination
-                page={Math.min(params.page, data.pageCount)}
-                pageCount={data.pageCount}
+                page={Math.min(params.page, list.pageCount)}
+                pageCount={list.pageCount}
                 onPageChange={(page) => updateSearch({ page: page > 1 ? page : undefined })}
               />
             ) : null}

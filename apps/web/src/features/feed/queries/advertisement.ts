@@ -1,8 +1,9 @@
 import { toast } from '@app/design-system';
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { isWireId, toDomainId } from '@/shared/api/client/ids';
 import type { FeedPage } from '../model/feed';
-import { hideAd, pinAd } from '../api/advertisement';
+import { hideAd, pinAd, recordAdClick, recordAdImpression } from '../api/advertisement';
 import { unpinPlace } from '../api/kok';
 import { FEED_MESSAGES } from '../constants/messages';
 import { markAdHidden } from '../lib/hiddenAds';
@@ -98,3 +99,21 @@ export const useHideAdMutation = () =>
     onSuccess: (_data, adId) => markAdHidden(adId),
     meta: { errorMessage: FEED_MESSAGES.actionFailed },
   });
+
+/**
+ * 번치 스팟 노출·사진 클릭 기록. 사용자 동작이 아니라 실패해도 알리거나 다시 보내지 않음(errorMessage 없음)
+ * 서버는 호출마다 1회로 세서, 노출은 이 hook을 쓰는 피드 화면에 머무는 동안 광고마다 한 번만 보냄(같은 광고가 여러 자리에 와도)
+ */
+export const useAdRecords = () => {
+  const seenAds = useRef(new Set<string>());
+  const impression = useMutation({ mutationFn: recordAdImpression });
+  const click = useMutation({ mutationFn: recordAdClick });
+  return {
+    seen: (adId: string) => {
+      if (seenAds.current.has(adId)) return;
+      seenAds.current.add(adId);
+      impression.mutate(adId);
+    },
+    clicked: (adId: string) => click.mutate(adId),
+  };
+};

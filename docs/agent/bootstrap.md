@@ -12,7 +12,7 @@
 ## Tier 1: 기본 로드
 
 - `docs/workflows/development.md`: inspect-edit-verify 작업 흐름
-- `docs/conventions/package-management.md`: Yarn PnP·workspace·패키지 경계
+- `docs/conventions/package-management.md`: pnpm workspace·패키지 경계
 - `docs/workflows/verification.md`: 변경 범위별 검증 선택
 
 ## Tier 2: 필요 시 로드
@@ -39,6 +39,10 @@
 - PR 리뷰·inline comment 게시: `docs/workflows/pr-review.md`, `review-pr`
 - 이슈·브랜치·PR 라벨 자동화: `docs/conventions/git.md`
 - CI 파이프라인·workflow 실패 대응: `docs/workflows/ci.md`
+- 시크릿 스캔·변조 가드·CODEOWNERS·저장소 관리자 보안 설정: `docs/workflows/ci-security.md`
+- Lighthouse 측정(PR·운영): `docs/workflows/lighthouse.md`
+- Chromatic·Storybook 배포·디자인 토큰 동기화 workflow: `docs/workflows/ci-design-system.md`
+- 정적 분석(SonarQube Cloud)·code scanning 차단: `docs/workflows/static-analysis.md`, 필수 체크는 `docs/workflows/ci.md`
 - 디자인 시스템 컴포넌트: `docs/architecture/design-system-components.md`
 - 아이콘 생성 파이프라인: `docs/architecture/design-system-icons.md`
 - 네이티브 쉘·web↔native bridge: `docs/architecture/mobile-shell.md`(WebView·Safe Area, 네이티브 UI, 기능별 bridge는 `mobile-shell-*.md`), 실행·실기기 확인은 `docs/workflows/mobile-testing.md`, 배포 빌드는 `mobile-release-build.md`, 쉘 E2E는 `mobile-e2e.md`
@@ -47,7 +51,7 @@
 - web 공개 페이지 metadata·색인: `docs/workflows/seo.md`
 - 가짜 서버 연동 현황·서버 명세 차이: `docs/workflows/mock-server-status.md`(영역별 API는 `mock-server-apis-*.md`, 명세 차이는 `mock-server-backend-gaps.md`)
 - 로컬 실행·런타임·환경 변수: `docs/workflows/local-development.md`
-- 웹 배포·홈 화면 앱(PWA): `docs/workflows/web-deployment.md`
+- 웹 배포·홈 화면 앱(PWA): `docs/workflows/web-deployment.md`, 어드민 배포는 `docs/workflows/admin-deployment.md`
 - 초대 링크 진입·유니버셜 링크·초대 카드 번치 타입: `docs/workflows/invite-link-entry.md`, 화면은 각 `*.spec.md`
 - 페이지·API·디자인 시스템 작업 순서: `.agents/guides/`의 해당 guide
 - 구현 전·후 흐름: `.agents/flows/`의 해당 flow
@@ -66,7 +70,7 @@
 - admin: TanStack Router와 `src/routes`, `src/pages`, `src/features`, `src/api`
 - design system: `packages/design-system/src`, Storybook, 공개 export
 - api core: `packages/api-core/src`와 호출 앱의 API 경계
-- mobile shell: `apps/mobile-shell/app/`(expo-router 화면)·`src/`, Yarn workspace 밖(pnpm 별도 설치)
+- mobile shell: `apps/mobile-shell/app/`(expo-router 화면)·`src/`, 루트 workspace 밖(자체 pnpm workspace)
 - bridge: `packages/bridge/src`, web↔mobile-shell 타입 계약만 소유
 
 ## 읽기 범위
@@ -173,7 +177,7 @@ Claude Code와 Codex의 adapter는 각각 `.claude/agents/`, `.codex/agents/`에
 
 모든 skill 원본은 `.agents/skills/{skill-name}/SKILL.md`에 있다. 스킬은 해당 문서와 가까운 기존 코드를 먼저 읽고, 설치되지 않은 도구나 아직 확정되지 않은 구조를 전제로 구현하지 않는다.
 
-Claude Code는 `.claude/skills/{skill-name}`에 등록된 skill만 인식한다. `.claude/skills/{skill-name}`은 `.agents/skills/{skill-name}`을 가리키는 symlink adapter이며, 내용을 복제하지 않는다. Codex는 `AGENTS.md` 라우팅과 `.agents/skills/` 원본을 직접 읽으므로 별도 adapter가 필요 없다. 새 skill을 추가하면 두 위치 모두 갱신됐는지 `yarn check:agent-docs`로 확인한다.
+Claude Code는 `.claude/skills/{skill-name}`에 등록된 skill만 인식한다. `.claude/skills/{skill-name}`은 `.agents/skills/{skill-name}`을 가리키는 symlink adapter이며, 내용을 복제하지 않는다. Codex는 `AGENTS.md` 라우팅과 `.agents/skills/` 원본을 직접 읽으므로 별도 adapter가 필요 없다. 새 skill을 추가하면 두 위치 모두 갱신됐는지 `pnpm check:agent-docs`로 확인한다.
 
 ## 문서 원칙
 

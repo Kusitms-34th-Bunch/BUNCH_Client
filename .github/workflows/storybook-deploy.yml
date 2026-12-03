@@ -6,8 +6,8 @@ on:
     paths:
       - 'packages/design-system/**'
       - 'package.json'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/storybook-deploy.yml'
   workflow_dispatch:
 
@@ -38,11 +38,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: yarn
+          cache: pnpm
 
-      - run: yarn install --immutable
+      - run: pnpm install --frozen-lockfile
 
-      - run: yarn workspace @app/design-system build-storybook
+      - run: pnpm --filter @app/design-system build-storybook
 
       - uses: actions/upload-pages-artifact@v5
         with:

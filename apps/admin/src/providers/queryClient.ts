@@ -1,27 +1,66 @@
+import { createRetryPolicy, isApiError } from '@app/api-core';
 import { toast } from '@app/design-system';
-import { MutationCache, QueryClient, type DefaultOptions } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, type DefaultOptions } from '@tanstack/react-query';
 
 declare module '@tanstack/react-query' {
-  // 모듈 보강이라 사용처가 없음(TanStack Query가 meta 타입으로 읽음)
-  // eslint-disable-next-line unused-imports/no-unused-vars
   interface Register {
+    queryMeta: {
+      /** 로그인 여부 확인 요청. 첫 401은 공통 로그아웃 대신 route가 처리 */
+      authCheck?: boolean;
+      /** 실패 토스트 문구. 없으면 알리지 않음 */
+      errorMessage?: string;
+      /** 404는 화면이 대신 처리해 토스트를 띄우지 않음 */
+      quietNotFound?: boolean;
+    };
     mutationMeta: {
-      /** 실패하면 띄울 토스트 문구(오류에 따라 다르면 함수). 없으면 공통 알림 없이 화면이 직접 처리 */
+      /** 실패 토스트 문구. 없으면 화면이 직접 처리 */
       errorMessage?: string | ((_error: Error) => string);
     };
   }
 }
 
+type QueryClientOptions = {
+  /** 401로 로그인이 풀렸을 때(기능명세 9.3.1 로직 2). 로그인 화면 이동은 호출자 */
+  onUnauthorized?: (() => void) | undefined;
+};
+
+const isUnauthorized = (error: unknown) => isApiError(error) && error.status === 401;
+
+// 끊긴 연결·시간 초과·5xx만 재시도(4xx는 즉시 실패해 만료 401이 바로 로그인 화면으로)
+const { shouldRetryQuery } = createRetryPolicy();
+
 /**
- * 어드민 QueryClient. mutation 실패는 `meta.errorMessage`가 있을 때만 토스트
- * 화면 콜백이 아니라 여기서 띄워, 요청 중 다른 메뉴로 가도 안내가 사라지지 않고 다시 받기를 기다리지 않음
- * 테스트도 같은 공통 처리를 쓰도록 기본 옵션(예: 재시도 끄기)만 받음
+ * 실패 토스트를 화면 콜백이 아닌 여기서 띄워 요청 중 메뉴를 옮겨도 안내 유지
+ * 401이면 토스트 없이 `onUnauthorized`
  */
-export const createQueryClient = (defaultOptions?: DefaultOptions) =>
+export const createQueryClient = (
+  defaultOptions?: DefaultOptions,
+  { onUnauthorized }: QueryClientOptions = {},
+) =>
   new QueryClient({
-    ...(defaultOptions && { defaultOptions }),
+    defaultOptions: {
+      ...defaultOptions,
+      queries: { retry: shouldRetryQuery, ...defaultOptions?.queries },
+    },
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        if (isUnauthorized(error)) {
+          // 캐시가 빈 내 정보의 401은 route가 처리, 로그인 뒤의 401은 만료라 공통 처리
+          if (query.meta?.authCheck && query.state.data === undefined) return;
+          onUnauthorized?.();
+          return;
+        }
+        if (query.meta?.quietNotFound && isApiError(error) && error.status === 404) return;
+        const message = query.meta?.errorMessage;
+        if (message) toast(message);
+      },
+    }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => {
+        if (isUnauthorized(error)) {
+          onUnauthorized?.();
+          return;
+        }
         const message = mutation.meta?.errorMessage;
         const text = typeof message === 'function' ? message(error) : message;
         if (text) toast(text);

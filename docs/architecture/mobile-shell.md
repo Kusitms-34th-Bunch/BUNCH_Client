@@ -73,10 +73,9 @@ apps/mobile-shell/
 
 ## 패키지 매니저 예외
 
-`apps/mobile-shell`만 **pnpm**을 쓴다. Expo/Metro가 Yarn PnP를 지원하지 않기 때문이다. 배경과 재검토 조건은 `docs/decisions/records/003-mobile-shell-pnpm-exception.md`를 확인한다.
+저장소 전체가 **pnpm**을 쓰고, `apps/mobile-shell`은 Expo 설정(`allowBuilds`·자체 `pnpm-lock.yaml`)이 따로라 루트 workspace 밖의 자체 pnpm workspace다. 배경과 재검토 조건은 `docs/decisions/records/035-pnpm-workspace.md`을 확인한다.
 
-- root `package.json`의 `workspaces`에서 `apps/mobile-shell`을 명시적으로 제외한다. Yarn install·workspace 명령의 대상이 아니다.
-- 루트 `.yarnrc.yml`의 `pnpIgnorePatterns`도 `./apps/mobile-shell/**`를 제외한다. VS Code가 루트 Yarn TypeScript SDK를 사용해도 이 폴더의 의존성은 자체 `node_modules`에서 찾는다. 설정 변경 후에는 TypeScript 서버를 재시작한다.
+- 루트 `pnpm-workspace.yaml`의 `packages`에서 `!apps/mobile-shell`로 제외한다. 루트 install·`--filter` 명령의 대상이 아니다.
 - 의존성 설치·관리는 `apps/mobile-shell` 안에서 `pnpm install`로 따로 한다.
 - 네이티브 모듈 추가는 `pnpm exec expo install <package> --pnpm`을 쓴다. 설치된 Expo SDK와 호환되는 버전을 Expo가 직접 고른다.
 - pnpm은 react-native를 peer 조합마다 따로 설치할 수 있다. 두 벌이 번들에 들어가면 앱 시작이 `"main" has not been registered`로 멈춘다. expo-router를 처음 넣을 때 기존 잠금 파일에 증분으로 설치하면서 이 상태가 생겼고, 잠금 파일을 되돌린 뒤 한 번에 다시 풀자 한 벌로 돌아왔다(정확한 해석 차이는 특정하지 못함). 의존성을 바꾼 뒤에는 `ls node_modules/.pnpm | grep '^react-native@'`로 한 벌인지 확인한다.
@@ -105,8 +104,8 @@ packages/bridge/
 ```
 
 - `AppBridge`는 평범한 메서드 객체가 아니라 `BridgeStore<AppBridgeMethods>`(zustand 스타일 store)다. `@webview-bridge`의 `bridge()`/`linkBridge()`가 이 shape를 요구하기 때문이다 — `AppBridgeMethods`를 직접 넘기면 index signature 타입 에러가 난다.
-- `packages/bridge`는 Yarn workspace 멤버다. `apps/web`은 평소처럼 `@app/bridge`를 import한다.
-- `apps/mobile-shell`은 Yarn workspace 밖에 있어 `"@app/bridge": "file:../../packages/bridge"`로 참조한다. `packages/bridge`를 수정하면 `apps/mobile-shell`에서 `pnpm install`을 다시 실행해야 반영된다.
+- `packages/bridge`는 루트 pnpm workspace 멤버다. `apps/web`은 평소처럼 `@app/bridge`를 import한다.
+- `apps/mobile-shell`은 루트 workspace 밖에 있어 `"@app/bridge": "file:../../packages/bridge"`로 참조한다. `packages/bridge`를 수정하면 `apps/mobile-shell`에서 `pnpm install`을 다시 실행해야 반영된다.
 
 ### 네이티브 쪽 구현 (`apps/mobile-shell/src/web-view/app-bridge.ts`)
 
@@ -126,7 +125,7 @@ packages/bridge/
 2. `packages/bridge/src/index.ts`의 `AppBridgeMethods`에 메서드 시그니처를 추가한다.
 3. `apps/mobile-shell/src/web-view/app-bridge.ts`의 `bridge({...})`에 실제 네이티브 구현을 추가한다. 탭 화면 기능이면 `bridge-tabs.ts`, 햅틱이면 `bridge-haptics.ts`에 둔다. 한 메서드는 한 곳에만 둔다. 같은 이름이 직접 쓴 메서드와 기능별 표 양쪽에 있으면 TS2783, 기능별 표끼리 겹치면 `bridgeGroupsDisjoint` 타입 검사가 컴파일 오류로 막는다(펼칠 때 뒤 값이 조용히 덮어쓰기 때문).
 4. `apps/web`의 bridge client에 `initialBridge` 폴백을 추가한다(웹 전용 대체 동작이 있다면).
-5. 양쪽에서 typecheck를 돌려 계약이 어긋나지 않는지 확인한다(`yarn workspace @app/bridge typecheck`, `apps/mobile-shell`에서 `pnpm exec tsc --noEmit`).
+5. 양쪽에서 typecheck를 돌려 계약이 어긋나지 않는지 확인한다(`pnpm --filter @app/bridge typecheck`, `apps/mobile-shell`에서 `pnpm exec tsc --noEmit`).
 
 ## 갤러리 사진 선택
 
@@ -167,5 +166,5 @@ packages/bridge/
 
 - `apps/mobile-shell`: `pnpm exec tsc --noEmit`, `pnpm test`. 같은 검사를 `.github/workflows/mobile-shell.yml`이 쉘·bridge 변경 PR에서 실행한다. lint의 현재 제약은 [모바일 앱 실행과 테스트](../workflows/mobile-testing.md)를 확인한다.
 - Sentry JavaScript 이벤트 정제: `apps/mobile-shell`에서 `pnpm test`
-- `packages/bridge`: `yarn workspace @app/bridge typecheck`, `lint`
+- `packages/bridge`: `pnpm --filter @app/bridge typecheck`, `lint`
 - WebView가 가리키는 주소는 개발 시 `EXPO_PUBLIC_DEV_WEB_URL`, Release에서 `EXPO_PUBLIC_WEB_URL`을 자동 선택한다. `apps/mobile-shell/.env.example`을 확인한다.

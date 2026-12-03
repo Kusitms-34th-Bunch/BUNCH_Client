@@ -11,7 +11,6 @@ export {
   TARGET_LABEL,
 } from '@/lib/reportLabels';
 
-/** 회원・번치 관리 탭 */
 export const SUSPENSION_TABS = ['members', 'bunches'] as const;
 export type SuspensionTab = (typeof SUSPENSION_TABS)[number];
 
@@ -55,5 +54,5 @@ export const ROLE_LABEL: Record<BunchRole, string> = {
   member: '멤버',
 };
 
-/** 창이 낮아도 한 페이지에 보여 줄 최소 행 수(그보다 낮으면 화면 스크롤, 2026-12-02 사용자 결정으로 5→4) */
+/** 창이 낮아도 한 페이지에 보여 줄 최소 행 수(그보다 낮으면 화면 스크롤) */
 export const MIN_ROWS_PER_PAGE = 4;

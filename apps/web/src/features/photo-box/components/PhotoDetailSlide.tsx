@@ -115,7 +115,7 @@ export function PhotoDetailSlide({ photo, members, chromeHidden, current }: Phot
         {photo.status === 'ready' &&
           layers.map(({ src, role }) => (
             // 업로드한 사진은 크기·출처가 제각각이고 Swiper Zoom이 원본 요소를 확대해 next/image 최적화 제외
-            // eslint-disable-next-line @next/next/no-img-element
+            // oxlint-disable-next-line nextjs/no-img-element
             <img
               key={src}
               src={src}

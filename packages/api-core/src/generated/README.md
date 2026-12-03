@@ -1,6 +1,6 @@
 # Generated OpenAPI Types
 
-`openapi.ts`는 `yarn gen:api-types`가 생성하며 직접 수정하지 않는다.
+`openapi.ts`는 `pnpm gen:api-types`가 생성하며 직접 수정하지 않는다.
 
 - schema source: `OPENAPI_SCHEMA_URL` 또는 gitignore된 `.env.local`·`.env.openapi.local`
 - output: `packages/api-core/src/generated/openapi.ts`

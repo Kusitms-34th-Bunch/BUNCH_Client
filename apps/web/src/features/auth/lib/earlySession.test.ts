@@ -12,7 +12,7 @@ const ENVELOPE = {
 
 // 문서가 파싱될 때처럼 운영 빌드와 같은 스크립트 문자열(개발 서버 아님)을 그대로 실행
 const runScript = (allowOutsideShell = false) => {
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- 레이아웃에 넣는 고정 문자열을 그대로 실행해 확인(테스트 전용)
+  // oxlint-disable-next-line typescript/no-implied-eval, typescript/no-unsafe-call -- 레이아웃에 넣는 고정 문자열을 그대로 실행해 확인(테스트 전용)
   new Function(buildEarlySessionScript(allowOutsideShell))();
 };
 

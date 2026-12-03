@@ -1,25 +1,9 @@
-/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
-import { createLogger, defineConfig } from 'vite';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [
-    react(),
-    {
-      name: 'filter-pnp-warning',
-      enforce: 'post',
-      config(config) {
-        const logger = config.customLogger ?? createLogger();
-        const warnOnce = logger.warnOnce.bind(logger);
-        logger.warnOnce = (message, options) => {
-          if (message.includes('Using Yarn PnP with Vite is discouraged')) return;
-          warnOnce(message, options);
-        };
-        return { customLogger: logger };
-      },
-    },
-  ],
+  plugins: [react()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -31,6 +15,8 @@ export default defineConfig({
     // 파일마다 프로세스 대신 worker thread(2026-11-13 로컬 web 전체: forks 49~58초 → threads 43~46초, 모두 통과)
     pool: 'threads',
     globals: true,
+    // lint/ 테스트는 Node 내장 러너(`pnpm lint`의 node --test)로 돌려 happy-dom 환경에서 제외
+    exclude: [...configDefaults.exclude, 'lint/**'],
     setupFiles: ['./vitest.setup.ts'],
     // 여러 패키지 테스트를 동시에 돌리면(verify·turbo) CPU가 모자라 기본 5초를 넘기는 화면 테스트가 있음
     testTimeout: 15_000,
@@ -40,8 +26,8 @@ export default defineConfig({
       '**/{vitest,vite}.config.*/**',
       '**/vitest.setup.*',
       '**/tsconfig*.json',
-      '**/yarn.lock',
-      '**/.yarnrc.yml',
+      '**/!(mobile-shell)/pnpm-lock.yaml',
+      '**/pnpm-workspace.yaml',
     ],
   },
 });

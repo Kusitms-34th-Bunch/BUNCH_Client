@@ -1,9 +1,9 @@
-import bundleAnalyzer from '@next/bundle-analyzer';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import { networkInterfaces } from 'node:os';
 import { inviteSecurityHeaders, securityHeaders } from './src/shared/config/securityHeaders.mjs';
 
-// React DevTools MCP(react-devtools-cdt-mcp): 개발 서버에서만 클라이언트 진입점 맨 앞에 넣음
+// React DevTools MCP(react-devtools-cdt-mcp): webpack 개발 서버(`pnpm dev:mcp`)에서만 클라이언트 진입점 맨 앞에 넣음
+// Turbopack은 진입점을 바꾸는 설정이 없어 평소 dev·build는 Turbopack, MCP를 쓸 때만 webpack(결정 038)
 // Next 개발 도구 화면이 자기 react-dom을 앱보다 먼저 hook에 연결해서, 그보다 먼저 붙어야 컴포넌트 도구가 동작함
 // (instrumentation-client는 그 뒤에 실행돼 늦음, docs/agent/react-devtools-mcp.md)
 const REACT_DEVTOOLS_MCP = 'react-devtools-cdt-mcp/register';
@@ -14,19 +14,12 @@ const withReactDevtoolsMcp = (entry) =>
       ? { ...entry, import: [REACT_DEVTOOLS_MCP, ...entry.import] }
       : entry;
 
-// ANALYZE=true 빌드에서만 모듈별 크기를 .next/analyze/client.json으로 기록(번들 크기 보고가 원인 표에 사용)
-const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env.ANALYZE === 'true',
-  analyzerMode: 'json',
-  openAnalyzer: false,
-});
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
-  // CI는 앞 단계(tsc)에서 같은 타입 검사를 하므로 빌드 안의 검사를 건너뜀. 배포 빌드는 이 값이 없어 그대로 검사
+  // CI는 앞 단계(tsc, TS 7)에서 타입 검사를 하므로 빌드 안의 검사(TS 6)를 건너뜀. 배포 빌드는 이 값이 없어 그대로 검사(결정 036)
   typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === 'true' },
-  // next dev가 AGENTS.md에 넣는 안내 블록 끄기(Yarn PnP라 블록이 가리키는 node_modules/next/dist/docs 경로가 없음)
+  // next dev가 AGENTS.md에 넣는 안내 블록 끄기(저장소 agent 문서는 docs/·AGENTS.md 라우팅이 정본)
   agentRules: false,
   // 폰에서 dev 서버를 열 때 /_next 개발 리소스 차단 방지: VS Code 포트 포워딩(dev tunnels), 개발 PC의 실제 LAN IPv4(앱 쉘·Expo Go)
   // `192.168.*.*` 같은 패턴은 `192.168.evil.com` 도메인과도 맞아서 실제 주소만 허용
@@ -74,6 +67,17 @@ const nextConfig = {
       permanent: false,
     },
   ],
+  turbopack: {
+    // msw/browser는 node 조건 export가 없어 서버 렌더 컴파일에서 빈 모듈로 대체(webpack 설정의 msw/browser: false와 같은 역할)
+    // browser 경로는 msw exports['./browser'].default와 같은 파일. msw를 올릴 때 경로가 그대로인지 확인
+    resolveAlias: {
+      'msw/browser': {
+        browser: 'msw/lib/browser/index.js',
+        default: './src/mocks/mswBrowserServerStub.ts',
+      },
+    },
+  },
+  // webpack 설정은 `pnpm dev:mcp`(next dev --webpack)에서만 쓰임
   webpack: (config, { isServer, dev }) => {
     // msw/browser는 node 조건에서 export가 막혀 서버 번들은 빈 모듈로 대체(브라우저에서만 실행)
     if (isServer) config.resolve.alias = { ...config.resolve.alias, 'msw/browser': false };
@@ -88,7 +92,7 @@ const nextConfig = {
   },
 };
 
-export default withSentryConfig(withBundleAnalyzer(nextConfig), {
+export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG ?? 'bunch-01',
   project: process.env.SENTRY_PROJECT ?? 'javascript-nextjs',
   silent: true,

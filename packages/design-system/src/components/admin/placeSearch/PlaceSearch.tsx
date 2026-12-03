@@ -25,7 +25,8 @@ export type PlaceSearchResult = {
 /** 결과 목록 상태: 검색 전 `idle`, 받는 중 `loading`, 결과 있음 `results`, 결과 없음 `empty` */
 export type PlaceSearchStatus = 'idle' | 'loading' | 'results' | 'empty';
 
-export type PlaceSearchProps = {
+/** 결과 항목 타입 T: 호출자가 넘긴 항목(제공자 등 추가 필드 포함)을 `onSelect`로 그대로 돌려줌 */
+export type PlaceSearchProps<T extends PlaceSearchResult = PlaceSearchResult> = {
   /** 보이는 라벨(예: `장소검색`) */
   label: string;
   /** 필수 항목이면 라벨 뒤 별표와 `aria-required` */
@@ -35,9 +36,9 @@ export type PlaceSearchProps = {
   onQueryChange: (_query: string) => void;
   /** 결과 목록 상태. 검색어가 비면 `idle`로 둠(「변경」 뒤 비운 채 벗어날 때 고른 장소로 되돌리려면 필요) */
   status: PlaceSearchStatus;
-  results: readonly PlaceSearchResult[];
+  results: readonly T[];
   /** 결과를 골랐을 때. 입력칸에 장소 이름이 들어가고(`onQueryChange`도 불림) 패널은 고른 장소 칸으로 바뀜 */
-  onSelect: (_result: PlaceSearchResult) => void;
+  onSelect: (_result: T) => void;
   /** 고른 장소. 다시 입력하기 전까지 패널에 장소 칸을 보여 주고, 다시 입력하면 검색 패널로 바뀜(「변경」 뒤 비운 채 벗어나거나 Esc면 되돌림) */
   selected?: Pick<PlaceSearchResult, 'name' | 'address'> | null | undefined;
   /** 장소 칸의 「변경」을 눌렀을 때. 누르면 입력칸을 비우고 초점을 줘 바로 새로 입력할 수 있게 함(고른 값은 호출자가 새로 고를 때까지 유지) */
@@ -66,7 +67,7 @@ export type PlaceSearchProps = {
  * 검색 요청·결과는 호출자가 `status`·`results`로 넘김. combobox 역할·방향키로 결과 고르기는 Base UI Combobox 담당
  * 목록·결과 없음은 Figma처럼 입력칸 아래 자리(문서 흐름)에 그림(Base UI Combobox inline)
  */
-export const PlaceSearch = ({
+export const PlaceSearch = <T extends PlaceSearchResult>({
   label,
   required = false,
   query,
@@ -86,7 +87,7 @@ export const PlaceSearch = ({
   formatSelectedLabel,
   disabled,
   className,
-}: PlaceSearchProps) => {
+}: PlaceSearchProps<T>) => {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const keyboardFocusProps = useKeyboardFocusWithin();
@@ -170,12 +171,15 @@ export const PlaceSearch = ({
     <div className={cn('gap-s4 flex w-full flex-col', className)}>
       <label
         htmlFor={inputId}
-        className="typography-body-3-semibold text-text-secondary flex items-start gap-0.5"
+        className="typography-body-3-semibold text-text-secondary gap-s2 flex items-center"
       >
         {label}
-        {/* 필수는 Figma 별표(입력칸의 aria-required가 낭독) */}
+        {/* 필수는 입력칸 라벨(LabeledTextField)과 같은 검정 「*」(입력칸의 aria-required가 낭독) */}
         {required ? (
-          <span aria-hidden="true" className="text-icon-brand">
+          <span
+            aria-hidden="true"
+            className="typography-body-1-semi-bold text-icon-secondary shrink-0"
+          >
             *
           </span>
         ) : null}
@@ -195,7 +199,7 @@ export const PlaceSearch = ({
           onQueryChange(next);
         }}
         value={null}
-        onValueChange={(result: PlaceSearchResult | null) => {
+        onValueChange={(result: T | null) => {
           if (!result) return;
           // inline 목록은 고른 이름을 입력칸에 넣지 않아 직접 반영(Figma Selected: 입력칸에 장소 이름)
           onQueryChange(result.name);
@@ -203,7 +207,7 @@ export const PlaceSearch = ({
           selectedNotice.announce(result.name);
           onSelect(result);
         }}
-        itemToStringLabel={(result: PlaceSearchResult) => result.name}
+        itemToStringLabel={(result: T) => result.name}
         // Figma처럼 목록을 팝업이 아닌 입력칸 아래 자리(문서 흐름)에 그림
         inline
         open={listVisible}

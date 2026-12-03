@@ -163,7 +163,7 @@ describe('icon generator', () => {
     await writeFile(generatedPath, '// changed');
     await writeFile(
       join(iconRoot, 'generated', 'StaleIcon.tsx'),
-      '// @generated — run `yarn icons:build` to update\n',
+      '// @generated — run `pnpm icons:build` to update\n',
     );
 
     const result = await generateIcons({ check: true, iconRoot });

@@ -8,7 +8,7 @@
 - 공개 정적 route는 route의 성격을 설명하는 `title`, `description`을 제공한다.
 - 공개 동적 route만 실제 데이터에 근거해 `generateMetadata`를 사용한다. 존재하지 않거나 권한이 필요한 데이터를 메타데이터에서 노출하지 않는다.
 - browser에 노출되는 canonical URL, image URL, 분석 ID는 확정된 public 환경변수 또는 배포 설정에서만 가져온다. 임시 도메인이나 placeholder를 커밋하지 않는다.
-- 상대 경로 OG image의 절대 주소는 `metadataBase`를 두지 않고 Next 기본값(Vercel 배포 설정)에 맡긴다. 운영은 `VERCEL_PROJECT_PRODUCTION_URL`, 미리보기 배포는 `VERCEL_BRANCH_URL`·`VERCEL_URL`, 개발은 localhost다(next 16.4.6 `resolve-url.js` 확인, #442). 요청 헤더(Host·`x-forwarded-host`)로 만들지 않는다. 배포 뒤에는 실제 링크의 `og:image`가 운영 도메인인지 확인한다(시스템 환경 변수가 실행 시점에 없으면 localhost가 된다).
+- 상대 경로 OG image의 절대 주소는 root layout의 `metadataBase`(`SITE_ORIGIN`, `https://app.bunch.kr`)로 만든다. 운영 빌드는 GitHub Actions(`web-deploy.yml`)가 해서 Vercel 시스템 환경 변수(`VERCEL_PROJECT_PRODUCTION_URL`)가 없고, `metadataBase`가 없으면 Next 기본값인 localhost가 들어가 카카오톡 등에서 미리보기 이미지가 나오지 않았다(2026-12-03 운영 HTML에서 `og:image`가 `http://localhost:3000/...`인 것을 확인). 미리보기 배포·로컬 빌드의 `og:image`도 운영 도메인을 가리키며 의도한 동작이다. 요청 헤더(Host·`x-forwarded-host`)로 만들지 않는다. 배포 뒤에는 실제 링크의 `og:image`가 운영 도메인인지 확인하고, 카카오톡은 이전 미리보기를 캐시하므로 카카오 개발자 사이트의 공유 디버거에서 캐시를 지운다.
 
 ## Crawling assets
 
@@ -23,5 +23,5 @@
 
 ## Verification
 
-- metadata를 바꾼 route는 `yarn workspace @app/web typecheck`로 확인한다.
+- metadata를 바꾼 route는 `pnpm --filter @app/web typecheck`로 확인한다.
 - 배포 전에는 production URL의 title, description, canonical, OG preview와 robots·sitemap 응답을 확인한다.

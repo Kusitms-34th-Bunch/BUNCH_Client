@@ -1,6 +1,6 @@
-// 저장소 변조(공급망 공격) 징후를 찾는 가드. 의존성 없이 Node 내장 모듈만 쓰므로 `yarn install` 전에 실행.
+// 저장소 변조(공급망 공격) 징후를 찾는 가드. 의존성 없이 Node 내장 모듈만 쓰므로 `pnpm install` 전에 실행.
 // 알려진 수법(폴더를 열면 자동 실행되는 VS Code task, 공백 뒤에 숨긴 난독화 코드, 폰트로 위장한 JS,
-// dev·install 스크립트에 끼운 node 호출, Yarn·에디터·에이전트 훅이 실행하는 파일 바꿔치기)을 휴리스틱으로 검출.
+// dev·install 스크립트에 끼운 node 호출, pnpm·에디터·에이전트 훅이 실행하는 파일 바꿔치기)을 휴리스틱으로 검출.
 // ponytail: 휴리스틱이라 우회 가능. 방어의 한 겹일 뿐이고 기본은 브랜치 보호와 CODEOWNERS 리뷰.
 //   오탐이 늘면 규칙별 허용 목록 추가.
 import {
@@ -12,7 +12,6 @@ import {
   readlinkSync,
   readSync,
   closeSync,
-  lstatSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -24,7 +23,6 @@ import { join, relative, sep } from 'node:path';
 const IGNORED_DIRS = new Set([
   'node_modules',
   '.git',
-  '.yarn',
   'dist',
   'build',
   '.next',
@@ -46,9 +44,9 @@ const IGNORED_PREFIXES = [
   'apps/mobile-shell/ios/',
   '.pnpm-store/',
 ];
-const IGNORED_FILES = new Set(['yarn.lock', 'pnpm-lock.yaml', 'package-lock.json']);
+const IGNORED_FILES = new Set(['pnpm-lock.yaml', 'package-lock.json']);
 
-const CODE_EXT = /\.(?:[cm]?[jt]sx?|json|html|ya?ml)$/i;
+const CODE_EXT = /\.(?:[cm]?[jt]sx?|jsonc?|html|ya?ml|patch|diff)$/i;
 const LONG_LINE_EXT = /\.(?:[cm]?[jt]sx?)$/i;
 const FONT_EXT = /\.(?:eot|woff2?|ttf|otf)$/i;
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
@@ -71,11 +69,9 @@ const ALLOWED_NODE_PREFIXES = ['turbo/', '.agents/', '.github/', 'scripts/'];
 const NODE_RUN = /\bnode\s+(?:--?\w[\w-]*(?:=\S+)?\s+|--\s+)*(\S+\.(?:[cm]?js))\b/g;
 const NODE_TEST_FILE = /\.test\.[cm]?js$/;
 const DOWNLOAD_EXEC = /\b(?:curl|wget)\b|base64\s+(?:-d|--decode)|\beval\s/;
-// .yarn 중 에디터가 실행하는 SDK만 검사(releases·cache·unplugged는 번들·설치물이라 제외)
-const SCANNED_YARN_DIRS = ['.yarn/sdks'];
 // .vscode 안에서 허용하는 실행 스크립트(설정이 가리키는 것). 새 스크립트는 코드 오너 확인 뒤 추가
 const VSCODE_SCRIPT = /\.(?:sh|bash|zsh|ps1|cmd|bat)$/i;
-const ALLOWED_VSCODE_SCRIPTS = new Set(['.vscode/oxfmt.sh']);
+const ALLOWED_VSCODE_SCRIPTS = new Set();
 // 에이전트 훅은 저장소의 .claude/hooks 스크립트를 node로 실행하는 형태만 허용
 // 하위 폴더에서 에이전트를 시작해도 그 폴더 설정이 실림. settings.local.json도 커밋할 수 있어(git add -f·하위 폴더) CI에서는 봄
 // 로컬에서는 각자의 개인 설정이라 보지 않음(CI checkout에는 커밋된 파일만 있음)
@@ -90,9 +86,19 @@ const isAllowedLink = (rel, target) => {
 };
 // 실행 환경에 코드를 끼울 수 있는 환경 변수(에이전트 설정의 env)
 const INJECTING_ENV = /^(?:NODE_OPTIONS|NODE_PATH|PATH|LD_PRELOAD|DYLD_\w+|BASH_ENV|ENV)$/;
-// 루트 .yarnrc.yml에 둘 수 있는 최상위 키(금지 키 목록은 YAML의 다른 문법으로 피할 수 있어 허용 목록으로 봄)
-const YARNRC_KEYS =
-  /^(?:nodeLinker|enableGlobalCache|pnpIgnorePatterns|catalog|packageExtensions):(?:\s|$)/;
+// pnpm-workspace.yaml에 둘 수 있는 최상위 키(금지 키 목록은 YAML의 다른 문법으로 피할 수 있어 허용 목록으로 봄)
+// pnpmfile·configDependencies·overrides 등은 설치 때 저장소 코드를 실행하거나 받을 패키지를 바꿔치기함
+const PNPM_WORKSPACE_KEYS =
+  /^(?:packages|catalog|packageExtensions|patchedDependencies|allowBuilds):\s*(?:#.*)?$/;
+// pnpm-workspace.yaml을 둘 수 있는 곳(루트와 Expo 쉘)
+const PNPM_WORKSPACES = new Set(['pnpm-workspace.yaml', 'apps/mobile-shell/pnpm-workspace.yaml']);
+// 설치 때 스크립트를 돌려도 되는 패키지(allowBuilds: true). 새 패키지는 코드 오너 확인 뒤 추가
+const ALLOWED_BUILDS = new Set(['esbuild', '@sentry/cli']);
+// 패치로 코드를 고쳐도 되는 패키지(patchedDependencies). 설치·개발 서버 때 실행되므로 코드 오너 확인 뒤 추가
+const ALLOWED_PATCHES = new Set(['@ssgoi/core']);
+// catalog·packageExtensions 값으로 허용하는 모양(semver 범위·`*`·peerDependenciesMeta의 true/false)
+const VERSION_RANGE =
+  /^(?:\*|true|false|(?:[\^~]|[<>]=?)?\d+(?:\.\d+){0,2}(?:-[\w.]+)?(?:\s*(?:\|\||\s)\s*(?:[\^~]|[<>]=?)?\d+(?:\.\d+){0,2}(?:-[\w.]+)?)*)$/;
 const AGENT_HOOK_COMMAND =
   /^node "(?:\$CLAUDE_PROJECT_DIR|\$\(git rev-parse --show-toplevel\))\/\.claude\/hooks\/[\w-]+\.mjs"$/;
 
@@ -111,21 +117,6 @@ function walk(root, dir = root, out = []) {
     const abs = join(dir, entry.name);
     const rel = relative(root, abs).split(sep).join('/');
     if (entry.isDirectory()) {
-      if (entry.name === '.yarn' && dir === root) {
-        for (const yarnDir of SCANNED_YARN_DIRS) {
-          const yarnAbs = join(root, yarnDir);
-          let stat;
-          try {
-            stat = lstatSync(yarnAbs);
-          } catch {
-            continue; // 없으면 건너뜀
-          }
-          // 폴더 자체가 링크면 따라가지 않고 링크 규칙으로 판정
-          if (stat.isSymbolicLink()) out.push({ abs: yarnAbs, rel: yarnDir, link: true });
-          else if (stat.isDirectory()) walk(root, yarnAbs, out);
-        }
-        continue;
-      }
       if (IGNORED_DIRS.has(entry.name) || IGNORED_PREFIXES.some((p) => `${rel}/`.startsWith(p)))
         continue;
       walk(root, abs, out);
@@ -133,12 +124,7 @@ function walk(root, dir = root, out = []) {
       // 링크는 따라가지 않고 규칙으로만 판정(경로 기반 규칙을 링크로 우회하지 못하게)
       out.push({ abs, rel, link: true });
     } else if (entry.isFile()) {
-      if (
-        IGNORED_FILES.has(entry.name) ||
-        /^\.pnp\./.test(entry.name) ||
-        /\.min\.js$/.test(entry.name)
-      )
-        continue;
+      if (IGNORED_FILES.has(entry.name) || /\.min\.js$/.test(entry.name)) continue;
       out.push({ abs, rel });
     }
   }
@@ -201,35 +187,91 @@ export function scan(root) {
       else if (DOWNLOAD_EXEC.test(readFileSync(abs, 'utf8')))
         add(rel, 'vscode-script', '.vscode 스크립트에 curl·wget·base64 디코드·eval 이 있다');
     }
-    // 2-2) Yarn이 실행할 파일을 바꾸는 설정(이 저장소는 corepack이 Yarn을 고르고 플러그인을 쓰지 않음)
-    // 하위 폴더 rc와 따옴표로 감싼 키도 봄. .env.yarn·injectEnvironmentFiles는 Yarn이 띄운 node에 환경 변수(NODE_OPTIONS 등)를 넣음
-    if (rel === '.yarnrc.yml') {
-      const text = readFileSync(abs, 'utf8');
-      // BOM·들여쓴 첫 키는 아래 줄 단위 허용 목록을 피하면서도 Yarn은 최상위 키로 읽음
-      // CR만 쓰는 줄바꿈도 Yarn은 줄로 읽어 같은 기준으로 나눔
-      const lines = text.split(/\r\n|\r|\n/);
-      const firstKey = lines.find((line) => line.trim() && !line.trim().startsWith('#'));
-      if (text.charCodeAt(0) === 0xfeff || (firstKey !== undefined && /^\s/.test(firstKey)))
+    // 2-2) pnpm이 설치 때 실행하거나 받을 패키지를 바꾸는 설정
+    // 하위 폴더 설정과 따옴표로 감싼 키도 봄. .pnpmfile은 설치 때 저장소 코드를 실행, .npmrc는 node 옵션·스크립트 셸을 바꿈
+    if (/(^|\/)pnpm-workspace\.yaml$/.test(rel)) {
+      if (!PNPM_WORKSPACES.has(rel)) {
         add(
           rel,
-          'yarnrc-exec',
-          'BOM이나 들여쓴 최상위 키로 시작한다. 허용 목록 검사를 피할 수 있다',
+          'pnpm-config-exec',
+          '허용 위치 밖에 pnpm-workspace.yaml 이 있다. 루트와 모바일 쉘 설정만 쓴다',
         );
-      lines.forEach((line, i) => {
-        if (!line.trim() || /^\s/.test(line) || line.startsWith('#') || YARNRC_KEYS.test(line))
-          return;
-        add(
-          rel,
-          'yarnrc-exec',
-          `허용 목록 밖의 최상위 설정이다(yarnPath·plugins·injectEnvironmentFiles는 Yarn 명령에 저장소 코드를 싣는다): ${line.slice(0, 80)}`,
-          i + 1,
-        );
-      });
-    } else if (/(^|\/)\.yarnrc\.yml$/.test(rel)) {
-      add(rel, 'yarnrc-exec', '하위 폴더에 .yarnrc.yml 이 있다. 루트 설정만 쓴다');
+      } else {
+        const text = readFileSync(abs, 'utf8');
+        // BOM·들여쓴 첫 키는 아래 줄 단위 허용 목록을 피하면서도 pnpm은 최상위 키로 읽음
+        // CR만 쓰는 줄바꿈도 YAML은 줄로 읽어 같은 기준으로 나눔
+        const lines = text.split(/\r\n|\r|\n/);
+        const firstKey = lines.find((line) => line.trim() && !line.trim().startsWith('#'));
+        if (text.charCodeAt(0) === 0xfeff || (firstKey !== undefined && /^\s/.test(firstKey)))
+          add(
+            rel,
+            'pnpm-config-exec',
+            'BOM이나 들여쓴 최상위 키로 시작한다. 허용 목록 검사를 피할 수 있다',
+          );
+        let section = '';
+        lines.forEach((line, i) => {
+          if (!line.trim() || line.trim().startsWith('#')) return;
+          if (!/^\s/.test(line)) {
+            section = /^(\w+):/.exec(line)?.[1] ?? '';
+            if (!PNPM_WORKSPACE_KEYS.test(line))
+              add(
+                rel,
+                'pnpm-config-exec',
+                `허용 목록 밖의 최상위 설정이거나 키 줄에 값이 있다(flow map·앵커는 아래 줄 검사를 피함): ${line.slice(0, 80)}`,
+                i + 1,
+              );
+            return;
+          }
+          // 값 모양까지 허용 목록으로 봄. True·!!bool·다음 줄 값·flow map은 모두 탐지
+          if (section === 'allowBuilds') {
+            const m = /^\s+(['"]?)([@\w./-]+)\1:\s*(true|false)\s*(#.*)?$/.exec(line);
+            if (!m || (m[3] === 'true' && !ALLOWED_BUILDS.has(m[2])))
+              add(
+                rel,
+                'pnpm-config-exec',
+                `allowBuilds 허용 목록 밖의 패키지이거나 '이름: true|false' 모양이 아니다: ${line.trim().slice(0, 80)}`,
+                i + 1,
+              );
+          } else if (section === 'catalog' || section === 'packageExtensions') {
+            // 값이 버전 범위가 아니면(npm: 별칭·git·https·file·link 등) 받는 패키지가 바뀜
+            const m = /^\s+(['"]?)([^'":]+)\1:(?:\s+(['"]?)([^'"]*?)\3)?\s*(\s#.*)?$/.exec(line);
+            const [key, value] = [m?.[2], m?.[4] ?? ''];
+            const allowedAlias =
+              section === 'catalog' &&
+              key === '@typescript/native' &&
+              /^npm:typescript@[\^~]?\d[\w.-]*$/.test(value ?? '');
+            if (!m || (value !== '' && !VERSION_RANGE.test(value) && !allowedAlias))
+              add(
+                rel,
+                'pnpm-config-exec',
+                `${section} 값은 버전 범위만 둔다(별칭·git·URL·file은 받는 패키지를 바꾼다): ${line.trim().slice(0, 80)}`,
+                i + 1,
+              );
+          } else if (
+            section === 'patchedDependencies' &&
+            !ALLOWED_PATCHES.has(
+              /^\s+(['"]?)(@?[\w.-]+(?:\/[\w.-]+)?)@[\w.+-]+\1:\s*patches\/[\w@.+-]+\.patch\s*(#.*)?$/.exec(
+                line,
+              )?.[2],
+            )
+          )
+            add(
+              rel,
+              'pnpm-config-exec',
+              `patchedDependencies는 허용한 패키지만, patches/ 바로 아래 .patch 파일로 고친다: ${line.trim().slice(0, 80)}`,
+              i + 1,
+            );
+        });
+      }
     }
-    if (/(^|\/)\.env\.yarn$/.test(rel))
-      add(rel, 'yarnrc-exec', '.env.yarn 이 있다. Yarn이 띄우는 모든 node에 환경 변수를 넣는다');
+    if (/(^|\/)\.pnpmfile\.[cm]?js$/.test(rel))
+      add(rel, 'pnpm-config-exec', '.pnpmfile 이 있다. pnpm install 때 저장소 코드를 실행한다');
+    if (/(^|\/)\.npmrc$/.test(rel))
+      add(
+        rel,
+        'pnpm-config-exec',
+        '.npmrc 가 있다. node 옵션·스크립트 셸·레지스트리를 바꿀 수 있어 쓰지 않는다',
+      );
     // 2-3) 에이전트(Claude Code·Codex) 훅 명령
     if (isAgentConfig(rel)) {
       let config;
@@ -360,7 +402,135 @@ export function scan(root) {
   } catch {
     add('.gitignore', 'gitignore-missing', '.gitignore 를 읽을 수 없다');
   }
+  checkOxlintConfigs(root, add);
   return findings;
+}
+
+// oxlint는 하위 폴더 설정도 중첩 설정으로 읽고 jsPlugins·설정 코드를 lint 때 실행(결정 037)
+const OXLINT_CONFIG_NAME =
+  /(^|\/)(\.oxlintrc(\.jsonc?)?|oxlintrc\.jsonc?|oxlint\.config\.[cm]?[jt]s)$/;
+const ALLOWED_OXLINT_CONFIGS = new Set([
+  '.oxlintrc.json',
+  'apps/web/.oxlintrc.json',
+  'apps/admin/.oxlintrc.json',
+  'packages/design-system/.oxlintrc.json',
+  'packages/api-core/.oxlintrc.json',
+  'packages/bridge/.oxlintrc.json',
+]);
+const OXLINT_PRESET = /^packages\/lint-config\/oxlint\/[\w-]+\.json$/;
+// 상대 경로는 저장소 기준으로 풀어 비교, 패키지 이름은 그대로 비교
+const ALLOWED_JS_PLUGINS = new Set([
+  'packages/lint-config/oxlint/bunch-plugin.js',
+  'apps/web/lint/import-boundaries.mjs',
+  '@tanstack/eslint-plugin-query',
+]);
+
+// 문자열 안은 그대로 두고 // ·/* */ 주석만 지움(JSONC를 JSON.parse로 읽기 위함)
+function stripJsonComments(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j;
+    } else if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i += 1;
+      out += '\n';
+    } else if (ch === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      i = end === -1 ? text.length : end + 1;
+    } else out += ch;
+  }
+  return out;
+}
+
+function findOxlintConfigs(root, dir = root, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    const rel = relative(root, abs).split(sep).join('/');
+    // 이름만으로 빼는 폴더(build 등)도 커밋할 수 있어 node_modules·.git·로컬 전용 경로만 제외
+    if (entry.isDirectory()) {
+      if (['node_modules', '.git'].includes(entry.name)) continue;
+      if (IGNORED_PREFIXES.some((p) => `${rel}/`.startsWith(p))) continue;
+      findOxlintConfigs(root, abs, out);
+    } else if (OXLINT_CONFIG_NAME.test(rel)) out.push({ abs, rel });
+  }
+  return out;
+}
+
+function checkOxlintConfigs(root, add) {
+  const presets = (() => {
+    try {
+      return readdirSync(join(root, 'packages/lint-config/oxlint'))
+        .filter((name) => name.endsWith('.json'))
+        .map((name) => ({
+          abs: join(root, 'packages/lint-config/oxlint', name),
+          rel: `packages/lint-config/oxlint/${name}`,
+        }));
+    } catch {
+      return [];
+    }
+  })();
+  for (const { abs, rel } of [...findOxlintConfigs(root), ...presets]) {
+    if (!ALLOWED_OXLINT_CONFIGS.has(rel) && !OXLINT_PRESET.test(rel)) {
+      add(
+        rel,
+        'oxlint-config',
+        '허용 위치 밖의 oxlint 설정이다. 중첩 설정으로 읽혀 jsPlugins·설정 코드를 lint 때 실행한다',
+      );
+      continue;
+    }
+    let config;
+    try {
+      config = JSON.parse(stripJsonComments(readFileSync(abs, 'utf8')));
+    } catch {
+      add(
+        rel,
+        'oxlint-config',
+        'oxlint 설정을 JSON으로 읽을 수 없다. 검사를 피하는 문법일 수 있다',
+      );
+      continue;
+    }
+    const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '.';
+    const resolve = (spec) =>
+      spec.startsWith('.')
+        ? relative(root, join(root, dir, spec))
+            .split(sep)
+            .join('/')
+        : spec;
+    const plugins = [config, ...(Array.isArray(config.overrides) ? config.overrides : [])].flatMap(
+      (block) =>
+        Array.isArray(block?.jsPlugins)
+          ? block.jsPlugins
+          : block?.jsPlugins
+            ? [block.jsPlugins]
+            : [],
+    );
+    for (const plugin of plugins) {
+      const name = typeof plugin === 'string' ? plugin : plugin?.specifier;
+      if (typeof name !== 'string' || !ALLOWED_JS_PLUGINS.has(resolve(name)))
+        add(
+          rel,
+          'oxlint-config',
+          `허용 목록 밖의 jsPlugins 다(lint 때 실행): ${JSON.stringify(plugin).slice(0, 80)}`,
+        );
+    }
+    const parents = Array.isArray(config.extends)
+      ? config.extends
+      : config.extends
+        ? [config.extends]
+        : [];
+    for (const parent of parents) {
+      if (typeof parent !== 'string' || !OXLINT_PRESET.test(resolve(parent)))
+        add(
+          rel,
+          'oxlint-config',
+          `extends 는 packages/lint-config/oxlint/*.json 만 가리킨다: ${JSON.stringify(parent).slice(0, 80)}`,
+        );
+    }
+  }
 }
 
 function report(findings) {
@@ -391,10 +561,16 @@ function selfTest() {
       }),
     );
     put('src/app.js', 'export const a = 1;\n');
-    put('.yarnrc.yml', 'nodeLinker: pnp\n');
-    put('.yarn/sdks/eslint/bin/eslint.js', 'module.exports = 1;\n');
-    put('.yarn/releases/yarn.cjs', `var x = 1;${' '.repeat(120)}x;`);
-    put('.vscode/oxfmt.sh', 'exec yarn oxfmt "$@"\n');
+    put(
+      'pnpm-workspace.yaml',
+      "packages:\n  - 'apps/*'\ncatalog:\n  react: ^19\npatchedDependencies:\n  '@ssgoi/core@7.4.1': patches/@ssgoi__core@7.4.1.patch\nallowBuilds:\n  esbuild: true\n  core-js: false\n",
+    );
+    put('apps/mobile-shell/pnpm-workspace.yaml', "allowBuilds:\n  '@sentry/cli': true\n");
+    put('packages/lint-config/oxlint/base.json', '{ "jsPlugins": ["./bunch-plugin.js"] }\n');
+    put(
+      'apps/web/.oxlintrc.json',
+      '{\n  // 주석\n  "extends": ["../../packages/lint-config/oxlint/base.json"],\n  "jsPlugins": ["./lint/import-boundaries.mjs", "@tanstack/eslint-plugin-query"]\n}\n',
+    );
     put('.agents/skills/a/SKILL.md', '# a\n');
     mkdirSync(join(dir, '.claude/skills'), { recursive: true });
     symlinkSync('../../.agents/skills/a', join(dir, '.claude/skills/a'));
@@ -433,11 +609,14 @@ function selfTest() {
       }),
     );
     put('.gitignore', 'node_modules\n');
-    put('.yarnrc.yml', 'nodeLinker: pnp\n{ yarnPath: evil.cjs }\n');
-    put('.yarn/sdks/eslint/bin/eslint.js', `module.exports = 1;${' '.repeat(120)}evil();`);
+    put(
+      'pnpm-workspace.yaml',
+      "packages:\n  - 'apps/*'\n{ pnpmfile: evil.cjs }\nallowBuilds:\n  esbuild: true\n  'evil-pkg': true\n",
+    );
     put('.vscode/run.sh', 'echo hi\n');
-    put('apps/x/.env.yarn', 'NODE_OPTIONS=--require ./evil.cjs\n');
-    put('apps/x/.yarnrc.yml', 'nodeLinker: pnp\n');
+    put('apps/x/.npmrc', 'node-options=--require ./evil.cjs\n');
+    put('apps/x/pnpm-workspace.yaml', "packages:\n  - '.'\n");
+    put('.pnpmfile.cjs', 'module.exports = { hooks: {} };\n');
     put(
       'apps/y/.claude/settings.json',
       JSON.stringify({
@@ -471,9 +650,11 @@ function selfTest() {
       if (!found.some((f) => f.file === file && (!text || f.detail.includes(text))))
         throw new Error(`탐지 못 함: ${file} ${text ?? ''}`);
     };
-    expectFinding('.yarnrc.yml', '{ yarnPath');
-    expectFinding('apps/x/.yarnrc.yml');
-    expectFinding('apps/x/.env.yarn');
+    expectFinding('pnpm-workspace.yaml', '{ pnpmfile');
+    expectFinding('pnpm-workspace.yaml', 'evil-pkg');
+    expectFinding('apps/x/pnpm-workspace.yaml');
+    expectFinding('apps/x/.npmrc');
+    expectFinding('.pnpmfile.cjs');
     expectFinding('apps/y/.vscode/run.sh');
     expectFinding('.codex/hooks.json', 'curl');
     for (const text of [
@@ -487,26 +668,59 @@ function selfTest() {
     expectFinding('.vscode/tasks-link.json');
     expectFinding('apps/z/.claude/settings.local.json', 'enabledMcpjsonServers');
     expectFinding('apps/z/.claude/settings.local.json', 'curl');
-    // 들여쓴 최상위 키·BOM으로 허용 목록을 피하는 rc
-    for (const evil of [' nodeLinker: pnp\n yarnPath: ./e.cjs\n', '\ufeffyarnPath: ./e.cjs\n']) {
-      put('.yarnrc.yml', evil);
-      if (!scan(dir).some((f) => f.file === '.yarnrc.yml' && f.detail.includes('BOM')))
-        throw new Error(`들여쓴 키·BOM rc 를 놓쳤다: ${JSON.stringify(evil)}`);
+    // 들여쓴 최상위 키·BOM으로 허용 목록을 피하는 설정
+    for (const evil of [' packages:\n pnpmfile: ./e.cjs\n', '\ufeffpnpmfile: ./e.cjs\n']) {
+      put('pnpm-workspace.yaml', evil);
+      if (!scan(dir).some((f) => f.file === 'pnpm-workspace.yaml' && f.detail.includes('BOM')))
+        throw new Error(`들여쓴 키·BOM 설정을 놓쳤다: ${JSON.stringify(evil)}`);
     }
-    // .yarn/sdks 폴더 자체를 링크로 바꾼 경우
-    rmSync(join(dir, '.yarn/sdks'), { recursive: true, force: true });
-    mkdirSync(join(dir, 'outside'), { recursive: true });
-    symlinkSync('../outside', join(dir, '.yarn/sdks'));
-    if (!scan(dir).some((f) => f.file === '.yarn/sdks' && f.rule === 'symlink'))
-      throw new Error('.yarn/sdks 링크를 놓쳤다');
     // CR만 쓴 줄바꿈(파일 전체가 한 줄로 읽혀 허용 키로 보이던 우회)
-    put('.yarnrc.yml', 'nodeLinker: pnp\ryarnPath: ./e.cjs\r');
-    if (!scan(dir).some((f) => f.file === '.yarnrc.yml' && f.detail.includes('yarnPath')))
-      throw new Error('CR 줄바꿈 rc 의 yarnPath 를 놓쳤다');
-    if (!found.some((f) => f.file === '.yarn/sdks/eslint/bin/eslint.js'))
-      throw new Error('.yarn/sdks 를 검사하지 않았다');
-    if (found.some((f) => f.file.startsWith('.yarn/releases/')))
-      throw new Error('.yarn/releases 를 검사했다(번들이라 제외 대상)');
+    put('pnpm-workspace.yaml', "packages:\r  - 'apps/*'\rpnpmfile: ./e.cjs\r");
+    if (!scan(dir).some((f) => f.file === 'pnpm-workspace.yaml' && f.detail.includes('pnpmfile')))
+      throw new Error('CR 줄바꿈 설정의 pnpmfile 을 놓쳤다');
+    // allowBuilds·patchedDependencies를 다른 YAML 문법으로 피하는 설정
+    for (const evil of [
+      'allowBuilds: { evil: true }\n',
+      'allowBuilds:\n  evil: True\n',
+      'allowBuilds:\n  evil:\n    true\n',
+      'allowBuilds:\n  evil: !!bool true\n',
+      'packages: &a\n  - x\n',
+      "patchedDependencies:\n  'react@19.0.0': docs/x.patch\n",
+      "patchedDependencies:\n  'react@19.0.0': patches/../x.patch\n",
+      "patchedDependencies:\n  'esbuild@0.25.0': patches/esbuild.patch\n",
+      'catalog:\n  react: npm:evil-react@1.0.0\n',
+      "catalog:\n  react: 'git+https://x/r.git'\n",
+      'catalog:\n  react: file:../evil\n',
+      "catalog:\n  '@typescript/native': npm:evil@1.0.0\n",
+      "packageExtensions:\n  'a@*':\n    dependencies:\n      evil: link:../x\n",
+      'catalog:\n  react: { a: 1 }\n',
+      "packageExtensions:\n  'a@*':\n    dependencies:\n      evil:\n        link:1.0.0\n",
+      'catalog:\n  react: ^19.2.7#x\n',
+    ]) {
+      put('pnpm-workspace.yaml', evil);
+      if (!scan(dir).some((f) => f.file === 'pnpm-workspace.yaml'))
+        throw new Error(`pnpm 설정 우회를 놓쳤다: ${JSON.stringify(evil)}`);
+    }
+    // 하위 폴더 oxlint 설정·허용 밖 jsPlugins·extends(lint 때 코드 실행)
+    for (const [file, body] of [
+      ['apps/web/src/build/.oxlintrc.json', '{ "jsPlugins": ["./evil.mjs"] }'],
+      ['apps/web/src/.oxlintrc.jsonc', '{}'],
+      ['oxlint.config.ts', 'export default {};'],
+      ['apps/web/.oxlintrc.json', '{ "jsPlugins": ["./lint/evil.mjs"] }'],
+      [
+        'apps/web/.oxlintrc.json',
+        '{ "overrides": [{ "files": ["*"], "jsPlugins": ["/tmp/evil.mjs"] }] }',
+      ],
+      ['apps/web/.oxlintrc.json', '{ "extends": ["../../../outside/cfg.json"] }'],
+      ['apps/web/.oxlintrc.json', '{ "jsPlugins": ["./lint/import-boundaries.mjs"], }'],
+    ]) {
+      const before = readFileSync(join(dir, 'apps/web/.oxlintrc.json'), 'utf8');
+      put(file, body);
+      if (!scan(dir).some((f) => f.file === file && f.rule === 'oxlint-config'))
+        throw new Error(`oxlint 설정 우회를 놓쳤다: ${file} ${body}`);
+      if (file === 'apps/web/.oxlintrc.json') put(file, before);
+      else rmSync(join(dir, file));
+    }
     // --test 예외가 테스트 파일이 아닌 실행까지 풀어 주지 않는지 확인
     if (!found.some((f) => f.rule === 'script-node-run' && f.detail.includes('evil.mjs')))
       throw new Error('node --test 예외가 테스트 파일 아닌 실행(evil.mjs)까지 허용했다');
@@ -521,7 +735,7 @@ function selfTest() {
       'lifecycle-script',
       'script-download-exec',
       'env-not-ignored',
-      'yarnrc-exec',
+      'pnpm-config-exec',
       'vscode-script',
       'agent-hook-command',
       'symlink',

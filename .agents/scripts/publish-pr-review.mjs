@@ -3,9 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ignoredPathPatterns = [
-  /^\.yarn\//,
-  /^\.pnp\./,
-  /^yarn\.lock$/,
+  /^pnpm-lock\.yaml$/,
+  /^patches\//,
   /^coverage\//,
   /^storybook-static\//,
   /\/storybook-static\//,

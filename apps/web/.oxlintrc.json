@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // env는 extends로 이어지지 않아 설정마다 둠
+  "env": { "builtin": true, "browser": true, "node": true, "es2024": true },
+  "extends": ["../../packages/lint-config/oxlint/next.json"],
+  "ignorePatterns": [".next/**", "public/mockServiceWorker.js"],
+  "jsPlugins": ["./lint/import-boundaries.mjs"],
+  "rules": {
+    "web/import-boundaries": "error",
+    // pages 폴더 링크 검사라 App Router만 쓰는 web에는 해당 없음
+    "nextjs/no-html-link-for-pages": "off"
+  }
+}

@@ -101,7 +101,7 @@
 - [ ] 탭을 누르면 해당 route로 이동하고, 직접 URL 진입·새로고침·브라우저 뒤로가기에서도 선택이 현재 route와 일치한다.
 - [ ] 390px 폭·긴 라벨·큰 글꼴에서 깨지지 않는다.
 - [ ] iOS WebView에서 Safe Area 아래에 막대가 가려지지 않고 리퀴드 글래스(적용 시)가 렌더된다(실기기). 효과는 임의 적용이므로 Figma와의 스크린샷 비교 대상에서 제외한다.
-- [ ] 관련 test·story가 있고 `yarn check:generated`, 대상 test·lint·typecheck·build-storybook이 통과한다.
+- [ ] 관련 test·story가 있고 `pnpm check:generated`, 대상 test·lint·typecheck·build-storybook이 통과한다.
 - [ ] 구현이 이 spec과 일치하는지 `verify-spec-sync`로 확인한다.
 
 ## 확인할 항목

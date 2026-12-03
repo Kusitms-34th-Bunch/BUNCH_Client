@@ -1,4 +1,4 @@
-// @generated — run `yarn gen:index` to update
+// @generated — run `pnpm gen:index` to update
 
 export * from './components';
 export * from './icons';

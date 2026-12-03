@@ -27,7 +27,7 @@ vi.mock('@/shared/lib/lottieLight', () => ({
     useEffect(() => {
       if (lottie.fail) subscriptions.error();
       else subscriptions.complete();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, []); // oxlint-disable-line react/exhaustive-deps
     return <span data-testid="lottie" />;
   },
 }));

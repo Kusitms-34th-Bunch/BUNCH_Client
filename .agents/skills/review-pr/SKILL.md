@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: GitHub PR의 변경 diff를 독립 리뷰해 변경 줄에 inline 코멘트 초안을 만들고, `yarn review:pr`로 게시한다. `--dry-run` 인자를 주면 게시하지 않는다. 올라온 PR을 리뷰하거나 리뷰 코멘트를 달 때 사용한다.
+description: GitHub PR의 변경 diff를 독립 리뷰해 변경 줄에 inline 코멘트 초안을 만들고, `pnpm review:pr`로 게시한다. `--dry-run` 인자를 주면 게시하지 않는다. 올라온 PR을 리뷰하거나 리뷰 코멘트를 달 때 사용한다.
 ---
 
 # PR 인라인 리뷰
@@ -36,7 +36,7 @@ description: GitHub PR의 변경 diff를 독립 리뷰해 변경 줄에 inline �
 
 - 취향 차이, 근거 없는 추정, 같은 문제의 반복
 - 디자인 근거(Figma, 토큰 문서)를 확인하지 못한 색·간격·radius 지적. Figma를 보지 않았으면 "피그마 기준" 표현을 쓰지 않는다.
-- 필터 대상 경로(`yarn.lock`, `.yarn/`, `.pnp.*`, `coverage/`, `storybook-static/`, 이미지·스냅샷)는 inline 코멘트를 달지 않는다. `yarn review:pr`가 이 경로의 코멘트를 오류 없이 버리므로, 지적할 것이 있으면 `Code Review` 목록에 쓴다.
+- 필터 대상 경로(`pnpm-lock.yaml`, `patches/`, `coverage/`, `storybook-static/`, 이미지·스냅샷)는 inline 코멘트를 달지 않는다. `pnpm review:pr`가 이 경로의 코멘트를 오류 없이 버리므로, 지적할 것이 있으면 `Code Review` 목록에 쓴다.
 - 올라오면 안 되는 gitignore 대상 파일(`.env*`, `dist/**`, `.next/**`, `.turbo/**`, 개인 메모, 실제 GPS가 든 사진)은 내용을 분석하지 않고 "올리지 않는 게 좋다"는 방향으로 한 줄만 쓴다. 비밀 값이나 개인정보가 보여도 코멘트에 값을 인용하지 않고, 노출됐다면 키 교체를 안내한다.
 
 ## 코멘트 스타일
@@ -64,7 +64,7 @@ description: GitHub PR의 변경 diff를 독립 리뷰해 변경 줄에 inline �
 
 ## 리뷰 본문
 
-`yarn review:pr`가 `## Summary`와 `## Code Review`를 요구한다. 인사말 없이 아래 형식으로 쓴다. `Code Review`의 개수 N은 dry-run 출력의 `comments` 개수와 같아야 한다.
+`pnpm review:pr`가 `## Summary`와 `## Code Review`를 요구한다. 인사말 없이 아래 형식으로 쓴다. `Code Review`의 개수 N은 dry-run 출력의 `comments` 개수와 같아야 한다.
 
 ```md
 ## Summary
@@ -92,7 +92,7 @@ PR의 핵심 변경을 1문장으로 요약한다.
 ## 게시
 
 1. payload JSON을 저장소 밖 임시 디렉터리(scratchpad)에 만든다. `line`은 새 코드의 변경된 줄이고 `side`는 `RIGHT`다.
-2. `yarn review:pr -- --pr <PR> --comments <파일> --dry-run`을 실행한다.
+2. `pnpm review:pr -- --pr <PR> --comments <파일> --dry-run`을 실행한다.
 3. dry-run 출력의 코멘트 목록과 본문을 사용자에게 보여 주고, `comments` 개수가 기대와 같은지 확인한다.
 4. 입력 점검 6단계(토큰 확인)를 통과했고 인자에 `--dry-run`이 없으면 같은 payload로 `--publish`를 실행한다. 스킬을 호출한 것이 게시 요청이므로 별도 확인을 묻지 않는다.
 5. 이 게시는 `gh auth status`가 아니라 `GH_TOKEN`으로 동작한다.

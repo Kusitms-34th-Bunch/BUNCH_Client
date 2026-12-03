@@ -6,27 +6,33 @@ Playwright는 재사용 package가 아니라 repository test harness로 `e2e/`�
 
 | Surface   | Project               | Spec location              | Current scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------- | --------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| admin     | `admin-chromium`      | `e2e/admin/*.spec.ts`      | `/` → `/reports`(신고 조회 및 처리, 기능명세 9.1.3) 이동과 사이드바·제목, `/login`에 사이드바 없음 smoke. dev 서버 첫 컴파일이 느려 web과 같은 timeout(120초·expect 30초)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| admin     | `admin-chromium`      | `e2e/admin/*.spec.ts`      | `/` → `/reports`(신고 조회 및 처리, 기능명세 9.1.3) 이동과 사이드바·제목, `/login`에 사이드바 없음 smoke, 핵심 흐름 3개(신고 상세에서 숨김 처리 요청·상세와 목록 다시 받기, 정지 회원 해제 확인창·해제 요청, 번치 스팟 등록 multipart 저장·목록 이동). 실제 백엔드 없이 화면이 부르는 BFF(`/api/*`)를 `e2e/admin/adminApi.ts`가 `page.route`로 서버 모양 envelope를 흉내 내고, 흉내 없이 나간 요청이 있으면 실패. dev 서버 첫 컴파일이 느려 web과 같은 timeout(120초·expect 30초)                                                                                                                                                                                                         |
 | web       | `web-chromium`        | `e2e/web/*.spec.ts`        | 하단 탭 이동(`main-flow`), 초대 링크 참여·보관된 초대(`invite`), 번치 만들기·전환(`bunch`), 피드 좋아요·댓글(`feed`), 프로필 수정(`my`), 가입·비로그인·로그아웃(`auth`), 주요 화면·열린 상태 axe 자동 검사(`a11y`), 시트·메뉴 키보드 동선과 읽는 순서(`a11y-keyboard`), 번들 작성·발행(`bundle-publish`), 발행 번들 수정·공개 범위·삭제(`bundle-manage`), 사진함 삭제(`photo-box`), 알림(`notification`), 번치 나가기·삭제(`bunch-membership`), 회원 탈퇴(`withdrawal`), 팔로우·요청(`follows`), 멤버 관리(`members`), 콕한 장소(`places`), 댓글·답글·신고(`comments`), 번치 프로필 편집(`bunch-profile`), 보안 헤더·CSP 위반 0(`security-headers`). 흐름별 기록은 아래 「Coverage 기록」 |
 | web       | `web-webkit`          | `e2e/web/*.spec.ts`        | 같은 spec을 iPhone 15(WebKit)로 한 번 더. 앱 WebView의 iOS 엔진에서만 나는 mutation 직후 이동 레이스를 잡으려는 것(2026-11-24 로컬에서 그때 50개를 2회 반복해 100개 통과, #556)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| storybook | `storybook-a11y`      | `e2e/storybook/*.spec.ts`  | design-system 스토리마다 axe 자동 검사(`a11y`, `yarn e2e:storybook-a11y`, 정적 빌드 필요). 알려진 대비 부족 색 조합은 예외                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| storybook | `storybook-a11y`      | `e2e/storybook/*.spec.ts`  | design-system 스토리마다 axe 자동 검사(`a11y`, `pnpm e2e:storybook-a11y`, 정적 빌드 필요). 알려진 대비 부족 색 조합은 예외                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | web(운영) | `production-chromium` | `e2e/production/*.spec.ts` | `E2E_BASE_URL`을 줄 때만. 브라우저의 앱 설치 안내, 쉘 흉내(`ReactNativeWebView` 주입)로 비로그인 가드(인트로·로그인 이동)와 실서버 세션 확인, 없는 초대 링크                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Commands
 
 ```bash
-yarn e2e:install
-yarn e2e:typecheck
-yarn e2e
-yarn e2e:ui
-yarn e2e:report
+pnpm e2e:install
+pnpm e2e:typecheck
+pnpm e2e
+pnpm e2e:ui
+pnpm e2e:report
 ```
-
-CI(`e2e.yml`)는 브라우저가 든 Playwright 공식 이미지에서 `yarn install` → `yarn e2e:typecheck` → `yarn e2e --project=…` 순으로 실행한다(브라우저 설치 단계 없음). 엔진별 matrix로 러너 최대 2대(`chromium`: 고른 앱의 chromium과 타입 검사, `webkit`: web을 고른 경우만 web webkit)가 동시에 돌아 web spec이 늘어도 한 엔진 분량만 기다린다. PR은 바뀐 경로로 돌릴 앱을 고르고(어드민만 바뀌면 `admin-chromium`만, `docs/workflows/ci.md`), `E2E_APPS=admin`처럼 고른 앱의 서버만 띄운다. 로컬에서도 `E2E_APPS=admin yarn e2e`로 웹 빌드 없이 어드민만 돌릴 수 있다. 한 엔진에서 더 길어지면 `--shard`로 같은 엔진을 다시 나눈다. CI의 E2E 빌드는 타입 검사를 생략하고(`NEXT_SKIP_TYPECHECK`, 같은 PR의 `Verify`가 검사) 엔진별 `.next/cache`를 이어 받는다(같은 PR의 다음 push부터). 2026-11-24 첫 분리 실행(#557): job당 설치 약 50초, 빌드 약 2분, 테스트 chromium 76초·webkit 120초.
 
 `playwright.config.ts`가 admin dev server를 `127.0.0.1:5173`에서 시작하거나 재사용한다. `--strictPort`로 포트 fallback을 막아, 다른 프로세스가 이미 그 포트를 쓰고 있으면 조용히 다른 포트로 옮겨가 엉뚱한 인스턴스를 테스트하는 대신 즉시 실패하게 한다.
 
-web은 `NEXT_PUBLIC_API_MOCKING=enabled`로 운영 빌드(`yarn workspace @app/web build` → `next start`)를 `127.0.0.1:3200`에 띄워, 실제 백엔드 없이 MSW 가짜 서버로 화면 흐름만 확인한다(`Pixel 7` 기기 설정). dev 서버는 화면을 처음 열 때 컴파일하면서 페이지를 새로 불러와 메모리 상태(번치 만들기 입력 초안 등)가 사라지고 느렸다(2026-11-16 로컬: dev 6분·실패 2개·불안정 1개, 운영 빌드 23초·22개 통과). 빌드에 1~2분이 더 들고 Sentry 업로드는 끈다. 이미 떠 있는 서버는 MSW가 켜졌는지 알 수 없어 재사용하지 않으므로, 그 포트를 다른 프로세스가 쓰고 있으면 실패한다.
+web은 `NEXT_PUBLIC_API_MOCKING=enabled`로 운영 빌드(`pnpm --filter @app/web build` → `next start`)를 `127.0.0.1:3200`에 띄워, 실제 백엔드 없이 MSW 가짜 서버로 화면 흐름만 확인한다(`Pixel 7` 기기 설정). dev 서버는 화면을 처음 열 때 컴파일하면서 페이지를 새로 불러와 메모리 상태(번치 만들기 입력 초안 등)가 사라지고 느렸다(2026-11-16 로컬: dev 6분·실패 2개·불안정 1개, 운영 빌드 23초·22개 통과). 빌드에 1~2분이 더 들고 Sentry 업로드는 끈다. 이미 떠 있는 서버는 MSW가 켜졌는지 알 수 없어 재사용하지 않으므로, 그 포트를 다른 프로세스가 쓰고 있으면 실패한다.
+
+### CI 실행
+
+CI(`e2e.yml`)는 브라우저가 든 Playwright 공식 이미지에서 `pnpm install` → `pnpm e2e:typecheck` → `pnpm e2e --project=…` 순으로 실행한다(브라우저 설치 단계 없음). 엔진별 matrix로 러너 최대 2대(`chromium`: 고른 앱의 chromium과 타입 검사, `webkit`: web을 고른 경우만 web webkit)가 동시에 돌아 web spec이 늘어도 한 엔진 분량만 기다린다. PR은 바뀐 경로로 돌릴 앱을 고르고(어드민만 바뀌면 `admin-chromium`만, 아래), `E2E_APPS=admin`처럼 고른 앱의 서버만 띄운다. 로컬에서도 `E2E_APPS=admin pnpm e2e`로 웹 빌드 없이 어드민만 돌릴 수 있다. 한 엔진에서 더 길어지면 `--shard`로 같은 엔진을 다시 나눈다. CI의 E2E 빌드는 타입 검사를 생략하고(`NEXT_SKIP_TYPECHECK`, 같은 PR의 `Verify`가 검사) 엔진별 `.next/cache`를 이어 받는다(같은 PR의 다음 push부터). 2026-11-24 첫 분리 실행(#557): job당 설치 약 50초, 빌드 약 2분, 테스트 chromium 76초·webkit 120초.
+
+- PR은 경로 제외 없이 돌아 필수 체크가 늘 생긴다. develop push는 문서·에이전트 지침만 바뀌면 제외하고, 캐시를 develop 범위에 남겨 새 PR이 이어 받는다. 수동 실행(`workflow_dispatch`)도 있다.
+- 먼저 `E2E 대상 고르기` job이 PR의 바뀐 경로로 돌릴 앱을 고른다(`scripts/select-e2e-apps.mjs`). admin·web 한쪽만 바뀌면 그 앱만, 공통 패키지·루트 설정·모르는 경로면 둘 다, 쉘·문서만 바뀌면 건너뛴다. push·수동 실행은 둘 다 돌린다.
+- artifact 이름에 엔진이 붙고, 실패하면 report·result를 올린다. 마지막 `E2E Result` job이 결과를 모은다. 건너뛰면 통과, 대상 고르기·E2E가 실패·취소면 실패다(`docs/workflows/ci.md` 「필수 체크」).
 
 ### 가짜 서버의 시작 세션 고르기
 
@@ -48,7 +54,7 @@ await page.addInitScript(() => localStorage.setItem('bunch:mock-session', 'anony
 `E2E_BASE_URL`을 주면 dev 서버를 띄우지 않고 그 주소에서 `production-chromium` 프로젝트(`e2e/production`)만 실행한다. 가짜 서버(MSW) E2E가 잡지 못하는 실서버·BFF·접근 가드 연결을 확인하려는 것이다. 배포가 성공하면 `e2e-production.yml`이 운영 주소로 실행한다.
 
 ```bash
-E2E_BASE_URL=https://app.bunch.kr yarn e2e
+E2E_BASE_URL=https://app.bunch.kr pnpm e2e
 ```
 
 - 로그인 없이 읽기만 하고 운영 데이터를 바꾸지 않는다. 로그인 뒤 화면은 테스트용 로그인 방법을 백엔드와 정한 뒤 추가한다(#413).
@@ -56,7 +62,7 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
 
 ### 시각 비교
 
-동작은 맞는데 화면이 깨지는 회귀를 스크린샷 비교로 잡는다(#656). `yarn e2e:visual`은 기존 E2E 프로젝트 대신 시각 비교 프로젝트만 돌린다(`E2E_VISUAL=1`).
+동작은 맞는데 화면이 깨지는 회귀를 스크린샷 비교로 잡는다(#656). `pnpm e2e:visual`은 기존 E2E 프로젝트 대신 시각 비교 프로젝트만 돌린다(`E2E_VISUAL=1`).
 
 | 프로젝트           | 대상                                                                                 | 크기                 |
 | ------------------ | ------------------------------------------------------------------------------------ | -------------------- |
@@ -68,18 +74,27 @@ E2E_BASE_URL=https://app.bunch.kr yarn e2e
 - 허용 차이는 픽셀의 0.1%(`maxDiffPixelRatio`)이고, 시각 비교는 재시도하지 않는다. 다시 찍어 통과하면 흔들리는 화면을 숨기기 때문이다.
 - 시간·무작위로 그림이 바뀌는 스토리는 스토리 `tags`에 `skip-visual`을 넣어 뺀다.
 - 기준 이미지는 `e2e/visual/__screenshots__/{OS}/{프로젝트}/`에 둔다. 글꼴 렌더링이 OS마다 달라 CI와 같은 `linux`만 커밋한다(`.gitignore`). 맥에서 돌리면 `darwin` 기준이 따로 생겨 로컬 비교에만 쓴다.
-- PR 비교와 기준 갱신은 `visual.yml`이 맡는다(`docs/workflows/ci.md`). 화면을 의도해 바꿨거나 새 스토리·화면을 더해 기준이 없으면 비교가 실패한다. 그때 PR에 `VISUAL` 라벨을 달면 linux 기준을 커밋하고 라벨을 뗀다(다시 갱신하려면 다시 단다). 봇이 올린 기준 커밋의 workflow는 PR에 「workflows awaiting approval」로 멈추므로, 커밋이 `e2e/visual/__screenshots__/linux`의 PNG뿐인지 확인하고 「Approve workflows to run」을 눌러 비교를 다시 돌린다. 수동 실행 버튼은 기본 브랜치에 workflow가 있어야 보여서, 머지 전에는 라벨을 쓴다.
+- PR 비교와 기준 갱신은 `visual.yml`이 맡는다(아래 「`visual.yml` 구성」). 화면을 의도해 바꿨거나 새 스토리·화면을 더해 기준이 없으면 비교가 실패한다. 그때 PR에 `VISUAL` 라벨을 달면 linux 기준을 커밋하고 라벨을 뗀다(다시 갱신하려면 다시 단다). 봇이 올린 기준 커밋의 workflow는 PR에 「workflows awaiting approval」로 멈추므로, 커밋이 `e2e/visual/__screenshots__/linux`의 PNG뿐인지 확인하고 「Approve workflows to run」을 눌러 비교를 다시 돌린다. 수동 실행 버튼은 기본 브랜치에 workflow가 있어야 보여서, 머지 전에는 라벨을 쓴다.
   - 라벨은 triage 권한부터 달 수 있어 쓰기 push를 일으키는 권한 하한이 수동 실행(write)보다 낮다. 지금은 라벨을 다는 사람이 모두 write 권한자라는 전제로 둔다. 커밋 내용은 그 브랜치 코드가 만든 PNG뿐이고 fast-forward만 한다.
   - 기준은 PR head에서 만들고 비교는 merge 커밋에서 한다. develop에 화면 변경이 들어간 뒤 갱신한 기준으로도 비교가 실패하면, develop을 받아 head를 올린 뒤 라벨을 다시 단다.
   - `visual.yml`의 감시 경로(web·design-system·`e2e/visual` 등)를 건드리지 않은 PR은 라벨을 달아도 돌지 않는다.
-- linux 기준은 CI와 같은 Playwright 컨테이너에서만 만든다(라벨·수동 실행). 리눅스 호스트에서 `yarn e2e:visual:update`를 돌리면 커밋 대상인 `linux` 폴더에 저장되지만 글꼴·렌더링 환경이 CI와 달라 비교가 어긋나므로 커밋하지 않는다. 맥에서는 `darwin` 기준만 바뀐다.
+- linux 기준은 CI와 같은 Playwright 컨테이너에서만 만든다(라벨·수동 실행). 리눅스 호스트에서 `pnpm e2e:visual:update`를 돌리면 커밋 대상인 `linux` 폴더에 저장되지만 글꼴·렌더링 환경이 CI와 달라 비교가 어긋나므로 커밋하지 않는다. 맥에서는 `darwin` 기준만 바뀐다.
 - 두 브랜치가 각각 기준을 갱신하면 같은 이미지에서 충돌이 난다. 먼저 머지된 쪽을 develop에서 받은 뒤, 나중 브랜치에서 `update`를 다시 실행한다.
 - 시각은 화면·스토리 모두 고정한다. 오늘을 기준으로 그리는 스토리(날짜 바꾸기 시트)도 날마다 달라지지 않는다.
 
 ```bash
-yarn e2e:visual          # Storybook 정적 빌드 → 비교
-yarn e2e:visual:update   # 내 OS 기준 이미지 만들기·갱신
+pnpm e2e:visual          # Storybook 정적 빌드 → 비교
+pnpm e2e:visual:update   # 내 OS 기준 이미지 만들기·갱신
 ```
+
+#### `visual.yml` 구성
+
+- web·design-system·`e2e/visual`·Playwright 설정·의존성·workflow 자신이 바뀐 PR에서 Playwright 이미지로 비교한다. 필수 체크가 아니다. 비교 job은 `e2e/visual`만 바뀐 PR을 위해 `pnpm e2e:typecheck`도 돌린다.
+- 실패하면 expected·actual·diff가 든 리포트를 artifact(`visual-report`, 7일 보관)로 남기고, 실행 요약에 그 주소와 갱신 방법을 적는다.
+- 가짜 서버 웹 빌드의 Next 캐시는 자기 캐시가 없으면 develop의 `e2e.yml` 캐시(`e2e-next-chromium-`)를 이어 받는다.
+- 라벨 갱신은 같은 저장소 브랜치의 PR만 받고 PR head 위에 커밋한다. 수동 실행의 `update`는 main·develop에서 거부한다. 라벨 run은 라벨 이름으로 concurrency를 나눠 다른 라벨이 비교를 취소하지 않는다.
+- 갱신은 `sync-design-tokens.yml`처럼 job 둘로 나눈다. `update-build`(읽기 권한)가 옛 기준을 비우고 전부 다시 만들어 artifact(1일 보관)로 넘긴다. `update-push`(쓰기 권한, 컨테이너·설치·저장소 스크립트 없음)는 비지 않은 PNG 일반 파일만 받아 훅을 끈 채 커밋하고, 원격 브랜치가 만든 시점의 커밋 그대로일 때만 push한다. 의존성 install script·빌드·webServer가 쓰기 토큰에 닿는 경로를 job 경계로 막기 위해서다.
+- 라벨로 돌았으면 끝에 `VISUAL` 라벨을 뗀다. 이를 위해 push job만 `pull-requests: write`를 가진다.
 
 ## Writing tests
 
@@ -122,6 +137,10 @@ yarn e2e:visual:update   # 내 OS 기준 이미지 만들기·갱신
 | `bunch-profile`    | 관리자(`owner`) 번치 더보기 → 프로필 편집 → 이름 중복 / 이름·소개 저장                                                                                                                  | 중복 안내·저장 비활성, 저장 토스트·번치 홈 새 이름·소개                                                                                                                                              | 대표 사진 변경, 공개 범위 변경                                                                                                                                                  |
 | `security-headers` | 피드 응답 헤더. 피드·사진함·번치 홈·번들 상세·마이페이지·초대 진입                                                                                                                      | 강제 CSP 값(Report-Only 없음)·nosniff, 화면마다 `securitypolicyviolation` 0건(허용 출처 누락·zod eval 회귀)                                                                                          | 운영 출처(PostHog·Sentry·WS, 가짜 서버에서 꺼짐), 초대 경로 보고 주소 제외(단위 테스트)                                                                                         |
 | `app-update`       | 버전을 알리지 않는 이전 쉘로 진입. 업데이트 필요 / 지금 정책                                                                                                                            | 닫을 수 없는 업데이트 모달과 App Store 이동, 지금 정책에서는 모달 없음                                                                                                                               | WebKit(서비스 워커를 거친 요청을 가로채지 못해 건너뜀), 실제 쉘 버전 보고                                                                                                       |
+| `admin/home`       | 비로그인 관리 화면 → 로그인, 로그인 뒤 첫 화면, 로그인 상태로 `/login`                                                                                                                  | 주소 이동, h1·사이드바·계정명                                                                                                                                                                        | 실제 로그인 요청(BFF 단위 테스트 `server/bff.test.ts`)                                                                                                                          |
+| `admin/reports`    | 신고 목록 → 번들 신고 상세 → 「숨김」 처리                                                                                                                                              | 처리 요청 본문 `{ action: "HIDE" }`, 처리 뒤 상세·목록 다시 받기, 「숨김 해제」 표시                                                                                                                 | 확인창이 있는 처리(번들 삭제·이용 정지), 숨김 해제, 신고 내역 화면                                                                                                              |
+| `admin/members`    | 정지 중 회원 목록 → 상세 → 「이용 정지 해제」 확인창 → 해제                                                                                                                             | 해제 요청 경로 1회, 확인창·상세 닫힘, 다시 받은 목록에서 빠짐                                                                                                                                        | 번치 탭, 받은 신고 내역 무한 스크롤, 검색 결과 없음(화면 테스트)                                                                                                                |
+| `admin/spots`      | 번치 스팟 등록: 사진·장소명·소개·장소 검색·위치 안내·기간 1주 → 확인창 「예」 → 목록                                                                                                    | 저장 요청이 multipart이고 spot JSON·photo 파트가 맞음, 목록 이동과 새 행                                                                                                                             | 임시 저장·수정·노출 중지, 큰 사진 줄이기(실제 브라우저 디코더 필요)                                                                                                             |
 
 - 화면 간 navigation, route guard, mutation 후 이동처럼 unit test로 증명하기 어려운 흐름을 우선한다.
 - screenshot 기반 검증을 추가할 때는 browser·viewport·font·data·animation을 고정할 수 있을 때만 사용한다. 기준 이미지 갱신 절차와 안정화 근거를 함께 남긴다. 화면을 추가하면 위 「시각 비교」의 대상 목록도 고친다.

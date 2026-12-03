@@ -34,6 +34,7 @@
 - [모바일 앱 실행과 테스트](./workflows/mobile-testing.md)
 - [Testing](./workflows/testing.md)
 - [웹 배포(Vercel)와 홈 화면 앱(PWA)](./workflows/web-deployment.md)
+- [어드민 배포(Vercel)](./workflows/admin-deployment.md)
 - [가짜 서버와 서버 연동 현황](./workflows/mock-server-status.md)
 - [E2E Testing](./workflows/e2e-testing.md)
 - [API Integration](./workflows/api-integration.md)
@@ -46,6 +47,7 @@
 - [Performance](./workflows/performance.md)
 - [Web SEO](./workflows/seo.md)
 - [CI](./workflows/ci.md)
+  - [CI 보안](./workflows/ci-security.md) · [정적 분석](./workflows/static-analysis.md) · [Lighthouse 측정](./workflows/lighthouse.md) · [디자인 시스템 CI](./workflows/ci-design-system.md)
 - [Turbo Generators](./workflows/turbo-generators.md)
 - [Code Quality](./code-quality/index.md)
 

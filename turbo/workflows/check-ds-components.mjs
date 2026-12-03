@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-// 디자인 시스템 컴포넌트는 `yarn gen:ds-component <Name>`이 만드는 구조(4개 파일) 필수.
+// 디자인 시스템 컴포넌트는 `pnpm gen:ds-component <Name>`이 만드는 구조(4개 파일) 필수.
 // generator를 건너뛰고 손으로 만든 폴더를 CI에서 검출.
 // 구역: core(모든 앱), web(apps/web 전용), admin(apps/admin 전용). 구역 폴더가 늘면 아래 목록에도 추가.
 const ZONES = ['core', 'web', 'admin'].map((zone) =>
@@ -71,7 +71,7 @@ for (const COMPONENTS_DIR of zoneDirs)
 if (problems.length > 0) {
   console.error('디자인 시스템 컴포넌트 구조가 generator 결과와 다릅니다:\n');
   console.error(problems.join('\n'));
-  console.error('\n  새 컴포넌트는 `yarn gen:ds-component <PascalCase 이름>`으로 만드세요.');
+  console.error('\n  새 컴포넌트는 `pnpm gen:ds-component <PascalCase 이름>`으로 만드세요.');
   process.exit(1);
 }
 

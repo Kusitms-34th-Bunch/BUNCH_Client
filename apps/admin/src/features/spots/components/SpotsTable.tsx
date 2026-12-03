@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ColorBadge, Skeleton } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { SpotRow } from '@/api/spots/types';
-import { TEMPORARY_ERROR } from '@/lib/messages';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
 import { periodParts } from '../lib/spotText';
 import { SPOT_STATUS_COLOR, SPOT_TAB_LABEL } from '../model';
 
@@ -34,6 +34,10 @@ export type SpotsTableProps = {
   rows: SpotRow[] | undefined;
   /** 처음 목록을 받지 못함(받은 목록이 없을 때만 스켈레톤 대신 안내) */
   failed?: boolean | undefined;
+  /** 못 받았을 때 「다시 시도」(목록을 다시 받음) */
+  onRetry?: (() => void) | undefined;
+  /** 다시 받는 중 */
+  retrying?: boolean | undefined;
   emptyText: { title: string; description?: string | undefined };
   skeletonRows: number;
   selectedId: string | null;
@@ -42,11 +46,13 @@ export type SpotsTableProps = {
 
 /**
  * 번치 스팟 목록 표(기능명세 9.4.4): 받는 중이면 행 자리 Skeleton, 못 받았거나 0건이면 안내 문구
- * 임시 저장 행은 등록 화면으로 이어 쓰는 행이라 상세를 열지 않음(등록 화면 연결은 #682)
+ * 임시 저장 행을 누르면 상세 대신 등록 화면에서 이어서 작성(기능명세 9.4.4 예외, 화면이 판단)
  */
 export function SpotsTable({
   rows,
   failed = false,
+  onRetry,
+  retrying,
   emptyText,
   skeletonRows,
   selectedId,
@@ -98,9 +104,14 @@ export function SpotsTable({
         <Table.Body>
           <Table.Row variant="text">
             <Table.Cell className="py-s16 gap-s2 col-span-full flex flex-col items-center text-center">
-              <span className="typography-body-2-regular text-text-tertiary">
-                {rows === undefined ? TEMPORARY_ERROR : emptyText.title}
-              </span>
+              {rows === undefined ? (
+                // 화면 읽기에는 화면의 상태 영역이 알려 여기 글자는 읽히지 않게
+                <ErrorRetry speech="hidden" onRetry={() => onRetry?.()} retrying={retrying} />
+              ) : (
+                <span className="typography-body-2-regular text-text-tertiary">
+                  {emptyText.title}
+                </span>
+              )}
               {rows !== undefined && emptyText.description ? (
                 <span className="typography-body-3-regular text-text-quaternary">
                   {emptyText.description}
@@ -112,41 +123,27 @@ export function SpotsTable({
       ) : (
         <Table.Body>
           {rows.map((row) => {
-            const period = periodParts(row.startAt, row.endAt);
-            const opensDetail = row.status !== 'draft';
+            const period = periodParts(row.startDate, row.endDate);
             return (
               <Table.Row key={row.id} selected={row.id === selectedId}>
                 <Table.Cell className="gap-s4 flex min-w-0 items-center">
                   <Thumbnail src={row.thumbnailUrl} />
                   <span className="gap-s1 flex min-w-0 flex-col">
-                    {opensDetail ? (
-                      <Table.RowButton
-                        // 상세를 닫은 뒤 이 행으로 초점을 돌려줄 때 찾는 표시
-                        data-row-id={row.id}
-                        onClick={() => onSelect(row)}
-                        className="typography-body-1-semi-bold truncate"
-                      >
-                        {row.name}
-                      </Table.RowButton>
-                    ) : (
-                      // 상세가 없는 행이라 잘린 이름 전체를 title로
-                      <span title={row.name} className="typography-body-1-semi-bold truncate">
-                        {row.name}
-                      </span>
-                    )}
-                    <span
-                      title={opensDetail ? undefined : row.intro}
-                      className="typography-body-4-regular text-text-tertiary truncate"
+                    <Table.RowButton
+                      // 상세를 닫은 뒤 이 행으로 초점을 돌려줄 때 찾는 표시
+                      data-row-id={row.id}
+                      onClick={() => onSelect(row)}
+                      className="typography-body-1-semi-bold truncate"
                     >
+                      {/* 장소명 없이 임시 저장한 행도 이어서 작성할 수 있게 「-」 */}
+                      {row.name || <Empty />}
+                    </Table.RowButton>
+                    <span className="typography-body-4-regular text-text-tertiary truncate">
                       {row.intro}
                     </span>
                   </span>
                 </Table.Cell>
-                <Table.Cell className="truncate">
-                  <span title={opensDetail ? undefined : row.locationGuide}>
-                    {row.locationGuide}
-                  </span>
-                </Table.Cell>
+                <Table.Cell className="truncate">{row.locationGuide || <Empty />}</Table.Cell>
                 <Table.Cell>
                   {period ? (
                     <span className="gap-s2 typography-body-2-medium flex whitespace-nowrap">

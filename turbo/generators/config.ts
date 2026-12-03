@@ -6,7 +6,7 @@ const zones = ['core', 'web', 'admin'];
 
 export default function generator(plop: PlopTypes.NodePlopAPI): void {
   plop.setActionType('syncDesignSystemBarrels', () => {
-    execFileSync('yarn', ['workspace', '@app/design-system', 'gen:index'], {
+    execFileSync('pnpm', ['--filter', '@app/design-system', 'run', 'gen:index'], {
       stdio: 'inherit',
     });
 

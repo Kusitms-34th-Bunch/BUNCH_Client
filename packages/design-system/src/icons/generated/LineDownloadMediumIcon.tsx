@@ -1,4 +1,4 @@
-// @generated — run `yarn icons:build` to update
+// @generated — run `pnpm icons:build` to update
 import type { ComponentProps } from 'react';
 import type { IconProps } from '../types';
 

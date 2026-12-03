@@ -82,7 +82,7 @@ describe('InviteEntry 앱 안', () => {
     const root = document.documentElement;
     const win = window as Window & { ReactNativeWebView?: unknown };
     // 서버가 문서에 그대로 넣는 고정 문자열을 실행
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    // oxlint-disable-next-line typescript/no-implied-eval
     const run = new Function(MARK_NATIVE_SHELL_SCRIPT) as () => void;
 
     try {

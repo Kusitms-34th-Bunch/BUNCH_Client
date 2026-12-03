@@ -10,7 +10,7 @@ const WEB_SRC = join(ROOT, 'apps', 'web', 'src');
 const FEATURES_DIR = join(WEB_SRC, 'features');
 const APP_DIR = join(WEB_SRC, 'app');
 
-const HEADER = '// @generated — run `yarn gen:feature-index` to update';
+const HEADER = '// @generated — run `pnpm gen:feature-index` to update';
 const NOTE =
   '// route가 import하는 화면 컴포넌트만 공개한다. feature 내부 파일은 이 배럴을 거치지 않고 상대 경로로 직접 import한다(순환 import 방지)';
 
@@ -115,7 +115,7 @@ const main = () => {
     if (outdated.length > 0) {
       console.error('feature components 배럴이 최신 상태가 아닙니다:\n');
       outdated.forEach((path) => console.error(`  - ${displayPath(path)}`));
-      console.error('\n  yarn gen:feature-index 를 실행하세요.');
+      console.error('\n  pnpm gen:feature-index 를 실행하세요.');
       process.exit(1);
     }
     console.log('모든 feature components 배럴이 최신 상태입니다.');

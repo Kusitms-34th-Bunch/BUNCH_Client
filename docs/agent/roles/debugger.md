@@ -11,7 +11,7 @@
 
 ## 2. 추적
 
-- API·routing·server/browser boundary·Yarn PnP 중 관련 경로를 실제 코드와 설정으로 추적한다.
+- API·routing·server/browser boundary·pnpm workspace 의존성 중 관련 경로를 실제 코드와 설정으로 추적한다.
 - 관련 app/package와 최근 변경(`git log`, `git blame`)을 확인한다.
 
 ## 3. 가설 수립과 검증

@@ -17,4 +17,5 @@ const PhotoDragContext = createContext<PhotoDragContextValue>({
 /** 날짜 섹션과 사진 칸까지 끌기 상태를 내려 주는 provider */
 export const PhotoDragProvider = PhotoDragContext.Provider;
 
+// oxlint-disable-next-line react/only-export-components -- context 파일이라 Provider와 hook을 함께 내보냄
 export const usePhotoDrag = () => useContext(PhotoDragContext);

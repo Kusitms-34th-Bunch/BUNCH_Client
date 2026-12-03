@@ -10,16 +10,18 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --cache --cache-strategy content",
+    "lint": "oxlint --report-unused-disable-directives",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@app/api-core": "workspace:*",
     "@app/design-system": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@app/lint-config": "workspace:*",
@@ -36,10 +38,12 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@typescript/native": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
-    "eslint": "catalog:",
     "happy-dom": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "rolldown": "catalog:",
     "tailwindcss": "^4.3.3",
     "typescript": "catalog:",

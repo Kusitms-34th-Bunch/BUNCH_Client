@@ -68,6 +68,31 @@ describe('PlaceSearch', () => {
     expect(onSelect).toHaveBeenCalledWith(RESULTS[1]);
   });
 
+  it('넘긴 항목의 추가 필드(제공자 등)를 고른 결과에 그대로 돌려준다', async () => {
+    const results = RESULTS.map((result) => ({ ...result, provider: 'kakao' }));
+    const onSelect = vi.fn<(_result: (typeof results)[number]) => void>();
+    const Typed = () => {
+      const [query, setQuery] = useState('');
+      return (
+        <PlaceSearch
+          {...COPY}
+          query={query}
+          onQueryChange={setQuery}
+          status="results"
+          results={results}
+          onSelect={onSelect}
+        />
+      );
+    };
+    render(<Typed />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole('combobox', { name: '장소검색' }), '플로디');
+    await user.click(await screen.findByRole('option', { name: /연남점/ }));
+
+    expect(onSelect.mock.calls[0]?.[0]).toEqual({ ...RESULTS[0], provider: 'kakao' });
+  });
+
   it('받는 중에는 받는 중임을 알린다', async () => {
     render(<Example status="loading" />);
 

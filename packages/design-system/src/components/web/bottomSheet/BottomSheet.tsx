@@ -1,5 +1,5 @@
 'use client';
-/* eslint-disable react-refresh/only-export-components -- Compound API 부품을 객체 하나로 묶어 export */
+/* oxlint-disable react/only-export-components -- Compound API 부품을 객체 하나로 묶어 export */
 
 import type { ComponentProps, ReactNode } from 'react';
 import { Drawer } from '@base-ui/react/drawer';

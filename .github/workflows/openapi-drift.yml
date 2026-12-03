@@ -88,7 +88,7 @@ jobs:
       - name: 타입 생성
         env:
           OPENAPI_SCHEMA_URL: ${{ secrets.OPENAPI_SCHEMA_URL }}
-        run: yarn gen:api-types
+        run: pnpm gen:api-types
 
       # 보고 형식은 Frontend CI 결과 댓글(ci.yml)과 같음: 제목 → 결과 한 줄 → 상세 → 기준 커밋·실행 로그
       - name: 드리프트 확인
@@ -132,7 +132,7 @@ jobs:
             echo ""
             echo "**결과: 변경 있음** — 커밋된 생성 타입이 스펙과 다릅니다 (추가 ${added}줄, 삭제 ${removed}줄)"
             echo ""
-            echo "다음 job(\`publish\`)이 갱신 PR(브랜치 \`${SYNC_BRANCH}\`)을 열거나 갱신합니다. 타입이 깨지는 곳은 그 PR의 CI에서 확인하세요. 자동 PR 토큰(environment \`openapi-sync\`의 \`OPENAPI_SYNC_PR_TOKEN\`)이 없으면 그 job이 실패로 알리니, 로컬에서 \`yarn gen:api-types\`로 갱신해 커밋하세요."
+            echo "다음 job(\`publish\`)이 갱신 PR(브랜치 \`${SYNC_BRANCH}\`)을 열거나 갱신합니다. 타입이 깨지는 곳은 그 PR의 CI에서 확인하세요. 자동 PR 토큰(environment \`openapi-sync\`의 \`OPENAPI_SYNC_PR_TOKEN\`)이 없으면 그 job이 실패로 알리니, 로컬에서 \`pnpm gen:api-types\`로 갱신해 커밋하세요."
             echo ""
             cat "$RUNNER_TEMP/openapi-drift-summary.md"
             echo ""
@@ -168,7 +168,7 @@ jobs:
     if: needs.drift.outputs.drift == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # 쓰기 토큰은 배포 브랜치를 develop으로 제한한 environment에 둠(다른 브랜치의 workflow가 읽지 못하게, docs/workflows/ci.md)
+    # 쓰기 토큰은 배포 브랜치를 develop으로 제한한 environment에 둠(다른 브랜치의 workflow가 읽지 못하게, docs/workflows/ci-security.md)
     environment: openapi-sync
     steps:
       # PR을 열 수 없으면(토큰 없음) 드리프트를 실패로 알림
@@ -277,7 +277,7 @@ jobs:
             echo ""
             echo "## 📝 작업 상세 내용"
             echo ""
-            echo "- \`OpenAPI Drift\` workflow가 매일 09:00(KST)에 \`yarn gen:api-types\`로 만든 결과입니다. 생성 파일만 바꿨습니다."
+            echo "- \`OpenAPI Drift\` workflow가 매일 09:00(KST)에 \`pnpm gen:api-types\`로 만든 결과입니다. 생성 파일만 바꿨습니다."
             echo "- 바뀐 계약 때문에 깨지는 코드는 이 브랜치에 직접 커밋해 고칩니다. 다음 실행은 그 커밋을 지우지 않고 새 생성 결과만 덧붙입니다."
             echo ""
             cat "$RUNNER_TEMP/openapi-drift-summary.md"

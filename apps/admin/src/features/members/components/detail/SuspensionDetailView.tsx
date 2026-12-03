@@ -7,7 +7,7 @@ import {
 import { useId, type ReactNode } from 'react';
 import defaultProfile from '@/assets/images/profile/default-profile.svg';
 import { formatDateTime } from '@/lib/format';
-import type { SuspensionDetailModel } from '../../lib/detailModel';
+import { WITHDRAWN_NAME, type SuspensionDetailModel } from '../../lib/detailModel';
 import { REPORT_REASON_LABEL, TARGET_LABEL } from '../../model';
 
 const Divider = () => (
@@ -23,17 +23,16 @@ const InfoRow = ({ label, children }: { label: string; children: ReactNode }) =>
 
 /** 「7건 | 조치 4건 기각 2건 중복 1건 자진 삭제 1회」, 0건·0회인 항목은 숨김(기능명세 9.2.4) */
 const ReportCountText = ({ model }: { model: SuspensionDetailModel }) => {
-  const count = (status: 'actioned' | 'dismissed') =>
-    model.reports.filter((report) => report.status === status).length;
+  const counts = model.reportCounts;
   const parts = [
-    { label: '조치', value: count('actioned'), unit: '건' },
-    { label: '기각', value: count('dismissed'), unit: '건' },
-    { label: '중복', value: model.duplicateCount, unit: '건' },
-    { label: '자진 삭제', value: model.selfDeletedCount, unit: '회' },
+    { label: '조치', value: counts.actioned, unit: '건' },
+    { label: '기각', value: counts.dismissed, unit: '건' },
+    { label: '중복', value: counts.duplicate, unit: '건' },
+    { label: '자진 삭제', value: counts.selfDeleted, unit: '회' },
   ].filter((part) => part.value > 0);
   return (
     <span className="gap-s3 flex flex-wrap items-center">
-      <span>{model.reports.length}건</span>
+      <span>{counts.total}건</span>
       {parts.length > 0 ? (
         <>
           <Divider />
@@ -59,7 +58,7 @@ export type SuspensionDetailViewProps = {
 /** 회원·번치 상세 내용(화면설계서 6-2·6-5·6-7): 기본 정보 · 신고 내역 요약 · 처리 이력 */
 export function SuspensionDetailView({ model, onShowReports }: SuspensionDetailViewProps) {
   const id = useId();
-  const latest = model.reports[0];
+  const latest = model.latestReport;
   const [statusFirst, statusSecond] = model.statusLines;
   return (
     <div className="gap-s13 flex flex-col">
@@ -117,7 +116,7 @@ export function SuspensionDetailView({ model, onShowReports }: SuspensionDetailV
             id={`${id}-reports`}
             className="typography-heading-2-semibold text-text-primary gap-s3 flex"
           >
-            {model.reportsTitle} <span>{model.reports.length}건</span>
+            {model.reportsTitle} <span>{model.reportCounts.total}건</span>
           </h3>
           <TextButton size="sm" rightIcon={<LineChevronRightSmallIcon />} onClick={onShowReports}>
             신고 목록 보기
@@ -135,7 +134,7 @@ export function SuspensionDetailView({ model, onShowReports }: SuspensionDetailV
                   {latest.reporterBunch}
                 </span>
                 <span className="typography-body-4-semi-bold text-text-tertiary">
-                  신고자: {latest.reporterNickname}
+                  신고자: {latest.reporterNickname ?? WITHDRAWN_NAME}
                 </span>
               </p>
               <p className="gap-s4 typography-body-3-regular flex min-w-0 items-center">
@@ -146,11 +145,6 @@ export function SuspensionDetailView({ model, onShowReports }: SuspensionDetailV
                   <Divider />
                 </span>
                 <span className="text-text-secondary truncate">{latest.content}</span>
-                {latest.contentDeleted ? (
-                  <ColorBadge variant="weak" color="gray" className="shrink-0">
-                    삭제됨
-                  </ColorBadge>
-                ) : null}
               </p>
             </div>
           </div>
