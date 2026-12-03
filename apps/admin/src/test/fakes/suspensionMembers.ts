@@ -20,8 +20,7 @@ import type {
   Suspension,
   SuspensionStatus,
 } from '@/api/types';
-import { paginate, wait } from '@/api/fake';
-import { suspensionEndDate } from '@/lib/date';
+import { paginate, suspensionEndDate, wait } from '@/test/fake';
 import { countReports, pageReports } from './receivedReports';
 import { FAKE_REASON_TEXT, filterAndSortSuspensions } from './suspensionList';
 

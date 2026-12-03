@@ -1,5 +1,3 @@
-// 정지 대상(회원·번치) API 응답(서버 값) → 화면 타입 변환. 요청은 api.ts, 스키마는 schemas.ts
-
 import type { z } from 'zod';
 import { newestFirst } from '@/lib/date';
 import { REPORT_REASON_LABEL, suspensionPeriodLabel } from '@/lib/reportLabels';
@@ -57,7 +55,7 @@ const toSuspension = (value: {
   };
 };
 
-/** 정지 중인지는 상태로 판단하고, 해제됐는데 해제 일시가 비어 오면 종료 일시(없으면 시작 일시)로 봄 */
+/** 해제 일시가 비어 오면 종료 일시(없으면 시작 일시)로 대체 */
 const releasedAtOf = (
   row: {
     startedAt: string;
@@ -94,7 +92,7 @@ export const toBunchRow = (row: z.infer<typeof suspendedBunchSchema>): BunchRow 
   releasedAt: releasedAtOf(row, row.status === 'SUSPENDED'),
 });
 
-/** 처리 결과 문구(기능명세 9.2.5·9.2.9: 숨김·삭제·이용 정지·정지 시 일괄 조치·작성자 삭제). 기각은 결과를 붙이지 않음 */
+/** 처리 결과 문구(기능명세 9.2.5·9.2.9). 기각은 결과 없음 */
 const actionLabel = (report: z.infer<typeof receivedReportSchema>): string | null => {
   const period = report.period ? ` ${suspensionPeriodLabel(periodFromServer(report.period))}` : '';
   switch (report.result) {
@@ -115,7 +113,7 @@ const actionLabel = (report: z.infer<typeof receivedReportSchema>): string | nul
   }
 };
 
-export const toReportItem = (report: z.infer<typeof receivedReportSchema>): ReportItem => {
+const toReportItem = (report: z.infer<typeof receivedReportSchema>): ReportItem => {
   const label = actionLabel(report);
   return {
     id: String(report.reportNo),
@@ -147,7 +145,7 @@ const RELEASE_LABEL: Record<
   EXPIRED: '기간 만료',
 };
 
-/** 처리 이력 한 줄(기능명세 9.2.11: 「이용 정지 30일 | 사유」, 「이용 정지 해제 | 관리자 해제·기간 만료」). 번치는 「번치 이용 정지 …」 */
+/** 처리 이력 한 줄(기능명세 9.2.11) */
 const historyItem = (
   event: z.infer<typeof suspensionEventSchema>,
   subject: 'member' | 'bunch',
@@ -172,12 +170,11 @@ const historyItem = (
   return { at: event.processedAt, ...labels[event.type] };
 };
 
-/** 마지막 정지 하나를 지금 정지(해제 전)와 지난 정지(해제됨)로 나눔 */
 const splitSuspension = (
   last: z.infer<typeof lastSuspensionSchema>,
   suspended: boolean,
 ): { suspension: Suspension | null; lastSuspension: PastSuspension | null } => {
-  // 정지 중인지는 계정·번치 상태로 판단(탈퇴·정상인데 해제 일시가 비어 있어도 해제 버튼을 띄우지 않게). 해제 일시가 없으면 종료 일시로 봄
+  // 정지 여부는 해제 일시가 아니라 계정·번치 상태로 판단(탈퇴·정상에 해제 버튼 노출 방지)
   if (suspended) return { suspension: toSuspension(last), lastSuspension: null };
   return {
     suspension: null,

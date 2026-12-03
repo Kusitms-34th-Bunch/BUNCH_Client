@@ -1,9 +1,8 @@
-// 번치 스팟 화면 타입. 서버 응답 모양은 schemas.ts의 zod 스키마가 정하고(생성 타입과 satisfies), mappers.ts가 이 타입으로 바꿈
+// 번치 스팟 화면 타입. 서버 응답은 schemas.ts가 검증하고 mappers.ts가 이 타입으로 변환
 
 /** 노출 상태(기능명세 9.4.2): 노출 중·노출 예정·임시 저장·종료 */
 export const SPOT_STATUSES = ['active', 'scheduled', 'draft', 'ended'] as const;
 export type SpotStatus = (typeof SPOT_STATUSES)[number];
-/** 목록 탭: 전체 + 노출 상태 */
 export type SpotTab = 'all' | SpotStatus;
 /** 조회 조건(기능명세 9.4.3 로직 1): 전체(장소명·위치 안내 중 하나라도) / 장소명 / 위치 안내 */
 export type SpotSearchField = 'all' | 'name' | 'location';
@@ -11,11 +10,8 @@ export type SpotSearchField = 'all' | 'name' | 'location';
 /** 목록 한 줄(기능명세 9.4.4). 임시 저장처럼 값이 없는 칸은 null */
 export type SpotRow = {
   id: string;
-  /** 장소명 */
   name: string;
-  /** 한 줄 소개 */
   intro: string;
-  /** 위치 안내 */
   locationGuide: string;
   /** 대표 사진 썸네일 주소(없으면 회색 자리) */
   thumbnailUrl: string | null;
@@ -49,7 +45,6 @@ export type SpotsResult = {
 
 /** 성과 지표(기능명세 9.4.13 상세 동작 3). 노출 예정·임시 저장이면 받지 않음. 서버는 1시간마다 집계 */
 export type SpotMetrics = {
-  /** 노출 수 */
   impressions: number;
   /** 콕한 번치 수 */
   picks: number;
@@ -60,11 +55,10 @@ export type SpotMetrics = {
 };
 
 /** 변경 이력 한 줄(기능명세 9.4.13 상세 동작 5) */
-export type SpotHistoryItem = {
+type SpotHistoryItem = {
   at: string;
   /** 변경 유형(예: 수정) */
   type: string;
-  /** 변경 내용 */
   detail: string;
 };
 
@@ -82,15 +76,14 @@ export type SpotDetail = SpotRow & {
   tags: string[];
   /** 고른 장소(상세 등록 정보의 주소). 임시 저장이면 고르지 않았을 수 있음 */
   place: SpotPlace | null;
-  /** 연결 링크(선택) */
   linkUrl: string | null;
   metrics: SpotMetrics | null;
   history: SpotHistoryItem[];
 };
 
 /**
- * 등록·임시 저장·수정 요청 값(기능명세 9.4.6~9.4.9). 임시 저장은 빈 값이 있어도 보냄
- * 사진은 따로 올리지 않고 저장 요청(multipart)에 같이 보냄. 수정은 폼 전체를 보냄(보내지 않은 값은 서버가 비움)
+ * 등록·임시 저장·수정 요청 값(기능명세 9.4.6~9.4.9). 사진은 저장 요청(multipart)에 같이 보냄
+ * 수정은 폼 전체를 보냄(보내지 않은 값은 서버가 비움)
  */
 export type SpotInput = {
   /** 새로 고른 사진(바꾸지 않았으면 null, 기존 사진 유지) */

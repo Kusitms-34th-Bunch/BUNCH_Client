@@ -10,9 +10,9 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FAKE_DELAY_MS } from '@/api/fake';
 import { spotsKeys } from '@/api/spots/keys';
 import { createQueryClient } from '@/providers/queryClient';
+import { FAKE_DELAY_MS } from '@/test/fake';
 import {
   getSpotDetail,
   getSpots,

@@ -1,4 +1,4 @@
-// 신고 화면 타입과 업무 오류. 서버 응답 모양은 schemas.ts의 zod 스키마가 정하고(생성 타입과 satisfies), mappers.ts가 이 타입으로 바꿈
+// 신고 화면 타입과 업무 오류. 서버 응답은 schemas.ts가 검증하고 mappers.ts가 이 타입으로 변환
 import type {
   ReportStatus,
   ReportReason,
@@ -66,7 +66,6 @@ export type ReportEntry = {
 export type SuspensionState = {
   /** 지금 정지 중이면 종료 일시(영구는 null) */
   suspended: { endAt: string | null } | null;
-  /** 지금까지 이용 정지된 횟수 */
   suspensionCount: number;
 };
 
@@ -127,7 +126,6 @@ export type BundleReportDetail = DetailBase & {
   accumulation: Accumulation | null;
 };
 
-/** 스레드의 댓글·답글 한 개 */
 export type ThreadPost = {
   /** 탈퇴했으면 null */
   authorNickname: string | null;
@@ -146,7 +144,6 @@ export type CommentReportDetail = DetailBase & {
   origin: { bunchName: string; bundleTitle: string; publishedAt: string };
   /** 답글 신고면 부모 댓글 */
   parent: ThreadPost | null;
-  /** 신고된 댓글·답글 */
   reported: ThreadPost & { deleted: boolean };
   /** 신고되지 않은 답글 수 */
   otherReplies: number;
@@ -182,8 +179,8 @@ export type ProcessReportInput =
   | { action: Exclude<ReportAction, 'suspend'>; memo: string };
 
 /**
- * 보는 사이 작성자가 지우거나 탈퇴해 자동 조치된 경우(처리하지 않음, 기능명세 9.3.3 예외)
- * 서버는 409 `ADMIN_002` 하나만 주므로, api.ts가 상세를 다시 받아 처리 이력의 자동 처리로 사유를 찾아 이 오류로 바꿈
+ * 보는 사이 작성자가 지우거나 탈퇴해 자동 조치된 경우(기능명세 9.3.3 예외)
+ * 서버는 409 `ADMIN_002`만 주므로 api.ts가 상세를 다시 받아 처리 이력에서 사유를 찾아 변환
  */
 export class AutoClosedError extends Error {
   readonly reason: AutoClose;

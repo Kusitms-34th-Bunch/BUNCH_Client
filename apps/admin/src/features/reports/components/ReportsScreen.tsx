@@ -2,12 +2,14 @@ import { PageHeader } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ReportRow } from '@/api/reports/types';
 import { reportsQueryOptions, useReportSearchCheck } from '@/api/reports/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { useFittingRowCount } from '@/hooks/useFittingRowCount';
+import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
+import { useSearchEntry } from '@/hooks/useSearchEntry';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_REASON_LABEL, REPORT_STATUS_LABEL, TARGET_LABEL } from '@/lib/reportLabels';
 import {
@@ -104,19 +106,15 @@ export function ReportsScreen() {
   const checkSearch = useReportSearchCheck();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // 회원・번치 관리 신고 내역 카드에서 오면 그 신고 상세를 열고, 주소에서는 지움(열린 Drawer는 URL에 쓰지 않음)
-  const [handledEntry, setHandledEntry] = useState<string | undefined>(undefined);
-  // 주소에서 지워지면 다음 진입(같은 ID여도)을 다시 받음
-  if (!search.report && handledEntry !== undefined) setHandledEntry(undefined);
-  if (search.report && search.report !== handledEntry) {
-    setHandledEntry(search.report);
-    setSelectedId(search.report);
-    setDrawerOpen(true);
-  }
-  useEffect(() => {
-    if (!search.report) return;
-    void navigate({ search: (prev) => ({ ...prev, report: undefined }), replace: true });
-  }, [navigate, search.report]);
+  // 회원・번치 관리 신고 내역 카드에서 오면 그 신고 상세를 엶
+  useSearchEntry(
+    search.report,
+    (id) => {
+      setSelectedId(id);
+      setDrawerOpen(true);
+    },
+    () => void navigate({ search: (prev) => ({ ...prev, report: undefined }), replace: true }),
+  );
   // 처리로 연 행이 지금 탭 목록에서 빠지면 상세를 닫은 뒤 초점을 건수 요약으로
   const summaryRef = useRef<HTMLParagraphElement>(null);
 
@@ -124,31 +122,18 @@ export function ReportsScreen() {
   const updateSearch = (patch: Partial<ReportsSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }) });
 
-  // 창 크기가 바뀌어 행 수가 달라지면 보던 첫 행이 든 페이지로 옮겨 보던 위치 유지
-  const previousRowsRef = useRef(fittedRows);
-  useEffect(() => {
-    const previous = previousRowsRef.current;
-    previousRowsRef.current = fittedRows;
-    if (previous === null || fittedRows === null || previous === fittedRows) return;
-    const page = Math.floor(((params.page - 1) * previous) / fittedRows) + 1;
-    if (page === params.page) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
-      replace: true,
-    });
-  }, [fittedRows, navigate, params.page]);
+  useKeepPageInRange({
+    rowsPerPage: fittedRows,
+    page: params.page,
+    pageCount: isPlaceholderData ? undefined : data?.pageCount,
+    replacePage: (page) =>
+      void navigate({
+        search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
+        replace: true,
+      }),
+  });
 
-  // 범위를 넘는 페이지는 마지막 페이지로(받는 중에 보이는 이전 조건 목록의 페이지 수로는 판단하지 않음)
-  const pageCount = isPlaceholderData ? undefined : data?.pageCount;
-  useEffect(() => {
-    if (pageCount === undefined || params.page <= pageCount) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: pageCount > 1 ? pageCount : undefined }),
-      replace: true,
-    });
-  }, [navigate, pageCount, params.page]);
-
-  // 0건 문구: 필터(대상 유형·신고 사유·처리 결과)가 걸려 있으면 필터 결과 없음, 아니면 탭별(기능명세 9.3.3 예외)
+  // 0건 문구(기능명세 9.3.3 예외)
   const filtered = params.target !== 'all' || params.reason !== 'all' || params.result !== 'all';
   const emptyText = filtered ? EMPTY_FILTER_TEXT : { title: EMPTY_TAB_TEXT[params.tab] };
 

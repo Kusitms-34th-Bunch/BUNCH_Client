@@ -8,9 +8,8 @@ type SpotRegisterScreenProps = {
 };
 
 /**
- * 번치 스팟 등록 화면의 주소 연결: 새 폼에서 처음 임시 저장하면 주소를 `?draft=ID`로 바꿔 새로고침해도 이어서 쓰고,
- * 다시 저장해도 임시 저장이 하나 더 생기지 않게 함(2026-12-02 사용자 결정)
- * 이 화면이 만든 ID로 주소만 바뀐 경우에는 폼을 다시 그리지 않고 입력 중인 값을 그대로 둠. 다른 주소로 옮기면 새로 시작
+ * 등록 화면의 주소 연결: 처음 임시 저장하면 주소를 `?draft=ID`로 바꿔 새로고침·재저장에도 같은 임시 저장 유지
+ * 이 화면이 만든 ID로 주소만 바뀌면 입력 중인 값 유지, 다른 주소로 옮기면 새로 시작
  */
 export function SpotRegisterScreen({ draft }: SpotRegisterScreenProps) {
   const navigate = useNavigate();

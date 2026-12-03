@@ -1,5 +1,4 @@
-// 번치 스팟 요청 함수(React·TanStack Query와 무관). 서버 응답을 zod로 검사하고 화면 타입으로 바꿈
-// 기능명세 9.4, API 명세 「어드민 번치 스팟」, 백엔드 확인 대기 항목은 spots.spec.md 「API 계약」
+// 번치 스팟 요청 함수(기능명세 9.4). 백엔드 확인 대기 항목은 spots.spec.md 「API 계약」
 
 import type { operations } from '@app/api-core/generated';
 import { shrinkPhoto } from '@/lib/photo';
@@ -80,8 +79,8 @@ export async function stopSpot(id: string): Promise<void> {
 }
 
 /**
- * 저장 요청 본문(multipart: spot JSON 파트 + photo 파트). 사진은 새로 골랐을 때만 보냄(수정에서 빼면 기존 사진 유지)
- * 큰 사진은 배포 요청 한도 때문에 브라우저에서 줄여 보냄(`shrinkPhoto`)
+ * 사진은 새로 골랐을 때만 보냄(빼면 기존 사진 유지)
+ * 배포 요청 본문 한도 때문에 큰 사진은 브라우저에서 축소
  */
 const spotFormData = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', removePhoto: boolean) => {
   const body = new FormData();
@@ -96,9 +95,8 @@ const spotFormData = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', remove
 };
 
 /**
- * 새로 저장(`POST /api/v1/admin/spots`) 또는 임시 저장 이어 쓰기(`PUT /api/v1/admin/spots/{spotId}`)
- * 이어 쓸 때 사진을 지웠으면 removePhoto. 400 COMMON_001(값 오류)·503 PHOTO_007(사진 저장 실패)은 공통 오류
- * 응답은 스팟 ID만 씀(명세와 Swagger의 저장 응답 필드가 달라, 상세는 다시 받음). 저장된 스팟 ID를 돌려줌
+ * 400 COMMON_001·503 PHOTO_007은 공통 오류
+ * 명세와 Swagger의 저장 응답 필드가 달라 스팟 ID만 사용(상세는 재조회)
  */
 const saveSpot = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', spotId: string | null) => {
   const body = await spotFormData(input, mode, spotId !== null && !input.hasPhoto);
@@ -121,7 +119,7 @@ export async function registerSpot(input: SpotInput, draftId: string | null): Pr
   return saveSpot(input, 'REGISTER', draftId);
 }
 
-/** 등록한 스팟 수정(`PUT …/spots/{spotId}` mode REGISTER, 9.4.13 상세 동작 3). 노출 중 시작일 변경·중지한 스팟 재노출은 서버가 막음 */
+/** 등록한 스팟 수정(9.4.13 상세 동작 3). 노출 중 시작일 변경·중지한 스팟 재노출은 서버가 차단 */
 export async function updateSpot(id: string, input: SpotInput): Promise<string> {
   return saveSpot(input, 'REGISTER', id);
 }

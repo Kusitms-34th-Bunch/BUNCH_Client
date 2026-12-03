@@ -1,5 +1,4 @@
-// 번치 스팟 API 응답 스키마. 서버 모양 그대로 zod로 검사하고 생성 타입과 satisfies로 묶음(data-layer.md). 화면 값 변환은 mappers.ts
-// 성과(performance)·목록 콕·숨김 번치 수는 API 명세에만 있고 Swagger에 아직 없음(백엔드 작업 중) → nullish로 받음
+// 성과·목록 콕·숨김 번치 수는 API 명세에만 있고 Swagger에 아직 없어 nullish 처리
 
 import type { components } from '@app/api-core/generated';
 import { type ApiContract } from '@app/api-core';
@@ -7,7 +6,6 @@ import { z } from 'zod';
 
 type Schemas = components['schemas'];
 
-/** 노출 상태(임시 저장·노출 예정·노출 중·종료) */
 export const serverSpotStatus = z.enum(['DRAFT', 'SCHEDULED', 'LIVE', 'ENDED']);
 
 const tabCountsSchema = z.object({
@@ -80,8 +78,7 @@ export const spotDetailSchema = z.object({
   performance: performanceSchema.nullish(),
 }) satisfies z.ZodType<ApiContract<Schemas['AdminSpotResponse']>>;
 
-// 저장(임시 저장·등록·수정) 응답은 ID만 검사. 명세 표에는 changes·performance가 없고 Swagger는 changes가 필수라
-// 둘 중 어느 모양으로 와도 저장 성공을 실패로 보지 않게 함(상세는 저장 뒤 다시 받음)
+// 명세와 Swagger의 저장 응답 모양이 달라 ID만 검사(상세는 저장 뒤 재조회)
 export const savedSpotSchema = z.object({ id: z.number() });
 
 // 계약 미연결: 노출 중지 응답은 data가 없음(ApiResponseUnit). 본문은 쓰지 않고 성공 envelope인지만 봄

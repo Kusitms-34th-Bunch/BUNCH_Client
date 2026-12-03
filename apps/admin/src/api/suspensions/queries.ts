@@ -23,7 +23,7 @@ import { TEMPORARY_ERROR } from '@/lib/messages';
 import { reportsKeys } from '../reports/keys';
 import { suspensionKeys } from './keys';
 
-// 검색 확인으로 받은 목록을 바로 다시 받지 않게 잠깐 새것으로 봄(해제 뒤에는 invalidate가 바로 다시 받음)
+// 검색 확인으로 받은 목록의 즉시 재조회 방지
 const LIST_STALE_MS = 5_000;
 
 export const suspensionCountsQueryOptions = (status: SuspensionStatus) =>
@@ -67,10 +67,7 @@ export const bunchDetailQueryOptions = (id: string | null) =>
     queryFn: id === null ? skipToken : ({ signal }) => getBunchDetail(id, signal),
   });
 
-/**
- * 받은 신고 내역(기능명세 9.2.5·9.2.9). 서버가 처리 상태·신고 사유로 거르고 커서로 50건씩 줌(끝까지 내리면 이어 받음)
- * 상세에서 「신고 목록 보기」로 신고 내역 화면이 열릴 때(마운트) 받음
- */
+/** 받은 신고 내역(기능명세 9.2.5·9.2.9). 서버 필터링, 커서로 50건씩 */
 export const receivedReportsQueryOptions = (
   subject: 'members' | 'bunches',
   id: string,
@@ -88,7 +85,7 @@ export const receivedReportsQueryOptions = (
         : getBunchReports(id, filter, pageParam, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
-    // 필터를 바꾸는 동안 이전 목록을 두고 높이 유지
+    // 필터를 바꾸는 동안 이전 목록 유지(화면이 isPlaceholderData로 이어 받기를 멈춤)
     placeholderData: keepPreviousData,
   });
 
@@ -104,9 +101,8 @@ export const useSuspensionSearchCheck = () => {
 };
 
 /**
- * 정지 해제 뒤 다시 받을 범위: 그 대상(회원 또는 번치)의 목록·상세 전체, 탭 건수,
- * 신고 상세(작성자·번치 「정지 중」 표시와 이용 정지 카드). 해제는 신고 상태를 바꾸지 않아 신고 목록·건수는 그대로
- * 실패해도 다시 받음(이미 해제됐거나 기간이 끝나 화면이 낡았을 수 있음, data-layer 「완료 시 성공·실패 무관 갱신」)
+ * 신고 상세의 「정지 중」 표시도 바뀌어 함께 무효화. 신고 상태는 그대로라 신고 목록은 제외
+ * 이미 해제·만료로 화면이 낡았을 수 있어 실패해도 재조회
  */
 const useInvalidateAfterUnsuspend = (scope: readonly unknown[]) => {
   const queryClient = useQueryClient();

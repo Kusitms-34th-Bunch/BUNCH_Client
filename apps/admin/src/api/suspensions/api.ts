@@ -1,5 +1,4 @@
-// 정지 대상(회원·번치) 요청 함수(React·TanStack Query와 무관). 서버 응답을 zod로 검사하고 화면 타입으로 바꿈
-// 기능명세 9.2, API 명세 「어드민 정지 회원·번치」, 백엔드 확인 대기 항목은 members.spec.md 「API 계약」
+// 정지 대상(회원·번치) 요청 함수(기능명세 9.2). 백엔드 확인 대기 항목은 members.spec.md 「API 계약」
 
 import type {
   ReceivedReportsFilter,
@@ -90,8 +89,8 @@ export async function getBunches(
 }
 
 /**
- * 「회원」·「번치」 탭 건수(9.2.1). 목록 응답의 tabCounts(선택한 상태 기준, 검색어 미반영)를 1행만 받아 씀
- * 목록과 따로 받아 검색어·정렬·페이지가 바뀔 때 다시 받지 않음
+ * 「회원」·「번치」 탭 건수(9.2.1). 목록 응답의 tabCounts(검색어 미반영)를 1행만 받아 사용
+ * 목록과 분리해 검색어·정렬·페이지 변경 때 재조회 방지
  */
 export async function getSuspensionCounts(
   status: SuspensionStatus,

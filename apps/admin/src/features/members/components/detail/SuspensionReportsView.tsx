@@ -2,11 +2,12 @@ import { ColorBadge } from '@app/design-system';
 import { Dropdown } from '@app/design-system/admin';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { ReportReason, ReportStatus } from '@/api/types';
 import { receivedReportsQueryOptions } from '@/api/suspensions/queries';
 import { formatDateTime, formatDateTimeParts } from '@/lib/format';
 import { TEMPORARY_ERROR } from '@/lib/messages';
+import { useLoadMoreOnScroll } from '../../hooks/useLoadMoreOnScroll';
 import { WITHDRAWN_NAME, type SuspensionDetailModel } from '../../lib/detailModel';
 import {
   REPORT_REASON_LABEL,
@@ -102,23 +103,12 @@ export function SuspensionReportsView({
     filteredCount,
   });
 
-  // 목록 끝 표시가 보이기 조금 전에 다음 묶음. 필터를 바꾸는 중(이전 목록을 보여 주는 동안)·다음 묶음 실패 뒤에는 멈춤(같은 요청 반복 방지)
-  const autoLoad = hasNextPage && !isPlaceholderData && !isFetchNextPageError;
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const end = endRef.current;
-    if (!end || !autoLoad) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) {
-          void fetchNextPage();
-        }
-      },
-      { rootMargin: '0px 0px 200px 0px' },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [autoLoad, isFetchingNextPage, fetchNextPage]);
+  // 필터를 바꾸는 중(이전 목록을 보여 주는 동안)·다음 묶음 실패 뒤에는 멈춤(같은 요청 반복 방지)
+  const endRef = useLoadMoreOnScroll({
+    enabled: hasNextPage && !isPlaceholderData && !isFetchNextPageError,
+    loading: isFetchingNextPage,
+    loadMore: () => void fetchNextPage(),
+  });
   const statusItems = [
     { value: 'all', label: `전체(${allCount})` },
     ...REPORT_STATUSES.map((item) => ({
@@ -217,9 +207,8 @@ export function SuspensionReportsView({
             </li>
           ))}
         </ul>
-        {/* 다음 묶음을 받을 때 쓰는 목록 끝 표시 */}
         {hasNextPage ? <div ref={endRef} aria-hidden="true" className="h-px" /> : null}
-        {/* 다음 묶음을 받지 못하면 자동으로 다시 받지 않고 알림(필터를 바꾸거나 다시 열면 처음부터). 다시 시도 버튼은 기획 문구가 없어 두지 않음 */}
+        {/* 다음 묶음 실패 시 자동 재요청 없이 알림(필터를 바꾸거나 다시 열면 처음부터). 다시 시도 버튼은 기획 문구가 없어 미배치 */}
         {isFetchNextPageError ? (
           // 화면 읽기에는 위 상태 영역이 알려 여기서는 숨김(두 번 읽히지 않게)
           <p aria-hidden="true" className="typography-body-3-regular text-text-quaternary">

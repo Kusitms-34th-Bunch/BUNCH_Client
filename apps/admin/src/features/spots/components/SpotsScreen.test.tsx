@@ -9,8 +9,8 @@ import {
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FAKE_DELAY_MS } from '@/api/fake';
 import { createQueryClient } from '@/providers/queryClient';
+import { FAKE_DELAY_MS } from '@/test/fake';
 import { resetFakeSpots } from '@/test/fakes/spots';
 import { validateSpotFormSearch, validateSpotsSearch } from '../search';
 import { SpotsScreen } from './SpotsScreen';

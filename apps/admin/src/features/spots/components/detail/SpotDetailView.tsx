@@ -138,7 +138,7 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
             <InfoRow
               label="연결 링크"
               value={
-                // 관리자가 링크를 바로 확인하게 새 탭으로(평소 모양은 Figma 글자 그대로, 2026-12-02 사용자 결정)
+                // 관리자가 링크를 바로 확인하게 새 탭으로(평소 모양은 Figma 글자 그대로)
                 <a
                   href={spot.linkUrl}
                   target="_blank"

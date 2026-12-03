@@ -13,7 +13,7 @@ import {
 } from '../model';
 
 /** 「빵순이들 (관리자)」처럼 이름 뒤에 흐린 글씨가 붙는 한 덩어리 */
-export type InfoChip = { text: string; note?: string | undefined };
+type InfoChip = { text: string; note?: string | undefined };
 
 /** 회원·번치 상세가 함께 쓰는 표시용 모델(화면설계서 6-2·6-5·6-7) */
 export type SuspensionDetailModel = {
@@ -124,8 +124,8 @@ export const memberDetailModel = (member: MemberDetail): SuspensionDetailModel =
   };
 };
 
-/** 그사이 삭제된 번치는 이름 대신 「삭제된 번치」 + 번치 ID(2026-12-03 사용자 결정, 회원의 「탈퇴한 회원」과 같은 방식) */
-export const DELETED_BUNCH_NAME = '삭제된 번치';
+/** 그사이 삭제된 번치는 이름 대신 「삭제된 번치」 + 번치 ID(회원의 「탈퇴한 회원」과 같은 방식) */
+const DELETED_BUNCH_NAME = '삭제된 번치';
 export const bunchName = (bunch: { id: string; name: string | null; deleted: boolean }) =>
   bunch.deleted || bunch.name === null ? `${DELETED_BUNCH_NAME} ${bunch.id}` : bunch.name;
 

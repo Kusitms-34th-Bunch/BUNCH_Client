@@ -1,5 +1,3 @@
-// 신고 API 응답(서버 값) → 화면 타입 변환. 요청은 api.ts, 스키마는 schemas.ts
-
 import type { z } from 'zod';
 import { ApiError, INVALID_RESPONSE_CODE } from '@app/api-core';
 import { newestFirst } from '@/lib/date';
@@ -33,9 +31,9 @@ import {
 } from '../serverValues';
 
 export type ServerDetail = z.infer<typeof reportDetailSchema>;
-export type ServerSuspension = z.infer<typeof serverSuspension>;
+type ServerSuspension = z.infer<typeof serverSuspension>;
 
-/** 목록 미리보기 문장(기능명세 9.3.3 로직 3): 번들 「「제목」 사진 N장」, 댓글·답글 「"내용"」, 번치 한 줄 소개(없으면 「-」) */
+/** 목록 미리보기 문장(기능명세 9.3.3 로직 3) */
 const previewText = (row: z.infer<typeof reportSummarySchema>) => {
   const { preview } = row;
   if (row.type === 'BUNDLE')
@@ -48,7 +46,6 @@ export const toRow = (row: z.infer<typeof reportSummarySchema>): ReportRow => ({
   id: String(row.reportNo),
   target: targetFromServer(row.type),
   preview: previewText(row),
-  // 번들·번치는 작성자가 없음. 탈퇴한 작성자는 닉네임 없이(화면이 「탈퇴한 회원」)
   author:
     row.type === 'BUNDLE' || row.type === 'BUNCH'
       ? null
@@ -77,7 +74,7 @@ const toSuspension = (
   suspensionCount: suspensionCount ?? 0,
 });
 
-/** 처리 이력 한 줄(기능명세 9.3.4 처리 이력: 「{조치} | {처리 사유}」, 자동 처리는 「작성자 삭제 | 자동 처리」) */
+/** 처리 이력 한 줄(기능명세 9.3.4 처리 이력) */
 const historyLabel = (
   entry: z.infer<typeof moderationEntrySchema>,
   target: ServerDetail['type'],
@@ -102,10 +99,7 @@ const historyLabel = (
   return labels[entry.action];
 };
 
-/**
- * 처리 이력의 자동 처리에서 사유를 찾음
- * 번치 신고의 AUTHOR_DELETED는 번치가 삭제된 경우에만 생겨 「번치 삭제」로 봄(2026-12-03 백엔드 답변, 9.3.3 예외)
- */
+/** 번치 신고의 AUTHOR_DELETED는 번치 삭제 때만 생겨 「번치 삭제」로 판단(백엔드 계약, 9.3.3 예외) */
 export const autoCloseOf = (detail: Pick<ServerDetail, 'type' | 'actions'>): AutoClose | null => {
   if (detail.actions.some((entry) => entry.action === 'AUTHOR_WITHDRAWN'))
     return 'author_withdrawn';
@@ -114,8 +108,8 @@ export const autoCloseOf = (detail: Pick<ServerDetail, 'type' | 'actions'>): Aut
 };
 
 /**
- * 「조치」의 처리 결과. 숨김 해제 버튼은 지금 숨겨져 있는지로 판단(9.3.5 로직 3)
- * 숨김을 해제하면 결과 없음(처리 결과 필터 「숨김」에서 빠짐, 9.3.2 로직 3). 번치 신고는 숨김 처리가 없어(9.3.12) hidden을 보지 않음
+ * 숨김 여부는 이력이 아니라 지금 상태로 판단(9.3.5 로직 3). 숨김 해제하면 결과 없음(9.3.2 로직 3)
+ * 번치 신고는 숨김 처리가 없음(9.3.12)
  */
 const resultOf = (
   detail: ServerDetail,
@@ -147,7 +141,7 @@ const toAccumulation = (
     // 서버 값이 아직 없음(백엔드 요청). 0이면 화면이 표시하지 않음
     selfDeletedCount: 0,
     recent: accumulation.recent
-      // 누적 신고는 신고로 숨김·삭제된 콘텐츠만 셈(9.3.14·9.3.15). 그 밖의 조치는 최근 조치 목록에 그리지 않음
+      // 누적 신고는 숨김·삭제된 콘텐츠만 집계(9.3.14·9.3.15)
       .filter((entry) => entry.action === 'HIDE' || entry.action === 'DELETE')
       .map((entry) => ({
         at: entry.processedAt,
@@ -170,7 +164,7 @@ const toThreadPost = (comment: z.infer<typeof commentSchema>): ThreadPost => ({
   content: comment.content ?? '',
 });
 
-// 유형에 맞는 대상 정보(bundle·comment·bunch)가 없는 응답은 다른 계약 위반과 같은 오류로(INVALID_RESPONSE)
+// 유형에 맞는 대상 정보가 없는 응답도 계약 위반(INVALID_RESPONSE)으로 처리
 const contractError = (context: string, data: unknown) =>
   new ApiError({
     message: '응답 형식이 올바르지 않습니다.',
@@ -179,7 +173,6 @@ const contractError = (context: string, data: unknown) =>
     data: { context: `adminReportDetail.${context}`, response: data },
   });
 
-/** 서버 상세 + 신고 내역 + 일괄 처리 건수 → 화면 상세 */
 export const toDetail = (
   detail: ServerDetail,
   reports: ReportEntry[],
@@ -226,7 +219,6 @@ export const toDetail = (
     const comment = detail.comment;
     const reported = comment?.comments.find((item) => item.reported);
     if (!comment || !reported) throw contractError('comment', detail);
-    // 답글 신고면 앞의 댓글이 부모
     const parent =
       reported.type === 'REPLY'
         ? comment.comments.find((item) => !item.reported && item.type === 'COMMENT')

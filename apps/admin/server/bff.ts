@@ -1,6 +1,5 @@
-// 어드민 BFF(Web 표준 Request → Response). Vercel 함수(`api/[...path].ts`)와 로컬 Vite 개발 서버(`server/vitePlugin.ts`)가 같은 코드를 씀
-// 백엔드는 어드민 토큰을 응답 본문(Bearer)으로 주고 브라우저 허용(CORS)을 열지 않아, 토큰을 httpOnly 쿠키에 담고 요청을 대신 보냄
-// 결정: docs/decisions/records/039-admin-bff-on-vercel.md
+// 어드민 BFF. 백엔드가 토큰을 본문으로 주고 CORS를 열지 않아 httpOnly 쿠키로 보관하고 요청을 대신 보냄
+// Vercel 함수와 Vite 개발 서버가 공유(결정 039-admin-bff-on-vercel)
 import { PlaceSearchFailedError, searchKakaoPlaces } from './placeSearch';
 
 /** 어드민 토큰 쿠키 이름(web의 `accessToken`과 겹치지 않게) */
@@ -75,14 +74,10 @@ const isCrossSiteMutation = (request: Request) => {
   return origin === null || origin !== new URL(request.url).origin;
 };
 
-// 어드민 API 경로 조각은 영문·숫자·`_`·`-`만(리소스 이름과 ID). `%`·`;`·`.`을 통째로 막아
-// 인코딩(`%61uth`)·경로 파라미터(`auth;x`)·`..`로 아래 검사를 비껴가지 못하게 함
+// `%`·`;`·`.`을 막아 인코딩(`%61uth`)·경로 파라미터(`auth;x`)·`..`로 아래 검사를 우회하는 것 방지
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
 
-/**
- * 브라우저 경로 → 백엔드 경로. 어드민 API(`/api/v1/admin/…`)만 허용하고 허용 문자 밖의 조각은 막음(열린 프록시·경로 조작 방지)
- * 인증 경로는 쿠키를 다뤄야 해서 `/api/auth/*`만 씀
- */
+/** 어드민 API(`/api/v1/admin/…`)만 허용(열린 프록시·경로 조작 방지) */
 export const toBackendPath = (pathname: string): string | undefined => {
   if (!pathname.startsWith(BACKEND_ADMIN_PREFIX)) return undefined;
   const segments = pathname.slice(BACKEND_ADMIN_PREFIX.length).split('/');
@@ -186,7 +181,7 @@ const logout = async (request: Request, env: BffEnv) => {
       method: 'POST',
       headers,
     });
-    // 결과는 쓰지 않지만 본문을 취소해 백엔드 연결을 바로 놓아 줌(헤더를 받은 뒤엔 타이머가 끊지 못함). 취소가 실패해도 쿠키는 지움
+    // 헤더 수신 뒤엔 타이머가 끊지 못해 본문을 취소해 연결 반환. 취소 실패와 무관하게 쿠키 삭제
     await upstream.body?.cancel().catch(() => undefined);
   }
   return Response.json(
@@ -231,7 +226,7 @@ const placeSearch = async (request: Request, env: BffEnv) => {
     method: 'GET',
     headers: new Headers({ authorization: `Bearer ${token}`, accept: 'application/json' }),
   });
-  // 결과 본문은 쓰지 않음(연결을 바로 놓아 줌). 401·실패는 백엔드 응답을 그대로 넘겨 화면이 같은 규칙으로 처리
+  // 401·실패는 백엔드 응답을 그대로 넘겨 화면이 같은 규칙으로 처리
   if (!me.ok) return relay(request, me);
   await me.body?.cancel().catch(() => undefined);
   try {
@@ -243,7 +238,6 @@ const placeSearch = async (request: Request, env: BffEnv) => {
   }
 };
 
-/** BFF 진입점. `/api/` 아래 요청만 받음 */
 export const handleBffRequest = async (request: Request, env: BffEnv): Promise<Response> => {
   if (isCrossSiteMutation(request)) {
     return errorResponse(403, 'BFF_CROSS_SITE', '허용되지 않는 요청입니다.');

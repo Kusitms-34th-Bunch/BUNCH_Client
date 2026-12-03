@@ -17,7 +17,7 @@ import { SuspensionReportsView } from './SuspensionReportsView';
 
 type View = 'detail' | 'reports';
 
-// 패널 안 화면 바꾸기 모션(2026-12-01 사용자 결정): 250ms, 바텀시트와 같은 감속 곡선. 처음 열 때는 Drawer 자체 모션만
+// 패널 안 화면 전환 모션: 250ms, 바텀시트와 같은 감속 곡선. 처음 열 때는 Drawer 자체 모션만
 const VIEW_MOTION = {
   forward:
     'motion-safe:animate-[drawer-view-forward_250ms_cubic-bezier(0,0,0.35,1)] motion-reduce:animate-[drawer-view-fade_250ms_ease-out]',
@@ -52,7 +52,7 @@ export type SuspensionDrawerProps = {
 
 /**
  * 회원·번치 상세 Drawer(화면설계서 6-2·6-5·6-7): 상세 ↔ 신고 내역 전환, 정지 중이면 하단 해제 버튼과 확인창(6-3·6-6)
- * 해제에 성공하면 확인창과 Drawer를 닫음, 닫히면(모션이 끝나면) 화면을 처음으로 되돌림
+ * 해제 성공 시 확인창과 Drawer를 닫고, 닫힘 모션이 끝나면 첫 화면으로 되돌림
  */
 export function SuspensionDrawer({
   target,

@@ -80,7 +80,7 @@ function BundleTarget({ detail }: { detail: BundleReportDetail }) {
           ) : null}
         </p>
         <div className="gap-s4 flex items-center">
-          {/* 실제 사진은 신고 판단에 쓰여 화면 읽기에도 보임. 썸네일이 없는 자리(삭제된 번들은 사진을 보관하지 않음, 9.3.4 예외)는 회색 빈 칸이라 숨김 */}
+          {/* 실제 사진은 신고 판단용이라 화면 읽기에 노출, 썸네일 없는 빈 칸(삭제된 번들, 9.3.4 예외)은 숨김 */}
           <div className="flex gap-1">
             {Array.from({ length: Math.min(PHOTO_SLOTS, bundle.photoCount) }, (_, index) => {
               const src = bundle.thumbnailUrls[index];

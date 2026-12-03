@@ -1,5 +1,3 @@
-// 번치 스팟 API 응답(서버 값) → 화면 타입 변환과 저장 요청 값 만들기. 요청은 api.ts, 스키마는 schemas.ts
-
 import type { components } from '@app/api-core/generated';
 import type { z } from 'zod';
 import { newestFirst } from '@/lib/date';
@@ -18,12 +16,12 @@ const KST = '+09:00';
 const startOf = (date: string | null | undefined) => (date ? `${date}T00:00:00${KST}` : null);
 const endOf = (date: string | null | undefined) => (date ? `${date}T23:59:00${KST}` : null);
 
-// 노출된 적이 있는 상태(노출 중·종료)만 성과가 있음. 노출 예정·임시 저장은 없음(서버도 null)
+// 노출 예정·임시 저장은 성과 없음(서버도 null)
 const hasPerformance = (status: SpotStatus) => status === 'active' || status === 'ended';
 
 export const toSpotRow = (item: z.infer<typeof spotListItemSchema>): SpotRow => {
   const status = STATUS[item.status];
-  // 노출 중·종료인데 비어 오면 상세 성과와 같게 0(API 명세 「첫 집계 전에는 수가 0」)
+  // 비어 오면 0(API 명세 「첫 집계 전에는 수가 0」)
   const count = (value: number | null | undefined) =>
     hasPerformance(status) ? (value ?? 0) : null;
   return {
@@ -43,10 +41,7 @@ export const toSpotRow = (item: z.infer<typeof spotListItemSchema>): SpotRow => 
 
 const ZERO_METRICS: SpotMetrics = { impressions: 0, picks: 0, clicks: 0, hides: 0 };
 
-/**
- * 성과. 노출 예정·임시 저장은 받지 않음(화면은 「노출이 시작되면 성과가 보여요.」)
- * 노출 중·종료인데 비어 오면 0으로 봄(API 명세 「첫 집계 전에는 수가 0」, 성과 필드가 Swagger에 아직 없는 동안도 같음)
- */
+// 비어 오면 0(API 명세 「첫 집계 전에는 수가 0」, Swagger에 성과 필드가 없는 동안도 동일)
 const toMetrics = (detail: z.infer<typeof spotDetailSchema>, status: SpotStatus) => {
   if (!hasPerformance(status)) return null;
   const performance = detail.performance;
@@ -85,7 +80,7 @@ export const toSpotDetail = (detail: z.infer<typeof spotDetailSchema>): SpotDeta
       : null,
     linkUrl: detail.externalLink ?? null,
     metrics,
-    // 최신순(신고·회원 처리 이력과 같게 화면에서 다시 정렬). 유형은 수정(EDIT) 하나
+    // 변경 유형은 수정(EDIT) 하나
     history: newestFirst(detail.changes, (change) => change.changedAt).map((change) => ({
       at: change.changedAt,
       type: '수정',
@@ -96,7 +91,7 @@ export const toSpotDetail = (detail: z.infer<typeof spotDetailSchema>): SpotDeta
 
 const emptyToNull = (value: string) => (value === '' ? null : value);
 
-/** 저장 요청의 spot 파트(API 명세 「임시 저장·등록」·「수정」). 빈 값은 null, 수정은 폼 전체를 보냄 */
+/** 저장 요청의 spot 파트. 빈 값은 null, 수정은 폼 전체를 보냄 */
 export const toSpotRequest = (input: SpotInput, mode: 'DRAFT' | 'REGISTER', removePhoto: boolean) =>
   ({
     mode,

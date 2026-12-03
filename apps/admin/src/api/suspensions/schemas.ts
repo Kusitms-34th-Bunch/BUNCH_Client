@@ -1,5 +1,3 @@
-// 정지 대상(회원·번치) API 응답 스키마. 서버 모양 그대로 zod로 검사하고 생성 타입과 satisfies로 묶음(data-layer.md). 화면 값 변환은 mappers.ts
-
 import type { components } from '@app/api-core/generated';
 import { type ApiContract } from '@app/api-core';
 import { z } from 'zod';
@@ -13,10 +11,8 @@ import {
 
 type Schemas = components['schemas'];
 
-/** 계정·번치 상태(정지 중·정상·탈퇴) */
-export const serverAccountStatus = z.enum(['SUSPENDED', 'NORMAL', 'WITHDRAWN']);
-/** 해제 방식(관리자 해제·기간 만료) */
-export const serverReleaseType = z.enum(['ADMIN', 'EXPIRED']);
+const serverAccountStatus = z.enum(['SUSPENDED', 'NORMAL', 'WITHDRAWN']);
+const serverReleaseType = z.enum(['ADMIN', 'EXPIRED']);
 
 const tabCountsSchema = z.object({
   members: z.number(),

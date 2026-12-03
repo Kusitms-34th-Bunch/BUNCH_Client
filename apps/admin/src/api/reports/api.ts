@@ -1,5 +1,4 @@
-// 신고 요청 함수(React·TanStack Query와 무관). 서버 응답을 zod로 검사하고(생성 타입과 satisfies) 화면 타입으로 바꿈
-// 기능명세 9.3, API 명세 「어드민 신고」, 백엔드 확인 대기 항목은 reports.spec.md 「API 계약」
+// 신고 요청 함수(기능명세 9.3). 백엔드 확인 대기 항목은 reports.spec.md 「API 계약」
 
 import type { components } from '@app/api-core/generated';
 import { isAlreadyHandled } from '@/lib/apiErrors';
@@ -91,7 +90,7 @@ const fetchPendingRelatedCount = async (
     autoClosed === null &&
     (detail.status === 'RECEIVED' || detail.status === 'REVIEWING');
   if (!processable) return 0;
-  // 확인창 문장 하나에만 쓰는 값이라, 실패하면 상세 전체를 막지 않고 0건처럼 문장만 뺌(상세 조회는 상태를 바꾸는 요청이라 다시 열게 만들지 않음)
+  // 확인창 문장에만 쓰여 실패해도 0건 처리(상세 조회가 상태를 바꿔 재시도 유도 금지)
   try {
     const data = await requestData(
       `v1/admin/reports/${encodeURIComponent(String(detail.reportNo))}/suspension-preview`,
@@ -107,8 +106,8 @@ const fetchPendingRelatedCount = async (
 };
 
 /**
- * 신고 상세(`GET /api/v1/admin/reports/{reportNo}`, 9.3.4·9.3.8·9.3.11). 조회하면 서버가 그 대상의 「접수」를 「검토 중」으로 바꿈(9.3.1 로직 3)
- * 상세 응답에는 최근 신고 한 건만 있어 신고 내역(`/history`)과 일괄 처리 건수(`/suspension-preview`)를 함께 받음
+ * 신고 상세(9.3.4·9.3.8·9.3.11). 조회 시 서버가 「접수」를 「검토 중」으로 변경(9.3.1 로직 3)
+ * 상세 응답엔 최근 신고 한 건만 있어 `/history`·`/suspension-preview`를 함께 조회
  */
 export async function getReportDetail(id: string, signal?: AbortSignal): Promise<ReportDetail> {
   const detail = await fetchServerDetail(id, signal);
@@ -125,7 +124,6 @@ export async function getReportDetail(id: string, signal?: AbortSignal): Promise
   return toDetail(detail, reports, pendingRelatedCount);
 }
 
-// 「조치」 탭 처리 결과 필터(생성 타입 query `result`)
 const RESULT_TO_SERVER: Record<
   Exclude<ReportsParams['result'], 'all'>,
   'HIDDEN' | 'DELETED' | 'SUSPENDED' | 'AUTO'
@@ -144,8 +142,8 @@ const ACTION_TO_SERVER = {
 } as const;
 
 /**
- * 신고 처리(`POST /api/v1/admin/reports/{reportNo}/actions`, 9.3.5·9.3.9·9.3.12). 이용 정지는 SUSPEND + 기간(필수, 정지 대상은 서버가 정함, 2026-12-03 백엔드 확인)
- * 보는 사이 작성자가 지우거나 탈퇴해 409가 오면 상세를 다시 받아 사유를 찾아 `AutoClosedError`로 바꿈(9.3.3 예외). 사유가 없으면 원래 오류
+ * 신고 처리(9.3.5·9.3.9·9.3.12). 이용 정지는 기간 필수, 정지 대상은 서버가 결정
+ * 409면 상세를 재조회해 자동 조치 사유가 있으면 `AutoClosedError`로 변환(9.3.3 예외)
  */
 export async function processReport(id: string, input: ProcessReportInput): Promise<void> {
   const body: Schemas['AdminReportActionRequest'] = { action: ACTION_TO_SERVER[input.action] };

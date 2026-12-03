@@ -21,10 +21,7 @@ export type AccumulationSectionProps = {
   moreBunchId?: string | null | undefined;
 };
 
-/**
- * 번치·작성자 누적 신고(기능명세 9.3.15·9.3.16, Figma 5-1·5-3)
- * 보일지(기준 이상·정지 중 아님·작성자 삭제 아님)는 호출자가 정함
- */
+/** 번치·작성자 누적 신고(기능명세 9.3.15·9.3.16). 보일지(기준 이상·정지 중 아님·작성자 삭제 아님)는 호출자가 정함 */
 export function AccumulationSection({
   kind,
   accumulation,
@@ -93,7 +90,7 @@ export function AccumulationSection({
               ) : null}
             </li>
           ))}
-          {/* 「외 N건 더보기」는 번치 누적에만 있고(9.3.15, 작성자 누적 9.3.16에는 없음), 번치 ID가 와야 이동할 수 있어 그때까지 숨김 */}
+          {/* 번치 누적에만 있음(9.3.15·9.3.16), 번치 ID가 없으면 이동할 곳이 없어 숨김 */}
           {kind === 'bunch' && moreBunchId && accumulation.moreCount > 0 ? (
             <li className="typography-caption-1-regular text-text-tertiary">
               {/* 3건을 넘으면 번치 번들 신고 내역으로(기능명세 9.3.15 상세 동작 2 → 9.2.9) */}

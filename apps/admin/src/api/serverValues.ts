@@ -1,4 +1,4 @@
-// 여러 도메인이 함께 쓰는 서버 값 ↔ 화면 값 변환(신고 사유·처리 상태·대상 유형·정지 기간). 도메인 api·schemas·mappers만 씀
+// 여러 도메인이 함께 쓰는 서버 값 ↔ 화면 값 변환
 
 import type { components } from '@app/api-core/generated';
 import { z } from 'zod';
@@ -63,13 +63,13 @@ export const reasonFromServer = (reason: ServerReason) => REASON_FROM_SERVER[rea
 export const statusFromServer = (status: ServerStatus) => STATUS_FROM_SERVER[status];
 export const targetFromServer = (target: ServerTarget) => TARGET_FROM_SERVER[target];
 
-/** 서버 상태별 건수(키는 대문자, 명세는 4개·Swagger는 자유 키) → 화면 상태별 건수. 빠진 상태는 0 */
+/** Swagger는 자유 키라 빠진 상태는 0 */
 export const statusCountsFromServer = (counts: Record<string, number>) =>
   Object.fromEntries(
     REPORT_STATUSES.map((status) => [status, counts[STATUS_TO_SERVER[status]] ?? 0]),
   ) as Record<ReportStatus, number>;
 
-/** 서버 enum 스키마(생성 타입과 같은 값). 스키마는 서버 모양 그대로 검사하고 화면 값 변환은 위 함수가 함(생성 타입과 satisfies로 묶으려고) */
+/** 생성 타입과 satisfies로 묶으려고 서버 값 그대로 검사, 화면 값 변환은 위 함수가 담당 */
 export const serverReason = z.enum([
   'SPAM',
   'INAPPROPRIATE',
@@ -81,7 +81,7 @@ export const serverStatus = z.enum(['RECEIVED', 'REVIEWING', 'ACTIONED', 'DISMIS
 export const serverTarget = z.enum(['BUNDLE', 'COMMENT', 'REPLY', 'BUNCH']);
 export const serverPeriod = z.enum(['DAYS_7', 'DAYS_30', 'PERMANENT']);
 
-/** 처리 이력·누적 신고의 조치 종류(생성 타입 `ModerationEntry.action`) */
+/** 생성 타입 `ModerationEntry.action` */
 export const serverModerationAction = z.enum([
   'HIDE',
   'UNHIDE',
@@ -102,7 +102,8 @@ export const serverSuspension = z.object({
   endsAt: z.string().nullish(),
 });
 
-// 생성 타입의 enum과 위 스키마 값이 양쪽으로 같은지 컴파일 때 확인(ApiContract는 스키마가 더 좁아도 통과시켜, 서버에 값이 늘면 응답 전체가 계약 위반이 됨)
+// ApiContract는 스키마가 더 좁아도 통과시켜 서버 값이 늘면 응답 전체가 계약 위반이 되므로,
+// 생성 타입 enum과 양방향 일치를 컴파일 때 확인
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const assertSame = <T extends true>(_check?: T) => undefined;
 assertSame<Same<ServerReason, z.infer<typeof serverReason>>>();

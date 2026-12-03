@@ -27,7 +27,7 @@ const contentWord = (detail: ReportDetail) =>
 export const processTitle = (detail: ReportDetail) =>
   `동일 ${contentWord(detail)}에 접수된 신고 ${detail.reports.length}건`;
 
-export type ProcessOption = { action: ReportAction; title: string; description: string };
+type ProcessOption = { action: ReportAction; title: string; description: string };
 
 /**
  * 처리 방법 카드(기능명세 9.3.5·9.3.9·9.3.12). 이미 정지 중이면 이용 정지 카드는 빠짐(9.3.20 로직 2)
@@ -102,7 +102,7 @@ export const processOptions = (
 };
 
 /** 처리 방법을 고르지 않았을 때 버튼 문구(기능명세 9.3.12 상세 동작 3, 번들·댓글도 같은 문구로) */
-export const UNSELECTED_BUTTON = '신고 처리 조건을 선택해 주세요.';
+const UNSELECTED_BUTTON = '신고 처리 조건을 선택해 주세요.';
 
 /** 하단 버튼 문구(기능명세 9.3.5 상세 동작 4, 9.3.9 상세 동작 5, 9.3.12 상세 동작 5·6) */
 export const processButtonLabel = (

@@ -1,4 +1,4 @@
-// 여러 리소스(회원·번치·신고)가 함께 쓰는 서버 계약 값. 값 이름은 API가 나오면 서버 코드에 맞춤
+// 여러 리소스(회원·번치·신고)가 함께 쓰는 서버 계약 값
 export const REPORT_STATUSES = ['received', 'reviewing', 'actioned', 'dismissed'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
@@ -8,7 +8,6 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
 export type ReportTarget = 'bundle' | 'comment' | 'reply' | 'bunch';
 export type BunchRole = 'owner' | 'admin' | 'member';
 
-/** 정지 기간: 7일·30일·영구 */
 export type SuspensionPeriod = 7 | 30 | 'permanent';
 /** 회원・번치 관리 목록의 상태 필터(기능명세 9.2.2): 전체(정지 이력 있음 모두) / 정지 중 / 해제됨 */
 export type SuspensionStatus = 'all' | 'suspended' | 'released';
@@ -17,7 +16,7 @@ export type SuspensionSort = 'latest' | 'releaseSoon';
 
 export type Suspension = {
   startAt: string;
-  /** 정지가 끝나는 일시, 영구면 null */
+  /** 영구면 null */
   endAt: string | null;
   days: number | null;
   /** 정지 사유. 서버가 주지 않으면 null(화면은 「-」) */
@@ -54,7 +53,6 @@ export type ReportCounts = {
   selfDeleted: number;
 };
 
-/** 받은 신고 내역 필터(처리 상태·신고 사유, 「전체」는 'all') */
 export type ReceivedReportsFilter = { status: ReportStatus | 'all'; reason: ReportReason | 'all' };
 
 /** 받은 신고 내역 한 묶음(커서 방식, 기능명세 9.2.5·9.2.9) */

@@ -2,7 +2,7 @@
 
 import type * as RealApi from '@/api/places/api';
 import type { Place } from '@/api/places/types';
-import { wait } from '@/api/fake';
+import { wait } from '@/test/fake';
 
 const PLACES: Place[] = [
   {

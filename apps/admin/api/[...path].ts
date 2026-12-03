@@ -1,5 +1,4 @@
-// Vercel 함수: 어드민 화면의 `/api/*` 요청을 BFF로(로컬 개발은 server/vitePlugin.ts)
-// 백엔드 주소 `API_BASE_URL`·카카오 키 `KAKAO_REST_API_KEY`는 서버 전용 환경 변수(Vercel 프로젝트 설정, `VITE_` 아님)
+// Vercel 함수: `/api/*`를 BFF로. 환경 변수는 서버 전용(Vercel 프로젝트 설정, `VITE_` 아님)
 import { handleBffRequest } from '../server/bff';
 
 const handle = (request: Request) =>

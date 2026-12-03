@@ -55,7 +55,7 @@
       }
     },
     {
-      "files": ["src/api/**/api.ts", "src/api/**/types.ts", "src/api/**/fake*.ts"],
+      "files": ["src/api/**/api.ts", "src/api/**/types.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -83,7 +83,7 @@
                   "@app/design-system",
                   "@app/design-system/*"
                 ],
-                "message": "api·types·fake 파일은 요청 함수와 서버 계약만 둡니다. React Query·queries·keys·화면을 import하지 않습니다."
+                "message": "api·types 파일은 요청 함수와 서버 계약만 둡니다. React Query·queries·keys·화면을 import하지 않습니다."
               }
             ]
           }
@@ -139,15 +139,15 @@
               {
                 "group": [
                   "@/api/*/api",
-                  "@/api/*/fake*",
-                  "@/api/fake",
+                  "@/test/*",
+                  "@/test/**",
+                  "**/test/*",
+                  "**/test/**",
                   "@/api/*/keys",
                   "**/api/*/api",
-                  "**/api/*/fake*",
-                  "**/api/fake",
                   "**/api/*/keys"
                 ],
-                "message": "화면은 요청 함수·가짜 요청·query key를 직접 쓰지 않고 src/api/<도메인>/queries.ts의 options·hook과 types.ts를 씁니다."
+                "message": "화면은 요청 함수·테스트 가짜 서버·query key를 직접 쓰지 않고 src/api/<도메인>/queries.ts의 options·hook과 types.ts를 씁니다."
               }
             ]
           }

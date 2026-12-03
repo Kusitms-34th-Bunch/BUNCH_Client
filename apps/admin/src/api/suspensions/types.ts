@@ -1,4 +1,4 @@
-// 정지 대상(회원·번치) 화면 타입. 서버 응답 모양은 schemas.ts의 zod 스키마가 정하고(생성 타입과 satisfies), mappers.ts가 이 타입으로 바꿈
+// 정지 대상(회원·번치) 화면 타입. 서버 응답은 schemas.ts가 검증하고 mappers.ts가 이 타입으로 변환
 import type {
   BunchRole,
   HistoryItem,
@@ -30,7 +30,6 @@ export type MemberRow = {
 
 /** 회원·번치 상세가 함께 쓰는 받은 신고 요약(최근 신고 한 건 + 건수) */
 type ReceivedReportSummary = {
-  /** 최근 신고(없으면 null) */
   latestReport: ReportItem | null;
   reportCounts: ReportCounts;
   /** 최신순 처리 이력 */
@@ -49,7 +48,6 @@ export type MemberDetail = ReceivedReportSummary & {
   suspension: Suspension | null;
   /** 해제된 마지막 정지(정지 중이면 null) */
   lastSuspension: PastSuspension | null;
-  /** 지금까지 정지된 횟수 */
   suspensionCount: number;
   bunches: { name: string; role: BunchRole }[];
 };
@@ -89,7 +87,7 @@ export type BunchDetail = ReceivedReportSummary & {
   id: string;
   name: string | null;
   profileImageUrl?: string | undefined;
-  /** 개설 일시(ISO). 삭제된 번치는 null */
+  /** 삭제된 번치는 null */
   createdAt: string | null;
   deleted: boolean;
   bunchStatus: BunchStatus;

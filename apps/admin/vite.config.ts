@@ -8,7 +8,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { adminBffPlugin } from './server/vitePlugin';
 
 export default defineConfig(({ mode }) => {
-  // 로컬 BFF: 서버 전용 변수(API_BASE_URL·KAKAO_REST_API_KEY)는 브라우저 번들에 넣지 않고 개발 서버에서만 씀
+  // 서버 전용 변수는 브라우저 번들에 넣지 않고 로컬 BFF에서만 사용
   const serverEnv = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [
@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
       environment: 'happy-dom',
       globals: true,
       setupFiles: ['./vitest.setup.ts'],
-      // PR CI는 바뀐 파일과 관련된 테스트만 돌림(--changed). 테스트가 import하지 않는 것(setup·의존성·tsconfig)이 바뀌면 전체
+      // PR CI의 --changed는 import 관계만 봐서 setup·의존성·tsconfig 변경 때는 전체 실행
       forceRerunTriggers: [
         '**/{vitest,vite}.config.*/**',
         '**/vitest.setup.*',

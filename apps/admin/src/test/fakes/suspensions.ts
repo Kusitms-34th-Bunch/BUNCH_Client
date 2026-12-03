@@ -3,7 +3,7 @@
 import type * as RealApi from '@/api/suspensions/api';
 import type { SuspensionCounts } from '@/api/suspensions/types';
 import type { SuspensionStatus } from '@/api/types';
-import { wait } from '@/api/fake';
+import { wait } from '@/test/fake';
 import {
   countFakeBunches,
   getBunchDetail,

@@ -4,7 +4,6 @@
 import { ApiError } from '@app/api-core';
 import type * as RealApi from '@/api/reports/api';
 import type { HistoryItem, ReportReason, ReportStatus } from '@/api/types';
-import { paginate, wait } from '@/api/fake';
 import {
   type DetailBase,
   type ReportResult,
@@ -20,8 +19,8 @@ import {
   type ProcessReportInput,
   AutoClosedError,
 } from '@/api/reports/types';
-import { suspensionEndDate } from '@/lib/date';
 import { suspensionPeriodLabel } from '@/lib/reportLabels';
+import { paginate, suspensionEndDate, wait } from '@/test/fake';
 import { fakeBunchIdByName } from './suspensionBunches';
 import { FAKE_REASON_TEXT } from './suspensionList';
 

@@ -36,8 +36,8 @@ type PeriodFieldProps = Period & {
 export function PeriodField({ start, end, onChange, startLocked, today }: PeriodFieldProps) {
   const id = useId();
   const [pressedWeeks, setPressedWeeks] = useState<number | null>(null);
-  // 달력을 열면 맨 아래로 화면을 옮김(2026-12-02 사용자 결정). 노출 기간이 마지막 묶음이라 달력·빠른 선택·하단 버튼이 함께 보임
-  // 달력 자리가 다 늘어난 뒤 옮기고(높이를 잰 다음 프레임부터 늘어나 여유를 더함), 동작 줄이기면 모션 없이. 예약은 하나만 두고 화면을 떠나면 지움
+  // 달력을 열면 달력·빠른 선택·하단 버튼이 함께 보이게 맨 아래로 이동
+  // 달력 자리가 다 늘어난 뒤 이동(높이를 잰 다음 프레임부터 늘어나 여유를 더함)
   const scrollTimerRef = useRef(0);
   useEffect(() => () => window.clearTimeout(scrollTimerRef.current), []);
   const scrollToBottomOnOpen = (open: boolean) => {
@@ -125,7 +125,6 @@ export function PeriodField({ start, end, onChange, startLocked, today }: Period
                 onChange(quickPeriod(weeks, today));
               }}
               // 눌림(Pressed)은 Figma처럼 흰 바탕 위 overlay-hover
-              // 글자색은 Figma text-secondary
               className="text-text-secondary aria-pressed:before:opacity-100"
             >
               {weeks}주

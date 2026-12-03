@@ -28,7 +28,7 @@ export const SPOT_LIMITS = {
 
 /** 대표 사진 조건(기능명세 9.4.6 로직 1): JPG·PNG, 10MB 이하 */
 export const PHOTO_TYPES = ['image/jpeg', 'image/png'] as const;
-export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 export const isAllowedPhoto = (file: File) =>
   (PHOTO_TYPES as readonly string[]).includes(file.type) && file.size <= PHOTO_MAX_BYTES;
@@ -131,7 +131,6 @@ export const isRegisterReady = (values: SpotFormValues) =>
   values.end !== null &&
   isValidLink(values.linkUrl);
 
-/** 오늘 0시 */
 export const startOfDay = (date: Date) => {
   const day = new Date(date);
   day.setHours(0, 0, 0, 0);
@@ -139,8 +138,8 @@ export const startOfDay = (date: Date) => {
 };
 
 /**
- * 이어 쓰는 임시 저장의 지난 날짜 비우기(기능명세 9.4.9 「시작일은 오늘부터」, 2026-12-03 사용자 결정)
- * 달력은 새로 고를 때만 지난 날을 막아, 저장해 둔 지난 날짜로 등록되지 않게 비워 다시 고르게 함. 수정 화면에는 쓰지 않음
+ * 이어 쓰는 임시 저장의 지난 날짜 비우기(기능명세 9.4.9 「시작일은 오늘부터」)
+ * 달력은 새로 고를 때만 지난 날을 막아 저장된 지난 날짜로 등록되는 것 방지. 수정 화면에는 미적용
  */
 export const clearPastDates = (values: SpotFormValues, today: Date): SpotFormValues => {
   const firstDay = startOfDay(today);
@@ -167,11 +166,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 export const formatFieldDate = (time: '00:00' | '23:59') => (date: Date) =>
   `${formatFullDate(date)}(${WEEKDAYS[date.getDay()]}) ${time}`;
 
-/**
- * 등록 확인 설명(기능명세 9.4.12 상세 동작 3)
- * 예: 「2026.11.20 (금) 00:00부터 12.03 (목) 23:59까지 피드에 노출돼요. 노출 중에도 수정할 수 있어요.」
- * 종료일은 시작일과 같은 해면 연도를 뺌(명세 예시), 해가 바뀌면 연도를 붙임
- */
+/** 등록 확인 설명(기능명세 9.4.12 상세 동작 3). 종료일은 시작일과 같은 해면 연도 생략(명세 예시) */
 export const registerConfirmText = (start: Date, end: Date) => {
   const endDate =
     start.getFullYear() === end.getFullYear()

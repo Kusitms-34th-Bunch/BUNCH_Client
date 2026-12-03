@@ -3,7 +3,6 @@
 
 import { ApiError } from '@app/api-core';
 import type * as RealApi from '@/api/spots/api';
-import { paginate, wait } from '@/api/fake';
 import {
   SPOT_STATUSES,
   type SpotDetail,
@@ -14,6 +13,7 @@ import {
   type SpotStatus,
   type SpotTab,
 } from '@/api/spots/types';
+import { paginate, wait } from '@/test/fake';
 
 type Seed = {
   name: string;

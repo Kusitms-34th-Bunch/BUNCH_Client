@@ -1,5 +1,3 @@
-// 신고 API 응답 스키마. 서버 모양 그대로 zod로 검사하고 생성 타입과 satisfies로 묶음(data-layer.md). 화면 값 변환은 mappers.ts
-
 import type { components } from '@app/api-core/generated';
 import { type ApiContract } from '@app/api-core';
 import { z } from 'zod';
@@ -66,8 +64,8 @@ export const moderationEntrySchema = z.object({
   createdAt: z.string(),
 }) satisfies z.ZodType<ApiContract<Schemas['ModerationEntry']>>;
 
-// 화면이 날짜를 그리는 필드(발행일·작성일·개설일)는 계약상 선택이어도 필수로 받음. 없으면 날짜를 그릴 수 없어 계약 위반으로 알림
-export const bundleTargetSchema = z.object({
+// 화면이 그리는 날짜 필드는 계약상 선택이어도 필수(없으면 계약 위반 처리)
+const bundleTargetSchema = z.object({
   title: z.string().nullish(),
   bunchName: z.string().nullish(),
   bunchImageUrl: z.string().nullish(),
@@ -93,7 +91,7 @@ export const commentSchema = z.object({
   hidden: z.boolean(),
 }) satisfies z.ZodType<ApiContract<Schemas['AdminComment']>>;
 
-export const commentTargetSchema = z.object({
+const commentTargetSchema = z.object({
   bundle: z.object({
     title: z.string().nullish(),
     bunchName: z.string().nullish(),
@@ -104,7 +102,7 @@ export const commentTargetSchema = z.object({
   authorSuspension: serverSuspension.nullish(),
 }) satisfies z.ZodType<ApiContract<Schemas['AdminCommentTarget']>>;
 
-export const bunchTargetSchema = z.object({
+const bunchTargetSchema = z.object({
   name: z.string().nullish(),
   imageUrl: z.string().nullish(),
   visibility: z.string().nullish(),
