@@ -187,7 +187,7 @@
       }
     },
     {
-      // 테스트 가짜 서버끼리는 서로 import(운영 코드 금지 규칙에서 제외)
+      // 테스트 도구(fetch 흉내·픽스처)끼리는 서로 import(운영 코드 금지 규칙에서 제외)
       "files": ["src/test/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [

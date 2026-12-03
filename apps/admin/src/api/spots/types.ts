@@ -16,9 +16,9 @@ export type SpotRow = {
   /** 대표 사진 썸네일 주소(없으면 회색 자리) */
   thumbnailUrl: string | null;
   status: SpotStatus;
-  /** 노출 시작(00:00)·종료(23:59) 시각. 임시 저장이면 정하지 않았을 수 있음 */
-  startAt: string | null;
-  endAt: string | null;
+  /** 노출 시작일·종료일(「YYYY-MM-DD」, 한국 시간 날짜, 시작일 00:00~종료일 23:59 노출). 임시 저장이면 정하지 않았을 수 있음 */
+  startDate: string | null;
+  endDate: string | null;
   /** 콕한 번치 수·숨긴 번치 수. 임시 저장이면 null */
   pickCount: number | null;
   hiddenCount: number | null;

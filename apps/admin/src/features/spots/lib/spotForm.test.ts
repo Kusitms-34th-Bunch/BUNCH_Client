@@ -6,11 +6,34 @@ import {
   isValidLink,
   quickPeriod,
   registerConfirmText,
+  spotToForm,
 } from './spotForm';
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
 
 describe('spotForm', () => {
+  it('저장된 날짜를 폼에 채웠다가 그대로 보내면 같은 날짜(시간대 변환 없음)', () => {
+    const values = spotToForm({
+      id: '0012',
+      name: '',
+      intro: '',
+      locationGuide: '',
+      thumbnailUrl: null,
+      status: 'scheduled',
+      startDate: '2026-12-31',
+      endDate: '2027-01-13',
+      pickCount: null,
+      hiddenCount: null,
+      createdAt: '2026-12-01T00:00:00Z',
+      tags: [],
+      place: null,
+      linkUrl: null,
+      metrics: null,
+      history: [],
+    });
+    expect(formToInput(values)).toMatchObject({ startDate: '2026-12-31', endDate: '2027-01-13' });
+  });
+
   it('빠른 선택은 오늘을 1일째로 7×N일째가 종료일(기능명세 9.4.9 로직 2)', () => {
     const { start, end } = quickPeriod(2, new Date(2026, 10, 25, 15, 30));
     expect(start).toEqual(day(2026, 11, 25));

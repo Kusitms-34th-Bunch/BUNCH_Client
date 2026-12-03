@@ -112,7 +112,7 @@ export function SpotsTable({
       ) : (
         <Table.Body>
           {rows.map((row) => {
-            const period = periodParts(row.startAt, row.endAt);
+            const period = periodParts(row.startDate, row.endDate);
             return (
               <Table.Row key={row.id} selected={row.id === selectedId}>
                 <Table.Cell className="gap-s4 flex min-w-0 items-center">

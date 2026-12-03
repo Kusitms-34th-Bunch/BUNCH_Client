@@ -11,11 +11,6 @@ const STATUS: Record<z.infer<typeof serverSpotStatus>, SpotStatus> = {
   ENDED: 'ended',
 };
 
-// 서버는 한국 시간 날짜(YYYY-MM-DD)로 주고 시작일 00:00부터 종료일 23:59까지 노출함(API 명세)
-const KST = '+09:00';
-const startOf = (date: string | null | undefined) => (date ? `${date}T00:00:00${KST}` : null);
-const endOf = (date: string | null | undefined) => (date ? `${date}T23:59:00${KST}` : null);
-
 // 노출 예정·임시 저장은 성과 없음(서버도 null)
 const hasPerformance = (status: SpotStatus) => status === 'active' || status === 'ended';
 
@@ -31,8 +26,8 @@ export const toSpotRow = (item: z.infer<typeof spotListItemSchema>): SpotRow => 
     locationGuide: item.locationGuide ?? '',
     thumbnailUrl: item.photoUrl ?? null,
     status,
-    startAt: startOf(item.startDate),
-    endAt: endOf(item.endDate),
+    startDate: item.startDate ?? null,
+    endDate: item.endDate ?? null,
     pickCount: count(item.kokBunches),
     hiddenCount: count(item.hiddenBunches),
     createdAt: item.createdAt,
@@ -64,8 +59,8 @@ export const toSpotDetail = (detail: z.infer<typeof spotDetailSchema>): SpotDeta
     locationGuide: detail.locationGuide ?? '',
     thumbnailUrl: detail.photoUrl ?? null,
     status,
-    startAt: startOf(detail.startDate),
-    endAt: endOf(detail.endDate),
+    startDate: detail.startDate ?? null,
+    endDate: detail.endDate ?? null,
     pickCount: metrics?.picks ?? null,
     hiddenCount: metrics?.hides ?? null,
     createdAt: detail.createdAt,

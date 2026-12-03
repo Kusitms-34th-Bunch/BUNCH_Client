@@ -80,7 +80,7 @@
 ### API 연동 (#710)
 
 - [x] 목록·「접수」 건수·상세·신고 내역·일괄 처리 건수·처리·숨김 해제를 실제 API로 받는다(`src/api/reports/api.ts`). 응답은 zod로 검사하고 생성 타입과 묶은 뒤 화면 타입으로 바꾼다.
-- [x] 화면 테스트는 테스트 전용 가짜 서버(`src/test/fakes/reports.ts`)를 `@/api/reports/api` 대신 끼워 쓴다. 응답 변환은 `api.test.ts`가 확인한다.
+- [x] 화면 테스트는 `src/test/fetchServer.ts`로 fetch만 흉내 내 실제 요청·스키마 검사·변환을 거치고, 서버 모양 응답은 `src/test/fixtures/`에서 만든다(#725). 응답 변환은 `api.test.ts`도 확인한다. 「외 N건 더보기」는 응답에 번치 ID가 없어 지금은 보이지 않는다(백엔드가 번치 ID를 주면 링크 검증으로 되돌림).
 
 ## 상태
 

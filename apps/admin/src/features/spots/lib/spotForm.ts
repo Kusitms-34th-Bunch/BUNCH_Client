@@ -1,7 +1,8 @@
 import type { SpotDetail, SpotInput, SpotPlace } from '@/api/spots/types';
+import { calendarDate, toDateString } from '@/lib/calendarDate';
 import { formatFullDate } from '@/lib/format';
 
-/** 등록·수정 폼 값(기능명세 9.4.6~9.4.9). 날짜는 하루 단위로 고르고 시각은 보낼 때 붙임 */
+/** 등록·수정 폼 값(기능명세 9.4.6~9.4.9). 날짜는 하루 단위 달력 Date(「오늘」은 한국 시간 날짜, kstToday) */
 export type SpotFormValues = {
   /** 미리보기·썸네일에 보이는 사진 주소(저장된 사진 주소 또는 새로 고른 파일의 data URL) */
   photoUrl: string | null;
@@ -46,14 +47,7 @@ export const EMPTY_SPOT_FORM: SpotFormValues = {
   end: null,
 };
 
-const toDay = (iso: string | null) => {
-  if (iso === null) return null;
-  const date = new Date(iso);
-  date.setHours(0, 0, 0, 0);
-  return date;
-};
-
-/** 임시 저장·수정할 스팟을 폼 값으로(기능명세 9.4.4 예외, 9.4.13 상세 동작 3) */
+/** 임시 저장·수정할 스팟을 폼 값으로(기능명세 9.4.4 예외, 9.4.13 상세 동작 3). 날짜는 시간대 변환 없이 그 날짜 그대로 */
 export const spotToForm = (spot: SpotDetail): SpotFormValues => ({
   photoUrl: spot.thumbnailUrl,
   photoFile: null,
@@ -63,15 +57,11 @@ export const spotToForm = (spot: SpotDetail): SpotFormValues => ({
   place: spot.place,
   locationGuide: spot.locationGuide,
   linkUrl: spot.linkUrl ?? '',
-  start: toDay(spot.startAt),
-  end: toDay(spot.endAt),
+  start: spot.startDate ? calendarDate(spot.startDate) : null,
+  end: spot.endDate ? calendarDate(spot.endDate) : null,
 });
 
 const pad = (value: number) => String(value).padStart(2, '0');
-
-/** 달력에서 고른 날(브라우저 시간대 0시) → 서버 날짜 「YYYY-MM-DD」 */
-const toDateString = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 /**
  * 요청 값으로: 날짜는 「YYYY-MM-DD」(서버가 시작일 00:00~종료일 23:59로 노출, 기능명세 9.4.9 로직 1), 빈 링크는 null

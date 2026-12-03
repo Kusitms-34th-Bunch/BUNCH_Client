@@ -96,8 +96,8 @@ describe('목록', () => {
     expect(result.items[0]).toMatchObject({
       id: '12',
       status: 'active',
-      startAt: '2026-12-03T00:00:00+09:00',
-      endAt: '2026-12-16T23:59:00+09:00',
+      startDate: '2026-12-03',
+      endDate: '2026-12-16',
       // 콕·숨김 번치 수는 Swagger에 아직 없음. 노출 중인데 빠지면 0(첫 집계 전과 같음)
       pickCount: 0,
       hiddenCount: 0,
@@ -106,7 +106,7 @@ describe('목록', () => {
       id: '11',
       status: 'draft',
       name: '',
-      startAt: null,
+      startDate: null,
       pickCount: null,
     });
   });

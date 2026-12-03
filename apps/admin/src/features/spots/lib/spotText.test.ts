@@ -8,9 +8,6 @@ import {
   registeredPeriodText,
 } from './spotText';
 
-const local = (y: number, m: number, d: number, h = 0, min = 0) =>
-  new Date(y, m - 1, d, h, min).toISOString();
-
 const spot = (status: SpotDetail['status']): SpotDetail => ({
   id: '0012',
   name: '플로디스튜디오',
@@ -18,11 +15,11 @@ const spot = (status: SpotDetail['status']): SpotDetail => ({
   locationGuide: '',
   thumbnailUrl: null,
   status,
-  startAt: local(2026, 11, 10, 0, 0),
-  endAt: local(2026, 11, 30, 23, 59),
+  startDate: '2026-11-10',
+  endDate: '2026-11-30',
   pickCount: 0,
   hiddenCount: 0,
-  createdAt: local(2026, 11, 1),
+  createdAt: '2026-11-01T01:00:00Z',
   tags: [],
   place: null,
   linkUrl: null,
@@ -30,12 +27,19 @@ const spot = (status: SpotDetail['status']): SpotDetail => ({
   history: [],
 });
 
-// Figma 상세 예시(8377:126275)의 오늘: 11월 18일(시작일 11월 10일이 1일째라 9일째)
-const TODAY = new Date(2026, 10, 18, 15, 0);
+// Figma 상세 예시(8377:126275)의 오늘: 한국 시간 11월 18일 15:00(시작일 11월 10일이 1일째라 9일째)
+const TODAY = new Date('2026-11-18T06:00:00Z');
 
 describe('spotText', () => {
   it('경과일은 시작일을 1일째로 센다', () => {
-    expect(elapsedDays(local(2026, 11, 10), TODAY)).toBe(9);
+    expect(elapsedDays('2026-11-10', TODAY)).toBe(9);
+  });
+
+  it('오늘은 브라우저 시간대가 아니라 한국 시간 날짜로 센다', () => {
+    // UTC로는 11-17이지만 한국 시간 11-18 01:00
+    expect(elapsedDays('2026-11-10', new Date('2026-11-17T16:00:00Z'))).toBe(9);
+    // UTC로는 11-17 14:59, 한국 시간 11-17 23:59(아직 전날)
+    expect(elapsedDays('2026-11-10', new Date('2026-11-17T14:59:00Z'))).toBe(8);
   });
 
   it('성과 기간: 노출 중은 오늘까지와 며칠째, 종료는 두 날짜', () => {
