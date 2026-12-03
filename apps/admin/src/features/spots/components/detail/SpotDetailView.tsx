@@ -132,7 +132,8 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
         </h3>
         <dl className="gap-s4 typography-body-2-medium flex flex-col">
           {registered ? <InfoRow label="노출 기간" value={registered} /> : null}
-          {spot.place ? <InfoRow label="장소" value={spot.place.address} /> : null}
+          {/* 서버가 주소 없이 준 장소는 칸을 두지 않음(빈 값 대신) */}
+          {spot.place?.address ? <InfoRow label="장소" value={spot.place.address} /> : null}
           {spot.linkUrl ? (
             <InfoRow
               label="연결 링크"

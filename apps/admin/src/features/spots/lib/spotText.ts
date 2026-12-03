@@ -3,8 +3,8 @@ import { formatDateTimeParts, formatFullDate } from '@/lib/format';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 스팟 ID 표기(Figma 상세 헤더 「#S-0012」) */
-export const spotCode = (id: string) => `#S-${id}`;
+/** 스팟 ID 표기(기능명세 9.4.13 상세 동작 1 「#S-0012」: 4자리까지 0을 채움) */
+export const spotCode = (id: string) => `#S-${id.padStart(4, '0')}`;
 
 /** 목록 노출 기간 「MM.DD」 두 개. 기간이 없으면 null(칸은 「-」, 기능명세 9.4.4 상세 동작 3) */
 export const periodParts = (startAt: string | null, endAt: string | null) =>

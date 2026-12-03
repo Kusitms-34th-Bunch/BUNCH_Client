@@ -139,7 +139,7 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
             aria-labelledby={`${id}-label ${id}-drop`}
             aria-describedby={cn(`${id}-rule`, invalid && `${id}-error`)}
             aria-busy={reading}
-            // 올리는 중에도 초점을 잃지 않게 disabled 대신 aria-disabled
+            // 사진을 읽는 중에도 초점을 잃지 않게 disabled 대신 aria-disabled
             aria-disabled={reading}
             onClick={() => {
               if (!reading) inputRef.current?.click();

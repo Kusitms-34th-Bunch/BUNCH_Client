@@ -2,6 +2,7 @@
 
 import type { components } from '@app/api-core/generated';
 import type { z } from 'zod';
+import { newestFirst } from '@/lib/date';
 import type { serverSpotStatus, spotDetailSchema, spotListItemSchema } from './schemas';
 import type { SpotDetail, SpotInput, SpotMetrics, SpotRow, SpotStatus } from './types';
 
@@ -84,8 +85,8 @@ export const toSpotDetail = (detail: z.infer<typeof spotDetailSchema>): SpotDeta
       : null,
     linkUrl: detail.externalLink ?? null,
     metrics,
-    // 서버가 최근 것부터 줌. 유형은 수정(EDIT) 하나
-    history: detail.changes.map((change) => ({
+    // 최신순(신고·회원 처리 이력과 같게 화면에서 다시 정렬). 유형은 수정(EDIT) 하나
+    history: newestFirst(detail.changes, (change) => change.changedAt).map((change) => ({
       at: change.changedAt,
       type: '수정',
       detail: change.content,

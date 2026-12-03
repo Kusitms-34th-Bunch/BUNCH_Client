@@ -1,6 +1,7 @@
 // 번치 스팟 요청 함수(React·TanStack Query와 무관). 서버 응답을 zod로 검사하고 화면 타입으로 바꿈
 // 기능명세 9.4, API 명세 「어드민 번치 스팟」, 백엔드 확인 대기 항목은 spots.spec.md 「API 계약」
 
+import type { operations } from '@app/api-core/generated';
 import { shrinkPhoto } from '@/lib/photo';
 import type {
   SpotDetail,
@@ -14,14 +15,17 @@ import { requestData } from '../http';
 import { toSpotDetail, toSpotRequest, toSpotRow } from './mappers';
 import { emptySchema, savedSpotSchema, spotDetailSchema, spotListSchema } from './schemas';
 
-const TAB_TO_SERVER: Record<SpotTab, 'ALL' | 'LIVE' | 'SCHEDULED' | 'DRAFT' | 'ENDED'> = {
+// 서버 query 값은 생성 타입에서(Swagger enum이 바뀌면 typecheck가 잡음)
+type ListQuery = NonNullable<operations['list_3']['parameters']['query']>;
+
+const TAB_TO_SERVER: Record<SpotTab, NonNullable<ListQuery['status']>> = {
   all: 'ALL',
   active: 'LIVE',
   scheduled: 'SCHEDULED',
   draft: 'DRAFT',
   ended: 'ENDED',
 };
-const FIELD_TO_SERVER: Record<SpotSearchField, 'ALL' | 'NAME' | 'LOCATION_GUIDE'> = {
+const FIELD_TO_SERVER: Record<SpotSearchField, NonNullable<ListQuery['searchField']>> = {
   all: 'ALL',
   name: 'NAME',
   location: 'LOCATION_GUIDE',
