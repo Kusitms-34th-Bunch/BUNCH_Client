@@ -49,7 +49,10 @@ export const toRow = (row: z.infer<typeof reportSummarySchema>): ReportRow => ({
   author:
     row.type === 'BUNDLE' || row.type === 'BUNCH'
       ? null
-      : { nickname: row.authorWithdrawn ? null : (row.authorNickname ?? null) },
+      : {
+          nickname: row.authorWithdrawn ? null : (row.authorNickname ?? null),
+          id: row.authorMemberId == null ? '' : String(row.authorMemberId),
+        },
   bunchName: row.bunchName ?? '',
   receivedAt: row.latestReportedAt,
   latestReason: reasonFromServer(row.reason),
@@ -138,8 +141,8 @@ const toAccumulation = (
   if (!accumulation) return null;
   return {
     count: accumulation.count,
-    // 서버 값이 아직 없음(백엔드 요청). 0이면 화면이 표시하지 않음
-    selfDeletedCount: 0,
+    // 0이면 화면이 표시하지 않음(9.3.14 로직 6)
+    selfDeletedCount: accumulation.selfDeletedCount,
     recent: accumulation.recent
       // 누적 신고는 숨김·삭제된 콘텐츠만 집계(9.3.14·9.3.15)
       .filter((entry) => entry.action === 'HIDE' || entry.action === 'DELETE')
@@ -199,8 +202,8 @@ export const toDetail = (
       result: resultOf(detail, bundle.hidden, autoClosed),
       bunch: {
         ...toSuspension(bundle.suspension, detail.suspensionCount),
-        // 서버 응답에 번치 ID가 아직 없음(백엔드 요청). null이면 「외 N건 더보기」를 숨김
-        id: null,
+        // 없으면 「외 N건 더보기」를 숨김
+        id: bundle.bunchId == null ? null : String(bundle.bunchId),
         name: bundle.bunchName ?? '',
         profileImageUrl: bundle.bunchImageUrl ?? undefined,
       },

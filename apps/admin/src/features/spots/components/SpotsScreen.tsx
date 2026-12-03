@@ -9,6 +9,8 @@ import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/useFittingRowCount';
 import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
+import { useRetryState } from '@/hooks/useRetryState';
+import { useSkeletonOnSwitch } from '@/hooks/useSkeletonOnSwitch';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   EMPTY_TAB_TEXT,
@@ -55,10 +57,26 @@ export function SpotsScreen() {
   // 썸네일 행이라 글자 행보다 높음
   const fittedRows = useFittingRowCount(tableRef, MIN_ROWS_PER_PAGE, MEDIA_ROW_HEIGHT);
   const params = toSpotsParams(search, fittedRows ?? MIN_ROWS_PER_PAGE);
-  const { data, isError, isPlaceholderData } = useQuery({
+  const { data, isError, isPlaceholderData, refetch } = useQuery({
     ...spotsQueryOptions(params),
     enabled: fittedRows !== null,
   });
+  // 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴
+  // 조건을 바꿔 이전 값을 대신 보여 주는 동안(placeholder)은 받은 값으로 치지 않음(다시 시도 중 버튼 유지)
+  const retry = useRetryState({
+    isError,
+    hasData: data !== undefined && !isPlaceholderData,
+    queryKey: JSON.stringify(params),
+  });
+  // 「다시 시도」를 보이는 동안은 대신 보여 주던 이전 값(행·건수)을 숨김
+  const shown = retry.showRetry ? undefined : data;
+  // 탭을 바꾼 직후에는 이전 탭 행·건수·페이지 대신 Skeleton(탭 건수는 그대로)
+  const list = useSkeletonOnSwitch(params.tab, {
+    isPlaceholderData,
+    hasData: data !== undefined && !isPlaceholderData,
+  })
+    ? undefined
+    : shown;
   const checkSearch = useSpotSearchCheck();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -94,7 +112,7 @@ export function SpotsScreen() {
           }}
         >
           {SPOT_TABS.map((tab) => (
-            <Tab key={tab} value={tab} count={data?.tabCounts[tab]}>
+            <Tab key={tab} value={tab} count={shown?.tabCounts[tab]}>
               {SPOT_TAB_LABEL[tab]}
             </Tab>
           ))}
@@ -150,8 +168,8 @@ export function SpotsScreen() {
                 >
                   <span className="typography-body-3-semibold">전체</span>
                   <span className="typography-body-4-regular">
-                    {data ? (
-                      `${data.total}개`
+                    {list ? (
+                      `${list.total}개`
                     ) : (
                       <span className="sr-only">{isError ? TEMPORARY_ERROR : text.loading}</span>
                     )}
@@ -173,9 +191,11 @@ export function SpotsScreen() {
               </div>
               <div ref={tableRef}>
                 <SpotsTable
-                  rows={data?.items}
+                  rows={list?.items}
                   skeletonRows={params.size}
-                  failed={isError}
+                  failed={retry.showRetry}
+                  onRetry={() => retry.retry(refetch, () => summaryRef.current)}
+                  retrying={retry.retrying}
                   // 검색어가 있으면 검색 결과 없음, 없으면 탭별 0건 문구(기능명세 9.4.3·9.4.4 예외)
                   emptyText={params.q ? EMPTY_SEARCH_TEXT : EMPTY_TAB_TEXT[params.tab]}
                   selectedId={drawerOpen ? selectedId : null}
@@ -191,10 +211,10 @@ export function SpotsScreen() {
                 />
               </div>
             </div>
-            {data && data.total > 0 ? (
+            {list && list.total > 0 ? (
               <Pagination
-                page={Math.min(params.page, data.pageCount)}
-                pageCount={data.pageCount}
+                page={Math.min(params.page, list.pageCount)}
+                pageCount={list.pageCount}
                 onPageChange={(page) => updateSearch({ page: page > 1 ? page : undefined })}
               />
             ) : null}

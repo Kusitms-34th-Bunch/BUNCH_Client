@@ -141,6 +141,59 @@ describe('SpotsScreen', () => {
     expect(screen.getByRole('button', { name: '번치 스팟 등록' })).toBeEnabled();
   });
 
+  it('목록을 받지 못하면 「다시 시도」를 두고, 다시 받는 동안에도 버튼(초점)을 지킨 뒤 받으면 목록을 보인다', async () => {
+    let failing = true;
+    let answer = () => {};
+    serveList(() =>
+      failing
+        ? fail(500, 'SERVER_ERROR')
+        : new Promise((resolve) => {
+            answer = () => resolve(spotList(defaultSpots(), { totalCount: 12 }));
+          }),
+    );
+    renderScreen();
+
+    const retry = await screen.findByRole('button', { name: '다시 시도' }, SLOW);
+    expect(screen.getByText('정보를 불러오지 못했어요')).toBeInTheDocument();
+    failing = false;
+    retry.focus();
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'));
+    expect(retry).toHaveFocus();
+    answer();
+    expect(await screen.findByRole('button', { name: '플로디스튜디오' }, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
+  });
+
+  it('탭을 바꿨는데 실패하면 이전 탭 행을 숨기고, 다시 받는 동안(이전 값을 대신 받아도) 버튼을 지킨다', async () => {
+    let failing = true;
+    let answer = () => {};
+    serveList((search) => {
+      if (search.status !== 'LIVE') return spotList(defaultSpots(), { totalCount: 12 });
+      return failing
+        ? fail(500, 'SERVER_ERROR')
+        : new Promise((resolve) => {
+            answer = () => resolve(spotList([flodySpot()], { totalCount: 1 }));
+          });
+    });
+    renderScreen();
+    expect(await screen.findByRole('button', { name: '모퉁이 서가' }, SLOW)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /노출 중/ }));
+    const retry = await screen.findByRole('button', { name: '다시 시도' }, SLOW);
+    expect(screen.queryByRole('button', { name: '모퉁이 서가' })).toBeNull();
+    failing = false;
+    retry.focus();
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'));
+    expect(retry).toHaveFocus();
+    expect(screen.queryByRole('button', { name: '모퉁이 서가' })).toBeNull();
+    answer();
+    expect(await screen.findByRole('button', { name: '플로디스튜디오' }, SLOW)).toBeInTheDocument();
+  });
+
   it('「번치 스팟 등록」은 빈 등록 화면, 임시 저장 행은 그 값으로 이어 쓰는 등록 화면으로 간다', async () => {
     serveDefault();
     const router = renderScreen();

@@ -135,6 +135,17 @@ export const toReceivedPage = (
   items: page.items.map(toReportItem),
   statusCounts: statusCountsFromServer(page.statusCounts),
   nextCursor: page.nextCursor ?? null,
+  bunch: page.bunch
+    ? {
+        id: String(page.bunch.bunchId),
+        name: page.bunch.name ?? null,
+        // 목록·상세 매핑과 같게 서버 deleted만 봄(WITHDRAWN의 의미는 백엔드 확인 전)
+        deleted: page.bunch.deleted,
+        bunchStatus: page.bunch.status === 'SUSPENDED' ? 'suspended' : 'active',
+        adminNickname: page.bunch.adminNickname ?? null,
+        memberCount: page.bunch.memberCount,
+      }
+    : null,
 });
 
 const RELEASE_LABEL: Record<

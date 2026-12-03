@@ -94,12 +94,23 @@ export const receivedReportSchema = z.object({
   period: serverPeriod.nullish(),
 }) satisfies z.ZodType<ApiContract<Schemas['AdminReceivedReport']>>;
 
+// 번치 번들 신고 내역에만 옴. 정지 이력이 없는 번치도 신고 내역 위 요약을 그릴 수 있게(2026-12-03 백엔드 추가)
+const receivedBunchSchema = z.object({
+  bunchId: z.number(),
+  name: z.string().nullish(),
+  status: z.enum(['SUSPENDED', 'NORMAL', 'WITHDRAWN']),
+  deleted: z.boolean(),
+  adminNickname: z.string().nullish(),
+  memberCount: z.number(),
+}) satisfies z.ZodType<ApiContract<Schemas['AdminReceivedBunch']>>;
+
 export const receivedReportListSchema = z.object({
   items: z.array(receivedReportSchema),
   totalCount: z.number(),
   // 명세는 상태 4개, Swagger는 자유 키. 빠진 상태는 0으로 봄
   statusCounts: z.record(z.string(), z.number()),
   nextCursor: z.string().nullish(),
+  bunch: receivedBunchSchema.nullish(),
 }) satisfies z.ZodType<ApiContract<Schemas['AdminReceivedReportListResponse']>>;
 
 export const suspensionEventSchema = z.object({

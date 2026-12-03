@@ -128,10 +128,11 @@ describe('getReports', () => {
     });
     const result = await getReports(PARAMS);
     expect(result.items.map((row) => [row.id, row.preview, row.author])).toEqual([
-      ['1029', '"너 진짜 별로다"', { nickname: '야르렁' }],
+      ['1029', '"너 진짜 별로다"', { nickname: '야르렁', id: '7' }],
       ['1030', '「성수 빵지순례」 사진 12장', null],
       ['1031', '-', null],
-      ['1032', '"꺼져"', { nickname: null }],
+      // 탈퇴해도 회원 ID는 남음(목록은 「탈퇴한 회원 {ID}」)
+      ['1032', '"꺼져"', { nickname: null, id: '7' }],
     ]);
     expect(result.items[0]).toMatchObject({
       latestReason: 'privacy',

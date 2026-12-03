@@ -66,6 +66,8 @@ export const moderationEntrySchema = z.object({
 
 // 화면이 그리는 날짜 필드는 계약상 선택이어도 필수(없으면 계약 위반 처리)
 const bundleTargetSchema = z.object({
+  // 「외 N건 더보기」로 열 번치(Swagger 선택 값, 없으면 줄을 숨김)
+  bunchId: z.number().nullish(),
   title: z.string().nullish(),
   bunchName: z.string().nullish(),
   bunchImageUrl: z.string().nullish(),
@@ -130,6 +132,7 @@ export const accumulationSchema = z.object({
     }),
   ),
   moreCount: z.number(),
+  selfDeletedCount: z.number(),
 }) satisfies z.ZodType<ApiContract<Schemas['AdminAccumulation']>>;
 
 export const reportDetailSchema = z.object({

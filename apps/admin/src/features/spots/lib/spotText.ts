@@ -72,7 +72,8 @@ export const dailyAverage = (impressions: number, days: number) =>
 
 /** 노출 대비 비율: 소수점 첫째 자리, 0.1% 미만이면 둘째 자리(기능명세 9.4.13 로직 2) */
 export const ratioText = (part: number, impressions: number) => {
-  if (impressions === 0 || part === 0) return '0%';
+  // 0도 같은 자리 수로(「0.0%」)
+  if (impressions === 0 || part === 0) return '0.0%';
   const percent = (part / impressions) * 100;
   return `${percent.toFixed(percent < 0.1 ? 2 : 1)}%`;
 };

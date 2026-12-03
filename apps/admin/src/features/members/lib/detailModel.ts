@@ -1,6 +1,12 @@
 import type { ColorBadgeColor } from '@app/design-system';
 import type { BunchDetail, MemberDetail } from '@/api/suspensions/types';
-import type { PastSuspension, ReportCounts, ReportItem, Suspension } from '@/api/types';
+import type {
+  PastSuspension,
+  ReceivedBunch,
+  ReportCounts,
+  ReportItem,
+  Suspension,
+} from '@/api/types';
 import { formatDateTimeParts, formatFullDate } from '@/lib/format';
 import {
   BUNCH_STATUS_COLOR,
@@ -129,6 +135,22 @@ const DELETED_BUNCH_NAME = '삭제된 번치';
 export const bunchName = (bunch: { id: string; name: string | null; deleted: boolean }) =>
   bunch.deleted || bunch.name === null ? `${DELETED_BUNCH_NAME} ${bunch.id}` : bunch.name;
 
+/** 신고 내역 화면 맨 위 요약(이름·상태 Badge·요약 줄) */
+export type ReportsHeader = Pick<SuspensionDetailModel, 'title' | 'badge' | 'reportsSummary'>;
+
+const bunchReportsSummary = (bunch: Pick<ReceivedBunch, 'id' | 'adminNickname' | 'memberCount'>) =>
+  `번치 ID ${bunch.id} ・ 관리자 ${bunch.adminNickname ?? '-'} ・ 멤버 ${bunch.memberCount}명`;
+
+/** 번치 상세 없이 신고 내역 응답의 번치 요약으로 만든 머리말(정지 이력이 없는 번치, 신고 상세에서 옴) */
+export const bunchReportsHeader = (bunch: ReceivedBunch): ReportsHeader => ({
+  title: bunchName(bunch),
+  badge: {
+    label: BUNCH_STATUS_LABEL[bunch.bunchStatus],
+    color: BUNCH_STATUS_COLOR[bunch.bunchStatus],
+  },
+  reportsSummary: bunchReportsSummary(bunch),
+});
+
 export const bunchDetailModel = (bunch: BunchDetail): SuspensionDetailModel => ({
   title: bunchName(bunch),
   profileImageUrl: bunch.profileImageUrl,
@@ -157,7 +179,7 @@ export const bunchDetailModel = (bunch: BunchDetail): SuspensionDetailModel => (
     { text: `멤버 ${bunch.memberCount}명` },
   ],
   reportsTitle: '번들 신고 내역',
-  reportsSummary: `번치 ID ${bunch.id} ・ 관리자 ${bunch.adminNickname ?? '-'} ・ 멤버 ${bunch.memberCount}명`,
+  reportsSummary: bunchReportsSummary(bunch),
   history: bunch.history,
   unsuspend: bunch.suspension
     ? {
