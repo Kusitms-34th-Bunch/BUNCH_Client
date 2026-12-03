@@ -6,6 +6,9 @@ export const UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
 /** 서버 상한(API 명세: 가로·세로 4096px 이하) */
 export const UPLOAD_MAX_SIDE = 4096;
 
+/** 줄여도 상한을 넘는 사진(배포 요청 한도에 막히므로 보내지 않음) */
+export class PhotoTooLargeError extends Error {}
+
 const QUALITIES = [0.9, 0.8, 0.7, 0.6] as const;
 // 품질을 낮춰도 크면 한 변을 이만큼씩 줄임
 const SHRINK_STEP = 0.8;
@@ -18,7 +21,7 @@ const jpegName = (name: string) => `${name.replace(/\.[^.]+$/, '') || 'photo'}.j
 
 /**
  * 4MB·4096px 이하면 그대로, 넘으면 4096px 안으로 줄이고 JPEG 품질을 낮춰 4MB 아래로 맞춤
- * 투명한 PNG는 흰 바탕이 됨. 줄이지 못하면(디코딩 실패 등) 원본을 돌려줘 서버가 판단하게 함
+ * 투명한 PNG는 흰 바탕이 됨. 줄이지 못하면(디코딩 실패 등) 원본을 돌려주고, 크기 판단은 호출부가 함
  */
 export async function shrinkPhoto(file: File): Promise<File> {
   let bitmap: ImageBitmap;

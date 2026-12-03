@@ -2,7 +2,7 @@
 // 기능명세 9.4, API 명세 「어드민 번치 스팟」, 백엔드 확인 대기 항목은 spots.spec.md 「API 계약」
 
 import type { operations } from '@app/api-core/generated';
-import { shrinkPhoto } from '@/lib/photo';
+import { PhotoTooLargeError, shrinkPhoto, UPLOAD_MAX_BYTES } from '@/lib/photo';
 import type {
   SpotDetail,
   SpotInput,
@@ -91,7 +91,12 @@ const spotFormData = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', remove
       type: 'application/json',
     }),
   );
-  if (input.photoFile) body.append('photo', await shrinkPhoto(input.photoFile));
+  if (input.photoFile) {
+    const photo = await shrinkPhoto(input.photoFile);
+    // 줄이지 못한 큰 원본은 배포 요청 한도에 막히므로 보내지 않고 실패 처리(안내는 공통 오류)
+    if (photo.size > UPLOAD_MAX_BYTES) throw new PhotoTooLargeError();
+    body.append('photo', photo);
+  }
   return body;
 };
 
