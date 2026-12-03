@@ -1,5 +1,6 @@
 import { ApiError } from '@app/api-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PhotoTooLargeError } from '@/lib/photo';
 import type { SpotInput } from './types';
 import { getSpotDetail, getSpots, registerSpot, saveSpotDraft, stopSpot, updateSpot } from './api';
 
@@ -194,6 +195,15 @@ describe('저장', () => {
     expect(calls[0]).toMatchObject({ path: 'v1/admin/spots/12', method: 'put' });
     expect(await spotPart(calls[0]?.form)).toMatchObject({ mode: 'REGISTER', removePhoto: false });
     expect(calls[0]?.form?.get('photo')).toBeNull();
+  });
+
+  it('줄이지 못해 4MB를 넘는 사진은 요청을 보내지 않고 실패한다', async () => {
+    // 테스트 환경에는 이미지 디코더가 없어 줄이지 못하고 원본 그대로
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'big.jpg', { type: 'image/jpeg' });
+    await expect(saveSpotDraft({ ...input, photoFile: big }, null)).rejects.toBeInstanceOf(
+      PhotoTooLargeError,
+    );
+    expect(calls).toHaveLength(0);
   });
 });
 
