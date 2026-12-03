@@ -9,7 +9,7 @@
 `.github/workflows/admin-deploy.yml`이 배포한다. 구조는 Web Deploy와 같으므로 세부 이유(job을 나누는 이유, 결과물 묶음 검사, 토큰을 넘기는 방식, 되돌리기)는 [web-deployment.md](./web-deployment.md)의 「배포 흐름」을 따른다.
 
 - **자동**: develop → main PR이 머지되면(main push) 배포한다. 어드민 빌드에 영향이 있는 경로(`apps/admin/**`, `packages/**`, 루트 패키지 설정)가 바뀔 때만 돈다. 같은 커밋의 main CI(`Frontend CI`)가 성공한 뒤에만 이어진다.
-- **수동**: Actions 탭 → Admin Deploy → Run workflow에서 ref를 골라 다시 올린다(main에 있던 커밋, 그 커밋의 push CI가 성공했어야 함).
+- **수동**: Actions 탭 → Admin Deploy → Run workflow에서 두 가지를 따로 고른다. ① 「Use workflow from」(실행 브랜치)은 반드시 `main`. environment `production`이 main에서 실행된 workflow만 받으므로, develop(기본값)에서 실행하면 입력 ref와 관계없이 거절된다. ② 입력 `ref`에 배포할 커밋·태그·브랜치(기본 `main`, main에 있던 커밋, 그 커밋의 push CI가 성공했어야 함).
 - **블루그린 전환**: 새 버전을 운영 주소 없이 올리고(`--skip-domain`), 그 배포 주소에서 `/login`이 열리고 `/api/v1/admin/me`가 쿠키 없이 BFF 자신의 401(`BFF_UNAUTHENTICATED`)을 주는지(BFF 함수가 올라갔는지) 확인한 뒤에만 운영 주소를 넘긴다(`vercel promote`). 쿠키가 없으면 BFF는 백엔드를 부르기 전에 401을 주므로, `API_BASE_URL` 누락은 이 확인으로 잡지 못한다(배포 뒤 로그인으로 확인).
 - **빌드 결과물 확인**: 화면(`.vercel/output/static/index.html`)과 BFF 함수(`.vercel/output/functions/api`)가 둘 다 있어야 다음 단계로 넘어간다.
 - **BFF 함수 import**: Vercel은 `api/`·`server/` 파일을 묶지 않고 파일별 `.js`로 바꿔 ESM(`"type": "module"`)으로 실행한다. 함수가 거치는 상대 import에는 `.js`를 붙인다(없으면 실행 때 `ERR_MODULE_NOT_FOUND`, 2026-12-03 로컬 `vercel build`로 재현).
