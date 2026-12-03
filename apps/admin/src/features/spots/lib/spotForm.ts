@@ -84,13 +84,12 @@ export const formToInput = (values: SpotFormValues): SpotInput => {
 };
 
 /**
- * 연결 링크 형식(기능명세 9.4.8 예외): 비어 있으면 통과(선택 입력), 쓰면 http(s)://로 시작하는 주소
- * 명세 예시는 「https:// 없음」뿐이라 http도 받음
+ * 연결 링크 형식(기능명세 9.4.8 예외): 비어 있으면 통과(선택 입력), 쓰면 https://로 시작하는 주소(http는 막음)
  */
 export const isValidLink = (text: string) => {
   const value = text.trim();
   if (value === '') return true;
-  if (!/^https?:\/\//i.test(value)) return false;
+  if (!/^https:\/\//i.test(value)) return false;
   try {
     return new URL(value).hostname.includes('.');
   } catch {

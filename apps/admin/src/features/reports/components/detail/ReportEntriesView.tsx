@@ -65,7 +65,8 @@ function Summary({ detail }: { detail: ReportDetail }) {
     );
   }
   const { reported } = detail;
-  const name = reported.authorNickname ?? '탈퇴한 회원';
+  // 탈퇴한 작성자는 「탈퇴한 회원 + 회원 ID」(기능명세 9.3.3 로직 5·9.3.8 예외, 상세 화면과 같음)
+  const name = reported.authorNickname ?? `탈퇴한 회원 ${reported.authorId}`;
   return (
     <>
       <p className="typography-heading-1-semibold text-text-primary">
