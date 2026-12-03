@@ -1,32 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import { ADMIN_ME, expect, fail, ok, test } from './adminApi';
 
-// E2E는 실제 백엔드 없이 뜸. 로그인한 상태는 브라우저에서 BFF의 내 정보 응답만 흉내 냄(관리 화면 데이터는 아직 가짜 요청)
-const signIn = (page: Page) =>
-  page.route('**/api/v1/admin/me', (route) =>
-    route.fulfill({
-      json: {
-        success: true,
-        data: { username: 'bunch-admin', profileImageUrl: null },
-        error: null,
-      },
-    }),
+// 내 정보·사이드바 건수는 adminApi 기본 흉내, 첫 화면 신고 목록은 빈 목록
+test.beforeEach(({ adminApi }) => {
+  adminApi.on('GET', '/api/v1/admin/reports', () =>
+    ok({ items: [], totalCount: 0, statusCounts: {}, page: 1, size: 10 }),
   );
+});
 
-// 로그인하지 않은 상태(BFF가 쿠키 없음으로 주는 401). 백엔드 주소 설정 여부와 관계없이 같은 분기를 타게 고정
-const signedOut = (page: Page) =>
-  page.route('**/api/v1/admin/me', (route) =>
-    route.fulfill({
-      status: 401,
-      json: {
-        success: false,
-        data: null,
-        error: { code: 'BFF_UNAUTHENTICATED', message: '인증이 필요합니다.', detail: null },
-      },
-    }),
-  );
-
-test('로그인하지 않으면 관리 화면 대신 로그인 화면으로 보낸다', async ({ page }) => {
-  await signedOut(page);
+test('로그인하지 않으면 관리 화면 대신 로그인 화면으로 보낸다', async ({ page, adminApi }) => {
+  // BFF가 쿠키 없음으로 주는 401. 백엔드 주소 설정 여부와 관계없이 같은 분기 고정
+  adminApi.on('GET', ADMIN_ME, () => fail(401, 'BFF_UNAUTHENTICATED', '인증이 필요합니다.'));
   await page.goto('/reports');
 
   await expect(page).toHaveURL(/\/login$/);
@@ -37,7 +20,6 @@ test('로그인하지 않으면 관리 화면 대신 로그인 화면으로 보�
 test('로그인했으면 첫 화면은 신고 조회 및 처리이고 사이드바에 계정명을 그린다', async ({
   page,
 }) => {
-  await signIn(page);
   await page.goto('/');
 
   await expect(page).toHaveURL(/\/reports$/);
@@ -47,7 +29,6 @@ test('로그인했으면 첫 화면은 신고 조회 및 처리이고 사이드�
 });
 
 test('로그인한 상태로 로그인 화면에 오면 첫 화면으로 보낸다', async ({ page }) => {
-  await signIn(page);
   await page.goto('/login');
 
   await expect(page).toHaveURL(/\/reports$/);

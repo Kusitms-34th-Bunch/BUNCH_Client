@@ -1,6 +1,7 @@
-// 어드민 BFF(Web 표준 Request → Response). Vercel 함수(`api/[...path].ts`)와 로컬 Vite 개발 서버(`server/vitePlugin.ts`)가 같은 코드를 씀
-// 백엔드는 어드민 토큰을 응답 본문(Bearer)으로 주고 브라우저 허용(CORS)을 열지 않아, 토큰을 httpOnly 쿠키에 담고 요청을 대신 보냄
-// 결정: docs/decisions/records/039-admin-bff-on-vercel.md
+// 어드민 BFF. 백엔드가 토큰을 본문으로 주고 CORS를 열지 않아 httpOnly 쿠키로 보관하고 요청을 대신 보냄
+// Vercel 함수와 Vite 개발 서버가 공유(결정 039-admin-bff-on-vercel)
+// Vercel 함수가 거치는 파일이라 상대 import에 .js 필요(api/[...path].ts 참고)
+import { PlaceSearchFailedError, searchKakaoPlaces } from './placeSearch.js';
 
 /** 어드민 토큰 쿠키 이름(web의 `accessToken`과 겹치지 않게) */
 export const ADMIN_TOKEN_COOKIE = 'bunch_admin_access';
@@ -8,11 +9,16 @@ export const ADMIN_TOKEN_COOKIE = 'bunch_admin_access';
 export type BffEnv = {
   /** 백엔드 주소(서버 전용, 예: https://dev.bunch.kr). 없으면 503 */
   apiBaseUrl: string | undefined;
+  /** 카카오 REST API 키(서버 전용, 장소 검색). 없으면 장소 검색만 503 */
+  kakaoRestApiKey?: string | undefined;
 };
 
 const BACKEND_ADMIN_PREFIX = '/api/v1/admin/';
 const LOGIN_PATH = '/api/auth/login';
 const LOGOUT_PATH = '/api/auth/logout';
+const PLACE_SEARCH_PATH = '/api/places/search';
+// 장소 검색어 길이(서버 검색어 한도와 같게 50자, 빈 검색어는 화면이 보내지 않음)
+const MAX_PLACE_QUERY_LENGTH = 50;
 // 응답 헤더를 받을 때까지만 기다림(큰 본문 전송 중간에 끊지 않게)
 const TIMEOUT_MS = 10_000;
 // 본문 해석에 필요한 헤더만 주고받음(브라우저 쿠키는 백엔드로, 백엔드 Set-Cookie는 브라우저로 넘기지 않음)
@@ -69,14 +75,10 @@ const isCrossSiteMutation = (request: Request) => {
   return origin === null || origin !== new URL(request.url).origin;
 };
 
-// 어드민 API 경로 조각은 영문·숫자·`_`·`-`만(리소스 이름과 ID). `%`·`;`·`.`을 통째로 막아
-// 인코딩(`%61uth`)·경로 파라미터(`auth;x`)·`..`로 아래 검사를 비껴가지 못하게 함
+// `%`·`;`·`.`을 막아 인코딩(`%61uth`)·경로 파라미터(`auth;x`)·`..`로 아래 검사를 우회하는 것 방지
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
 
-/**
- * 브라우저 경로 → 백엔드 경로. 어드민 API(`/api/v1/admin/…`)만 허용하고 허용 문자 밖의 조각은 막음(열린 프록시·경로 조작 방지)
- * 인증 경로는 쿠키를 다뤄야 해서 `/api/auth/*`만 씀
- */
+/** 어드민 API(`/api/v1/admin/…`)만 허용(열린 프록시·경로 조작 방지) */
 export const toBackendPath = (pathname: string): string | undefined => {
   if (!pathname.startsWith(BACKEND_ADMIN_PREFIX)) return undefined;
   const segments = pathname.slice(BACKEND_ADMIN_PREFIX.length).split('/');
@@ -180,7 +182,7 @@ const logout = async (request: Request, env: BffEnv) => {
       method: 'POST',
       headers,
     });
-    // 결과는 쓰지 않지만 본문을 취소해 백엔드 연결을 바로 놓아 줌(헤더를 받은 뒤엔 타이머가 끊지 못함). 취소가 실패해도 쿠키는 지움
+    // 헤더 수신 뒤엔 타이머가 끊지 못해 본문을 취소해 연결 반환. 취소 실패와 무관하게 쿠키 삭제
     await upstream.body?.cancel().catch(() => undefined);
   }
   return Response.json(
@@ -205,7 +207,38 @@ const proxy = async (request: Request, env: BffEnv, path: string) => {
   return relay(request, upstream);
 };
 
-/** BFF 진입점. `/api/` 아래 요청만 받음 */
+/**
+ * 장소 검색(기능명세 9.4.8): 브라우저에 카카오 키를 두지 않으려고 BFF가 카카오 로컬 키워드 검색을 대신 부름
+ * 쿠키만 흉내 내 카카오 호출량을 쓰지 못하게, 백엔드가 인정하는 어드민 토큰인지(`/api/v1/admin/me`) 먼저 확인
+ */
+const placeSearch = async (request: Request, env: BffEnv) => {
+  if (request.method !== 'GET')
+    return errorResponse(405, 'BFF_METHOD_NOT_ALLOWED', '지원하지 않는 요청입니다.');
+  const token = readCookie(request, ADMIN_TOKEN_COOKIE);
+  if (!token) return errorResponse(401, 'BFF_UNAUTHENTICATED', '인증이 필요합니다.');
+  const query = (new URL(request.url).searchParams.get('q') ?? '').trim();
+  if (query === '' || query.length > MAX_PLACE_QUERY_LENGTH) {
+    return errorResponse(400, 'BFF_INVALID_QUERY', '검색어를 확인해 주세요.');
+  }
+  if (!env.kakaoRestApiKey) {
+    return errorResponse(503, 'BFF_NOT_CONFIGURED', '서버 설정이 필요합니다.');
+  }
+  const me = await backendFetch(env, '/api/v1/admin/me', {
+    method: 'GET',
+    headers: new Headers({ authorization: `Bearer ${token}`, accept: 'application/json' }),
+  });
+  // 401·실패는 백엔드 응답을 그대로 넘겨 화면이 같은 규칙으로 처리
+  if (!me.ok) return relay(request, me);
+  await me.body?.cancel().catch(() => undefined);
+  try {
+    const places = await searchKakaoPlaces(query, env.kakaoRestApiKey, request.signal);
+    return Response.json({ success: true, data: { places }, error: null }, { headers: NO_STORE });
+  } catch (error) {
+    if (!(error instanceof PlaceSearchFailedError)) throw error;
+    return errorResponse(502, 'BFF_PLACE_SEARCH_FAILED', '장소 검색에 실패했어요.');
+  }
+};
+
 export const handleBffRequest = async (request: Request, env: BffEnv): Promise<Response> => {
   if (isCrossSiteMutation(request)) {
     return errorResponse(403, 'BFF_CROSS_SITE', '허용되지 않는 요청입니다.');
@@ -213,6 +246,7 @@ export const handleBffRequest = async (request: Request, env: BffEnv): Promise<R
   const { pathname } = new URL(request.url);
   if (pathname === LOGIN_PATH) return login(request, env);
   if (pathname === LOGOUT_PATH) return logout(request, env);
+  if (pathname === PLACE_SEARCH_PATH) return placeSearch(request, env);
   const path = toBackendPath(pathname);
   if (!path) return errorResponse(404, 'BFF_NOT_FOUND', '지원하지 않는 경로입니다.');
   return proxy(request, env, path);

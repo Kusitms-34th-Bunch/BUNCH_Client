@@ -16,7 +16,7 @@ export type SearchFormProps = {
   initialKeyword: string;
   /** 바뀌면 입력값을 `initialKeyword`로, 결과 없음 문구를 처음으로(URL 검색어·탭·사유) */
   resetKey: string;
-  /** 검색어로 결과가 있는지 확인(있으면 true). 실패 안내는 쿼리 공통 처리(`meta.errorMessage`)가 맡아 여기서는 띄우지 않음 */
+  /** 결과가 있으면 true. 실패 안내는 쿼리 공통 처리(`meta.errorMessage`) 담당 */
   checkResult: (_keyword: string) => Promise<boolean>;
   onSearch: (_keyword: string) => void;
   onClear: () => void;

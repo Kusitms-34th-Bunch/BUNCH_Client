@@ -1,9 +1,13 @@
 import type { SpotDetail, SpotInput, SpotPlace } from '@/api/spots/types';
+import { calendarDate, toDateString } from '@/lib/calendarDate';
 import { formatFullDate } from '@/lib/format';
 
-/** 등록·수정 폼 값(기능명세 9.4.6~9.4.9). 날짜는 하루 단위로 고르고 시각은 보낼 때 붙임 */
+/** 등록·수정 폼 값(기능명세 9.4.6~9.4.9). 날짜는 하루 단위 달력 Date(「오늘」은 한국 시간 날짜, kstToday) */
 export type SpotFormValues = {
+  /** 미리보기·썸네일에 보이는 사진 주소(저장된 사진 주소 또는 새로 고른 파일의 data URL) */
   photoUrl: string | null;
+  /** 새로 고른 사진 파일(저장된 사진을 그대로 두면 null) */
+  photoFile: File | null;
   name: string;
   intro: string;
   tags: string[];
@@ -25,13 +29,14 @@ export const SPOT_LIMITS = {
 
 /** 대표 사진 조건(기능명세 9.4.6 로직 1): JPG·PNG, 10MB 이하 */
 export const PHOTO_TYPES = ['image/jpeg', 'image/png'] as const;
-export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 export const isAllowedPhoto = (file: File) =>
   (PHOTO_TYPES as readonly string[]).includes(file.type) && file.size <= PHOTO_MAX_BYTES;
 
 export const EMPTY_SPOT_FORM: SpotFormValues = {
   photoUrl: null,
+  photoFile: null,
   name: '',
   intro: '',
   tags: [],
@@ -42,58 +47,39 @@ export const EMPTY_SPOT_FORM: SpotFormValues = {
   end: null,
 };
 
-const toDay = (iso: string | null) => {
-  if (iso === null) return null;
-  const date = new Date(iso);
-  date.setHours(0, 0, 0, 0);
-  return date;
-};
-
-/** 임시 저장·수정할 스팟을 폼 값으로(기능명세 9.4.4 예외, 9.4.13 상세 동작 3) */
+/** 임시 저장·수정할 스팟을 폼 값으로(기능명세 9.4.4 예외, 9.4.13 상세 동작 3). 날짜는 시간대 변환 없이 그 날짜 그대로 */
 export const spotToForm = (spot: SpotDetail): SpotFormValues => ({
   photoUrl: spot.thumbnailUrl,
+  photoFile: null,
   name: spot.name,
   intro: spot.intro,
   tags: spot.tags,
   place: spot.place,
   locationGuide: spot.locationGuide,
   linkUrl: spot.linkUrl ?? '',
-  start: toDay(spot.startAt),
-  end: toDay(spot.endAt),
+  start: spot.startDate ? calendarDate(spot.startDate) : null,
+  end: spot.endDate ? calendarDate(spot.endDate) : null,
 });
 
-const at = (date: Date, hours: number, minutes: number) => {
-  const next = new Date(date);
-  next.setHours(hours, minutes, 0, 0);
-  return next.toISOString();
-};
-
-const sameDay = (date: Date, iso: string | null) =>
-  iso !== null && toDay(iso)?.getTime() === date.getTime();
+const pad = (value: number) => String(value).padStart(2, '0');
 
 /**
- * 요청 값으로: 시작 00:00, 종료 23:59(기능명세 9.4.9 로직 1), 빈 링크는 null
- * 수정할 때 날짜를 그대로 두면 원래 시각을 보냄(노출 중지로 종료 시각이 23:59가 아닌 스팟을 고치지 않았는데 바꾸지 않게)
+ * 요청 값으로: 날짜는 「YYYY-MM-DD」(서버가 시작일 00:00~종료일 23:59로 노출, 기능명세 9.4.9 로직 1), 빈 링크는 null
+ * 사진은 새로 고른 파일만 보내고, 저장된 사진을 지웠는지는 hasPhoto로 알림
  */
-export const formToInput = (
-  values: SpotFormValues,
-  original?: { startAt: string | null; endAt: string | null },
-): SpotInput => {
+export const formToInput = (values: SpotFormValues): SpotInput => {
   const link = values.linkUrl.trim();
-  const keep = (date: Date, iso: string | null | undefined) =>
-    iso !== undefined && sameDay(date, iso) ? iso : null;
   return {
-    photoUrl: values.photoUrl,
+    photoFile: values.photoFile,
+    hasPhoto: values.photoUrl !== null,
     name: values.name.trim(),
     intro: values.intro.trim(),
     tags: values.tags,
     place: values.place,
     locationGuide: values.locationGuide.trim(),
     linkUrl: link === '' ? null : link,
-    startAt: values.start
-      ? (keep(values.start, original?.startAt) ?? at(values.start, 0, 0))
-      : null,
-    endAt: values.end ? (keep(values.end, original?.endAt) ?? at(values.end, 23, 59)) : null,
+    startDate: values.start ? toDateString(values.start) : null,
+    endDate: values.end ? toDateString(values.end) : null,
   };
 };
 
@@ -135,7 +121,6 @@ export const isRegisterReady = (values: SpotFormValues) =>
   values.end !== null &&
   isValidLink(values.linkUrl);
 
-/** 오늘 0시 */
 export const startOfDay = (date: Date) => {
   const day = new Date(date);
   day.setHours(0, 0, 0, 0);
@@ -143,8 +128,8 @@ export const startOfDay = (date: Date) => {
 };
 
 /**
- * 이어 쓰는 임시 저장의 지난 날짜 비우기(기능명세 9.4.9 「시작일은 오늘부터」, 2026-12-03 사용자 결정)
- * 달력은 새로 고를 때만 지난 날을 막아, 저장해 둔 지난 날짜로 등록되지 않게 비워 다시 고르게 함. 수정 화면에는 쓰지 않음
+ * 이어 쓰는 임시 저장의 지난 날짜 비우기(기능명세 9.4.9 「시작일은 오늘부터」)
+ * 달력은 새로 고를 때만 지난 날을 막아 저장된 지난 날짜로 등록되는 것 방지. 수정 화면에는 미적용
  */
 export const clearPastDates = (values: SpotFormValues, today: Date): SpotFormValues => {
   const firstDay = startOfDay(today);
@@ -166,17 +151,12 @@ export const quickPeriod = (weeks: number, today: Date) => {
 export const QUICK_WEEKS = [1, 2, 4] as const;
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const pad = (value: number) => String(value).padStart(2, '0');
 
 /** 입력칸 표시 「2026.11.25(수) 00:00」(기능명세 9.4.9 상세 동작 5) */
 export const formatFieldDate = (time: '00:00' | '23:59') => (date: Date) =>
   `${formatFullDate(date)}(${WEEKDAYS[date.getDay()]}) ${time}`;
 
-/**
- * 등록 확인 설명(기능명세 9.4.12 상세 동작 3)
- * 예: 「2026.11.20 (금) 00:00부터 12.03 (목) 23:59까지 피드에 노출돼요. 노출 중에도 수정할 수 있어요.」
- * 종료일은 시작일과 같은 해면 연도를 뺌(명세 예시), 해가 바뀌면 연도를 붙임
- */
+/** 등록 확인 설명(기능명세 9.4.12 상세 동작 3). 종료일은 시작일과 같은 해면 연도 생략(명세 예시) */
 export const registerConfirmText = (start: Date, end: Date) => {
   const endDate =
     start.getFullYear() === end.getFullYear()

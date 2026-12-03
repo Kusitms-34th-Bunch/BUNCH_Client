@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 import { toast } from '@app/design-system';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetFakeReports } from '@/api/reports/fakeReports';
-import { resetFakeBunches } from '@/api/suspensions/fakeBunches';
-import { resetFakeMembers } from '@/api/suspensions/fakeMembers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTO_CLOSED_TEXT, TEMPORARY_ERROR } from '@/lib/messages';
 import { createQueryClient } from '@/providers/queryClient';
+import { fail, installFetchServer, type FetchServer } from '@/test/fetchServer';
+import { commentReportDetail } from '@/test/fixtures/reports';
 import { reportsKeys } from './reports/keys';
 import { useProcessReportMutation } from './reports/queries';
 import { suspensionKeys } from './suspensions/keys';
@@ -36,11 +35,19 @@ const setup = () => {
 const isInvalidated = (queryClient: QueryClient, key: readonly unknown[]) =>
   queryClient.getQueryState(key)?.isInvalidated ?? false;
 
+let server: FetchServer;
+
 beforeEach(() => {
   vi.mocked(toast).mockClear();
-  resetFakeReports();
-  resetFakeMembers();
-  resetFakeBunches();
+  server = installFetchServer();
+  // 처리·숨김 해제·정지 해제 응답은 data 없는 성공 envelope
+  server.on('POST', 'v1/admin/reports/:id/actions', () => null);
+  server.on('POST', 'v1/admin/members/:id/suspension/release', () => null);
+  server.on('POST', 'v1/admin/bunches/:id/suspension/release', () => null);
+});
+afterEach(() => {
+  expect(server.unhandled).toEqual([]);
+  vi.unstubAllGlobals();
 });
 
 describe('신고 처리 mutation', () => {
@@ -52,16 +59,25 @@ describe('신고 처리 mutation', () => {
       result.current.mutateAsync({ id: '1030', input: { action: 'dismiss', memo: '' } }),
     );
 
+    expect(server.callsTo('POST', 'v1/admin/reports/1030/actions')).toHaveLength(1);
     expect(isInvalidated(queryClient, suspensionKeys.memberDetail('u_10293'))).toBe(true);
     expect(isInvalidated(queryClient, suspensionKeys.countsAll())).toBe(true);
     expect(toast).not.toHaveBeenCalled();
   });
 
   it('보는 사이 자동 조치됐으면 그 사유를 안내하고 실패해도 목록을 다시 받게 표시한다', async () => {
+    // 처리 요청은 409, 다시 받은 상세엔 작성자 삭제 자동 조치가 있음
+    server.on('POST', 'v1/admin/reports/:id/actions', () => fail(409, 'ADMIN_002'));
+    server.on('GET', 'v1/admin/reports/:id', () =>
+      commentReportDetail(1040, {
+        status: 'ACTIONED',
+        deleted: true,
+        actions: [{ action: 'AUTHOR_DELETED', createdAt: '2026-11-01T06:00:00Z' }],
+      }),
+    );
     const { queryClient, wrapper } = setup();
     const { result } = renderHook(() => useProcessReportMutation(), { wrapper });
 
-    // #R-1040: 처리 요청 때 작성자가 지운 것으로 바뀌는 가짜 신고
     await act(() =>
       result.current
         .mutateAsync({ id: '1040', input: { action: 'hide', memo: '' } })
@@ -80,6 +96,7 @@ describe('정지 해제 mutation', () => {
 
     await act(() => result.current.mutateAsync('u_10293'));
 
+    expect(server.callsTo('POST', 'v1/admin/members/u_10293/suspension/release')).toHaveLength(1);
     expect(isInvalidated(queryClient, reportsKeys.detail('1030'))).toBe(true);
   });
 
@@ -89,14 +106,16 @@ describe('정지 해제 mutation', () => {
 
     await act(() => result.current.mutateAsync('b_2041'));
 
+    expect(server.callsTo('POST', 'v1/admin/bunches/b_2041/suspension/release')).toHaveLength(1);
     expect(isInvalidated(queryClient, reportsKeys.detail('1030'))).toBe(true);
   });
 
   it('해제에 실패하면 공통 오류를 안내하고 그래도 다시 받게 표시한다', async () => {
+    server.on('POST', 'v1/admin/members/:id/suspension/release', () => fail(500, 'COMMON_001'));
     const { queryClient, wrapper } = setup();
     const { result } = renderHook(() => useUnsuspendMemberMutation(), { wrapper });
 
-    await act(() => result.current.mutateAsync('없는-회원').catch(() => undefined));
+    await act(() => result.current.mutateAsync('u_10293').catch(() => undefined));
 
     expect(toast).toHaveBeenCalledWith(TEMPORARY_ERROR);
     expect(isInvalidated(queryClient, suspensionKeys.memberDetail('u_10293'))).toBe(true);

@@ -447,7 +447,8 @@ export const DatePickerField = ({
             <Calendar
               selected={value}
               onSelectDate={selectDate}
-              defaultMonth={value ?? undefined}
+              // 값이 없으면 고를 수 있는 첫날의 달로 열기(브라우저 오늘과 minDate 기준이 다른 시간대에서 막힌 달로 열리지 않게)
+              defaultMonth={value ?? minDate}
               minDate={minDate}
               maxDate={maxDate}
               isDateDisabled={isDateDisabled}

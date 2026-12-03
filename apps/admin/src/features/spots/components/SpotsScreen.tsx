@@ -2,12 +2,13 @@ import { Button, LineAddLargeIcon, PageHeader } from '@app/design-system';
 import { Dropdown, Tab, TabList } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { SpotRow } from '@/api/spots/types';
 import { spotsQueryOptions, useSpotSearchCheck } from '@/api/spots/queries';
 import { Pagination } from '@/components/common/Pagination';
 import { SearchForm } from '@/components/common/SearchForm';
 import { MEDIA_ROW_HEIGHT, useFittingRowCount } from '@/hooks/useFittingRowCount';
+import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   EMPTY_TAB_TEXT,
@@ -51,7 +52,7 @@ export function SpotsScreen() {
   const navigate = routeApi.useNavigate();
   // 한 페이지 행 수는 창 높이에 맞춰 계산, 재기 전에는 요청하지 않음(크기가 바뀌어 두 번 받지 않게)
   const tableRef = useRef<HTMLDivElement>(null);
-  // 썸네일 행이라 글자 행보다 높음(다른 관리 목록은 글자 행)
+  // 썸네일 행이라 글자 행보다 높음
   const fittedRows = useFittingRowCount(tableRef, MIN_ROWS_PER_PAGE, MEDIA_ROW_HEIGHT);
   const params = toSpotsParams(search, fittedRows ?? MIN_ROWS_PER_PAGE);
   const { data, isError, isPlaceholderData } = useQuery({
@@ -68,29 +69,16 @@ export function SpotsScreen() {
   const updateSearch = (patch: Partial<SpotsSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }) });
 
-  // 창 크기가 바뀌어 행 수가 달라지면 보던 첫 행이 든 페이지로 옮겨 보던 위치 유지
-  const previousRowsRef = useRef(fittedRows);
-  useEffect(() => {
-    const previous = previousRowsRef.current;
-    previousRowsRef.current = fittedRows;
-    if (previous === null || fittedRows === null || previous === fittedRows) return;
-    const page = Math.floor(((params.page - 1) * previous) / fittedRows) + 1;
-    if (page === params.page) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
-      replace: true,
-    });
-  }, [fittedRows, navigate, params.page]);
-
-  // 범위를 넘는 페이지는 마지막 페이지로(받는 중에 보이는 이전 조건 목록의 페이지 수로는 판단하지 않음)
-  const pageCount = isPlaceholderData ? undefined : data?.pageCount;
-  useEffect(() => {
-    if (pageCount === undefined || params.page <= pageCount) return;
-    void navigate({
-      search: (prev) => ({ ...prev, page: pageCount > 1 ? pageCount : undefined }),
-      replace: true,
-    });
-  }, [navigate, pageCount, params.page]);
+  useKeepPageInRange({
+    rowsPerPage: fittedRows,
+    page: params.page,
+    pageCount: isPlaceholderData ? undefined : data?.pageCount,
+    replacePage: (page) =>
+      void navigate({
+        search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }),
+        replace: true,
+      }),
+  });
 
   return (
     <div className="gap-s12 flex flex-col">
@@ -133,7 +121,7 @@ export function SpotsScreen() {
                 // URL 검색어(뒤로 가기 포함)·탭·조회 조건이 바뀌면 입력값·오류 문구를 URL 기준으로 다시 시작
                 resetKey={`${search.q ?? ''}|${params.tab}|${params.field}`}
                 initialKeyword={search.q ?? ''}
-                // 결과 유무는 모든 탭 합계 기준(다른 관리 목록과 같음)
+                // 결과 유무는 선택한 탭 기준(서버가 탭 안에서 검색)
                 checkResult={(keyword) => checkSearch({ ...params, q: keyword, page: 1 })}
                 onSearch={(keyword) => updateSearch({ q: keyword, page: undefined })}
                 // 반영한 검색어가 있을 때만 검색 전 조건으로(기능명세 9.4.3 상세 동작 4)

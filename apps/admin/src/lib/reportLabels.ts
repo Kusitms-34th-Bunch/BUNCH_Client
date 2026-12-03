@@ -1,7 +1,5 @@
 import type { ColorBadgeColor } from '@app/design-system';
-import type { ReportReason, ReportStatus, ReportTarget } from '@/api/types';
-
-// 신고 처리 상태·사유·대상 유형의 화면 문구와 Badge 색. 회원・번치 관리와 신고 조회 및 처리가 함께 씀
+import type { ReportReason, ReportStatus, ReportTarget, SuspensionPeriod } from '@/api/types';
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
   received: '접수',
@@ -10,8 +8,8 @@ export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
   dismissed: '기각',
 };
 
-// Figma: 접수 주황(신고 목록), 검토 중 brand(회원 신고 내역 카드), 조치 초록(조치 탭 목록 8377:113692, 2026-12-02 사용자 확인), 기각은 Figma에 없어 회색
-// 같은 배지라 목록·상세·신고 내역 카드 모두 같은 색(신고 내역 카드 Figma 인스턴스의 주황 「조치」는 따르지 않음)
+// 조치 초록은 조치 탭 목록(Figma 8377:113692) 기준, 기각은 Figma에 없어 회색
+// 신고 내역 카드 Figma 인스턴스의 주황 「조치」는 따르지 않고 모든 화면 같은 색
 export const REPORT_STATUS_COLOR: Record<ReportStatus, ColorBadgeColor> = {
   received: 'orange',
   reviewing: 'brand',
@@ -33,3 +31,6 @@ export const TARGET_LABEL: Record<ReportTarget, string> = {
   reply: '답글',
   bunch: '번치',
 };
+
+export const suspensionPeriodLabel = (period: SuspensionPeriod) =>
+  period === 'permanent' ? '영구' : `${period}일`;

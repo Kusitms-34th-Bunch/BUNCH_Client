@@ -65,6 +65,21 @@ describe('DatePickerField', () => {
     expect(space?.style.height).toBe('8px');
   });
 
+  it('값이 없으면 고를 수 있는 첫날(minDate)의 달로 달력을 연다', async () => {
+    render(
+      <DatePickerField
+        aria-label="시작일"
+        calendarLabel="시작일 달력"
+        value={null}
+        onValueChange={vi.fn()}
+        minDate={new Date(2030, 2, 1)}
+      />,
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: '시작일' }));
+    const dialog = await screen.findByRole('dialog', { name: '시작일 달력' });
+    expect(within(dialog).getByText('2030년 3월')).toBeTruthy();
+  });
+
   it('입력칸을 누르면 달력이 열리고 날짜를 누르면 값을 알리고 닫는다', async () => {
     const onValueChange = vi.fn<(_date: Date | null) => void>();
     render(

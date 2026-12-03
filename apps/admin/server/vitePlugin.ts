@@ -1,5 +1,4 @@
-// 로컬 개발: Vite 개발 서버의 `/api/*` 요청을 BFF로(Vercel CLI 없이 `pnpm --filter @app/admin dev` 하나로 화면과 BFF를 함께 띄움)
-// 운영은 Vercel 함수 `api/[...path].ts`가 같은 `handleBffRequest`를 씀
+// 로컬 개발 서버의 `/api/*`를 BFF로 연결(Vercel CLI 불필요). 운영은 `api/[...path].ts`가 같은 핸들러 사용
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { handleBffRequest, type BffEnv } from './bff';
@@ -10,7 +9,6 @@ const readBody = async (request: IncomingMessage) => {
   return Buffer.concat(chunks);
 };
 
-// Node 요청 → Web Request(주소는 Host 헤더 기준이라 `http://localhost:5173`)
 const toWebRequest = async (request: IncomingMessage): Promise<Request> => {
   const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
   const headers = new Headers();
@@ -33,7 +31,6 @@ const sendWebResponse = async (response: Response, target: ServerResponse) => {
   target.end(Buffer.from(await response.arrayBuffer()));
 };
 
-/** 개발 서버에 BFF 연결. 환경 변수는 vite.config가 `apps/admin/.env.local` 등에서 읽어 넘김 */
 export const adminBffPlugin = (env: BffEnv): Plugin => ({
   name: 'admin-bff',
   configureServer(server) {
