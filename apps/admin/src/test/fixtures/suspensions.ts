@@ -155,11 +155,18 @@ export const receivedReport = (
   ...overrides,
 });
 
-/** 받은 신고 내역 응답. 상태별 건수는 따로 안 주면 전부 검토 중 */
+/** 받은 신고 내역 응답. 상태별 건수는 따로 안 주면 전부 검토 중. 번치 번들 신고 내역이면 번치 요약(bunch) */
 export const receivedReportList = (
   items: ServerReceivedReport[],
   {
     statusCounts = { REVIEWING: items.length },
     nextCursor = null,
-  }: Partial<Pick<ServerReceivedReportList, 'statusCounts' | 'nextCursor'>> = {},
-): ServerReceivedReportList => ({ items, totalCount: items.length, statusCounts, nextCursor });
+    bunch,
+  }: Partial<Pick<ServerReceivedReportList, 'statusCounts' | 'nextCursor' | 'bunch'>> = {},
+): ServerReceivedReportList => ({
+  items,
+  totalCount: items.length,
+  statusCounts,
+  nextCursor,
+  ...(bunch === undefined ? {} : { bunch }),
+});

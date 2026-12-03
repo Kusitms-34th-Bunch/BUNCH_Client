@@ -62,7 +62,8 @@ export const memberDetailQueryOptions = (id: string | null) =>
 
 export const bunchDetailQueryOptions = (id: string | null) =>
   queryOptions({
-    meta: { errorMessage: TEMPORARY_ERROR },
+    // 정지 이력이 없는 번치는 404(신고 상세 누적 신고에서 오면 Drawer가 신고 내역만 보임)
+    meta: { errorMessage: TEMPORARY_ERROR, quietNotFound: true },
     queryKey: suspensionKeys.bunchDetail(id ?? ''),
     queryFn: id === null ? skipToken : ({ signal }) => getBunchDetail(id, signal),
   });
