@@ -1,7 +1,8 @@
 // 어드민 BFF(Web 표준 Request → Response). Vercel 함수(`api/[...path].ts`)와 로컬 Vite 개발 서버(`server/vitePlugin.ts`)가 같은 코드를 씀
 // 백엔드는 어드민 토큰을 응답 본문(Bearer)으로 주고 브라우저 허용(CORS)을 열지 않아, 토큰을 httpOnly 쿠키에 담고 요청을 대신 보냄
 // 결정: docs/decisions/records/039-admin-bff-on-vercel.md
-import { PlaceSearchFailedError, searchKakaoPlaces } from './placeSearch';
+// Vercel 함수가 거치는 파일이라 상대 import에 .js 필요(api/[...path].ts 참고)
+import { PlaceSearchFailedError, searchKakaoPlaces } from './placeSearch.js';
 
 /** 어드민 토큰 쿠키 이름(web의 `accessToken`과 겹치지 않게) */
 export const ADMIN_TOKEN_COOKIE = 'bunch_admin_access';
