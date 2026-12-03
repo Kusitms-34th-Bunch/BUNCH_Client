@@ -25,7 +25,7 @@ export const isUploadableJpeg = async (image: Blob): Promise<boolean> => {
 
 /**
  * 같은 파일을 다시 보내면 성공할 수 있는 서버 오류 코드: 이미지 저장소 일시 장애(`PHOTO_007`)와
- * BFF가 백엔드에 닿지 못했거나 응답을 기다리다 끊은 경우(`BFF_UPSTREAM_UNAVAILABLE`, 응답 대기는 10초)
+ * BFF가 백엔드에 닿지 못했거나 응답을 기다리다 끊은 경우(`BFF_UPSTREAM_UNAVAILABLE`, 업로드 응답 대기는 55초)
  * 응답을 받기 전에 끊겨도 서버에는 저장됐을 수 있지만, 다시 보내면 같은 파일이라 `ALREADY_UPLOADED`가 되어 중복 저장은 없음
  */
 const RETRYABLE_UPLOAD_CODES = new Set(['PHOTO_007', 'BFF_UPSTREAM_UNAVAILABLE']);
