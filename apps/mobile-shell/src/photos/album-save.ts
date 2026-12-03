@@ -5,33 +5,63 @@ import {
   type SaveImagesToAlbumResult,
 } from '@app/bridge';
 import { randomUUID } from 'expo-crypto';
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library/legacy';
-import { albumExtension } from './album-extension';
+import { imageExtension } from './album-extension';
 import { deleteCacheFiles } from './cache-cleanup';
 
 // 한 번에 내려받는 사진 수. 사진 한 장이 수 MB라 선택 모드 최대 50장을 한꺼번에 받지 않음
 const SAVE_CONCURRENCY = 3;
 
+// 이번 실행에서 폴더를 비웠는지
+let cleared = false;
+
 // 앨범에 저장하기 전에 사진을 잠깐 두는 앱 캐시 폴더
+// 저장 도중 앱이 종료되면 지우지 못한 파일이 남아, 실행마다 처음 한 번 비움(같은 실행의 진행 중 저장은 건드리지 않게)
 const getTempDirectory = (): Directory => {
   const directory = new Directory(Paths.cache, 'album-save');
+  if (!cleared) {
+    cleared = true;
+    try {
+      if (directory.exists) directory.delete();
+    } catch {
+      // 남아도 저장은 계속함
+    }
+  }
   directory.create({ idempotent: true, intermediates: true });
   return directory;
 };
 
-// 한 장을 내려받아 앨범에 저장하고, 성공·실패와 관계없이 임시 파일은 바로 지움
-const saveOne = async (url: string, directory: Directory): Promise<boolean> => {
-  const destination = new File(directory, `${randomUUID()}.${albumExtension(url)}`);
+// 내려받은 파일의 실제 형식(앞 12바이트). 읽지 못하면 모름
+const readExtension = (file: File) => {
   try {
-    const file = await File.downloadFileAsync(url, destination, { idempotent: true });
-    await MediaLibrary.saveToLibraryAsync(file.uri);
+    const handle = file.open(FileMode.ReadOnly);
+    try {
+      return imageExtension(handle.readBytesSync(12));
+    } finally {
+      handle.close();
+    }
+  } catch {
+    return undefined;
+  }
+};
+
+// 한 장을 내려받아 앨범에 저장하고, 성공·실패와 관계없이 임시 파일은 바로 지움
+// 저장 API가 확장자로 형식을 판단해, jpg로 받은 뒤 내용이 다른 형식(webp 등)이면 그 확장자로 바꿈
+const saveOne = async (url: string, directory: Directory): Promise<boolean> => {
+  const name = randomUUID();
+  let saved = new File(directory, `${name}.jpg`);
+  try {
+    saved = await File.downloadFileAsync(url, saved, { idempotent: true });
+    const extension = readExtension(saved);
+    if (extension && extension !== 'jpg') saved.rename(`${name}.${extension}`);
+    await MediaLibrary.saveToLibraryAsync(saved.uri);
     return true;
   } catch (error) {
     if (__DEV__) console.warn('[album] 사진을 저장하지 못했어요', error);
     return false;
   } finally {
-    await deleteCacheFiles([destination.uri]);
+    await deleteCacheFiles([saved.uri]);
   }
 };
 

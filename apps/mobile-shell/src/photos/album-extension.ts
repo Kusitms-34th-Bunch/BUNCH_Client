@@ -1,17 +1,20 @@
-// 사진 앨범이 받는 이미지 확장자
-const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic']);
+const startsWith = (bytes: Uint8Array, signature: readonly number[], offset = 0) =>
+  signature.every((byte, index) => bytes[offset + index] === byte);
+const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
 
 /**
- * 앨범 저장용 임시 파일 확장자: 이미지 주소 경로의 확장자(서버가 webp로 바꿔 줌), 알 수 없으면 jpg
- * 저장 API가 확장자를 요구하고 그 확장자로 형식을 판단함
+ * 내려받은 이미지 앞부분(12바이트)으로 본 실제 형식의 확장자. 모르면 undefined
+ * 저장 API가 확장자로 형식을 판단하는데 주소에는 확장자가 없을 수 있어 내용으로 정함(서버가 webp로 바꿔 줌)
  */
-export function albumExtension(url: string): string {
-  try {
-    const name = new URL(url).pathname.split('/').pop() ?? '';
-    const dot = name.lastIndexOf('.');
-    const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
-    return IMAGE_EXTENSIONS.has(extension) ? extension : 'jpg';
-  } catch {
-    return 'jpg';
+export function imageExtension(header: Uint8Array): string | undefined {
+  if (startsWith(header, [0xff, 0xd8, 0xff])) return 'jpg';
+  if (startsWith(header, [0x89, 0x50, 0x4e, 0x47])) return 'png';
+  if (startsWith(header, ascii('RIFF')) && startsWith(header, ascii('WEBP'), 8)) return 'webp';
+  if (
+    startsWith(header, ascii('ftyp'), 4) &&
+    ['heic', 'heix'].some((brand) => startsWith(header, ascii(brand), 8))
+  ) {
+    return 'heic';
   }
+  return undefined;
 }
