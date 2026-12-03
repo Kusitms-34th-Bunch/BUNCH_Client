@@ -87,17 +87,74 @@ describe('LoginEntry', () => {
     expect(container.querySelector('[data-app-background="login-video"]')).not.toBeNull();
   });
 
-  it('쉘에 물어보는 동안에는 웹 영상 없이 첫 프레임만 보이고 바탕은 그대로 둔다', () => {
+  it('쉘에 물어보는 동안에도 첫 프레임·겹침을 바깥 틀(AppFrame)에 맡겨 위아래와 가운데가 함께 바뀐다', () => {
     background.source = 'pending';
     const { container } = render(
       <LoginEntry destinations={DESTINATIONS} resolveNextPath={resolveNextPath} />,
     );
+    const layer = screen.getByTestId('login-background');
 
     expect(container.querySelector('video')).toBeNull();
-    expect(screen.getByTestId('login-background').style.backgroundImage).toContain(
-      '/videos/login-poster.jpg',
-    );
-    expect(container.querySelector('[data-app-background="login-video"]')).toBeNull();
+    expect(layer.style.backgroundImage).toBe('');
+    expect(layer.hasAttribute('data-login-poster')).toBe(true);
+    expect(container.querySelector('[data-app-background="login-video"]')).not.toBeNull();
+  });
+
+  it('쉘이 영상을 맡은 뒤에도 영상 첫 프레임이 나올 시간 동안 첫 프레임 표식을 두었다가 걷는다', () => {
+    vi.useFakeTimers();
+    try {
+      background.source = 'native';
+      render(<LoginEntry destinations={DESTINATIONS} resolveNextPath={resolveNextPath} />);
+      const layer = screen.getByTestId('login-background');
+
+      expect(layer.hasAttribute('data-login-poster')).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(399);
+      });
+      expect(layer.hasAttribute('data-login-poster')).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(layer.hasAttribute('data-login-poster')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('쉘에 다시 물어 영상을 새로 깔면 첫 프레임 표식을 다시 400ms 둔다', () => {
+    vi.useFakeTimers();
+    try {
+      background.source = 'native';
+      const { rerender } = render(
+        <LoginEntry destinations={DESTINATIONS} resolveNextPath={resolveNextPath} />,
+      );
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      background.source = 'pending';
+      rerender(<LoginEntry destinations={DESTINATIONS} resolveNextPath={resolveNextPath} />);
+      background.source = 'native';
+      rerender(<LoginEntry destinations={DESTINATIONS} resolveNextPath={resolveNextPath} />);
+      const layer = screen.getByTestId('login-background');
+
+      expect(layer.hasAttribute('data-login-poster')).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(399);
+      });
+      expect(layer.hasAttribute('data-login-poster')).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(layer.hasAttribute('data-login-poster')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('웹 영상이면 첫 프레임 표식 없이 화면 안에 그린다', () => {
+    render(<LoginEntry destinations={DESTINATIONS} resolveNextPath={resolveNextPath} />);
+
+    expect(screen.getByTestId('login-background').hasAttribute('data-login-poster')).toBe(false);
   });
 
   it('워드마크를 제목으로, 본문 영역(main)을 가진다', () => {

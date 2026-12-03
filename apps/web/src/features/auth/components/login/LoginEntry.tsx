@@ -2,6 +2,7 @@
 
 import { LoginButton } from '@app/design-system/web';
 import Image, { type StaticImageData } from 'next/image';
+import { useEffect, useState } from 'react';
 import wordmarkSvg from '@/shared/assets/images/login/wordmark.svg';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
@@ -29,6 +30,8 @@ const ENTER_MOTION =
 const WORDMARK_DELAY_MS = 200;
 const BUTTONS_DELAY_MS = 350;
 const BUTTON_STAGGER_MS = 60;
+// 쉘이 영상을 깔았다고 답한 뒤 첫 프레임 사진을 남겨 두는 시간: 네이티브 영상의 첫 프레임 전 쉘 바탕(검정)이 비치지 않게(값은 실기기 미검증)
+const NATIVE_FIRST_FRAME_MS = 400;
 
 // 순서가 곧 노출 순서(카카오 → Google → Apple)
 const PROVIDERS: { provider: SocialProvider; label: string }[] = [
@@ -61,34 +64,45 @@ export function LoginEntry({
   const reducedMotion = useReducedMotion();
   // 서버·첫 렌더는 동작 줄이기로 취급해 영상은 hydration 뒤에 생김
   const backgroundSource = useNativeLoginBackground(reducedMotion);
-  const nativeBackground = backgroundSource === 'native';
+  // 쉘에 물어보는 동안(pending)과 쉘 영상(native)은 바깥 틀(AppFrame)이 Safe Area까지 한 번에 그림
+  const shellBackground = backgroundSource !== 'web';
+  // 쉘 영상이 나올 때까지 바깥 틀에 첫 프레임 사진을 깔아 둠
+  const [nativeVideoShown, setNativeVideoShown] = useState(false);
+  useEffect(() => {
+    if (backgroundSource !== 'native') return;
+    const timer = setTimeout(() => setNativeVideoShown(true), NATIVE_FIRST_FRAME_MS);
+    return () => {
+      clearTimeout(timer);
+      setNativeVideoShown(false);
+    };
+  }, [backgroundSource]);
+  const showShellPoster = shellBackground && !(backgroundSource === 'native' && nativeVideoShown);
 
   return (
     <>
       {/* 화면 전체(Safe Area 포함)를 덮는 배경. 동작 줄이기 설정이면 영상을 받지 않고 첫 프레임만 보임
           첫 프레임을 받기 전에도 흰 화면이 비치지 않게 어두운 바탕색
-          iOS 쉘이 영상을 맡으면(native) 바탕·첫 프레임을 빼서 WebView 뒤의 네이티브 영상이 비치게 하고, 겹침은 AppFrame이 그림 */}
+          iOS 쉘이면(물어보는 중 포함) 첫 프레임(data-login-poster)·겹침을 AppFrame이 그림. 화면 안에 그리면 전환 중 위아래가 따로 바뀜(#605, #732) */}
       <div
         aria-hidden="true"
         data-testid="login-background"
-        className={`pointer-events-none fixed inset-y-0 left-1/2 w-full max-w-(--app-max-width) -translate-x-1/2 ${nativeBackground ? '' : 'bg-primitive-gray-900 bg-cover bg-center'}`}
-        style={
-          nativeBackground ? undefined : { backgroundImage: `url(${LOGIN_BACKGROUND_POSTER})` }
-        }
+        data-login-poster={showShellPoster ? '' : undefined}
+        className={`pointer-events-none fixed inset-y-0 left-1/2 w-full max-w-(--app-max-width) -translate-x-1/2 ${shellBackground ? '' : 'bg-primitive-gray-900 bg-cover bg-center'}`}
+        style={shellBackground ? undefined : { backgroundImage: `url(${LOGIN_BACKGROUND_POSTER})` }}
       >
         {backgroundSource === 'web' && !reducedMotion ? (
           <WebBackgroundVideo loggingIn={pendingProvider !== null} />
         ) : null}
         {/* Figma 겹침: 위 절반 검정 30%, 61%부터 60%(30%는 토큰이 없어 가장 가까운 40%)
             쉘 영상이면 AppFrame이 같은 겹침을 그림(전환 중 흐려지는 화면 안의 고정 요소는 WebKit이 Safe Area에서 잘라 그림, #605), 값을 바꾸면 AppFrame도 */}
-        {nativeBackground ? null : (
+        {shellBackground ? null : (
           <div className="from-primitive-black-alpha-40 to-primitive-black-alpha-60 absolute inset-0 bg-linear-to-b from-50% to-61%" />
         )}
       </div>
       <PageShell
         className="relative bg-transparent"
         // 네이티브 영상이 Safe Area까지 비치도록 바깥 틀(AppFrame)의 흰 바탕을 걷고 겹침을 그림
-        data-app-background={nativeBackground ? 'login-video' : undefined}
+        data-app-background={shellBackground ? 'login-video' : undefined}
         bottom={
           // 태블릿은 버튼이 화면 끝까지 늘지 않게 가운데 폭 안(인트로 가이드 버튼과 같은 폭)
           <div className="px-padding-p8 pb-padding-p7 gap-s4 tablet:mx-auto tablet:max-w-120 flex w-full flex-col">
