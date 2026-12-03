@@ -230,6 +230,57 @@ describe('proxyToBackend', () => {
     expect(await response.json()).toMatchObject({ code: 'BFF_UPSTREAM_UNAVAILABLE' });
   });
 
+  describe('응답 대기 시간', () => {
+    // 응답하지 않다가 BFF가 끊으면(abort) 연결 실패로 끝나는 백엔드
+    const hangingBackend = () =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          (_input: URL, init: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+            }),
+        ),
+      );
+    const settledWithin = async (response: Promise<Response>, ms: number) => {
+      let done = false;
+      void response.then(() => {
+        done = true;
+      });
+      await vi.advanceTimersByTimeAsync(ms);
+      return done;
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('사진함 업로드는 10초를 넘어도 끊지 않고 55초에 끊는다(저장된 사진이 실패로 보이지 않게)', async () => {
+      hangingBackend();
+      const response = proxyToBackend(request('bunches/7/photos', { method: 'POST', body: 'x' }), [
+        'bunches',
+        '7',
+        'photos',
+      ]);
+
+      expect(await settledWithin(response, 10_000)).toBe(false);
+      expect(await settledWithin(response, 44_999)).toBe(false);
+      expect(await settledWithin(response, 1)).toBe(true);
+      expect((await response).status).toBe(502);
+    });
+
+    it('그 밖의 요청은 10초에 끊고 502', async () => {
+      hangingBackend();
+      const response = proxyToBackend(request('bunches/7/photos'), ['bunches', '7', 'photos']);
+
+      expect(await settledWithin(response, 10_000)).toBe(true);
+      expect((await response).status).toBe(502);
+    });
+  });
+
   it('API_BASE_URL에 경로가 있고 끝 /가 없어도 그 경로 아래로 보낸다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://backend.example.com/svc');
     stubBackend(new Response(null, { status: 200 }));

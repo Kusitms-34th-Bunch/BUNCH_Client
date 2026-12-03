@@ -7,6 +7,10 @@ import { apiBaseUrl, isStagingUserAgent } from './serverClient';
 
 const BACKEND_PREFIX = 'api/v1/';
 const TIMEOUT_MS = 10_000;
+// 사진함 업로드는 서버가 저장 뒤 이미지 변환까지 해 10초를 넘을 수 있음. 끊으면 저장된 사진이 실패로 보임
+// 함수 실행 상한(route `maxDuration` 60초)보다 조금 짧게: 배포처가 먼저 끊으면 코드 없는 504라 BFF가 502로 먼저 알림
+const PHOTO_UPLOAD_TIMEOUT_MS = 55_000;
+const PHOTO_UPLOAD_PATH = /^api\/v1\/bunches\/[^/]+\/photos$/;
 // 멱등 키는 번치 생성·초대 참여·번들 발행처럼 재전송이 한 번만 처리돼야 하는 요청에 필수라 그대로 전달
 const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'idempotency-key'];
 // 사진 이동·참여자 변경 같은 요청의 상관 ID(재시도에 같은 값을 써야 서버가 중복 적용을 막음). UUID 형식만 전달하고 아니면 버려 서버가 새로 만들게 함
@@ -77,7 +81,11 @@ export const proxyToBackend = async (request: NextRequest, segments: string[]) =
     const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
     // timeout은 응답 헤더 수신까지만(큰 본문 전송·다운로드 중간 차단 방지)
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    const timeout =
+      request.method === 'POST' && PHOTO_UPLOAD_PATH.test(path)
+        ? PHOTO_UPLOAD_TIMEOUT_MS
+        : TIMEOUT_MS;
+    const timer = setTimeout(() => controller.abort(), timeout);
     const upstream = await fetch(target, {
       method: request.method,
       headers,
