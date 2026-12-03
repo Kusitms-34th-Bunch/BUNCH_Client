@@ -8,7 +8,7 @@ import { adResponse, kokOf, MOCK_ADS } from './feed';
 import { viewerBunchId } from './follows';
 import { kokResponse } from './koks';
 
-// 피드 광고 조회·콕·숨기기(명세 024·022·023). 콕 취소는 번들 장소와 같은 `DELETE /pinned-places/{pinId}`
+// 피드 광고 조회·콕·숨기기(명세 024·022·023)·노출·사진 클릭 기록(#730). 콕 취소는 번들 장소와 같은 `DELETE /pinned-places/{pinId}`
 
 const adOf = (value: Parameters<typeof toWireId>[0]) => {
   const id = toWireId(value);
@@ -60,4 +60,14 @@ export const advertisementHandlers = [
     );
     return ok(null);
   }),
+
+  // POST /api/v1/feed/advertisements/{advertisementId}/impressions·clicks — 호출마다 1회, 숨긴 광고는 404
+  // 가짜 서버는 세지 않음(어드민 성과는 실서버 집계)
+  ...(['impressions', 'clicks'] as const).map((kind) =>
+    http.post(`/api/feed/advertisements/:advertisementId/${kind}`, ({ params }) => {
+      const ad = adOf(params.advertisementId);
+      if (!ad || mockDb.get().hiddenAdIds.includes(ad.id)) return fail(404, 'RESOURCE_001');
+      return ok(null);
+    }),
+  ),
 ];
