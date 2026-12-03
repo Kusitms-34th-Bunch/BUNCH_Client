@@ -2,25 +2,18 @@
 
 import type { ReactNode, RefObject } from 'react';
 import { Header, LineDotsLargeIcon } from '@app/design-system';
-import {
-  BundleAuthorInfo,
-  BundleEngagement,
-  BundleInfo,
-  BundlePhoto,
-  CommentComposer,
-} from '@app/design-system/web';
+import { BundleEngagement, CommentComposer } from '@app/design-system/web';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { HeaderIconButton } from '@/shared/components/layout/HeaderIconButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { PageLoading } from '@/shared/components/loading/PageLoading';
-import { bundleHeroKey } from '@/shared/lib/navigation/heroKeys';
-import type { FeedBundleDetail, FeedComment } from '../../lib/types';
+import type { FeedBundle, FeedBundleDetail, FeedComment } from '../../lib/types';
 import { FEED_MESSAGES as text } from '../../constants/messages';
 import { usePhotoPinchZoom } from '../../hooks/usePhotoPinchZoom';
-import { hideLeftMemberImages } from '../../lib/deletedUserImage';
 import { BundleCommentList, type BundleCommentThread } from './BundleCommentList';
-import { BundleCommentsSkeleton } from './BundleDetailSkeleton';
+import { BundleCommentsSkeleton, BundleDetailRestSkeleton } from './BundleDetailSkeleton';
 import { BundleDetailStatus, type BundleDetailStatusProps } from './BundleDetailStatus';
+import { BundleDetailTop } from './BundleDetailTop';
 import { MemberComments } from './MemberComments';
 
 const COMMENT_MAX_LENGTH = 200;
@@ -73,7 +66,12 @@ type BundleDetailBodyProps = {
 
 // 안내와 본문이 같은 PageShell을 이어 써 받는 중 → 본문에서 헤더·스크롤 영역이 다시 생기지 않음
 type BundleDetailScreenProps = { onBack: () => void } & (
-  | { status: BundleDetailStatusProps }
+  | {
+      status: BundleDetailStatusProps & {
+        /** 받는 중일 때 먼저 그릴 카드·칸 데이터와 게시 경과 시간(`partial`: 격자 칸). 본문 자리(BundleDetailTop)에 그림 */
+        preview?: { bundle: FeedBundle; partial: boolean; time: string } | undefined;
+      };
+    }
   | ({ status?: undefined } & BundleDetailBodyProps)
 );
 
@@ -84,9 +82,28 @@ type BundleDetailScreenProps = { onBack: () => void } & (
 export function BundleDetailScreen(props: BundleDetailScreenProps) {
   const photosRef = usePhotoPinchZoom();
   if (props.status) {
+    const { status } = props;
+    const preview = status.kind === 'loading' && !status.commentsEntry ? status.preview : undefined;
+    // 피드·격자에서 왔으면 본문과 같은 자리(BundleDetailTop)에 먼저 그리고 그 아래만 스켈레톤. 받은 뒤에도 같은 노드라 hero 사진 칸이 새로 생기지 않음
+    if (preview) {
+      return (
+        <PageShell header={<BundleDetailHeader onBack={props.onBack} />}>
+          <p role="status" className="sr-only">
+            {text.bundleLoading}
+          </p>
+          <BundleDetailTop
+            bundle={preview.bundle}
+            time={preview.time}
+            photosRef={photosRef}
+            preview={{ partial: preview.partial }}
+          />
+          <BundleDetailRestSkeleton />
+        </PageShell>
+      );
+    }
     return (
       <PageShell header={<BundleDetailHeader onBack={props.onBack} />}>
-        <BundleDetailStatus {...props.status} />
+        <BundleDetailStatus {...status} />
       </PageShell>
     );
   }
@@ -169,29 +186,8 @@ export function BundleDetailScreen(props: BundleDetailScreenProps) {
           <PageLoading />
         </>
       ) : null}
-      <BundleAuthorInfo
-        bunchName={bundle.bunch.name}
-        imageSrc={bundle.bunch.imageSrc}
-        time={time}
-        onBunchClick={actions.openBunch}
-        members={hideLeftMemberImages(bundle.members)}
-        onMembers={actions.openMembers}
-        className="px-padding-p8 py-s4"
-      />
-      <BundleInfo
-        title={bundle.title}
-        titleAs="h1"
-        location={bundle.location}
-        onLocationClick={actions.openPlaces}
-        date={bundle.date}
-        memberOnly={bundle.memberOnly}
-        className="pt-padding-p8 pb-padding-p5 px-padding-p8"
-      />
-      {/* 피드 카드 사진이 이 첫 사진 자리로 옮겨 옴(AppTransitions의 피드 → 상세 hero) */}
-      {/* 사진만 두 손가락으로 확대(usePhotoPinchZoom) */}
-      <div ref={photosRef}>
-        <BundlePhoto variant="detail" photos={bundle.photos} heroKey={bundleHeroKey(bundle.id)} />
-      </div>
+      {/* 받는 중 화면과 같은 두 번째 자리(사진 칸을 이어 씀) */}
+      <BundleDetailTop bundle={bundle} time={time} photosRef={photosRef} actions={actions} />
       <MemberComments members={bundle.memberComments} />
       <BundleEngagement
         liked={bundle.liked}
