@@ -10,6 +10,7 @@ import {
   REPORT_STATUS_LABEL,
   TARGET_LABEL,
 } from '@/lib/reportLabels';
+import { withdrawnAuthor } from '../lib/reportText';
 import { ALERT_REPORT_COUNT } from '../model';
 
 // Figma 신고 목록 표(8273:145383) 열 폭(간격 포함): 접수 일시 99 · 유형 64 · 미리보기 260 · 작성자 176 · 번치 172 · 신고 사유 164 · 신고 수 63 · 상태 52
@@ -24,7 +25,7 @@ const COLUMNS =
 const authorText = (author: ReportRow['author']) => {
   if (author === null) return '-';
   if (author.nickname !== null) return author.nickname;
-  return author.id ? `탈퇴한 회원 ${author.id}` : '탈퇴한 회원';
+  return withdrawnAuthor(author.id);
 };
 
 const ChipHeader = ({ children, width }: { children: ReactNode; width: string }) => (

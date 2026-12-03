@@ -11,6 +11,9 @@ export const detailTitle = (detail: Pick<ReportDetail, 'target'>) =>
       ? '번치 신고'
       : '댓글・답글 신고';
 
+/** 탈퇴한 작성자 표기 「탈퇴한 회원 {회원 ID}」, ID가 없으면 「탈퇴한 회원」(기능명세 9.3.3 로직 5) */
+export const withdrawnAuthor = (id: string) => (id ? `탈퇴한 회원 ${id}` : '탈퇴한 회원');
+
 /** 신고 ID 표시(「#R-1029」) */
 export const reportCode = (id: string) => `#R-${id}`;
 
