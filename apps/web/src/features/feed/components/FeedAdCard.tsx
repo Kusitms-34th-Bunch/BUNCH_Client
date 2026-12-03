@@ -6,12 +6,14 @@ import Image, { type StaticImageData } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { usePreservedCallback } from 'react-simplikit';
 import placeHidden from '@/shared/assets/images/empty/place-hidden.svg';
+import { isNativeShell } from '@/shared/bridge/client';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { playHaptic } from '@/shared/lib/native/haptic';
 import type { FeedAd } from '../lib/types';
 import { FEED_MESSAGES as text } from '../constants/messages';
 import { useFeedViewer } from '../hooks/useFeedViewer';
+import { useSeenFor } from '../hooks/useSeenFor';
 import { subjectParticle } from '../lib/josa';
 import { useAdKokMutation, useHideAdMutation } from '../queries/advertisement';
 
@@ -23,15 +25,22 @@ const COLLAPSE_MS = 400;
 
 /**
  * 피드 광고 카드(기능명세서 6.1.5~6.1.6, Figma `5081:51444`·`5367:102664`): 콕하기와 더보기 → 확인 시트 → 숨김 안내 → 접히며 사라짐
- * 콕은 명세 022·009, 숨김은 명세 023(숨긴 광고는 서버가 피드에서 뺌). 사진을 눌러 외부로 나가는 동작은 bridge가 정해지면 추가
+ * 콕은 명세 022·009, 숨김은 명세 023(숨긴 광고는 서버가 피드에서 뺌)
+ * 절반 이상이 0.5초 넘게 보이면 노출(`onSeen`), 사진을 누르면 외부 링크를 열며 클릭(`onLinkOpen`, 기능명세 6.1.5 상세 동작 5, #730)
  */
 export function FeedAdCard({
   ad,
   onGone,
+  onSeen,
+  onLinkOpen,
 }: {
   ad: FeedAd;
   /** 다 사라졌을 때. 초점이 카드에 있었는지를 함께 알림 */
   onGone: (_adId: string, _hadFocus: boolean) => void;
+  /** 노출로 볼 만큼 보였을 때(카드마다 한 번, 같은 광고 거르기는 호출자) */
+  onSeen?: ((_adId: string) => void) | undefined;
+  /** 사진을 눌러 외부 링크를 열 때 */
+  onLinkOpen?: ((_adId: string) => void) | undefined;
 }) {
   const { viewer, asBunch } = useFeedViewer();
   const kok = useAdKokMutation();
@@ -47,6 +56,7 @@ export function FeedAdCard({
   const [sheetClosed, setSheetClosed] = useState(true);
   const openOverlay = useScreenOverlay();
   const lastPickTap = useRef(0);
+  const lastLinkTap = useRef(0);
   const cardRef = useRef<HTMLElement>(null);
 
   // 더보기 버튼이 사라지므로 초점을 숨김 카드로 옮김(응답을 기다리는 사이 다른 곳으로 옮겼으면 그대로)
@@ -72,6 +82,8 @@ export function FeedAdCard({
   }, [ad.id, collapsing, onGone, reducedMotion]);
 
   const isPicked = viewer === null ? false : ad.picked;
+  // 숨긴 카드는 세지 않음
+  const seenRef = useSeenFor<HTMLElement>(() => onSeen?.(ad.id), !hidden && onSeen !== undefined);
 
   // 확인하면 바로 보내고(닫히는 중 화면을 떠나도 숨기기로 정한 것은 보냄), 시트가 다 닫힌 뒤 성공했으면 숨김 안내로 바꿈
   // 실패 안내는 mutation의 공통 토스트. 받는 동안 더보기는 무시하고 카드는 aria-busy와 상태 문구로 알림
@@ -186,6 +198,28 @@ export function FeedAdCard({
               });
             }}
             onMore={openHideConfirm}
+            ref={seenRef}
+            link={
+              // 숨기는 중에는 열지 않음
+              ad.linkUrl && !hide.isPending
+                ? {
+                    href: ad.linkUrl,
+                    // 쉘은 앱 출처 밖 이동을 가로채 앱 밖 브라우저로 엶(새 창 처리가 없어 같은 창 이동), 브라우저는 새 탭
+                    target: isNativeShell() ? undefined : '_blank',
+                    label: text.adLinkLabel(ad.title, !isNativeShell()),
+                    onClick: (event) => {
+                      // 연타는 첫 탭만 처리(기능명세 6.1.5 예외): 둘째 탭은 열지도 세지도 않음
+                      const now = Date.now();
+                      if (now - lastLinkTap.current < PICK_TAP_GUARD_MS) {
+                        event.preventDefault();
+                        return;
+                      }
+                      lastLinkTap.current = now;
+                      onLinkOpen?.(ad.id);
+                    },
+                  }
+                : undefined
+            }
             aria-busy={hide.isPending || undefined}
           />
         )}
