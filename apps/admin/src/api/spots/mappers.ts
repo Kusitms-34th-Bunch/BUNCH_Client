@@ -34,18 +34,37 @@ export const toSpotRow = (item: z.infer<typeof spotListItemSchema>): SpotRow => 
   };
 };
 
-const ZERO_METRICS: SpotMetrics = { impressions: 0, picks: 0, clicks: 0, hides: 0 };
+const ZERO_METRICS: SpotMetrics = {
+  impressions: 0,
+  picks: 0,
+  clicks: 0,
+  hides: 0,
+  dailyAverage: 0,
+  pickRate: 0,
+  clickRate: 0,
+  hideRate: 0,
+  period: null,
+};
 
-// 비어 오면 0(API 명세 「첫 집계 전에는 수가 0」, Swagger에 성과 필드가 없는 동안도 동일)
+// 비어 오면 0(API 명세 「첫 집계 전에는 수가 0」). 하루평균·비율·기간은 서버가 집계 시점 기준으로 계산한 값
 const toMetrics = (detail: z.infer<typeof spotDetailSchema>, status: SpotStatus) => {
   if (!hasPerformance(status)) return null;
   const performance = detail.performance;
   if (!performance) return ZERO_METRICS;
+  const { startDate, lastDate, elapsedDays } = performance;
   return {
     impressions: performance.impressions,
     picks: performance.kokBunches,
     clicks: performance.clicks,
     hides: performance.hiddenBunches,
+    dailyAverage: performance.dailyAverageImpressions ?? 0,
+    pickRate: performance.kokRate ?? 0,
+    clickRate: performance.clickRate ?? 0,
+    hideRate: performance.hiddenRate ?? 0,
+    period:
+      startDate && lastDate && elapsedDays != null
+        ? { start: startDate, last: lastDate, days: elapsedDays }
+        : null,
   };
 };
 

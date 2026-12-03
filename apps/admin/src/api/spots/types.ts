@@ -52,6 +52,16 @@ export type SpotMetrics = {
   clicks: number;
   /** 숨긴 번치 수 */
   hides: number;
+  /** 하루평균 노출(서버 값, 첫 집계 전이면 0) */
+  dailyAverage: number;
+  /** 콕 비율: 노출 대비 퍼센트(서버 값, 1.5 = 1.5%, 노출이 없거나 첫 집계 전이면 0) */
+  pickRate: number;
+  /** 사진 클릭률: 노출 대비 퍼센트(pickRate와 같은 단위) */
+  clickRate: number;
+  /** 숨김 비율: 노출 대비 퍼센트(pickRate와 같은 단위) */
+  hideRate: number;
+  /** 집계 기간(첫날·마지막 날 「YYYY-MM-DD」)과 경과일. 첫 집계 전이면 null */
+  period: { start: string; last: string; days: number } | null;
 };
 
 /** 변경 이력 한 줄(기능명세 9.4.13 상세 동작 5) */

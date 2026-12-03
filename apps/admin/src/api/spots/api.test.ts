@@ -118,8 +118,27 @@ describe('상세', () => {
     await expect(getSpotDetail('12')).resolves.toMatchObject({
       place: { provider: 'kakao', id: '12345678', name: '플로디' },
       linkUrl: 'https://example.com/reserve',
-      metrics: { impressions: 0, picks: 0, clicks: 0, hides: 0 },
+      metrics: { impressions: 0, picks: 0, clicks: 0, hides: 0, pickRate: 0, period: null },
       history: [{ at: '2026-12-04T03:00:00Z', type: '수정', detail: "한 줄 소개 'A' → 'B'" }],
+    });
+  });
+
+  it('첫 집계 전(날짜 일부·비율 null)이면 기간 없음, 하루평균·비율 0', async () => {
+    respond.mockReturnValueOnce({
+      ...detail,
+      performance: {
+        startDate: '2026-12-03',
+        elapsedDays: null,
+        impressions: 0,
+        kokBunches: 0,
+        kokRate: null,
+        clicks: 0,
+        hiddenBunches: 0,
+        aggregatedAt: null,
+      },
+    });
+    await expect(getSpotDetail('12')).resolves.toMatchObject({
+      metrics: { dailyAverage: 0, pickRate: 0, clickRate: 0, hideRate: 0, period: null },
     });
   });
 
@@ -128,13 +147,36 @@ describe('상세', () => {
     await expect(getSpotDetail('12')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
-  it('성과가 오면 그 값, 노출 예정은 성과 없음(null)', async () => {
+  it('성과가 오면 서버 값(하루평균·비율·기간 포함), 노출 예정은 성과 없음(null)', async () => {
     respond.mockReturnValueOnce({
       ...detail,
-      performance: { impressions: 3000, kokBunches: 45, clicks: 210, hiddenBunches: 2 },
+      performance: {
+        startDate: '2026-12-03',
+        lastDate: '2026-12-11',
+        elapsedDays: 9,
+        impressions: 3000,
+        dailyAverageImpressions: 333,
+        kokBunches: 45,
+        kokRate: 1.5,
+        clicks: 210,
+        clickRate: 7.0,
+        hiddenBunches: 2,
+        hiddenRate: 0.07,
+        aggregatedAt: '2026-12-11T03:00:00Z',
+      },
     });
     await expect(getSpotDetail('12')).resolves.toMatchObject({
-      metrics: { impressions: 3000, picks: 45, clicks: 210, hides: 2 },
+      metrics: {
+        impressions: 3000,
+        picks: 45,
+        clicks: 210,
+        hides: 2,
+        dailyAverage: 333,
+        pickRate: 1.5,
+        clickRate: 7.0,
+        hideRate: 0.07,
+        period: { start: '2026-12-03', last: '2026-12-11', days: 9 },
+      },
       pickCount: 45,
       hiddenCount: 2,
     });

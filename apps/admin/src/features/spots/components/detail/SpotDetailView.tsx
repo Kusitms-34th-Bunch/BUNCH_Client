@@ -4,11 +4,9 @@ import { useId, type ReactNode, type Ref } from 'react';
 import type { SpotDetail } from '@/api/spots/types';
 import { formatDateTimeParts } from '@/lib/format';
 import {
-  dailyAverage,
   formatCount,
-  metricDays,
   performancePeriodText,
-  ratioText,
+  percentText,
   registeredPeriodText,
 } from '../../lib/spotText';
 import { DashedBorder } from '../DashedBorder';
@@ -46,7 +44,6 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
   const period = performancePeriodText(spot, now);
   const registered = registeredPeriodText(spot, now);
   const metrics = spot.metrics;
-  const days = metricDays(spot, now);
   const id = useId();
 
   return (
@@ -100,25 +97,25 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
               label="노출"
               value={formatCount(metrics.impressions)}
               unit="회"
-              description={`하루평균 ${dailyAverage(metrics.impressions, days)}회`}
+              description={`하루평균 ${formatCount(metrics.dailyAverage)}회`}
             />
             <MetricCard
               label="콕한 번치"
               value={formatCount(metrics.picks)}
               unit="곳"
-              description={`노출 대비 ${ratioText(metrics.picks, metrics.impressions)}`}
+              description={`노출 대비 ${percentText(metrics.pickRate)}`}
             />
             <MetricCard
               label="사진 클릭 (링크 이동)"
               value={formatCount(metrics.clicks)}
               unit="회"
-              description={`노출 대비 ${ratioText(metrics.clicks, metrics.impressions)}`}
+              description={`노출 대비 ${percentText(metrics.clickRate)}`}
             />
             <MetricCard
               label="숨김"
               value={formatCount(metrics.hides)}
               unit="곳"
-              description={`노출 대비 ${ratioText(metrics.hides, metrics.impressions)}`}
+              description={`노출 대비 ${percentText(metrics.hideRate)}`}
             />
           </div>
         ) : (
