@@ -274,7 +274,7 @@ const createDetail = (seed: Seed, index: number): SpotDetail => {
   };
 };
 
-const createSeed = () => SEEDS.map(createDetail);
+const createSeed = () => SEEDS.map((seed, index) => createDetail(seed, index));
 
 let spots = createSeed();
 
