@@ -7,6 +7,7 @@ import {
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library/legacy';
+import { albumExtension } from './album-extension';
 import { deleteCacheFiles } from './cache-cleanup';
 
 // 한 번에 내려받는 사진 수. 사진 한 장이 수 MB라 선택 모드 최대 50장을 한꺼번에 받지 않음
@@ -21,8 +22,7 @@ const getTempDirectory = (): Directory => {
 
 // 한 장을 내려받아 앨범에 저장하고, 성공·실패와 관계없이 임시 파일은 바로 지움
 const saveOne = async (url: string, directory: Directory): Promise<boolean> => {
-  // 보관된 이미지는 업로드할 때 JPEG로 바꾼 것이라 확장자는 jpg로 고정(저장 API가 확장자를 요구함)
-  const destination = new File(directory, `${randomUUID()}.jpg`);
+  const destination = new File(directory, `${randomUUID()}.${albumExtension(url)}`);
   try {
     const file = await File.downloadFileAsync(url, destination, { idempotent: true });
     await MediaLibrary.saveToLibraryAsync(file.uri);
