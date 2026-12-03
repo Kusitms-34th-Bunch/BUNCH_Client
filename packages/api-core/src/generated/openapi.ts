@@ -3531,7 +3531,11 @@ export interface components {
         | 'FOLLOW_REQUESTED'
         | 'FOLLOW_REQUEST_APPROVED'
         | 'SOCIAL_COMMENT_CREATED'
-        | 'BUNDLE_LIKED';
+        | 'BUNDLE_LIKED'
+        | 'BUNCH_SUSPENDED'
+        | 'BUNCH_SUSPENSION_RELEASED'
+        | 'MEMBER_SUSPENDED'
+        | 'MEMBER_SUSPENSION_RELEASED';
       title: string;
       body: string;
       /** Format: date-time */
