@@ -1,6 +1,6 @@
 # 어드민 배포(Vercel)
 
-운영 어드민(`apps/admin`)은 web과 따로 Vercel 운영 프로젝트(`bunch-admin`)에 올린다. 화면(Vite 정적 파일)과 BFF(`api/[...path].ts` → `server/bff.ts`)가 같은 배포에 함께 올라간다(결정 기록 039). 운영 어드민은 앱 운영과 같은 백엔드를 본다.
+운영 어드민(`apps/admin`)은 web과 따로 Vercel 운영 프로젝트(`bunch-admin`)에 올린다. 화면(Vite 정적 파일)과 BFF(`api/bff.ts` → `server/bff.ts`)가 같은 배포에 함께 올라간다(결정 기록 039). 운영 어드민은 앱 운영과 같은 백엔드를 본다.
 
 어드민 API 연동 PR(#713 신고·#715 회원・번치·#718 번치 스팟·#720 정리)은 2026-12-03 develop에 모두 머지됐다. 첫 운영 배포는 이 내용이 develop에서 main으로 올라갈 때 한다. 장소 검색(`KAKAO_REST_API_KEY`)은 #718부터 쓰므로 그 전에 환경 변수를 넣어 둔다.
 
@@ -12,6 +12,7 @@
 - **수동**: Actions 탭 → Admin Deploy → Run workflow에서 두 가지를 따로 고른다. ① 「Use workflow from」(실행 브랜치)은 반드시 `main`. environment `production`이 main에서 실행된 workflow만 받으므로, develop(기본값)에서 실행하면 입력 ref와 관계없이 거절된다. ② 입력 `ref`에 배포할 커밋·태그·브랜치(기본 `main`, main에 있던 커밋, 그 커밋의 push CI가 성공했어야 함).
 - **블루그린 전환**: 새 버전을 운영 주소 없이 올리고(`--skip-domain`), 그 배포 주소에서 `/login`이 열리고 `/api/v1/admin/me`가 쿠키 없이 BFF 자신의 401(`BFF_UNAUTHENTICATED`)을 주는지(BFF 함수가 올라갔는지) 확인한 뒤에만 운영 주소를 넘긴다(`vercel promote`). 쿠키가 없으면 BFF는 백엔드를 부르기 전에 401을 주므로, `API_BASE_URL` 누락은 이 확인으로 잡지 못한다(배포 뒤 로그인으로 확인).
 - **빌드 결과물 확인**: 화면(`.vercel/output/static/index.html`)과 BFF 함수(`.vercel/output/functions/api`)가 둘 다 있어야 다음 단계로 넘어간다.
+- **BFF 함수 경로**: 함수는 `api/bff.ts` 하나이고 `vercel.json` rewrite(`/api/(.*)` → `/api/bff`)가 모든 `/api/*`를 보낸다. 파일 이름 catch-all(`api/[...path].ts`)은 Next.js가 아니면 한 단계 경로만 받아 `/api/v1/admin/me`가 404였다(2026-12-03 첫 운영 배포 실패). BFF는 rewrite 뒤에도 원래 경로를 받는다고 보고 판단하는데, 이는 Vercel 동작이라 저장소 테스트로 보장하지 못한다. 배포 workflow의 새 버전 확인(`/api/v1/admin/me` → `BFF_UNAUTHENTICATED`)이 이를 검증하므로 그 단계를 지우지 않는다. destination에 경로·쿼리를 붙이지 않는다(원래 쿼리에 섞여 백엔드로 넘어감).
 - **BFF 함수 import**: Vercel은 `api/`·`server/` 파일을 묶지 않고 파일별 `.js`로 바꿔 ESM(`"type": "module"`)으로 실행한다. 함수가 거치는 상대 import에는 `.js`를 붙인다(없으면 실행 때 `ERR_MODULE_NOT_FOUND`, 2026-12-03 로컬 `vercel build`로 재현).
 - **함수 지역**: `--prebuilt` 배포는 `vercel.json`의 `regions`가 적용되지 않아 배포 명령에 `--regions icn1`을 붙인다. 배포 뒤 응답 헤더 `x-vercel-id`(`icn1::icn1::…`)로 확인한다.
 - **되돌리기**: 대시보드의 Instant Rollback(또는 이전 배포 promote).
