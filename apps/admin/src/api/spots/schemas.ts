@@ -1,5 +1,3 @@
-// 성과·목록 콕·숨김 번치 수는 API 명세에만 있고 Swagger에 아직 없어 nullish 처리
-
 import type { components } from '@app/api-core/generated';
 import { type ApiContract } from '@app/api-core';
 import { z } from 'zod';
@@ -29,7 +27,7 @@ export const spotListItemSchema = z.object({
   startDate: spotDate,
   endDate: spotDate,
   createdAt: z.string(),
-  // API 명세에만 있음(1시간마다 집계, 임시 저장·노출 예정은 null)
+  // 1시간마다 집계, 임시 저장·노출 예정은 null(생성 타입의 선택 필드)
   kokBunches: z.number().nullish(),
   hiddenBunches: z.number().nullish(),
 }) satisfies z.ZodType<ApiContract<Schemas['AdminSpotListItem']>>;
