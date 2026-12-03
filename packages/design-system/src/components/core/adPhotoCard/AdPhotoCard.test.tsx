@@ -38,6 +38,34 @@ describe('AdPhotoCard', () => {
     expect(onMore).toHaveBeenCalledTimes(1);
   });
 
+  it('link를 주면 사진 영역이 그 링크(이름·새 탭·누름 알림), 없으면 링크가 없다', async () => {
+    const onClick = vi.fn((event?: unknown) => event);
+    const { rerender } = render(
+      <AdPhotoCard
+        {...base}
+        picked={false}
+        onPick={vi.fn()}
+        onMore={vi.fn()}
+        link={{
+          href: 'https://flody.studio',
+          target: '_blank',
+          label: '플로디스튜디오 링크 열기',
+          onClick,
+        }}
+      />,
+    );
+    const link = screen.getByRole('link', { name: '플로디스튜디오 링크 열기' });
+    expect(link.getAttribute('href')).toBe('https://flody.studio');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    link.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.click(link);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    rerender(<AdPhotoCard {...base} picked={false} onPick={vi.fn()} onMore={vi.fn()} />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('담긴 장소는 「콕 했어요」', () => {
     render(<AdPhotoCard {...base} picked onPick={() => {}} onMore={() => {}} />);
 

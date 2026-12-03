@@ -16,6 +16,7 @@ import { useClientNow } from '../hooks/useClientNow';
 import { useFeedListFocus } from '../hooks/useFeedListFocus';
 import { readHiddenAds } from '../lib/hiddenAds';
 import { type FeedEntry, type FeedPage, splitFeedSections, toFeedEntries } from '../model/feed';
+import { useAdRecords } from '../queries/advertisement';
 import { FeedAdCard } from './FeedAdCard';
 import { FeedBundleItem } from './FeedBundleItem';
 import { FeedCaughtUp } from './FeedCaughtUp';
@@ -115,6 +116,8 @@ export function FeedScreen({
   const eagerBundleIds = [...following, ...rest]
     .flatMap((entry) => (entry.kind === 'bundle' ? [entry.bundle.id] : []))
     .slice(0, EAGER_PHOTO_CARDS);
+  // 번치 스팟 노출·사진 클릭 기록(노출은 이 화면에 머무는 동안 광고마다 한 번)
+  const adRecords = useAdRecords();
   const handleAdGone = (adId: string, hadFocus: boolean) => {
     if (hadFocus) focusNextOfFocused();
     setHiddenAds((current) => new Set(current).add(adId));
@@ -151,7 +154,15 @@ export function FeedScreen({
         />
       );
     if (entry.kind === 'ad')
-      return <FeedAdCard key={entry.key} ad={entry.ad} onGone={handleAdGone} />;
+      return (
+        <FeedAdCard
+          key={entry.key}
+          ad={entry.ad}
+          onGone={handleAdGone}
+          onSeen={adRecords.seen}
+          onLinkOpen={adRecords.clicked}
+        />
+      );
     return null;
   };
 

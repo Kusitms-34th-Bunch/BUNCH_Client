@@ -15,6 +15,7 @@ import { FeedAdCard } from './FeedAdCard';
 
 const toast = vi.fn();
 const onGone = vi.fn();
+const onLinkOpen = vi.fn();
 vi.mock('@app/design-system', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   toast: (...args: unknown[]) => {
@@ -24,6 +25,7 @@ vi.mock('@app/design-system', async (importOriginal) => ({
 
 // 서버의 광고 콕 상태와 받은 요청
 let kok: { pinned: boolean; pinId: number | null };
+let externalLink: string | null;
 let requests: string[];
 const serveAd = () =>
   server.use(
@@ -42,6 +44,7 @@ const serveAd = () =>
               introduction: '여기서 뭉쳐봐요!',
               photoUrl: '/ad.jpg',
               tags: [],
+              externalLink,
               place: { provider: 'kakao', externalId: 'ad-71', name: '플로디스튜디오' },
               ...kok,
               canPin: true,
@@ -73,7 +76,13 @@ const serveAd = () =>
 function Harness({ viewerId }: { viewerId: string | null }) {
   const { data } = useInfiniteQuery(feedQueryOptions(viewerId));
   const entry = data && toFeedEntries(data.pages)[0];
-  return <ul>{entry?.kind === 'ad' ? <FeedAdCard ad={entry.ad} onGone={onGone} /> : null}</ul>;
+  return (
+    <ul>
+      {entry?.kind === 'ad' ? (
+        <FeedAdCard ad={entry.ad} onGone={onGone} onLinkOpen={onLinkOpen} />
+      ) : null}
+    </ul>
+  );
 }
 
 const render$ = (bunch: { id: string; name: string } | null) => {
@@ -108,6 +117,8 @@ const openConfirm = async (user: ReturnType<typeof userEvent.setup>) => {
 beforeEach(() => {
   toast.mockClear();
   onGone.mockClear();
+  onLinkOpen.mockClear();
+  externalLink = null;
   kok = { pinned: false, pinId: null };
   requests = [];
   serveAd();
@@ -347,4 +358,38 @@ describe('FeedAdCard', () => {
     expect(toast).toHaveBeenCalledWith('번치에 참여하면 할 수 있어요.');
     expect(requests).toEqual([]);
   });
+
+  it('외부 링크가 있으면 사진 영역이 그 링크(브라우저는 새 탭)이고, 누르면 클릭을 알리며 빠른 둘째 탭은 열지도 세지도 않는다', async () => {
+    externalLink = 'https://flody.studio/oneday';
+    const user = await setup();
+    const link = screen.getByRole('link', { name: '플로디스튜디오 링크 열기, 새 탭에서 열림' });
+    expect(link.getAttribute('href')).toBe('https://flody.studio/oneday');
+    expect(link.getAttribute('target')).toBe('_blank');
+    // 테스트 환경에서 실제로 이동하지 않게 막되, 카드가 막았는지(둘째 탭)는 따로 기록
+    // React는 root에서 받아서, 그 뒤에 도는 document 단계에서 확인
+    const blocked: boolean[] = [];
+    const record = (event: MouseEvent) => {
+      if (event.target !== link) return;
+      blocked.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener('click', record);
+
+    await user.click(link);
+    await user.click(link);
+    document.removeEventListener('click', record);
+
+    expect(blocked).toEqual([false, true]);
+    expect(onLinkOpen).toHaveBeenCalledTimes(1);
+    expect(onLinkOpen).toHaveBeenCalledWith('71');
+  });
+
+  it.each(['javascript:alert(1)', 'http://flody.studio', 'not a url'])(
+    '외부 링크가 https가 아니면(%s) 사진은 링크가 아니다',
+    async (value) => {
+      externalLink = value;
+      await setup();
+      expect(screen.queryByRole('link')).toBeNull();
+    },
+  );
 });

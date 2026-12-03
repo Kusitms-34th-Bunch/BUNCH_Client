@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from 'react';
+import { useId, type ComponentProps, type MouseEvent } from 'react';
 import { FillCircleCheckLargeIcon, FillMapPinSmallIcon, LineDotsMediumIcon } from '../../../icons';
 import { cn } from '../../../utils';
 import { ColorBadge } from '../colorBadge';
@@ -45,6 +45,18 @@ export type AdPhotoCardProps = Omit<ComponentProps<'article'>, 'children' | 'tit
         moreLabel?: string | undefined;
         /** 제목 요소 태그. 기본 h3(피드 화면의 h2 아래) */
         titleAs?: 'h2' | 'h3' | 'p' | undefined;
+        /** 사진 영역을 누르면 열 링크(외부 링크). 없으면 사진은 누를 수 없음 */
+        link?:
+          | {
+              href: string;
+              /** 새 탭으로 열지(`_blank`). 없으면 같은 창 이동 */
+              target?: '_blank' | undefined;
+              /** 링크 접근성 이름 */
+              label: string;
+              /** 링크를 눌렀을 때(이동 전, `preventDefault`로 이동을 막을 수 있음) */
+              onClick?: ((_event: MouseEvent<HTMLAnchorElement>) => void) | undefined;
+            }
+          | undefined;
       }
   );
 
@@ -64,7 +76,7 @@ const frame = 'rounded-r10 relative aspect-4/5 tablet:aspect-5/3 w-full overflow
 /**
  * 광고(BUNCH SPOT) 사진 카드(Figma `Ad Photo Card`, `State=Default·Hidden`): 번들 사진 카드와 같은 4:5(태블릿 5:3)·모서리 24
  * 위쪽 로고·배지·홍보 문구·콕하기·더보기, 아래쪽 장소 이름·소개·위치·태그. 숨김이면 체크 모션과 안내 글자만
- * 기존 `Ad Card`와는 별개. 외부 링크 동작은 Figma·명세에 없어 사진은 누를 수 없음
+ * 기존 `Ad Card`와는 별개. `link`를 주면 사진 영역 전체가 링크(위쪽 버튼은 그대로 따로 눌림)
  */
 export const AdPhotoCard = (props: AdPhotoCardProps) => {
   const titleId = useId();
@@ -110,6 +122,7 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
     onMore,
     moreLabel,
     titleAs: Title = 'h3',
+    link,
     className,
     ...rest
   } = props;
@@ -137,6 +150,17 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
           className="absolute inset-0 size-full object-cover"
         />
       ) : null}
+      {link ? (
+        // 사진 영역 전체를 덮는 링크. 위·아래 글자 층은 누름을 통과시키고 버튼만 받음
+        <a
+          href={link.href}
+          target={link.target}
+          rel={link.target ? 'noopener noreferrer' : undefined}
+          aria-label={link.label}
+          onClick={link.onClick}
+          className="rounded-r10 focus-visible:outline-border-inversed absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-4"
+        />
+      ) : null}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-28"
@@ -147,7 +171,12 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-34"
         style={{ backgroundImage: imageSrc ? BOTTOM_SCRIM : EMPTY_BOTTOM_SCRIM }}
       />
-      <div className="pt-padding-p8 px-padding-p8 relative flex items-center">
+      <div
+        className={cn(
+          'pt-padding-p8 px-padding-p8 relative flex items-center',
+          link && 'pointer-events-none',
+        )}
+      >
         <div className="gap-s4 flex min-w-0 flex-1 items-center">
           <ProfileImage
             size="XS"
@@ -170,7 +199,7 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
             picked={picked}
             onClick={onPick}
             aria-describedby={titleId}
-            className="w-22"
+            className="pointer-events-auto w-22"
           />
           {/* 아이콘 20px, 누르는 영역은 before로 40px */}
           <IconButton
@@ -179,13 +208,18 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
             press="fade"
             aria-label={moreLabel ?? `${title} 광고 더보기`}
             onClick={onMore}
-            className="text-icon-inversed focus-visible:outline-border-inversed before:-inset-2.5"
+            className="text-icon-inversed focus-visible:outline-border-inversed pointer-events-auto before:-inset-2.5"
           >
             <LineDotsMediumIcon aria-hidden />
           </IconButton>
         </div>
       </div>
-      <div className="px-padding-p8 pb-padding-p8 gap-s5 relative mt-auto flex flex-col">
+      <div
+        className={cn(
+          'px-padding-p8 pb-padding-p8 gap-s5 relative mt-auto flex flex-col',
+          link && 'pointer-events-none',
+        )}
+      >
         <Title
           id={titleId}
           className="typography-body-1-semi-bold text-text-inversed wrap-break-word"
