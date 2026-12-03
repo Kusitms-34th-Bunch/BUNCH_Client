@@ -62,6 +62,18 @@ export type ReceivedReportsPage = {
   statusCounts: Record<ReportStatus, number>;
   /** 다음 묶음 커서. 없으면 끝 */
   nextCursor: string | null;
+  /** 번치 번들 신고 내역의 번치 요약(회원 신고 내역은 null) */
+  bunch: ReceivedBunch | null;
+};
+
+/** 번치 번들 신고 내역 위 요약에 쓰는 번치 정보(정지 이력이 없어 상세가 없는 번치도) */
+export type ReceivedBunch = {
+  id: string;
+  name: string | null;
+  deleted: boolean;
+  bunchStatus: 'active' | 'suspended';
+  adminNickname: string | null;
+  memberCount: number;
 };
 
 /** 처리 이력 한 줄(화면 문장) */

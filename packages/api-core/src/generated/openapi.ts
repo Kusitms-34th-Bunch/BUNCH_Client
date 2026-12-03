@@ -3761,6 +3761,8 @@ export interface components {
       recent: components['schemas']['AdminAccumulationEntry'][];
       /** Format: int32 */
       moreCount: number;
+      /** Format: int64 */
+      selfDeletedCount: number;
     };
     AdminAccumulationEntry: {
       /** Format: date-time */
@@ -3807,6 +3809,8 @@ export interface components {
       publishedAt?: string;
     };
     AdminBundleTarget: {
+      /** Format: int64 */
+      bunchId?: number;
       title?: string;
       bunchName?: string;
       bunchImageUrl?: string;
@@ -4085,6 +4089,17 @@ export interface components {
       data?: components['schemas']['AdminMemberDetailResponse'];
       error?: components['schemas']['ApiError'];
     };
+    AdminReceivedBunch: {
+      /** Format: int64 */
+      bunchId: number;
+      name?: string;
+      /** @enum {string} */
+      status: 'SUSPENDED' | 'NORMAL' | 'WITHDRAWN';
+      deleted: boolean;
+      adminNickname?: string;
+      /** Format: int32 */
+      memberCount: number;
+    };
     AdminReceivedReportListResponse: {
       items: components['schemas']['AdminReceivedReport'][];
       /** Format: int64 */
@@ -4093,6 +4108,7 @@ export interface components {
         [key: string]: number;
       };
       nextCursor?: string;
+      bunch?: components['schemas']['AdminReceivedBunch'];
     };
     ApiResponseAdminReceivedReportListResponse: {
       success: boolean;

@@ -574,8 +574,88 @@ describe('ReportsScreen', () => {
     expect(server.callsTo('GET', 'v1/admin/reports/1029')).toHaveLength(1);
   });
 
-  it('번치 누적 신고가 3건을 넘어도 응답에 번치 ID가 없으면 「외 N건 더보기」를 두지 않는다', async () => {
-    serveDetail(1030, () => bundleDetail(), { entries: BUNDLE_ENTRIES });
+  it('탭을 바꾸면 새 탭 목록을 받는 동안 이전 탭 행을 남기지 않는다(Skeleton)', async () => {
+    let answer = () => {};
+    server.on('GET', 'v1/admin/reports', ({ searchParams }) =>
+      searchParams.status === 'DISMISSED'
+        ? new Promise((resolve) => {
+            answer = () =>
+              resolve(
+                reportList(
+                  [reportSummary(1040, { status: 'DISMISSED', preview: { text: '기각된 댓글' } })],
+                  {
+                    statusCounts: STATUS_COUNTS,
+                  },
+                ),
+              );
+          })
+        : receivedPage(),
+    );
+    renderScreen();
+    expect(await screen.findByRole('button', { name: BUNDLE }, SLOW)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /기각/ }));
+    // 탭은 이미 바뀌었고, 아래에 접수 탭 행이 남지 않음(탭 건수는 그대로)
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: /기각/ })).toHaveAttribute('aria-selected', 'true'),
+    );
+    expect(screen.queryByRole('button', { name: BUNDLE })).toBeNull();
+    expect(screen.getByRole('tab', { name: /접수/ })).toHaveTextContent('11');
+
+    answer();
+    // 실패 화면의 「다시 시도」가 아니라 새 탭 신고 행인지 이름으로 확인
+    expect(
+      await within(table()).findByRole('button', { name: '"기각된 댓글"' }, SLOW),
+    ).toBeInTheDocument();
+  });
+
+  it('상세를 받지 못하면 「다시 시도」로 다시 받는다', async () => {
+    let failing = true;
+    serveDetail(1030, () => (failing ? fail(500, 'SERVER_ERROR') : bundleDetail()), {
+      entries: BUNDLE_ENTRIES,
+    });
+    renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: BUNDLE }, SLOW));
+    // 받기 전에는 대상 종류를 몰라 제목이 일반 문구
+    const dialog = await screen.findByRole('dialog', {}, SLOW);
+
+    const retry = await within(dialog).findByRole('button', { name: '다시 시도' });
+    failing = false;
+    fireEvent.click(retry);
+
+    expect(
+      await within(dialog).findByRole('heading', { name: /번치 누적 신고/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('번치 누적 신고가 3건을 넘으면 「외 N건 더보기」를 두고, 자진 삭제 횟수가 있으면 함께 보인다', async () => {
+    serveDetail(
+      1030,
+      () => bundleDetail({ accumulation: reportAccumulation({ selfDeletedCount: 2 }) }),
+      { entries: BUNDLE_ENTRIES },
+    );
+    renderScreen();
+    const dialog = await openDetail(BUNDLE, '번들 신고');
+
+    expect(
+      await within(dialog).findByRole('heading', { name: /번치 누적 신고/ }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('・ 신고 후 자진 삭제 2회')).toBeInTheDocument();
+    // 회원・번치 관리의 그 번치 번들 신고 내역으로(주소는 AccumulationSection 테스트에서 확인)
+    expect(within(dialog).getByRole('link', { name: /외 2건 더보기/ })).toBeInTheDocument();
+  });
+
+  it('응답에 번치 ID가 없으면 「외 N건 더보기」를, 자진 삭제가 0회면 그 문구를 두지 않는다', async () => {
+    serveDetail(
+      1030,
+      () =>
+        bundleReportDetail(
+          1030,
+          { reportCount: 3, unhandledCount: 3, accumulation: reportAccumulation() },
+          { bunchId: null },
+        ),
+      { entries: BUNDLE_ENTRIES },
+    );
     renderScreen();
     const dialog = await openDetail(BUNDLE, '번들 신고');
 
@@ -584,5 +664,6 @@ describe('ReportsScreen', () => {
     ).toBeInTheDocument();
     expect(within(dialog).getByText('「베이글 공동구매」')).toBeInTheDocument();
     expect(within(dialog).queryByText(/외 2건 더보기/)).toBeNull();
+    expect(within(dialog).queryByText(/자진 삭제/)).toBeNull();
   });
 });

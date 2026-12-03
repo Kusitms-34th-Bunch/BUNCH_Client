@@ -2,14 +2,15 @@ import type { ReactNode } from 'react';
 import { cn, ColorBadge, Skeleton } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { ReportRow } from '@/api/reports/types';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
 import { formatDateTimeParts } from '@/lib/format';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 import {
   REPORT_REASON_LABEL,
   REPORT_STATUS_COLOR,
   REPORT_STATUS_LABEL,
   TARGET_LABEL,
 } from '@/lib/reportLabels';
+import { withdrawnAuthor } from '../lib/reportText';
 import { ALERT_REPORT_COUNT } from '../model';
 
 // Figma 신고 목록 표(8273:145383) 열 폭(간격 포함): 접수 일시 99 · 유형 64 · 미리보기 260 · 작성자 176 · 번치 172 · 신고 사유 164 · 신고 수 63 · 상태 52
@@ -17,9 +18,15 @@ import { ALERT_REPORT_COUNT } from '../model';
 const COLUMNS =
   'minmax(99px,1fr) 64px minmax(260px,1fr) minmax(176px,1fr) minmax(172px,1fr) minmax(164px,1fr) 63px 52px';
 
-/** 작성자 칸: 작성자가 없는 번들·번치 신고는 「-」, 탈퇴한 작성자는 「탈퇴한 회원」(기능명세 9.3.3 상세 동작 5) */
-const authorText = (author: ReportRow['author']) =>
-  author === null ? '-' : (author.nickname ?? '탈퇴한 회원');
+/**
+ * 작성자 칸: 작성자가 없는 번들·번치 신고는 「-」, 탈퇴한 작성자는 「탈퇴한 회원 {회원 ID}」
+ * (기능명세 9.3.3 로직 5, 상세·신고 내역과 같게 통일 2026-12-03 사용자 결정)
+ */
+const authorText = (author: ReportRow['author']) => {
+  if (author === null) return '-';
+  if (author.nickname !== null) return author.nickname;
+  return withdrawnAuthor(author.id);
+};
 
 const ChipHeader = ({ children, width }: { children: ReactNode; width: string }) => (
   <span className={cn('inline-block text-center', width)}>{children}</span>
@@ -29,6 +36,10 @@ export type ReportsTableProps = {
   rows: ReportRow[] | undefined;
   /** 처음 목록을 받지 못함(받은 목록이 없을 때만 스켈레톤 대신 안내) */
   failed?: boolean | undefined;
+  /** 못 받았을 때 「다시 시도」(목록을 다시 받음) */
+  onRetry?: (() => void) | undefined;
+  /** 다시 받는 중 */
+  retrying?: boolean | undefined;
   /** 0건일 때 문구(탭별 또는 필터 결과 없음) */
   emptyText: { title: string; description?: string | undefined };
   skeletonRows: number;
@@ -40,6 +51,8 @@ export type ReportsTableProps = {
 export function ReportsTable({
   rows,
   failed = false,
+  onRetry,
+  retrying,
   emptyText,
   skeletonRows,
   selectedId,
@@ -99,9 +112,14 @@ export function ReportsTable({
         <Table.Body>
           <Table.Row variant="text">
             <Table.Cell className="py-s16 gap-s2 col-span-full flex flex-col items-center text-center">
-              <span className="typography-body-2-regular text-text-tertiary">
-                {rows === undefined ? TEMPORARY_ERROR : emptyText.title}
-              </span>
+              {rows === undefined ? (
+                // 화면 읽기에는 화면의 상태 영역이 알려 여기 글자는 읽히지 않게
+                <ErrorRetry speech="hidden" onRetry={() => onRetry?.()} retrying={retrying} />
+              ) : (
+                <span className="typography-body-2-regular text-text-tertiary">
+                  {emptyText.title}
+                </span>
+              )}
               {rows !== undefined && emptyText.description ? (
                 <span className="typography-body-3-regular text-text-quaternary">
                   {emptyText.description}

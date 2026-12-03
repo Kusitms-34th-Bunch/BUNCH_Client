@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ColorBadge, Skeleton } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { SpotRow } from '@/api/spots/types';
-import { TEMPORARY_ERROR } from '@/lib/messages';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
 import { periodParts } from '../lib/spotText';
 import { SPOT_STATUS_COLOR, SPOT_TAB_LABEL } from '../model';
 
@@ -34,6 +34,10 @@ export type SpotsTableProps = {
   rows: SpotRow[] | undefined;
   /** 처음 목록을 받지 못함(받은 목록이 없을 때만 스켈레톤 대신 안내) */
   failed?: boolean | undefined;
+  /** 못 받았을 때 「다시 시도」(목록을 다시 받음) */
+  onRetry?: (() => void) | undefined;
+  /** 다시 받는 중 */
+  retrying?: boolean | undefined;
   emptyText: { title: string; description?: string | undefined };
   skeletonRows: number;
   selectedId: string | null;
@@ -47,6 +51,8 @@ export type SpotsTableProps = {
 export function SpotsTable({
   rows,
   failed = false,
+  onRetry,
+  retrying,
   emptyText,
   skeletonRows,
   selectedId,
@@ -98,9 +104,14 @@ export function SpotsTable({
         <Table.Body>
           <Table.Row variant="text">
             <Table.Cell className="py-s16 gap-s2 col-span-full flex flex-col items-center text-center">
-              <span className="typography-body-2-regular text-text-tertiary">
-                {rows === undefined ? TEMPORARY_ERROR : emptyText.title}
-              </span>
+              {rows === undefined ? (
+                // 화면 읽기에는 화면의 상태 영역이 알려 여기 글자는 읽히지 않게
+                <ErrorRetry speech="hidden" onRetry={() => onRetry?.()} retrying={retrying} />
+              ) : (
+                <span className="typography-body-2-regular text-text-tertiary">
+                  {emptyText.title}
+                </span>
+              )}
               {rows !== undefined && emptyText.description ? (
                 <span className="typography-body-3-regular text-text-quaternary">
                   {emptyText.description}

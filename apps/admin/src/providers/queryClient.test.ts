@@ -77,6 +77,20 @@ describe('createQueryClient 401 처리', () => {
     expect(toastMock).toHaveBeenCalledWith('잠시 후 다시 시도해주세요.');
   });
 
+  it('quietNotFound인 조회의 404는 토스트를 띄우지 않고, 다른 실패는 띄운다', async () => {
+    const { client } = setup();
+    const notFound = new ApiError({ message: '없음', category: 'validation', status: 404 });
+    const meta = { errorMessage: '오류', quietNotFound: true };
+    await client
+      .fetchQuery({ queryKey: ['bunch', '1'], queryFn: () => Promise.reject(notFound), meta })
+      .catch(() => undefined);
+    expect(toastMock).not.toHaveBeenCalled();
+    await client
+      .fetchQuery({ queryKey: ['bunch', '2'], queryFn: () => Promise.reject(serverError()), meta })
+      .catch(() => undefined);
+    expect(toastMock).toHaveBeenCalledWith('오류');
+  });
+
   it('기본 재시도는 5xx만 한 번 더 보내고 4xx는 다시 보내지 않는다', async () => {
     const client = createQueryClient({ queries: { retryDelay: 0 } });
     const notFound = vi.fn(() =>
