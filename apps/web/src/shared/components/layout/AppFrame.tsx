@@ -11,6 +11,10 @@ const FRAME_BACKGROUND =
 // 쉘 로그인 영상: 바탕을 걷고 영상 위 겹침(::before). 겹침 배경은 이때만(평소에 두면 axe가 모든 글자 대비를 판정 못 함)
 const FRAME_LOGIN_VIDEO =
   'has-[[data-app-background=login-video]:not([data-page-leaving],[data-page-leaving]_*)]:before:from-primitive-black-alpha-40 has-[[data-app-background=login-video]:not([data-page-leaving],[data-page-leaving]_*)]:before:to-primitive-black-alpha-60 relative before:pointer-events-none before:absolute before:inset-0 has-[[data-app-background=login-video]:not([data-page-leaving],[data-page-leaving]_*)]:before:bg-linear-to-b has-[[data-app-background=login-video]:not([data-page-leaving],[data-page-leaving]_*)]:before:from-50% has-[[data-app-background=login-video]:not([data-page-leaving],[data-page-leaving]_*)]:before:to-61% before:opacity-0 has-[[data-app-background=login-video]:not([data-page-leaving],[data-page-leaving]_*)]:bg-transparent has-[[data-app-background=login-video]:not([data-page-leaving],[data-page-leaving]_*)]:before:opacity-100';
+// 쉘 로그인 영상이 나오기 전 첫 프레임(features/auth `LOGIN_BACKGROUND_POSTER`와 같은 파일, 바꾸면 함께). 겹침(::before) 아래 화면 전체에 깔림
+// 사진을 받기 전에는 아래 층의 어두운 바탕(gray-900, 쉘 바탕과 같은 색). 바탕색은 login-video의 투명과 겹쳐 이미지 층으로 둠
+const FRAME_LOGIN_POSTER =
+  'has-[[data-login-poster]:not([data-page-leaving],[data-page-leaving]_*)]:bg-[url(/videos/login-poster.jpg),linear-gradient(var(--color-primitive-gray-900),var(--color-primitive-gray-900))] has-[[data-login-poster]:not([data-page-leaving],[data-page-leaving]_*)]:bg-cover has-[[data-login-poster]:not([data-page-leaving],[data-page-leaving]_*)]:bg-center';
 // 폭·높이·Safe Area 여백, 키보드·탭·사진 화면의 아래 여백
 const FRAME_LAYOUT =
   '[[data-keyboard-open]_&:has([data-keyboard-dock]:not([data-page-leaving],[data-page-leaving]_*))>[data-safe-area-bottom]]:h-s3! [[data-keyboard-open]_&>[data-safe-area-bottom]]:h-padding-p8 mx-auto flex h-(--keyboard-viewport-height,100dvh) w-full max-w-(--app-max-width) flex-col pt-(--safe-area-top) pr-(--safe-area-right) pl-(--safe-area-left) [&:has([data-bottom-bleed]:not([data-page-leaving]))>[data-safe-area-bottom]]:h-0 [&:has([data-native-tab-bar],[data-main-tab-bar])>[data-safe-area-bottom]]:h-0';
@@ -25,6 +29,7 @@ const FRAME_MOTION =
  * 기본 150ms ease-out(번치 추가 디졸브), 웹 탭 막대가 있으면 탭 크로스페이드와 같은 80ms 등속
  * Next가 새 화면을 그리는 순간 이전 화면이 잠깐 빠져 배경이 먼저 바뀌므로 전환이 시작되기 전부터 transition을 걸어 둠
  * 로그인 영상(login-video)은 iOS 쉘이 WebView 뒤에 깐 영상이 비치게 바탕을 걷고 영상 위 겹침(::before, LoginEntry 웹 영상 겹침과 같은 값, 함께 바꿈)을 그림
+ * 쉘에 물어보는 동안과 영상 첫 프레임이 나오기 전에는 화면이 표식(data-login-poster)을 두어 첫 프레임 사진을 바탕에 깖(쉘 바탕 검정이 비치지 않게, #732)
  * 들어올 때도 떠날 때도 바로 바꿈. 영상·겹침을 화면 전체에 먼저 깔고 본문만 디졸브(띠가 본문을 뒤따라 어두워지는 느낌 방지)
  * 떠날 때 바로 바꾸는 이유: 겹침만 먼저 빠지고 바탕이 서서히 바뀌는 동안 영상이 밝게 비치지 않게
  * 겹침을 화면 안이 아닌 여기서 그리는 이유: 전환 중 흐려지는 화면 안의 고정 요소를 WebKit이 화면 틀 크기로 잘라 위아래 Safe Area가 늦게 어두워짐(#605)
@@ -41,7 +46,7 @@ export function AppFrame({ children }: AppFrameProps) {
   return (
     <div
       data-app-frame
-      className={`${FRAME_BACKGROUND} ${FRAME_LOGIN_VIDEO} ${FRAME_LAYOUT} ${FRAME_MOTION}`}
+      className={`${FRAME_BACKGROUND} ${FRAME_LOGIN_VIDEO} ${FRAME_LOGIN_POSTER} ${FRAME_LAYOUT} ${FRAME_MOTION}`}
     >
       {children}
       <div
