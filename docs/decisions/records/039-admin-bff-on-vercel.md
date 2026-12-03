@@ -3,7 +3,7 @@
 - 상태: accepted
 - 기록일: 2026-12-03
 - 관련: [031: apps/admin 기능 개발 보류를 해제하고 운영 도구로 개발한다](./031-admin-resumed.md)의 「인증·API 연동 방식은 별도 결정」과 재검토 조건
-- 구현 상태(2026-12-03 #706 확인): BFF(`apps/admin/server/bff.ts`)·Vercel 함수 진입점(`apps/admin/api/[...path].ts`)·로컬 Vite 연결·로그인·로그아웃·내 정보·접근 제어를 만들었다. 운영 배포 workflow와 도메인 연결은 별도 이슈다.
+- 구현 상태(2026-12-03 #706 확인): BFF(`apps/admin/server/bff.ts`)·Vercel 함수 진입점(`apps/admin/api/[...path].ts`)·로컬 Vite 연결·로그인·로그아웃·내 정보·접근 제어를 만들었다. 운영 배포 workflow(`.github/workflows/admin-deploy.yml`)와 도메인 연결 절차는 #721에서 만들었다(`docs/workflows/admin-deployment.md`).
 
 ## 배경
 
@@ -46,10 +46,11 @@
 ## 검증 / 후속 작업
 
 - `apps/admin/server/bff.test.ts`가 쿠키 속성·토큰 제거·경로 허용 목록·CSRF·401 처리를 확인한다. 로컬에서 개발 서버(`dev.bunch.kr`)로 로그인 실패(`ADMIN_001`)와 로그인 화면 이동을 확인했다.
-- 운영 배포 workflow·`admin.bunch.kr` 도메인·Vercel 환경 변수 등록은 별도 이슈로 한다. 배포 뒤 catch-all 함수 경로(`api/[...path].ts`)와 응답 헤더 `x-vercel-id`(`icn1`)를 확인한다.
-- 배포 이슈에서 함께 할 일:
-  - 로그인 응답의 `Set-Cookie`에 `Secure`가 붙는지 확인한다. 쿠키 속성은 Vercel 함수가 받은 요청 주소의 프로토콜로 정한다.
-  - preview 배포를 켜기 전에 반드시 Vercel Deployment Protection을 건다. `API_BASE_URL`은 Production과 Preview 값을 나누고(preview는 dev 백엔드), fork PR 배포는 끈다. 고친 BFF가 preview에서 관리자 자격 증명을 받을 수 있기 때문이다.
+- 운영 배포 workflow·`admin.bunch.kr` 도메인·Vercel 환경 변수 등록 절차는 #721에서 만들었다(`docs/workflows/admin-deployment.md`). 배포 뒤 catch-all 함수 경로(`api/[...path].ts`)와 응답 헤더 `x-vercel-id`(`icn1`)를 확인한다.
+- #721에서 정리한 것:
+  - 로그인 응답의 `Set-Cookie`에 `Secure`가 붙는지는 배포 뒤 확인 항목에 넣었다. 쿠키 속성은 Vercel 함수가 받은 요청 주소의 프로토콜로 정한다.
+  - Deployment Protection은 Standard(운영 도메인 밖 배포 주소 보호)로 두고 끄지 않는다. Git 연결이 없어 preview 배포는 없고, 켜게 되면 `API_BASE_URL`을 Production과 Preview로 나누고(preview는 dev 백엔드) fork PR 배포는 끈다. 고친 BFF가 preview에서 관리자 자격 증명을 받을 수 있기 때문이다.
+- 운영 배포 뒤 후속(#721 범위 밖):
   - 백엔드 로그인 시도 제한(429)이 IP 기준인지 확인한다. BFF는 클라이언트 IP를 넘기지 않아 모든 요청이 Vercel 출구 IP로 보인다. IP 기준이면 Vercel이 넣는 `x-forwarded-for`를 넘긴다.
   - CSP·HSTS 헤더를 `vercel.json`에 둘지 정한다.
 

@@ -51,7 +51,7 @@
 - web 공개 페이지 metadata·색인: `docs/workflows/seo.md`
 - 가짜 서버 연동 현황·서버 명세 차이: `docs/workflows/mock-server-status.md`(영역별 API는 `mock-server-apis-*.md`, 명세 차이는 `mock-server-backend-gaps.md`)
 - 로컬 실행·런타임·환경 변수: `docs/workflows/local-development.md`
-- 웹 배포·홈 화면 앱(PWA): `docs/workflows/web-deployment.md`
+- 웹 배포·홈 화면 앱(PWA): `docs/workflows/web-deployment.md`, 어드민 배포는 `docs/workflows/admin-deployment.md`
 - 초대 링크 진입·유니버셜 링크·초대 카드 번치 타입: `docs/workflows/invite-link-entry.md`, 화면은 각 `*.spec.md`
 - 페이지·API·디자인 시스템 작업 순서: `.agents/guides/`의 해당 guide
 - 구현 전·후 흐름: `.agents/flows/`의 해당 flow

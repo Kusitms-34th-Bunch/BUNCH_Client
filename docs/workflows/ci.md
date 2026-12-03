@@ -28,6 +28,7 @@ GitHub Actions가 PR과 push에서 검증을 실행한다. workflow 파일과 �
 | `sync-design-tokens.yml`    | `push`(`design-token`의 `tokens.json` 변경), `workflow_dispatch`                                                                                                              | 디자인 토큰 CSS를 만들어 `develop` PR을 열거나 갱신한다(`docs/workflows/ci-design-system.md`)                                                                                                                                                                                                                                                  |
 | `openapi-drift.yml`         | `schedule`(매일 09:00 KST, 기본 브랜치), `workflow_dispatch`                                                                                                                  | 커밋된 생성 타입이 실제 OpenAPI 스펙과 어긋나면 갱신 PR을 연다. PR 필수 체크가 아니다(`docs/conventions/git.md` 「OpenAPI 타입 자동 PR」)                                                                                                                                                                                                      |
 | `web-deploy.yml`            | `push`(main, 웹 관련 경로만), `workflow_dispatch`(ref 입력, 기본 main, main에 있던 커밋만)                                                                                    | 운영 웹 블루그린 배포(`docs/workflows/web-deployment.md`)                                                                                                                                                                                                                                                                                      |
+| `admin-deploy.yml`          | `push`(main, 어드민 관련 경로만), `workflow_dispatch`(ref 입력, 기본 main, main에 있던 커밋만)                                                                                | 운영 어드민 블루그린 배포(`docs/workflows/admin-deployment.md`)                                                                                                                                                                                                                                                                                |
 
 GitHub 공식 action은 런타임이 Node 24인 메이저를 쓴다(2026-11-24, #548). 동작이 바뀌는 메이저는 피했다. checkout은 v5로 둔다. v6은 인증 정보를 저장하는 위치가 바뀌고, v7은 `workflow_run`에서 fork PR checkout을 막는다. setup-node는 v6을 쓴다. v5는 `cache` 입력이 없는 곳에서 Yarn 캐시를 자동으로 켠다. download-artifact는 v7이다. v8은 해시가 맞지 않으면 실패한다. v5부터 `pattern`에 artifact가 하나만 걸리면 이름별 폴더 없이 `path`에 바로 풀므로, 이름별 폴더가 필요하면 `pattern` 대신 이름마다 받는다(`lighthouse.yml`). 서드파티 action은 커밋 SHA로 고정한다.
 
@@ -38,7 +39,7 @@ GitHub 공식 action은 런타임이 Node 24인 메이저를 쓴다(2026-11-24, 
 - Lighthouse 측정(PR·운영): `docs/workflows/lighthouse.md`
 - Chromatic·Storybook 배포·디자인 토큰 동기화: `docs/workflows/ci-design-system.md`
 - E2E·시각 비교: `docs/workflows/e2e-testing.md`, 쉘 E2E: `docs/workflows/mobile-e2e.md`
-- 운영 배포: `docs/workflows/web-deployment.md`
+- 운영 배포: `docs/workflows/web-deployment.md`, 어드민은 `docs/workflows/admin-deployment.md`
 
 ## 필수 체크
 
