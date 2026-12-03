@@ -1,6 +1,6 @@
 // 어드민 BFF. 백엔드가 토큰을 본문으로 주고 CORS를 열지 않아 httpOnly 쿠키로 보관하고 요청을 대신 보냄
 // Vercel 함수와 Vite 개발 서버가 공유(결정 039-admin-bff-on-vercel)
-// Vercel 함수가 거치는 파일이라 상대 import에 .js 필요(api/[...path].ts 참고)
+// Vercel 함수가 거치는 파일이라 상대 import에 .js 필요(api/bff.ts 참고)
 import { PlaceSearchFailedError, searchKakaoPlaces } from './placeSearch.js';
 
 /** 어드민 토큰 쿠키 이름(web의 `accessToken`과 겹치지 않게) */

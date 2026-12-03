@@ -1,4 +1,4 @@
-// 로컬 개발 서버의 `/api/*`를 BFF로 연결(Vercel CLI 불필요). 운영은 `api/[...path].ts`가 같은 핸들러 사용
+// 로컬 개발 서버의 `/api/*`를 BFF로 연결(Vercel CLI 불필요). 운영은 `api/bff.ts`가 같은 핸들러 사용
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { handleBffRequest, type BffEnv } from './bff';
