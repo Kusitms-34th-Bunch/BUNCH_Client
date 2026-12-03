@@ -9,34 +9,82 @@ import {
 } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { FAKE_DELAY_MS } from '@/api/fake';
-import {
-  getSpotDetail,
-  getSpots,
-  resetFakeSpots,
-  saveSpotDraft,
-  stopSpot,
-} from '@/api/spots/fakeSpots';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { spotsKeys } from '@/api/spots/keys';
+import { toSpotDetail } from '@/api/spots/mappers';
+import { spotDetailSchema } from '@/api/spots/schemas';
+import { kstToday, toDateString } from '@/lib/calendarDate';
 import { createQueryClient } from '@/providers/queryClient';
+import { fail, installFetchServer, type FetchServer } from '@/test/fetchServer';
+import { boardGameDraftSpot, flodySpot, kstDay, lpBarSpot } from '@/test/fixtures/spots';
 import { formatFieldDate, quickPeriod } from '../../lib/spotForm';
 import { validateSpotFormSearch } from '../../search';
 import { SpotFormScreen } from './SpotFormScreen';
 import { SpotRegisterScreen } from './SpotRegisterScreen';
 
+// BFF 장소 검색 응답(`GET places/search`, places/schemas.ts)
+const PLACES = {
+  places: [
+    {
+      provider: 'kakao',
+      externalId: 'place-flody-yeonnam',
+      name: '플로디스튜디오 연남점',
+      category: '공방',
+      address: '서울 마포구 연남로 12, 2층',
+    },
+    {
+      provider: 'kakao',
+      externalId: 'place-flody-seongsu',
+      name: '플로디스튜디오 성수점',
+      category: '공방',
+      address: '서울 성동구 서울숲2길 32-14 2층',
+    },
+  ],
+};
+
+let server: FetchServer;
 let queryClient: QueryClient | null = null;
+// 「오늘」을 한국 시간 낮 12시로 고정(자정을 걸쳐 픽스처와 기대값의 날짜가 어긋나지 않게). 타이머는 실제 그대로
+const NOW = new Date('2026-12-03T03:00:00Z');
 beforeEach(() => {
-  resetFakeSpots();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  server = installFetchServer();
+  server.on('GET', 'places/search', () => PLACES);
 });
 afterEach(async () => {
+  vi.useRealTimers();
   cleanup();
   await queryClient?.cancelQueries();
   queryClient?.clear();
   queryClient = null;
-  // 취소 신호를 받지 않는 저장 요청이 다음 테스트의 초기화된 가짜 데이터를 바꾸지 않게 기다림
-  await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS + 100));
+  expect(server.unhandled).toEqual([]);
+  vi.unstubAllGlobals();
 });
+
+type ServerSpot = ReturnType<typeof flodySpot>;
+
+const serveDetail = (spot: () => ServerSpot) =>
+  server.on('GET', 'v1/admin/spots/:id', ({ params }) =>
+    String(spot().id) === params.id ? spot() : fail(404, 'RESOURCE_001'),
+  );
+
+// 저장 요청(multipart)의 spot 파트 JSON
+const spotPart = async (body: unknown) => {
+  const part = (body as FormData | undefined)?.get?.('spot');
+  if (!(part instanceof Blob)) throw new Error('spot 파트 없음');
+  return JSON.parse(await part.text()) as Record<string, unknown>;
+};
+const photoPart = (body: unknown) => (body as FormData).get('photo');
+
+// 테스트가 응답 시점을 정하는 지연
+const deferred = () => {
+  let resolve = () => {};
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+};
 
 const renderAt = (path: string, seed?: (_client: QueryClient) => void) => {
   const rootRoute = createRootRoute({ component: Outlet });
@@ -188,7 +236,8 @@ describe('SpotFormScreen 등록', () => {
     renderAt('/spots/new');
     await formReady();
     fireEvent.click(button('2주'));
-    const { start, end } = quickPeriod(2, new Date());
+    // 폼의 오늘은 한국 시간 날짜(CI는 UTC라 브라우저 날짜와 다를 수 있음)
+    const { start, end } = quickPeriod(2, kstToday(new Date()));
     expect(screen.getByRole('combobox', { name: '노출 시작일' })).toHaveValue(
       formatFieldDate('00:00')(start),
     );
@@ -217,6 +266,7 @@ describe('SpotFormScreen 등록', () => {
   });
 
   it('등록 확인창에서 기간을 다시 보여 주고, 「예」면 등록해 목록 전체 탭으로 간다', async () => {
+    server.on('POST', 'v1/admin/spots', () => ({ id: 13 }));
     const router = renderAt('/spots/new');
     await formReady();
     await fillRequired();
@@ -228,47 +278,64 @@ describe('SpotFormScreen 등록', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: '예' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
     expect(router.state.location.search).toEqual({});
-    const { items } = await getSpots({
-      tab: 'active',
-      field: 'name',
-      q: '새 공방',
-      sort: 'latest',
-      page: 1,
-      size: 10,
+    const [saved] = server.callsTo('POST', 'v1/admin/spots');
+    // 노출 기간은 한국 시간 날짜 그대로
+    const { start, end } = quickPeriod(1, kstToday(new Date()));
+    expect(await spotPart(saved?.body)).toMatchObject({
+      mode: 'REGISTER',
+      name: '새 공방',
+      introduction: '원데이 클래스',
+      place: { provider: 'kakao', externalId: 'place-flody-yeonnam' },
+      locationGuide: '합정역 도보 3분',
+      startDate: toDateString(start),
+      endDate: toDateString(end),
     });
-    expect(items).toHaveLength(1);
+    expect(photoPart(saved?.body)).toBeInstanceOf(File);
   });
 
   it('임시저장하면 화면에 머물고, 다시 저장해도 같은 임시 저장을 고친다', async () => {
+    const [first, second] = [deferred(), deferred()];
+    server.on('POST', 'v1/admin/spots', async () => {
+      await first.promise;
+      return { id: 21 };
+    });
+    server.on('PUT', 'v1/admin/spots/:id', async ({ params }) => {
+      await second.promise;
+      return { id: Number(params.id) };
+    });
     const router = renderAt('/spots/new');
     await formReady();
     type('장소명', '임시 공방');
     fireEvent.click(button('임시저장'));
     await waitFor(() => expect(button('임시저장')).toBeDisabled());
+    first.resolve();
     await waitFor(() => expect(button('임시저장')).toBeEnabled(), SLOW);
     type('한 줄 소개', '고친 소개');
     fireEvent.click(button('임시저장'));
     await waitFor(() => expect(button('임시저장')).toBeDisabled());
+    second.resolve();
     await waitFor(() => expect(button('임시저장')).toBeEnabled(), SLOW);
 
     expect(router.state.location.pathname).toBe('/spots/new');
     // 처음 저장하면 주소에 임시 저장 ID를 남기고(뒤로 가기 기록은 늘리지 않음), 폼은 다시 그리지 않아 입력값 유지
-    const { draft } = router.state.location.search as { draft?: string };
-    expect(draft).toMatch(/^\d+$/);
+    expect(router.state.location.search).toEqual({ draft: '21' });
     expect(router.history.length).toBe(1);
     expect(field('한 줄 소개')).toHaveValue('고친 소개');
-    const { items } = await getSpots({
-      tab: 'draft',
-      field: 'name',
-      q: '임시 공방',
-      sort: 'latest',
-      page: 1,
-      size: 10,
+    // 처음은 새로 만들고(POST), 다시 저장은 받은 ID의 임시 저장을 고침(PUT)
+    const created = server.callsTo('POST', 'v1/admin/spots');
+    const updated = server.callsTo('PUT', 'v1/admin/spots/:id');
+    expect(created).toHaveLength(1);
+    expect(await spotPart(created[0]?.body)).toMatchObject({ mode: 'DRAFT', name: '임시 공방' });
+    expect(updated.map((call) => call.path)).toEqual(['v1/admin/spots/21']);
+    expect(await spotPart(updated[0]?.body)).toMatchObject({
+      mode: 'DRAFT',
+      name: '임시 공방',
+      introduction: '고친 소개',
     });
-    expect(items.map((item) => item.intro)).toEqual(['고친 소개']);
   });
 
   it('만든 임시 저장 주소에서 빈 등록 주소로 옮기면 폼을 새로 시작한다', async () => {
+    server.on('POST', 'v1/admin/spots', () => ({ id: 22 }));
     const router = renderAt('/spots/new');
     await formReady();
     type('장소명', '첫 공방');
@@ -280,27 +347,16 @@ describe('SpotFormScreen 등록', () => {
   });
 
   it('지난 노출 기간으로 저장한 임시 저장을 이어 쓰면 날짜를 비워 다시 고르게 한다', async () => {
-    const daysAgo = (days: number, hours: number, minutes: number) => {
-      const date = new Date();
-      date.setDate(date.getDate() - days);
-      date.setHours(hours, minutes, 0, 0);
-      return date.toISOString();
-    };
-    const id = await saveSpotDraft(
-      {
-        photoUrl: 'data:image/png;base64,AA==',
+    serveDetail(() =>
+      boardGameDraftSpot({
+        id: 30,
         name: '지난 기간 공방',
-        intro: '소개',
-        tags: [],
-        place: { id: 'place-x', name: '지난 기간 공방', address: '서울' },
-        locationGuide: '역 앞',
-        linkUrl: null,
-        startAt: daysAgo(3, 0, 0),
-        endAt: daysAgo(1, 23, 59),
-      },
-      null,
+        photoUrl: 'https://photo.test/spots/30.jpg',
+        startDate: kstDay(-3),
+        endDate: kstDay(-1),
+      }),
     );
-    renderAt(`/spots/new?draft=${id}`);
+    renderAt('/spots/new?draft=30');
     await waitFor(() => expect(field('장소명')).toHaveValue('지난 기간 공방'), SLOW);
     expect(screen.getByRole('combobox', { name: '노출 시작일' })).toHaveValue('');
     expect(screen.getByRole('combobox', { name: '노출 종료일' })).toHaveValue('');
@@ -308,7 +364,8 @@ describe('SpotFormScreen 등록', () => {
   });
 
   it('임시 저장 행에서 오면 저장한 값을 채워 이어서 작성한다', async () => {
-    renderAt('/spots/new?draft=0008');
+    serveDetail(() => boardGameDraftSpot());
+    renderAt('/spots/new?draft=8');
     await waitFor(() => expect(field('장소명')).toHaveValue('성수 보드게임 라운지'), SLOW);
     expect(field('위치 안내')).toHaveValue('성수역 도보 4분');
     expect(button('임시저장')).toBeEnabled();
@@ -317,7 +374,17 @@ describe('SpotFormScreen 등록', () => {
 
 describe('SpotFormScreen 이어 쓰기 등록', () => {
   it('이어 쓴 임시 저장을 등록하면 등록 뒤 상세가 바뀌어도 폼을 내리지 않고 목록으로 한 번 간다', async () => {
-    const router = renderAt('/spots/new?draft=0008');
+    let registered = false;
+    serveDetail(() =>
+      registered
+        ? boardGameDraftSpot({ status: 'LIVE', startDate: kstDay(0), endDate: kstDay(6) })
+        : boardGameDraftSpot(),
+    );
+    server.on('PUT', 'v1/admin/spots/:id', ({ params }) => {
+      registered = true;
+      return { id: Number(params.id) };
+    });
+    const router = renderAt('/spots/new?draft=8');
     await waitFor(() => expect(field('장소명')).toHaveValue('성수 보드게임 라운지'), SLOW);
     await uploadPhoto();
     fireEvent.click(button('1주'));
@@ -327,35 +394,40 @@ describe('SpotFormScreen 이어 쓰기 등록', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
     expect(router.history.length).toBe(2);
-    expect((await getSpotDetail('0008')).status).toBe('active');
+    const [saved] = server.callsTo('PUT', 'v1/admin/spots/8');
+    expect(await spotPart(saved?.body)).toMatchObject({ mode: 'REGISTER' });
   });
 });
 
 describe('SpotFormScreen 수정', () => {
   it('기간이 끝난 스팟은 수정 주소로 와도 고치지 못하고 목록으로 돌아간다', async () => {
-    // #S-0007: 기간이 끝난 을지로 LP바
-    const router = renderAt('/spots/0007/edit');
+    serveDetail(() => lpBarSpot());
+    const router = renderAt('/spots/7/edit');
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
   });
 
   it('노출을 중지한 스팟은 수정 주소로 와도 고치지 못하고 목록으로 돌아간다', async () => {
-    // #S-0009: 노출 예정에서 중지한 모퉁이 서가
-    await stopSpot('0009');
-    const next = renderAt('/spots/0009/edit');
+    // 노출 예정에서 중지해 기간이 남은 채 종료된 스팟
+    serveDetail(() =>
+      flodySpot({ id: 9, status: 'ENDED', startDate: kstDay(5), endDate: kstDay(35) }),
+    );
+    const next = renderAt('/spots/9/edit');
     await waitFor(() => expect(next.state.location.pathname).toBe('/spots'), SLOW);
-    expect((await getSpotDetail('0009')).status).toBe('ended');
   });
 
   it('상세 캐시가 있어도 다시 받은 최신 값으로 폼을 채운다', async () => {
-    const latest = await getSpotDetail('0012');
-    renderAt('/spots/0012/edit', (client) =>
-      client.setQueryData(spotsKeys.detail('0012'), { ...latest, intro: '낡은 소개' }),
+    serveDetail(() => flodySpot());
+    const cached = toSpotDetail(spotDetailSchema.parse(flodySpot()));
+    renderAt('/spots/12/edit', (client) =>
+      client.setQueryData(spotsKeys.detail('12'), { ...cached, intro: '낡은 소개' }),
     );
     await waitFor(() => expect(field('한 줄 소개')).toHaveValue('도자기 원데이 클래스'), SLOW);
   });
 
-  it('노출 중인 스팟은 시작일과 빠른 선택을 막고, 수정하면 변경 이력을 남기고 목록으로 간다', async () => {
-    const router = renderAt('/spots/0012/edit');
+  it('노출 중인 스팟은 시작일과 빠른 선택을 막고, 수정하면 바뀐 값을 보내고 목록으로 간다', async () => {
+    serveDetail(() => flodySpot());
+    server.on('PUT', 'v1/admin/spots/:id', ({ params }) => ({ id: Number(params.id) }));
+    const router = renderAt('/spots/12/edit');
     await waitFor(() => expect(field('장소명')).toHaveValue('플로디스튜디오'), SLOW);
     expect(screen.getByRole('heading', { name: '번치 스팟 수정', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '임시저장' })).toBeNull();
@@ -367,10 +439,16 @@ describe('SpotFormScreen 수정', () => {
     fireEvent.click(button('수정하기'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
 
-    const spot = await getSpotDetail('0012');
-    expect(spot.intro).toBe('도자기 클래스');
-    expect(spot.history[0]?.detail).toContain(
-      "한 줄 소개 '도자기 원데이 클래스' → '도자기 클래스'",
-    );
+    // 변경 이력은 서버가 만듦. 화면은 시작일을 그대로 두고 사진 없이(기존 사진 유지) 폼 전체를 보냄
+    const [saved] = server.callsTo('PUT', 'v1/admin/spots/12');
+    expect(await spotPart(saved?.body)).toMatchObject({
+      mode: 'REGISTER',
+      name: '플로디스튜디오',
+      introduction: '도자기 클래스',
+      startDate: flodySpot().startDate,
+      endDate: flodySpot().endDate,
+      removePhoto: false,
+    });
+    expect(photoPart(saved?.body)).toBeNull();
   });
 });

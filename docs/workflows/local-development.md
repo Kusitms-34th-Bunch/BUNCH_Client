@@ -25,7 +25,7 @@
 
 admin은 Vite `strictPort`를 사용한다. E2E는 같은 `5173` 포트를 사용한다.
 
-admin 개발 서버는 BFF(`/api/*`)도 함께 띄운다(결정 기록 039). 백엔드 주소를 `apps/admin/.env.local`의 서버 전용 변수 `API_BASE_URL`(예: `https://dev.bunch.kr`)에 둔다. 없으면 BFF가 503을 돌려 로그인할 수 없다. 의존성이 바뀌면(예: `pnpm install` 뒤) 켜 둔 개발 서버를 껐다 켠다. 그대로 두면 옛 사전 번들을 찾다 화면이 「Outdated Optimize Dep(504)」로 멈춘다.
+admin 개발 서버는 BFF(`/api/*`)도 함께 띄운다(결정 기록 039). 백엔드 주소를 `apps/admin/.env.local`의 서버 전용 변수 `API_BASE_URL`(예: `https://dev.bunch.kr`)에 둔다. 없으면 BFF가 503을 돌려 로그인할 수 없다. 번치 스팟 장소 검색은 같은 파일의 `KAKAO_REST_API_KEY`(web과 같은 카카오 REST 키)를 쓰고, 없으면 장소 검색만 503이다. 의존성이 바뀌면(예: `pnpm install` 뒤) 켜 둔 개발 서버를 껐다 켠다. 그대로 두면 옛 사전 번들을 찾다 화면이 「Outdated Optimize Dep(504)」로 멈춘다.
 
 web 개발 서버와 운영 빌드는 Turbopack이다. React DevTools MCP로 렌더를 확인할 때만 `pnpm --filter @app/web dev:mcp`(webpack 개발 서버)를 띄운다(`docs/agent/react-devtools-mcp.md`, 결정 기록 038).
 

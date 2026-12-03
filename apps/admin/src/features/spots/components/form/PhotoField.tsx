@@ -1,7 +1,6 @@
 import { cn } from '@app/design-system';
 import { CloseButton } from '@app/design-system/admin';
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
-import { useUploadSpotPhotoMutation } from '@/api/spots/queries';
 import uploadIcon from '@/assets/images/spot-preview/upload.svg';
 import { isAllowedPhoto, PHOTO_TYPES } from '../../lib/spotForm';
 import { DashedBorder } from '../DashedBorder';
@@ -21,15 +20,27 @@ const text = {
 } as const;
 
 type PhotoFieldProps = {
+  /** 보이는 사진 주소(저장된 사진 또는 고른 파일의 data URL) */
   value: string | null;
-  onChange: (_url: string | null) => void;
-  /** 올리는 중 여부(올리는 동안 등록·수정을 막음) */
+  /** 고른 사진(파일과 미리보기 주소), 지우면 null. 파일은 저장할 때 요청에 같이 보냄 */
+  onChange: (_photo: { url: string; file: File } | null) => void;
+  /** 고른 파일을 읽는 중 여부(읽는 동안 등록·수정을 막음) */
   onBusyChange: (_busy: boolean) => void;
 };
 
+// 미리보기·썸네일용 주소(파일은 저장할 때 따로 보냄)
+const readAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('read'));
+    reader.onerror = () => reject(reader.error ?? new Error('read'));
+    reader.readAsDataURL(file);
+  });
+
 /**
- * 대표 사진 1장(기능명세 9.4.6): 눌러서 고르거나 끌어다 놓기. JPG·PNG 10MB 이하만 올리고, 올리면 썸네일과 지우기
- * 여러 장을 놓으면 첫 장만. 사진이 있을 때 다시 놓으면 바꿈
+ * 대표 사진 1장(기능명세 9.4.6): 눌러서 고르거나 끌어다 놓기. JPG·PNG 10MB 이하만 받고, 받으면 썸네일과 지우기
+ * 여러 장을 놓으면 첫 장만. 사진이 있을 때 다시 놓으면 바꿈. 서버에는 저장할 때 같이 올라감
  */
 export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
   const id = useId();
@@ -37,12 +48,14 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
   const dropButtonRef = useRef<HTMLButtonElement>(null);
   const removeButtonRef = useRef<HTMLButtonElement>(null);
   const focusRemoveRef = useRef(false);
+  // 읽기 차례 번호. 읽는 동안 지우거나 다른 파일을 고르면 늦게 끝난 이전 결과를 버림
+  const readSeqRef = useRef(0);
   const [invalid, setInvalid] = useState(false);
-  const upload = useUploadSpotPhotoMutation();
+  const [reading, setReading] = useState(false);
 
   useEffect(() => {
-    onBusyChange(upload.isPending);
-  }, [onBusyChange, upload.isPending]);
+    onBusyChange(reading);
+  }, [onBusyChange, reading]);
 
   useEffect(() => {
     if (!value || !focusRemoveRef.current) return;
@@ -51,19 +64,30 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
   }, [value]);
 
   const accept = (file: File | undefined) => {
-    if (!file || upload.isPending) return;
+    if (!file || reading) return;
     if (!isAllowedPhoto(file)) {
       setInvalid(true);
       return;
     }
     setInvalid(false);
-    upload.mutate(file, {
-      onSuccess: (url) => {
-        // 눌러 올리던 버튼이 썸네일로 바뀌어 초점이 사라지므로, 썸네일을 그린 뒤 지우기 버튼으로
-        focusRemoveRef.current = true;
-        onChange(url);
-      },
-    });
+    setReading(true);
+    // 같은 사진을 다시 놓아 주소가 그대로면 초점 effect가 돌지 않으므로 남은 표시를 지움
+    focusRemoveRef.current = false;
+    const seq = ++readSeqRef.current;
+    readAsDataUrl(file)
+      .then((url) => {
+        if (seq !== readSeqRef.current) return;
+        // 눌러 고르던 버튼이 썸네일로 바뀌어 초점이 사라지므로, 썸네일을 그린 뒤 지우기 버튼으로
+        focusRemoveRef.current = url !== value;
+        onChange({ url, file });
+      })
+      // 읽지 못한 파일은 받지 않은 것과 같게 형식 안내(기능명세 9.4.6 예외 문구)
+      .catch(() => {
+        if (seq === readSeqRef.current) setInvalid(true);
+      })
+      .finally(() => {
+        if (seq === readSeqRef.current) setReading(false);
+      });
   };
 
   const onDrop = (event: DragEvent) => {
@@ -72,6 +96,10 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
   };
 
   const remove = () => {
+    // 읽는 중이던 사진이 끝난 뒤 되살아나지 않게 그 결과를 버림
+    readSeqRef.current += 1;
+    setReading(false);
+    focusRemoveRef.current = false;
     onChange(null);
     // 지우기 버튼이 사라지므로 다시 올리는 버튼으로 초점
     requestAnimationFrame(() => dropButtonRef.current?.focus());
@@ -110,11 +138,11 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
             type="button"
             aria-labelledby={`${id}-label ${id}-drop`}
             aria-describedby={cn(`${id}-rule`, invalid && `${id}-error`)}
-            aria-busy={upload.isPending}
-            // 올리는 중에도 초점을 잃지 않게 disabled 대신 aria-disabled
-            aria-disabled={upload.isPending}
+            aria-busy={reading}
+            // 사진을 읽는 중에도 초점을 잃지 않게 disabled 대신 aria-disabled
+            aria-disabled={reading}
             onClick={() => {
-              if (!upload.isPending) inputRef.current?.click();
+              if (!reading) inputRef.current?.click();
             }}
             className="gap-s8 focus-visible:outline-border-brand rounded-r4 flex h-45 w-full cursor-pointer flex-col items-center justify-center focus-visible:outline-2 aria-disabled:cursor-progress"
           >
@@ -151,7 +179,7 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
         </p>
       ) : null}
       <p role="status" className="sr-only">
-        {upload.isPending ? text.uploading : ''}
+        {reading ? text.uploading : ''}
       </p>
     </div>
   );

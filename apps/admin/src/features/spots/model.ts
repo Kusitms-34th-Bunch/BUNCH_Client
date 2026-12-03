@@ -46,5 +46,5 @@ export const EMPTY_TAB_TEXT: Record<SpotTab, { title: string; description?: stri
 /** 검색어가 있는데 0건(주소로 바로 들어온 경우). 검색 결과 없음 문구(기능명세 9.4.3 예외)와 같음 */
 export const EMPTY_SEARCH_TEXT = { title: '검색 결과가 없어요. 다시 확인해주세요.' } as const;
 
-/** 창이 낮아도 한 페이지에 보여 줄 최소 행 수(다른 관리 목록과 같음) */
+/** 창이 낮아도 한 페이지에 보여 줄 최소 행 수 */
 export const MIN_ROWS_PER_PAGE = 4;

@@ -6,11 +6,34 @@ import {
   isValidLink,
   quickPeriod,
   registerConfirmText,
+  spotToForm,
 } from './spotForm';
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
 
 describe('spotForm', () => {
+  it('저장된 날짜를 폼에 채웠다가 그대로 보내면 같은 날짜(시간대 변환 없음)', () => {
+    const values = spotToForm({
+      id: '0012',
+      name: '',
+      intro: '',
+      locationGuide: '',
+      thumbnailUrl: null,
+      status: 'scheduled',
+      startDate: '2026-12-31',
+      endDate: '2027-01-13',
+      pickCount: null,
+      hiddenCount: null,
+      createdAt: '2026-12-01T00:00:00Z',
+      tags: [],
+      place: null,
+      linkUrl: null,
+      metrics: null,
+      history: [],
+    });
+    expect(formToInput(values)).toMatchObject({ startDate: '2026-12-31', endDate: '2027-01-13' });
+  });
+
   it('빠른 선택은 오늘을 1일째로 7×N일째가 종료일(기능명세 9.4.9 로직 2)', () => {
     const { start, end } = quickPeriod(2, new Date(2026, 10, 25, 15, 30));
     expect(start).toEqual(day(2026, 11, 25));
@@ -25,15 +48,25 @@ describe('spotForm', () => {
     expect(isValidLink('https://localhost')).toBe(false);
   });
 
-  it('보낼 때 시작 00:00·종료 23:59, 날짜를 그대로 둔 수정은 원래 시각을 유지', () => {
+  it('보낼 때 날짜는 YYYY-MM-DD, 사진은 새로 고른 파일만 보내고 지웠는지 알린다', () => {
     const values = { ...EMPTY_SPOT_FORM, start: day(2026, 11, 25), end: day(2026, 12, 8) };
-    const input = formToInput(values);
-    expect(new Date(input.startAt ?? '')).toEqual(new Date(2026, 10, 25, 0, 0));
-    expect(new Date(input.endAt ?? '')).toEqual(new Date(2026, 11, 8, 23, 59));
+    expect(formToInput(values)).toMatchObject({
+      startDate: '2026-11-25',
+      endDate: '2026-12-08',
+      photoFile: null,
+      hasPhoto: false,
+    });
 
-    // 노출 중지로 종료 시각이 15:20인 스팟
-    const stoppedAt = new Date(2026, 11, 8, 15, 20).toISOString();
-    expect(formToInput(values, { startAt: input.startAt, endAt: stoppedAt }).endAt).toBe(stoppedAt);
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    expect(formToInput({ ...values, photoUrl: 'data:x', photoFile: file })).toMatchObject({
+      photoFile: file,
+      hasPhoto: true,
+    });
+    // 저장된 사진을 그대로 두면 파일 없이 사진 있음
+    expect(formToInput({ ...values, photoUrl: 'https://photo' })).toMatchObject({
+      photoFile: null,
+      hasPhoto: true,
+    });
   });
 
   it('이어 쓰는 임시 저장은 오늘보다 앞선 날짜만 비운다', () => {

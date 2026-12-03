@@ -14,6 +14,8 @@ import { suspensionNote } from '../../lib/reportText';
 const WITHDRAWN = '탈퇴한 회원';
 /** 번들 사진은 4장까지 보여 주고 넘치면 「+N」(기능명세 9.3.4 상세 동작 2) */
 const PHOTO_SLOTS = 4;
+// 사진 한 칸(실제 사진과 회색 빈 칸이 같은 크기·바탕). 받는 중·실패해도 회색으로 보임
+const PHOTO_SLOT_CLASS = 'bg-surface-tertiary rounded-r2 block h-25 w-18.75';
 
 const Dot = () => (
   <span aria-hidden="true" className="text-text-quaternary">
@@ -36,7 +38,7 @@ const Card = ({ children, className }: { children: ReactNode; className?: string
   </div>
 );
 
-/** 번들 신고 대상(Figma 8273:146589): 번치·발행일·참여 멤버, 제목, 사진 4장(+N), 설명 */
+/** 번들 신고 대상(Figma 8273:146589): 번치·발행일·참여 멤버, 제목, 사진 4장(+N) */
 function BundleTarget({ detail }: { detail: BundleReportDetail }) {
   const { bunch, bundle } = detail;
   // 자동 조치된 신고는 처리할 수 없는 상태라 정지 표시를 붙이지 않음(기능명세 9.3.17 예외)
@@ -78,11 +80,24 @@ function BundleTarget({ detail }: { detail: BundleReportDetail }) {
           ) : null}
         </p>
         <div className="gap-s4 flex items-center">
-          {/* 사진은 신고 접수 때 보관하지 않아 지금은 회색 자리만(삭제된 번들도 같음, 9.3.3 로직 5) */}
-          <div className="flex gap-1" aria-hidden="true">
-            {Array.from({ length: Math.min(PHOTO_SLOTS, bundle.photoCount) }, (_, index) => (
-              <span key={index} className="bg-surface-tertiary rounded-r2 block h-25 w-18.75" />
-            ))}
+          {/* 실제 사진은 신고 판단용이라 화면 읽기에 노출, 썸네일 없는 빈 칸(삭제된 번들, 9.3.4 예외)은 숨김 */}
+          <div className="flex gap-1">
+            {Array.from({ length: Math.min(PHOTO_SLOTS, bundle.photoCount) }, (_, index) => {
+              const src = bundle.thumbnailUrls[index];
+              return src ? (
+                <img
+                  key={index}
+                  src={src}
+                  alt={bundle.title ? `${bundle.title} 사진 ${index + 1}` : `사진 ${index + 1}`}
+                  loading="lazy"
+                  width={75}
+                  height={100}
+                  className={cn(PHOTO_SLOT_CLASS, 'object-cover')}
+                />
+              ) : (
+                <span key={index} aria-hidden="true" className={PHOTO_SLOT_CLASS} />
+              );
+            })}
           </div>
           {bundle.deleted ? (
             <span className="typography-body-1-medium text-text-tertiary">
@@ -97,10 +112,6 @@ function BundleTarget({ detail }: { detail: BundleReportDetail }) {
             <span className="sr-only">사진 {bundle.photoCount}장</span>
           )}
         </div>
-        {/* 삭제된 번들은 제목·사진 수만 보관(설명 영역 없음) */}
-        {bundle.deleted ? null : (
-          <p className="typography-body-3-regular text-text-secondary">{bundle.description}</p>
-        )}
       </div>
     </Card>
   );
@@ -129,7 +140,12 @@ function ThreadItem({
           'border-system-fail-border bg-surface-primary rounded-r4 px-padding-p5 py-padding-p4 border',
       )}
     >
-      <ProfileImage size="XS" src={defaultProfile} className="border-border-tertiary border" />
+      {/* 탈퇴한 작성자는 mapper가 이미지를 비워 기본 이미지(9.3.3 로직 5) */}
+      <ProfileImage
+        size="XS"
+        src={post.authorImageUrl ?? defaultProfile}
+        className="border-border-tertiary border"
+      />
       <div className="gap-s1 flex min-w-0 flex-1 flex-col">
         <p className="gap-s3 typography-body-4-regular text-text-tertiary flex flex-wrap items-center">
           <span className="typography-body-2-semibold text-text-primary">{authorName(post)}</span>

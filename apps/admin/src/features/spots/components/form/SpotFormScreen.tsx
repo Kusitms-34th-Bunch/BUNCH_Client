@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { SpotDetail } from '@/api/spots/types';
 import { spotDetailQueryOptions } from '@/api/spots/queries';
+import { kstToday } from '@/lib/calendarDate';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { clearPastDates, EMPTY_SPOT_FORM, spotToForm } from '../../lib/spotForm';
 import { SpotForm } from './SpotForm';
@@ -44,8 +45,8 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
   const [spot, setSpot] = useState<SpotDetail | undefined>(undefined);
   // 캐시가 있어도 다시 받은 값으로만 채움. 다시 받기에 실패하면 낡은 값으로 채우지 않고 실패 안내
   if (spot === undefined && data !== undefined && !isFetching && !isError) setSpot(data);
-  // 폼을 여는 순간의 오늘(자정을 넘겨도 열린 폼의 기준은 그대로)
-  const [today] = useState(() => new Date());
+  // 폼을 여는 순간의 한국 시간 오늘(자정을 넘겨도 열린 폼의 기준은 그대로, 노출 기간이 한국 시간 날짜라 브라우저 시간대와 무관)
+  const [today] = useState(() => kstToday(new Date()));
   // 임시 저장이 아닌 스팟을 이어서 쓰거나, 임시 저장을 수정하려 하면 맞지 않는 주소
   const mismatch =
     spot !== undefined &&
@@ -107,7 +108,6 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
                   kind: 'edit',
                   spotId: props.spotId,
                   startLocked: spot?.status === 'active',
-                  original: { startAt: spot?.startAt ?? null, endAt: spot?.endAt ?? null },
                 }
           }
           initialValues={

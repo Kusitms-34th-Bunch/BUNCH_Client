@@ -1,16 +1,28 @@
 // 300줄을 넘는 컴포넌트·hook에 분리 검토를 알림(docs/code-quality/component-logic.md 「파일 크기」)
 // 막지 않고 경고만 함. 나누지 않기로 했으면 파일 맨 위에 `// 크기 유지: <이유>`
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-// web과 쉘 소스(쉘 화면 route `app/` 포함). 쉘 파일이 경고 없이 커지던 것을 막으려고 넓힘(#540)
-const SOURCES = ['apps/web/src', 'apps/mobile-shell/src', 'apps/mobile-shell/app'];
+// web·쉘(화면 route `app/` 포함, #540)·어드민(화면·BFF, #723) 소스
+const SOURCES = [
+  'apps/web/src',
+  'apps/mobile-shell/src',
+  'apps/mobile-shell/app',
+  'apps/admin/src',
+  'apps/admin/server',
+  'apps/admin/api',
+];
 const LIMIT = 300;
 const KEEP = '크기 유지:';
-// 설정 표·가짜 서버는 한곳에 모여 있는 편이 읽기 쉬워 제외
-const SKIP = ['apps/web/src/mocks/', 'apps/web/src/app/(app)/AppTransitions.tsx'];
+// 설정 표·가짜 서버·생성 파일은 한곳에 모여 있는 편이 읽기 쉬워 제외
+const SKIP = [
+  'apps/web/src/mocks/',
+  'apps/web/src/app/(app)/AppTransitions.tsx',
+  'apps/admin/src/test/',
+  'apps/admin/src/routeTree.gen.ts',
+];
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -20,7 +32,11 @@ const files = (dir) =>
   });
 
 const large = SOURCES.flatMap((source) => files(join(ROOT, source)))
-  .map((file) => ({ rel: relative(ROOT, file), text: readFileSync(file, 'utf8') }))
+  // Windows에서도 SKIP(슬래시 경로)과 비교되게 구분자를 /로 맞춤
+  .map((file) => ({
+    rel: relative(ROOT, file).split(sep).join('/'),
+    text: readFileSync(file, 'utf8'),
+  }))
   .filter(({ rel }) => !SKIP.some((skip) => rel.startsWith(skip)))
   .map(({ rel, text }) => ({ rel, lines: text.split('\n').length - 1, text }))
   .filter(({ lines, text }) => lines > LIMIT && !text.slice(0, 500).includes(KEEP));

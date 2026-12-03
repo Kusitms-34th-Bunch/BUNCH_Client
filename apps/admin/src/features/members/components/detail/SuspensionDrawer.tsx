@@ -8,6 +8,7 @@ import {
   useUnsuspendBunchMutation,
   useUnsuspendMemberMutation,
 } from '@/api/suspensions/queries';
+import { isAlreadyHandled } from '@/lib/apiErrors';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import type { SuspensionTab } from '../../model';
 import { bunchDetailModel, memberDetailModel } from '../../lib/detailModel';
@@ -16,7 +17,7 @@ import { SuspensionReportsView } from './SuspensionReportsView';
 
 type View = 'detail' | 'reports';
 
-// 패널 안 화면 바꾸기 모션(2026-12-01 사용자 결정): 250ms, 바텀시트와 같은 감속 곡선. 처음 열 때는 Drawer 자체 모션만
+// 패널 안 화면 전환 모션: 250ms, 바텀시트와 같은 감속 곡선. 처음 열 때는 Drawer 자체 모션만
 const VIEW_MOTION = {
   forward:
     'motion-safe:animate-[drawer-view-forward_250ms_cubic-bezier(0,0,0.35,1)] motion-reduce:animate-[drawer-view-fade_250ms_ease-out]',
@@ -51,7 +52,7 @@ export type SuspensionDrawerProps = {
 
 /**
  * 회원·번치 상세 Drawer(화면설계서 6-2·6-5·6-7): 상세 ↔ 신고 내역 전환, 정지 중이면 하단 해제 버튼과 확인창(6-3·6-6)
- * 해제에 성공하면 확인창과 Drawer를 닫음, 닫히면(모션이 끝나면) 화면을 처음으로 되돌림
+ * 해제 성공 시 확인창과 Drawer를 닫고, 닫힘 모션이 끝나면 첫 화면으로 되돌림
  */
 export function SuspensionDrawer({
   target,
@@ -108,6 +109,10 @@ export function SuspensionDrawer({
         closeAfterConfirmRef.current = true;
         setConfirmOpen(false);
       },
+      // 이미 해제된 대상(409 ADMIN_002)이면 확인창만 닫음. 다시 받은 상세에는 해제 버튼이 없어 반복 요청을 막음(안내는 공통 토스트)
+      onError: (error) => {
+        if (isAlreadyHandled(error)) setConfirmOpen(false);
+      },
       onSettled: () => {
         requestingRef.current = false;
       },
@@ -152,7 +157,7 @@ export function SuspensionDrawer({
             ) : view === 'detail' ? (
               <SuspensionDetailView model={model} onShowReports={() => goTo('reports')} />
             ) : (
-              <SuspensionReportsView model={model} />
+              target && <SuspensionReportsView model={model} subject={target.tab} id={target.id} />
             )}
           </div>
         </Drawer.Body>

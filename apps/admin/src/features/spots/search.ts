@@ -44,7 +44,7 @@ export const toSpotsParams = (search: SpotsSearch, size: number): SpotsParams =>
 const SPOT_ID = /^\d{1,10}$/;
 
 /** 등록 화면 주소 조건: 이어서 쓸 임시 저장 ID(spots.spec.md 「사용자 흐름과 route」) */
-export type SpotFormSearch = { draft?: string | undefined };
+type SpotFormSearch = { draft?: string | undefined };
 
 export const validateSpotFormSearch = (search: Record<string, unknown>): SpotFormSearch => {
   // 라우터가 숫자만 있는 값(?draft=0008)을 숫자로 읽을 수 있어 문자열·숫자만 받음

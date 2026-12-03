@@ -28,9 +28,8 @@ const MENUS: { to: MenuPath; label: string; icon: ReactNode }[] = [
 export type AdminSideBarProps = {
   /** 「접수」 상태 신고 건수. 0이면 배지 숨김(기능명세 9.3.1) */
   pendingReportCount: number;
-  /** 로그인한 관리자 계정명 */
   accountName: string;
-  /** 관리자 프로필 이미지. 없으면 기본 이미지 */
+  /** 없으면 기본 이미지 */
   profileImageSrc?: string | undefined;
   onLogout: () => void;
 };

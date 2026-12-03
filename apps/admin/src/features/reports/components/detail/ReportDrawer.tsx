@@ -8,6 +8,7 @@ import {
   useUnhideReportMutation,
 } from '@/api/reports/queries';
 import { AutoClosedError, type ReportDetail } from '@/api/reports/types';
+import { isAlreadyHandled } from '@/lib/apiErrors';
 import { isMemoOverLimit } from '@/lib/memo';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 import { REPORT_STATUS_COLOR, REPORT_STATUS_LABEL } from '@/lib/reportLabels';
@@ -26,7 +27,7 @@ import { ReportEntriesView } from './ReportEntriesView';
 
 type View = 'detail' | 'reports';
 
-// 패널 안 화면 바꾸기 모션(회원・번치 관리와 같음, 2026-12-01 사용자 결정)
+// 패널 안 화면 바꾸기 모션(회원・번치 관리와 같음)
 const VIEW_MOTION = {
   forward:
     'motion-safe:animate-[drawer-view-forward_250ms_cubic-bezier(0,0,0.35,1)] motion-reduce:animate-[drawer-view-fade_250ms_ease-out]',
@@ -60,7 +61,7 @@ export type ReportDrawerProps = {
 
 /**
  * 신고 상세 Drawer(기능명세 9.3.4~9.3.13): 상세 ↔ 신고 내역 전환, 신고 처리, 숨김 해제
- * 번들 삭제·번치/회원 이용 정지는 확인창을 거침(9.3.7·9.3.18·9.3.19). 이용 정지에 성공하면 확인창이 닫힌 뒤 Drawer도 닫음
+ * 번들 삭제·번치/회원 이용 정지는 확인창을 거치고(9.3.7·9.3.18·9.3.19), 이용 정지 성공 시 Drawer도 닫음
  */
 export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: ReportDrawerProps) {
   const [view, setView] = useState<View>('detail');
@@ -141,6 +142,11 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
           if (error instanceof AutoClosedError) {
             setDraft(EMPTY_PROCESS_DRAFT);
             afterDone();
+            return;
+          }
+          // 다른 관리자가 먼저 처리했거나 이미 정지 중(409 ADMIN_002)이면 확인창만 닫음(다시 받은 상세엔 처리 영역 없음)
+          if (isAlreadyHandled(error)) {
+            changeConfirmOpen(false);
           }
         },
         onSettled: () => {
@@ -278,7 +284,6 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
                 <Dialog.Cancel variant="tertiary" disabled={pending}>
                   취소
                 </Dialog.Cancel>
-                {/* Figma 확인 버튼은 빨간 Warning */}
                 <Dialog.Confirm variant="warning" disabled={pending} onClick={runProcess}>
                   {confirm.confirm}
                 </Dialog.Confirm>

@@ -56,8 +56,6 @@ export type SpotFormMode =
       kind: 'edit';
       spotId: string;
       startLocked: boolean;
-      /** 수정 전 노출 시각(날짜를 그대로 두면 이 값을 보냄) */
-      original: { startAt: string | null; endAt: string | null };
     };
 
 type SpotFormProps = {
@@ -80,7 +78,7 @@ export function SpotForm({ mode, initialValues, today, onDraftCreated }: SpotFor
   // 처음 임시 저장한 뒤로는 같은 임시 저장을 고침
   const [draftId, setDraftId] = useState(mode.kind === 'register' ? mode.draftId : null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // 사진을 올리는 중에는 이전 사진으로 등록되지 않게 막음
+  // 고른 사진을 읽는 중에는 이전 사진으로 등록되지 않게 막음
   const [photoBusy, setPhotoBusy] = useState(false);
   // 같은 틱의 두 번째 클릭 방지(isPending 반영 전, 기능명세 9.4.12 로직 2)
   const requestingRef = useRef(false);
@@ -107,9 +105,16 @@ export function SpotForm({ mode, initialValues, today, onDraftCreated }: SpotFor
 
   const onSaveDraft = () =>
     run(async () => {
-      const id = await saveDraft.mutateAsync({ input: formToInput(values), draftId });
+      const input = formToInput(values);
+      const id = await saveDraft.mutateAsync({ input, draftId });
       if (draftId === null) onDraftCreated?.(id);
       setDraftId(id);
+      // 올린 사진은 서버에 남았으니 다음 저장 때 다시 보내지 않음(저장 중에 다른 사진을 골랐으면 그대로 둠)
+      setValues((prev) =>
+        prev.photoFile !== null && prev.photoFile === input.photoFile
+          ? { ...prev, photoFile: null }
+          : prev,
+      );
     });
 
   // 등록에 성공하면 목록 「전체」 탭(기능명세 9.4.12 로직 1). 실패하면 확인창과 입력값 유지
@@ -123,7 +128,7 @@ export function SpotForm({ mode, initialValues, today, onDraftCreated }: SpotFor
   const onUpdate = () => {
     if (mode.kind !== 'edit') return;
     run(async () => {
-      await update.mutateAsync({ id: mode.spotId, input: formToInput(values, mode.original) });
+      await update.mutateAsync({ id: mode.spotId, input: formToInput(values) });
       await navigate({ to: '/spots' });
     });
   };
@@ -135,7 +140,13 @@ export function SpotForm({ mode, initialValues, today, onDraftCreated }: SpotFor
           <FormSection {...text.photo}>
             <PhotoField
               value={values.photoUrl}
-              onChange={(url) => set('photoUrl', url)}
+              onChange={(photo) =>
+                setValues((prev) => ({
+                  ...prev,
+                  photoUrl: photo?.url ?? null,
+                  photoFile: photo?.file ?? null,
+                }))
+              }
               onBusyChange={setPhotoBusy}
             />
           </FormSection>

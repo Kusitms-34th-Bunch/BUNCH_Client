@@ -29,7 +29,7 @@ export type LoginFormProps = {
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  // 인증 실패. 서버가 어느 쪽이 틀렸는지 알려 주지 않아 두 입력란에 함께 띄우고, 어느 쪽이든 고치면 함께 지움(2026-12-03 사용자 결정)
+  // 인증 실패. 서버가 어느 쪽이 틀렸는지 알려 주지 않아 두 입력란에 함께 띄우고, 어느 쪽이든 고치면 함께 지움
   const [invalid, setInvalid] = useState(false);
   const usernameId = useId();
   const login = useLoginMutation();

@@ -36,7 +36,7 @@ export const validateSuspensionsSearch = (search: Record<string, unknown>): Susp
   };
 };
 
-export type SuspensionsView = {
+type SuspensionsView = {
   tab: SuspensionTab;
   params: MembersParams & BunchesParams;
 };
