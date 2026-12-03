@@ -27,17 +27,22 @@ const TALL_WINDOW = 2000;
 
 let server: FetchServer;
 let queryClient: QueryClient | null = null;
+// 「오늘」을 한국 시간 낮 12시로 고정(자정을 걸쳐 픽스처와 기대값의 날짜가 어긋나지 않게). 타이머는 실제 그대로
+const NOW = new Date('2026-12-03T03:00:00Z');
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
   server = installFetchServer();
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: TALL_WINDOW });
 });
 afterEach(async () => {
+  vi.useRealTimers();
   cleanup();
   await queryClient?.cancelQueries();
   queryClient?.clear();
   queryClient = null;
-  vi.unstubAllGlobals();
   expect(server.unhandled).toEqual([]);
+  vi.unstubAllGlobals();
 });
 
 type ServerSpot = ReturnType<typeof flodySpot>;

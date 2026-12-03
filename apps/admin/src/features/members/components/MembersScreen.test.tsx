@@ -136,8 +136,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
   expect(server.unhandled).toEqual([]);
+  vi.unstubAllGlobals();
 });
 
 // 목록 요청(탭 건수 요청 제외)의 query
@@ -148,6 +148,8 @@ const listQueries = (path: 'v1/admin/members' | 'v1/admin/bunches') =>
     .filter((query) => query.size !== '1');
 
 // 실제 route와 같은 id(/_admin/members)로 만들어 getRouteApi가 같은 route를 찾게 함
+// 검색 확인처럼 화면 밖에서 받는 요청이 끝났는지 볼 때 씀
+let activeClient: ReturnType<typeof createQueryClient>;
 const renderScreen = (path = '/members') => {
   const rootRoute = createRootRoute({ component: Outlet });
   const adminRoute = createRoute({
@@ -166,6 +168,7 @@ const renderScreen = (path = '/members') => {
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   const queryClient = createQueryClient({ queries: { retry: false } });
+  activeClient = queryClient;
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -623,7 +626,8 @@ describe('MembersScreen', () => {
       ),
     );
     act(() => answerSearch());
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    // 확인 요청 처리가 끝날 때까지 기다린 뒤 검사(고정 대기 대신)
+    await waitFor(() => expect(activeClient.isFetching()).toBe(0));
     expect(router.state.location.search).toEqual({});
     expect(input).toHaveValue('');
   });

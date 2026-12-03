@@ -30,8 +30,8 @@ beforeEach(() => {
   server = installFetchServer();
 });
 afterEach(() => {
-  vi.unstubAllGlobals();
   expect(server.unhandled).toEqual([]);
+  vi.unstubAllGlobals();
 });
 
 describe('useStopSpotMutation', () => {

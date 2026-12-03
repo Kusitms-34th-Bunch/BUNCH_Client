@@ -163,7 +163,7 @@
                   "**/api/*/api",
                   "**/api/*/keys"
                 ],
-                "message": "화면은 요청 함수·테스트 가짜 서버·query key를 직접 쓰지 않고 src/api/<도메인>/queries.ts의 options·hook과 types.ts를 씁니다."
+                "message": "화면은 요청 함수·테스트 도구·query key를 직접 쓰지 않고 src/api/<도메인>/queries.ts의 options·hook과 types.ts를 씁니다."
               }
             ]
           }

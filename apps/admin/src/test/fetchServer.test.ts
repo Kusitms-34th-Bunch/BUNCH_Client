@@ -44,6 +44,14 @@ describe('installFetchServer', () => {
     expect(server.unhandled[0]).toContain('픽스처 실수');
   });
 
+  it('핸들러가 undefined를 돌려주면(픽스처 조회 실수) 성공으로 감싸지 않고 unhandled에 남김', async () => {
+    const server = installFetchServer();
+    server.on('GET', 'v1/admin/me', () => undefined);
+    const response = await fetch('http://localhost/api/v1/admin/me');
+    expect(response.status).toBe(500);
+    expect(server.unhandled[0]).toContain('undefined');
+  });
+
   it('흉내 없는 요청은 500으로 응답하고 unhandled에 남김', async () => {
     const server = installFetchServer();
     const response = await fetch('http://localhost/api/v1/admin/spots');

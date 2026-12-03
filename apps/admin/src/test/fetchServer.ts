@@ -63,7 +63,7 @@ const readBody = async (request: Request): Promise<unknown> => {
 };
 
 /**
- * fetch 흉내 설치. 핸들러는 data(성공으로 감쌈)나 ok()/fail()을 돌려줌. 나중에 등록한 것이 먼저
+ * fetch 흉내 설치. 핸들러는 data(성공으로 감쌈, 값 없으면 null)나 ok()/fail()을 돌려줌. 나중에 등록한 것이 먼저
  * 테스트마다 새로 설치하고(beforeEach), 끝나면 `unhandled`가 비었는지 확인
  */
 export function installFetchServer() {
@@ -92,6 +92,8 @@ export function installFetchServer() {
         const params = match(route.pattern, path);
         if (!params) continue;
         const result = await route.handler({ ...call, params });
+        // 픽스처 조회가 빗나간 경우를 성공으로 숨기지 않음. 값 없는 성공은 null로 돌려줌
+        if (result === undefined) throw new Error('핸들러가 undefined를 돌려줌');
         const reply = isReply(result) ? result : ok(result);
         return Response.json(reply.body, { status: reply.status });
       }
