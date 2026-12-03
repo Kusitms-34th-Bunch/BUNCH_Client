@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { spotDetailQueryOptions, useStopSpotMutation } from '@/api/spots/queries';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
+import { useRetryState } from '@/hooks/useRetryState';
 import { isSpotNotStoppable } from '@/lib/apiErrors';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 import { spotCode } from '../../lib/spotText';
 import { SPOT_STATUS_COLOR, SPOT_TAB_LABEL } from '../../model';
 import { SpotDetailView } from './SpotDetailView';
@@ -37,7 +38,12 @@ export type SpotDrawerProps = {
  * 「수정하기」는 수정 화면(/spots/$spotId/edit)으로 이동
  */
 export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawerProps) {
-  const { data: spot, isError } = useQuery({ ...spotDetailQueryOptions(spotId), enabled: open });
+  const {
+    data: spot,
+    isError,
+    refetch,
+  } = useQuery({ ...spotDetailQueryOptions(spotId), enabled: open });
+  const retry = useRetryState({ isError, hasData: spot !== undefined, queryKey: spotId ?? '' });
   const navigate = useNavigate();
   const stopMutation = useStopSpotMutation();
   const pending = stopMutation.isPending;
@@ -92,10 +98,13 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
         />
         {/* 다른 관리 상세와 같게 가로 넘침은 자름 */}
         <Drawer.Body className="overflow-x-clip">
-          {spot === undefined && isError ? (
-            <p role="alert" className="typography-body-3-regular text-text-tertiary">
-              {TEMPORARY_ERROR}
-            </p>
+          {retry.showRetry ? (
+            // 실패 토스트가 알려 글자만
+            <ErrorRetry
+              onRetry={() => retry.retry(refetch)}
+              retrying={retry.retrying}
+              busyText="번치 스팟 상세를 불러오는 중"
+            />
           ) : spot === undefined ? (
             <>
               <p role="status" className="sr-only">

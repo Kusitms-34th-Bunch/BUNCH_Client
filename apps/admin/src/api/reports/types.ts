@@ -19,7 +19,8 @@ export type ReportRow = {
   /** 신고 접수 때 저장한 미리보기(번들 「「제목」 사진 N장」, 댓글·답글 「"내용"」, 번치 한 줄 소개) */
   preview: string;
   /** 작성자 닉네임. 번들·번치처럼 작성자가 없으면 null, 탈퇴했으면 「탈퇴한 회원」을 화면이 그림 */
-  author: { nickname: string | null } | null;
+  /** 번들·번치 신고는 null. 탈퇴했으면 nickname이 null(회원 ID는 남음) */
+  author: { nickname: string | null; id: string } | null;
   bunchName: string;
   /** 가장 최근 신고 일시(ISO)·사유 */
   receivedAt: string;

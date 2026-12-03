@@ -44,6 +44,8 @@ describe('spotForm', () => {
     expect(isValidLink('')).toBe(true);
     expect(isValidLink('https://flody.studio/oneday')).toBe(true);
     expect(isValidLink('flody.studio')).toBe(false);
+    // 기능명세 9.4.8: https://가 아니면 막음
+    expect(isValidLink('http://flody.studio/oneday')).toBe(false);
     expect(isValidLink('javascript:alert(1)')).toBe(false);
     expect(isValidLink('https://localhost')).toBe(false);
   });

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getBunchDetail,
   getMemberDetail,
+  getBunchReports,
   getMemberReports,
   getMembers,
   getSuspensionCounts,
@@ -230,6 +231,33 @@ describe('받은 신고 내역·해제', () => {
     expect(page.statusCounts).toEqual({ received: 0, reviewing: 0, actioned: 50, dismissed: 10 });
     expect(page.nextCursor).toBe('abc');
     expect(page.items[0]).toMatchObject({ id: '1029', reportId: '1029', target: 'comment' });
+  });
+
+  it('번치 번들 신고 내역의 번치 요약을 화면 모양으로(삭제 여부는 서버 deleted 그대로)', async () => {
+    respond.mockReturnValue({
+      items: [],
+      totalCount: 0,
+      statusCounts: {},
+      bunch: {
+        bunchId: 3100,
+        name: '퇴근런클럽',
+        status: 'WITHDRAWN',
+        deleted: false,
+        adminNickname: null,
+        memberCount: 4,
+      },
+    });
+    const page = await getBunchReports('3100', { status: 'all', reason: 'all' }, null);
+    expect(page.bunch).toEqual({
+      id: '3100',
+      name: '퇴근런클럽',
+      deleted: false,
+      bunchStatus: 'active',
+      adminNickname: null,
+      memberCount: 4,
+    });
+    respond.mockReturnValue({ items: [], totalCount: 0, statusCounts: {} });
+    expect((await getMemberReports('1', { status: 'all', reason: 'all' }, null)).bunch).toBeNull();
   });
 
   it('정지 해제는 해당 경로로 POST', async () => {

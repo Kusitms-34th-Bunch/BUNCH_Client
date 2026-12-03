@@ -1,3 +1,4 @@
+import { isApiError } from '@app/api-core';
 import { Button, ConfirmDialog, Skeleton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
@@ -8,8 +9,9 @@ import {
   useUnsuspendBunchMutation,
   useUnsuspendMemberMutation,
 } from '@/api/suspensions/queries';
+import { ErrorRetry } from '@/components/common/ErrorRetry';
+import { useRetryState } from '@/hooks/useRetryState';
 import { isAlreadyHandled } from '@/lib/apiErrors';
-import { TEMPORARY_ERROR } from '@/lib/messages';
 import type { SuspensionTab } from '../../model';
 import { bunchDetailModel, memberDetailModel } from '../../lib/detailModel';
 import { SuspensionDetailView } from './SuspensionDetailView';
@@ -86,7 +88,26 @@ export function SuspensionDrawer({
   const bunchQuery = useQuery(
     bunchDetailQueryOptions(target?.tab === 'bunches' ? target.id : null),
   );
-  const isError = target?.tab === 'bunches' ? bunchQuery.isError : memberQuery.isError;
+  const detailQuery = target?.tab === 'bunches' ? bunchQuery : memberQuery;
+  const isError = detailQuery.isError;
+  const retry = useRetryState({
+    queryKey: `${target?.tab ?? ''}|${target?.id ?? ''}`,
+    isError,
+    hasData: detailQuery.data !== undefined,
+    error: detailQuery.error,
+  });
+  // 번치 상세 404는 토스트가 없어(quietNotFound) 안내가 나타날 때 읽음. 다시 받는 동안에도 마지막 실패로 판단(역할이 바뀌지 않게)
+  // 회원 상세 404는 토스트가 떠서 글자만(두 번 읽히지 않게)
+  const notFound =
+    target?.tab === 'bunches' && isApiError(retry.lastError) && retry.lastError.status === 404;
+  // 신고 상세 「외 N건 더보기」로 온 정지 이력 없는 번치는 상세가 없음(404). 신고 내역만 보이고 「상세로」는 숨김
+  // 목록에서 연 번치의 404는 이 경우가 아니라 일반 실패 안내
+  const noDetail =
+    target?.tab === 'bunches' &&
+    target.view === 'reports' &&
+    bunchQuery.data === undefined &&
+    isApiError(bunchQuery.error) &&
+    bunchQuery.error.status === 404;
   const model =
     target?.tab === 'bunches'
       ? bunchQuery.data && bunchDetailModel(bunchQuery.data)
@@ -140,8 +161,11 @@ export function SuspensionDrawer({
         ) : (
           <Drawer.Header
             key="reports"
-            title={model?.reportsTitle ?? '신고 내역'}
-            back={{ label: '상세로', onClick: () => goTo('detail') }}
+            title={
+              model?.reportsTitle ?? (target?.tab === 'bunches' ? '번들 신고 내역' : '신고 내역')
+            }
+            // 상세를 받은 뒤에만 돌아갈 수 있음(받는 중이나 404면 숨김, 정지 이력 없는 번치는 상세가 없음)
+            back={model ? { label: '상세로', onClick: () => goTo('detail') } : undefined}
             close={{ label: '닫기' }}
             className={viewMotion}
           />
@@ -150,14 +174,22 @@ export function SuspensionDrawer({
         <Drawer.Body className="overflow-x-clip">
           {/* 화면이 바뀌면 내용을 새로 그려 모션을 다시 재생 */}
           <div key={view} className={viewMotion}>
-            {model === undefined && isError ? (
-              <p className="typography-body-3-regular text-text-tertiary">{TEMPORARY_ERROR}</p>
+            {noDetail && view === 'reports' ? (
+              // 정지 이력이 없는 번치는 상세가 없어도 신고 내역은 열림(신고 상세 누적 신고에서 옴). 머리말은 응답의 번치 요약
+              <SuspensionReportsView subject="bunches" id={target?.id ?? ''} />
+            ) : model === undefined && retry.showRetry ? (
+              <ErrorRetry
+                speech={notFound ? 'alert' : 'text'}
+                onRetry={() => retry.retry(detailQuery.refetch)}
+                retrying={retry.retrying}
+                busyText="상세를 불러오는 중"
+              />
             ) : model === undefined ? (
               <DetailSkeleton />
             ) : view === 'detail' ? (
               <SuspensionDetailView model={model} onShowReports={() => goTo('reports')} />
             ) : (
-              target && <SuspensionReportsView model={model} subject={target.tab} id={target.id} />
+              target && <SuspensionReportsView header={model} subject={target.tab} id={target.id} />
             )}
           </div>
         </Drawer.Body>

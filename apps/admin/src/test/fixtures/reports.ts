@@ -80,6 +80,7 @@ export const bundleReportDetail = (
   ...detailBase(reportNo),
   type: 'BUNDLE',
   bundle: {
+    bunchId: 24,
     title: '성수 빵지순례',
     bunchName: '빵순이들',
     bunchImageUrl: null,
@@ -199,5 +200,6 @@ export const reportAccumulation = (
     },
   ],
   moreCount: 2,
+  selfDeletedCount: 0,
   ...overrides,
 });

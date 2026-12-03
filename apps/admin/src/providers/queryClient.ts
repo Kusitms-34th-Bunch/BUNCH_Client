@@ -9,6 +9,8 @@ declare module '@tanstack/react-query' {
       authCheck?: boolean;
       /** 실패 토스트 문구. 없으면 알리지 않음 */
       errorMessage?: string;
+      /** 404는 화면이 대신 처리해 토스트를 띄우지 않음 */
+      quietNotFound?: boolean;
     };
     mutationMeta: {
       /** 실패 토스트 문구. 없으면 화면이 직접 처리 */
@@ -48,6 +50,7 @@ export const createQueryClient = (
           onUnauthorized?.();
           return;
         }
+        if (query.meta?.quietNotFound && isApiError(error) && error.status === 404) return;
         const message = query.meta?.errorMessage;
         if (message) toast(message);
       },

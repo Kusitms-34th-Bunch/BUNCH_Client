@@ -9,9 +9,8 @@ import type {
 } from '@/api/reports/types';
 import defaultProfile from '@/assets/images/profile/default-profile.svg';
 import { formatDateTime, formatFullDate } from '@/lib/format';
-import { suspensionNote } from '../../lib/reportText';
+import { suspensionNote, withdrawnAuthor } from '../../lib/reportText';
 
-const WITHDRAWN = '탈퇴한 회원';
 /** 번들 사진은 4장까지 보여 주고 넘치면 「+N」(기능명세 9.3.4 상세 동작 2) */
 const PHOTO_SLOTS = 4;
 // 사진 한 칸(실제 사진과 회색 빈 칸이 같은 크기·바탕). 받는 중·실패해도 회색으로 보임
@@ -117,7 +116,7 @@ function BundleTarget({ detail }: { detail: BundleReportDetail }) {
   );
 }
 
-const authorName = (post: ThreadPost) => post.authorNickname ?? `${WITHDRAWN} ${post.authorId}`;
+const authorName = (post: ThreadPost) => post.authorNickname ?? withdrawnAuthor(post.authorId);
 
 /** 댓글·답글 한 개(프로필·작성자·번치·일시·구분·내용) */
 function ThreadItem({

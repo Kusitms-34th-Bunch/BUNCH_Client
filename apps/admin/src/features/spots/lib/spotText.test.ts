@@ -58,7 +58,8 @@ describe('spotText', () => {
     expect(ratioText(128, 12480)).toBe('1.0%');
     expect(ratioText(342, 12480)).toBe('2.7%');
     expect(ratioText(4, 12480)).toBe('0.03%');
-    expect(ratioText(0, 12480)).toBe('0%');
+    expect(ratioText(0, 12480)).toBe('0.0%');
+    expect(ratioText(0, 0)).toBe('0.0%');
   });
 
   it('하루평균은 정수로 반올림하고 천 단위 쉼표', () => {
