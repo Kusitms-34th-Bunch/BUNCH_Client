@@ -91,12 +91,15 @@ export function SuspensionDrawer({
   const detailQuery = target?.tab === 'bunches' ? bunchQuery : memberQuery;
   const isError = detailQuery.isError;
   const retry = useRetryState({
+    queryKey: `${target?.tab ?? ''}|${target?.id ?? ''}`,
     isError,
     hasData: detailQuery.data !== undefined,
     error: detailQuery.error,
   });
   // 번치 상세 404는 토스트가 없어(quietNotFound) 안내가 나타날 때 읽음. 다시 받는 동안에도 마지막 실패로 판단(역할이 바뀌지 않게)
-  const notFound = isApiError(retry.lastError) && retry.lastError.status === 404;
+  // 회원 상세 404는 토스트가 떠서 글자만(두 번 읽히지 않게)
+  const notFound =
+    target?.tab === 'bunches' && isApiError(retry.lastError) && retry.lastError.status === 404;
   // 신고 상세 「외 N건 더보기」로 온 정지 이력 없는 번치는 상세가 없음(404). 신고 내역만 보이고 「상세로」는 숨김
   // 목록에서 연 번치의 404는 이 경우가 아니라 일반 실패 안내
   const noDetail =
@@ -161,7 +164,8 @@ export function SuspensionDrawer({
             title={
               model?.reportsTitle ?? (target?.tab === 'bunches' ? '번들 신고 내역' : '신고 내역')
             }
-            back={noDetail ? undefined : { label: '상세로', onClick: () => goTo('detail') }}
+            // 상세를 받은 뒤에만 돌아갈 수 있음(받는 중이나 404면 숨김, 정지 이력 없는 번치는 상세가 없음)
+            back={model ? { label: '상세로', onClick: () => goTo('detail') } : undefined}
             close={{ label: '닫기' }}
             className={viewMotion}
           />

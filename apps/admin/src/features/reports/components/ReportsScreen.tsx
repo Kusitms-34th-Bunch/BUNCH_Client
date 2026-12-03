@@ -107,7 +107,11 @@ export function ReportsScreen() {
   });
   // 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴
   // 조건을 바꿔 이전 값을 대신 보여 주는 동안(placeholder)은 받은 값으로 치지 않음(다시 시도 중 버튼 유지)
-  const retry = useRetryState({ isError, hasData: data !== undefined && !isPlaceholderData });
+  const retry = useRetryState({
+    isError,
+    hasData: data !== undefined && !isPlaceholderData,
+    queryKey: JSON.stringify(params),
+  });
   // 「다시 시도」를 보이는 동안은 대신 보여 주던 이전 값(행·건수)을 숨김
   const shown = retry.showRetry ? undefined : data;
   // 탭을 바꾼 직후에는 이전 탭 행·건수·페이지 대신 Skeleton(탭 건수는 그대로)

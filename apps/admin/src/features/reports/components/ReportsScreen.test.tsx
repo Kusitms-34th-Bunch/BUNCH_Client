@@ -581,9 +581,12 @@ describe('ReportsScreen', () => {
         ? new Promise((resolve) => {
             answer = () =>
               resolve(
-                reportList([reportSummary(1040, { status: 'DISMISSED' })], {
-                  statusCounts: STATUS_COUNTS,
-                }),
+                reportList(
+                  [reportSummary(1040, { status: 'DISMISSED', preview: { text: '기각된 댓글' } })],
+                  {
+                    statusCounts: STATUS_COUNTS,
+                  },
+                ),
               );
           })
         : receivedPage(),
@@ -600,7 +603,10 @@ describe('ReportsScreen', () => {
     expect(screen.getByRole('tab', { name: /접수/ })).toHaveTextContent('11');
 
     answer();
-    expect(await within(table()).findAllByRole('button', {}, SLOW)).toHaveLength(1);
+    // 실패 화면의 「다시 시도」가 아니라 새 탭 신고 행인지 이름으로 확인
+    expect(
+      await within(table()).findByRole('button', { name: '"기각된 댓글"' }, SLOW),
+    ).toBeInTheDocument();
   });
 
   it('상세를 받지 못하면 「다시 시도」로 다시 받는다', async () => {

@@ -43,7 +43,7 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
     isError,
     refetch,
   } = useQuery({ ...spotDetailQueryOptions(spotId), enabled: open });
-  const retry = useRetryState({ isError, hasData: spot !== undefined });
+  const retry = useRetryState({ isError, hasData: spot !== undefined, queryKey: spotId ?? '' });
   const navigate = useNavigate();
   const stopMutation = useStopSpotMutation();
   const pending = stopMutation.isPending;

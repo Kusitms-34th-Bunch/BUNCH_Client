@@ -45,7 +45,7 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
   // 그때 맞지 않는 주소로 보고 폼을 내리거나 목록으로 돌리지 않게 함
   const [spot, setSpot] = useState<SpotDetail | undefined>(undefined);
   // 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴(폼은 다시 받은 값으로만 채워 낡은 캐시는 받은 값으로 보지 않음)
-  const retry = useRetryState({ isError, hasData: spot !== undefined });
+  const retry = useRetryState({ isError, hasData: spot !== undefined, queryKey: id ?? '' });
   // 캐시가 있어도 다시 받은 값으로만 채움. 다시 받기에 실패하면 낡은 값으로 채우지 않고 실패 안내
   if (spot === undefined && data !== undefined && !isFetching && !isError) setSpot(data);
   // 폼을 여는 순간의 한국 시간 오늘(자정을 넘겨도 열린 폼의 기준은 그대로, 노출 기간이 한국 시간 날짜라 브라우저 시간대와 무관)

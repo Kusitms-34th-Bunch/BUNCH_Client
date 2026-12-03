@@ -85,7 +85,11 @@ export function SuspensionReportsView({
     isFetchingNextPage,
   } = useInfiniteQuery(receivedReportsQueryOptions(subject, targetId, { status, reason }));
   // 첫 묶음을 다시 받는 동안에도 안내·버튼을 둬 누른 버튼의 초점을 지킴
-  const retry = useRetryState({ isError, hasData: data !== undefined && !isPlaceholderData });
+  const retry = useRetryState({
+    isError,
+    hasData: data !== undefined && !isPlaceholderData,
+    queryKey: `${subject}|${targetId}|${status}|${reason}`,
+  });
   const listRef = useRef<HTMLUListElement>(null);
   const firstPage = data?.pages[0];
   const header =

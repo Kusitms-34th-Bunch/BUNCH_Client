@@ -101,7 +101,11 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
   const viewMotion = direction ? VIEW_MOTION[direction] : undefined;
 
   const { data: detail, isError, refetch } = useReportDetail(reportId, open);
-  const retry = useRetryState({ isError, hasData: detail !== undefined });
+  const retry = useRetryState({
+    isError,
+    hasData: detail !== undefined,
+    queryKey: reportId ?? '',
+  });
   const processMutation = useProcessReportMutation();
   const unhideMutation = useUnhideReportMutation();
   const pending = processMutation.isPending || unhideMutation.isPending;
