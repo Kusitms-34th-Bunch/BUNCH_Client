@@ -30,7 +30,8 @@ const ENTER_MOTION =
 const WORDMARK_DELAY_MS = 200;
 const BUTTONS_DELAY_MS = 350;
 const BUTTON_STAGGER_MS = 60;
-// 쉘이 영상을 깔았다고 답한 뒤 첫 프레임 사진을 남겨 두는 시간: 네이티브 영상의 첫 프레임 전 쉘 바탕(검정)이 비치지 않게(값은 실기기 미검증)
+// 쉘이 영상을 깔았다고 답한 뒤 첫 프레임 사진을 남겨 두는 시간: 이전 쉘에서 영상 첫 프레임 전 쉘 바탕(검정)이 비치지 않게(값은 실기기 미검증)
+// 새 쉘은 첫 프레임이 그려질 때까지 같은 사진을 직접 덮어 이 값과 무관(LoginBackgroundVideo, #732)
 const NATIVE_FIRST_FRAME_MS = 400;
 
 // 순서가 곧 노출 순서(카카오 → Google → Apple)

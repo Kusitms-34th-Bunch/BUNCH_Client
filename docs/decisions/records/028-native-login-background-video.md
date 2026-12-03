@@ -32,7 +32,7 @@
 
 - 쉘이 WebView 밖에 네이티브 UI를 하나 더 갖는다. 탭 바(012)·플로팅 버튼(026) 다음 세 번째 예외다.
 - 첫 화면 WebView는 영상을 까는 동안 바탕이 투명하다. 첫 화면 바탕색은 웹 로그인 배경과 같은 어두운 색(#121212)이라, 영상 첫 프레임 전에도 흰 화면이 비치지 않는다.
-- 영상 파일이 웹(`apps/web/public/videos/login.mp4`)과 쉘(`apps/mobile-shell/assets/login-background/login.mp4`)에 하나씩 있다. 영상을 바꾸면 두 곳을 함께 바꾼다. 앱 용량이 약 2.8MB 늘었다.
+- 영상 파일이 웹(`apps/web/public/videos/login.mp4`)과 쉘(`apps/mobile-shell/assets/login-background/login.mp4`)에 하나씩 있다. 영상을 바꾸면 두 곳을 함께 바꾼다. 앱 용량이 약 2.8MB 늘었다. 첫 프레임 전 덮개로 쓰는 첫 프레임 사진(`login-poster.jpg`)도 두 곳에 있어 함께 바꾼다(#732).
 - 브라우저·안드로이드의 웹 영상 경로(로그아웃 뒤 재생 수정, 재생 버튼 덮개, 돌아왔을 때 다시 재생)는 그대로 유지한다.
 
 ## 다시 검토할 조건
