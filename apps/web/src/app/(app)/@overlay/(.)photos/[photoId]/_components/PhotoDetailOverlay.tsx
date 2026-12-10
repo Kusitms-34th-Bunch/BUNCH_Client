@@ -45,6 +45,14 @@ const targetReady = (overlay: HTMLElement) => {
   });
 };
 
+// 숨겨 둔 칸·상세 사진을 되돌림
+const show = (...elements: (HTMLElement | null | undefined)[]) => {
+  for (const element of elements) if (element) element.style.visibility = '';
+};
+const hide = (...elements: HTMLElement[]) => {
+  for (const element of elements) element.style.visibility = 'hidden';
+};
+
 /**
  * 닫히는 상세를 복제해 흐리게 사라지게 하고 지금 사진은 칸으로 날림(복제본은 누름·초점·보조기술에서 제외)
  * 탭 바·플로팅 버튼은 복제본이 비켜난 뒤 나타남(data-page-leaving, nativeBottomCover)
@@ -68,7 +76,6 @@ const prepareClose = (overlay: HTMLElement) => {
       badges.style.visibility = 'hidden';
     }
   }
-  // 칸은 숨기지 않음(복사본이 그 위에 내려앉아 구멍이 보이지 않음)
   const startFly = pair ? prepareHero(pair, 'close') : undefined;
   return () => {
     // React가 관리하는 부모 밖(body)에 붙여 재조정과 섞이지 않게
@@ -79,20 +86,27 @@ const prepareClose = (overlay: HTMLElement) => {
       fill: 'forwards',
     });
     const fly = startFly?.();
+    // 날아오는 동안 도착 칸은 비워 둠(칸에 사진이 먼저 보이면 두 장으로 보임). 복사본이 내려앉으면 되돌림
+    // 그 사이 같은 칸을 다시 열면 열기가 숨김을 가져가 되돌리지 않음(두 장 방지)
+    const land = () => {
+      if (pair?.source.dataset.heroClosing === undefined) return;
+      delete pair.source.dataset.heroClosing;
+      show(pair.source);
+    };
+    if (pair && fly) {
+      pair.source.dataset.heroClosing = '';
+      hide(pair.source);
+      void fly.finished.then(land);
+    }
     void Promise.all([fade.finished.catch(() => undefined), fly?.finished]).then(() =>
       ghost.remove(),
     );
-    // 애니메이션이 멈춰도 복제본이 남지 않게(남으면 나가는 화면 표식이 탭 바·토스트를 계속 기다리게 함)
-    setTimeout(() => ghost.remove(), HERO_CLOSE_MS * 2);
+    // 애니메이션이 멈춰도 복제본·숨긴 칸이 남지 않게(남으면 나가는 화면 표식이 탭 바·토스트를 계속 기다리게 함)
+    setTimeout(() => {
+      ghost.remove();
+      land();
+    }, HERO_CLOSE_MS * 2);
   };
-};
-
-// 숨겨 둔 칸·상세 사진을 되돌림
-const show = (...elements: (HTMLElement | null | undefined)[]) => {
-  for (const element of elements) if (element) element.style.visibility = '';
-};
-const hide = (...elements: HTMLElement[]) => {
-  for (const element of elements) element.style.visibility = 'hidden';
 };
 
 /**
@@ -164,16 +178,17 @@ export function PhotoDetailOverlay({ children }: { children: ReactNode }) {
       // 날아오는 사진이 배지 자리를 덮으므로 내려앉을 때까지 배지를 숨김(PhotoDetailSlide)
       overlay.dataset.heroFlying = '';
       // 날아가는 동안 뒤 사진함을 나가는 화면으로 표시: 상세의 원본 교체를 끝날 때까지 미루고(PhotoDetailSlide, 두 장 겹침 방지)
-      // 누른 칸 뒤에 같은 사진을 깔아 숨긴 칸이 비지 않게 함(PhotoCell, #587)
       if (under) under.dataset.pageLeaving = '';
       // 끝 신호가 늦어도(앱이 뒤로 감 등) 표식이 남지 않게
       markTimer = setTimeout(() => {
         if (under) delete under.dataset.pageLeaving;
       }, HERO_OPEN_MS * 2);
       fly = flyHero(pair, 'open');
-      // 날아가는 복사본이 그려진 다음 프레임에 칸을 숨김(먼저 숨기면 누른 칸이 한 프레임 흰 구멍으로 보임, #587)
+      // 날아가는 복사본이 그려진 다음 프레임에 칸을 숨김(먼저 숨기면 누른 칸이 한 프레임 빈 칸으로 보임, #587)
       requestAnimationFrame(() => {
-        if (!cancelled) hide(source);
+        if (cancelled) return;
+        delete source.dataset.heroClosing;
+        hide(source);
       });
       void fly.finished.then(() => {
         show(source, target);

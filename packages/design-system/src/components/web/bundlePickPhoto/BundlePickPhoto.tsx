@@ -14,7 +14,10 @@ export type BundlePickPhotoProps = Omit<ComponentProps<'div'>, 'children'> & {
  */
 export const BundlePickPhoto = ({ src, alt, className, ...props }: BundlePickPhotoProps) => (
   <div
-    className={cn('rounded-r3 relative h-98.25 w-73.75 shrink-0 overflow-clip', className)}
+    className={cn(
+      'bg-surface-secondary rounded-r3 relative h-98.25 w-73.75 shrink-0 overflow-clip',
+      className,
+    )}
     {...props}
   >
     <img src={src} alt={alt} decoding="async" className="absolute inset-0 size-full object-cover" />

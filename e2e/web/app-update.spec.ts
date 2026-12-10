@@ -39,7 +39,7 @@ test.describe('앱 업데이트 확인', () => {
     expect((await store).url()).toBe('https://apps.apple.com/app/id6834488511');
   });
 
-  // 최소 버전 1.2.1(#632): 버전을 알려 주지 못하는 이전 쉘은 1.1.1로 보고 막음
+  // 최소 버전 1.2.6(#751): 버전을 알려 주지 못하는 이전 쉘은 1.1.1로 보고 막음
   test('지금 정책은 이전 쉘을 막는다', async ({ page }) => {
     await asLegacyShell(page);
     const response = page.waitForResponse('**/api/app-version?*');

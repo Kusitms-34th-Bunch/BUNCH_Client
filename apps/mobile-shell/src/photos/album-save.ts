@@ -6,7 +6,9 @@ import {
 } from '@app/bridge';
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as MediaLibrary from 'expo-media-library/legacy';
+import { Platform } from 'react-native';
 import { imageExtension } from './album-extension';
 import { deleteCacheFiles } from './cache-cleanup';
 
@@ -46,22 +48,39 @@ const readExtension = (file: File) => {
   }
 };
 
+// iOS 앨범이 WebP 이미지를 받지 않아(ALAssetsLibraryErrorDomain -1, 시뮬레이터 재현) JPEG로 다시 인코딩한 파일 주소
+const toJpeg = async (uri: string) => {
+  const context = ImageManipulator.manipulate(uri);
+  try {
+    const image = await context.renderAsync();
+    try {
+      return (await image.saveAsync({ format: SaveFormat.JPEG, compress: 1 })).uri;
+    } finally {
+      image.release();
+    }
+  } finally {
+    context.release();
+  }
+};
+
 // 한 장을 내려받아 앨범에 저장하고, 성공·실패와 관계없이 임시 파일은 바로 지움
-// 저장 API가 확장자로 형식을 판단해, jpg로 받은 뒤 내용이 다른 형식(webp 등)이면 그 확장자로 바꿈
+// 저장 API가 확장자로 형식을 판단해, jpg로 받은 뒤 내용이 다른 형식이면 그 확장자로 바꾸고 iOS의 WebP는 JPEG로 변환
 const saveOne = async (url: string, directory: Directory): Promise<boolean> => {
   const name = randomUUID();
   let saved = new File(directory, `${name}.jpg`);
+  let converted: string | undefined;
   try {
     saved = await File.downloadFileAsync(url, saved, { idempotent: true });
     const extension = readExtension(saved);
     if (extension && extension !== 'jpg') saved.rename(`${name}.${extension}`);
-    await MediaLibrary.saveToLibraryAsync(saved.uri);
+    if (extension === 'webp' && Platform.OS === 'ios') converted = await toJpeg(saved.uri);
+    await MediaLibrary.saveToLibraryAsync(converted ?? saved.uri);
     return true;
   } catch (error) {
     if (__DEV__) console.warn('[album] 사진을 저장하지 못했어요', error);
     return false;
   } finally {
-    await deleteCacheFiles([saved.uri]);
+    await deleteCacheFiles(converted ? [saved.uri, converted] : [saved.uri]);
   }
 };
 

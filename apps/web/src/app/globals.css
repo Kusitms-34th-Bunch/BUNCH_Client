@@ -33,6 +33,14 @@
   }
 }
 
+/* 마지막 입력이 터치·마우스면(InputModality) 코드로 옮긴 초점의 키보드용 테두리를 감춤(고대비 모드 제외). Tab·방향키·Escape면 다시 보임
+   층 밖에 두어 컴포넌트의 focus-visible 유틸리티보다 우선. 입력 칸은 테두리 대신 focus-within 테두리 색이라 영향 없음 */
+@media not (forced-colors: active) {
+  html[data-input='pointer'] :focus-visible {
+    outline: none;
+  }
+}
+
 /* 화면 이동 뒤 초점을 받는 제목(RouteFocus)은 조작 요소가 아니라 테두리를 그리지 않음 */
 @layer base {
   h1[tabindex='-1']:focus {
@@ -62,6 +70,13 @@
   img {
     -webkit-user-drag: none;
   }
+}
+
+/* 불러오지 못한 이미지(SignedImageRecovery가 표시)는 깨진 이미지 아이콘 대신 감싼 상자 배경을 보임
+   layer 밖에 둬 opacity·전환 유틸리티보다 우선(바로 숨김), visibility 대신 opacity라 대체 텍스트는 보조 기술에 남음 */
+img[data-image-failed] {
+  opacity: 0;
+  transition: none;
 }
 
 /* 배경이 이미 같은 색인 화면(참여 초대 확인 화면)에서 내용만 페이드 인. 위치 이동은 main(overflow-y-auto)에 스크롤 바가 잠깐 생겨 제외 */
