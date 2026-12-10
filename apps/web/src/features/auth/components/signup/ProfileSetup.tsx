@@ -13,6 +13,7 @@ import { COMMON_MESSAGES } from '@/shared/constants/messages';
 import { useRefocusWhenEnabled } from '@/shared/hooks/overlay/useRefocusWhenEnabled';
 import { EMPTY_PROFILE_VALUES, useProfileFields } from '@/shared/hooks/profile/useProfileFields';
 import { useScrollFocusedIntoView } from '@/shared/hooks/scroll/useScrollFocusedIntoView';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { closeKeyboard, dismissKeyboard } from '@/shared/lib/keyboard';
 import { normalizeNickname } from '@/shared/lib/profile/nickname';
 import { useTermsAgreement } from '../../contexts/termsAgreementContext';
@@ -107,6 +108,7 @@ export function ProfileSetup({ checkNickname = checkNicknameAvailability }: Prof
             <div className="px-padding-p8 pt-padding-p7">
               <Button
                 ref={startRef}
+                {...buttonName('signup_profile_submit')}
                 className="w-full"
                 // 누르면 바로 비활성으로 바꿔 눌렸음을 보이고 저장이 끝나면 덮개 없이 넘어감(짧은 저장은 화면을 덮지 않음)
                 disabled={startDisabled}

@@ -16,6 +16,7 @@ import { useId } from 'react';
 import { isNativeShell, shareBridge } from '@/shared/bridge/client';
 import { HeaderIconButton } from '@/shared/components/layout/HeaderIconButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { copyText } from '@/shared/lib/native/clipboard';
 
 // 보이는 라벨과 입력창의 접근성 이름 일치
@@ -95,6 +96,7 @@ export function BunchInvite({
           <button
             type="button"
             onClick={leave}
+            {...buttonName('invite_later')}
             className="typography-body-4-regular text-text-tertiary px-padding-p5 py-padding-p4 focus-visible:outline-border-brand cursor-pointer underline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             나중에 할게요
@@ -116,6 +118,7 @@ export function BunchInvite({
             aria-label="초대 링크 복사"
             disabled={!inviteLink}
             onClick={() => void copy()}
+            {...buttonName('invite_copy')}
             className="text-icon-quaternary -my-s4 -mr-s4 size-s16 before:inset-0 focus-visible:outline-offset-2"
           >
             <LineCopyLargeIcon />

@@ -6,6 +6,7 @@ import { usePreservedCallback } from 'react-simplikit';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import type { DraftActions } from '../../hooks/useDraft';
 import type { Draft, DraftViewer, SaveStatus } from '../../lib/types';
 import { BUNDLE_MESSAGES } from '../../constants/messages';
@@ -167,6 +168,7 @@ export function DraftScreen({
             className="aria-disabled:bg-surface-disabled aria-disabled:text-text-disabled w-full aria-disabled:cursor-not-allowed"
             aria-disabled={uploadReady ? undefined : true}
             onClick={upload}
+            {...buttonName('draft_upload')}
           >
             {BUNDLE_MESSAGES.upload}
           </Button>

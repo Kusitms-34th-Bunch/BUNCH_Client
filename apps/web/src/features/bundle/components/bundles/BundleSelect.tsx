@@ -23,6 +23,7 @@ import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useBackOr } from '@/shared/hooks/useBackOr';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
 import { useMountedRef } from '@/shared/hooks/useMountedRef';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import type { Recommendation } from '../../model/recommendation';
 import { BUNDLE_SELECT_MESSAGES, MAX_RECOMMEND_CHIPS } from '../../constants/selectMessages';
 import { BUNDLE_SELECT_PATHS } from '../../constants/selectPaths';
@@ -246,6 +247,7 @@ export function BundleSelect({ currentYear: currentYearProp }: BundleSelectProps
           </Button>
           <Button
             ref={nextRef}
+            {...buttonName('bundle_select_create')}
             className="min-w-0 flex-1"
             disabled={nextDisabled}
             aria-busy={creating || undefined}
