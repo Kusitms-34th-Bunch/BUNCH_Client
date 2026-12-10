@@ -15,8 +15,10 @@ permissions:
 jobs:
   # 무거운 lint·test는 각자 러너, 정적 검사는 lint 러너에·typecheck는 build 러너에 묶어 job 수와 코어 경합을 함께 줄임
   # test는 CI 전체 시간을 정하는 가장 긴 job이라 vitest shard로 4개 러너에 나눔
+  # 같은 저장소의 develop → main 릴리스 PR은 develop push에서 같은 코드를 이미 검사해 건너뜀(job 단위라 필수 체크는 통과로 남음)
   checks:
     name: ${{ matrix.name }}
+    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'develop' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -246,13 +248,15 @@ jobs:
     needs: checks
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # 릴리스 PR은 develop push 실행이 끝나길 기다림(아래 판정 단계)
+    timeout-minutes: 45
     permissions:
+      actions: read
       pull-requests: write
 
     steps:
       - name: Download check results
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && !(github.head_ref == 'develop' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) }}
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
@@ -263,7 +267,7 @@ jobs:
       # 댓글 실패는 판정에 영향 없음. 포크·Dependabot PR은 토큰이 읽기 전용이라 건너뜀
       - name: Comment CI result on the pull request
         if: >-
-          !cancelled() && github.event_name == 'pull_request' &&
+          !cancelled() && github.event_name == 'pull_request' && !(github.head_ref == 'develop' && github.base_ref == 'main') &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.user.login != 'dependabot[bot]'
         continue-on-error: true
@@ -427,9 +431,45 @@ jobs:
             }
 
       - name: Fail if any check failed
+        timeout-minutes: 40
         env:
           RESULT: ${{ needs.checks.result }}
+          RELEASE_PR: ${{ github.event_name == 'pull_request' && github.head_ref == 'develop' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          # 릴리스 PR은 같은 커밋의 develop push 실행(Frontend CI·E2E) 결과로 판정
+          if [ "$RESULT" = skipped ] && [ "$RELEASE_PR" = true ]; then
+            # 두 workflow 합쳐 30초 간격 76번(약 38분, 단계 상한 40분 안)
+            tries=0
+            for workflow in ci.yml e2e.yml; do
+              waited=0
+              while [ "$tries" -lt 76 ]; do
+                tries=$((tries + 1))
+                run=$(gh run list --workflow "$workflow" --event push --branch develop --commit "$SHA" --limit 1 \
+                  --json status,conclusion --jq '.[0] | select(.) | "\(.status) \(.conclusion)"')
+                case "$run" in
+                  "completed success") echo "$workflow: develop push 통과"; continue 2 ;;
+                  completed*) echo "$workflow: develop push 결과가 성공이 아닙니다($run). push 실행을 다시 통과시킨 뒤 이 job을 다시 실행하세요."; exit 1 ;;
+                esac
+                # E2E는 문서만 바뀐 push에서 돌지 않음(paths-ignore). 2분 동안 없으면 develop의 가장 최근 push 결과로 판정
+                if [ -z "$run" ] && [ "$workflow" = e2e.yml ] && [ "$waited" -ge 4 ]; then
+                  last=$(gh run list --workflow e2e.yml --event push --branch develop --status completed --limit 1 \
+                    --json conclusion --jq '.[0].conclusion // ""')
+                  if [ "$last" = success ]; then
+                    echo "$workflow: 이 커밋 실행 없음(문서만 바뀜), 최근 develop push 통과"; continue 2
+                  fi
+                  echo "$workflow: 이 커밋 실행이 없고 최근 develop push 결과가 성공이 아닙니다($last). push 실행을 다시 통과시킨 뒤 이 job을 다시 실행하세요."; exit 1
+                fi
+                waited=$((waited + 1))
+                sleep 30
+              done
+              echo "$workflow: develop push 실행이 끝나지 않았습니다. 끝난 뒤 이 job을 다시 실행하세요."
+              exit 1
+            done
+            exit 0
+          fi
           if [ "$RESULT" != success ]; then
             echo "실패한 검증이 있습니다($RESULT)."
             exit 1
