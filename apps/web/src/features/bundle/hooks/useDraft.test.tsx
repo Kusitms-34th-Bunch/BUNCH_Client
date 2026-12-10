@@ -548,6 +548,27 @@ describe('useDraft 참여 멤버·위치·사진', () => {
     expect(serverBundle(id)?.participants.map((p) => p.memberId)).toEqual([me, memberA]);
   });
 
+  it('참여 멤버를 더하거나 내보내지 못하면 저장 실패를 알리고 참여 멤버는 그대로 둔다', async () => {
+    const { id, result } = await renderReady();
+    server.use(
+      http.post('/api/bunches/:bunchId/bundles/:id/participants', () => fail(500, 'SERVER_ERROR')),
+      http.delete('/api/bunches/:bunchId/bundles/:id/participants/:memberId', () =>
+        fail(500, 'SERVER_ERROR'),
+      ),
+    );
+    const memberIds = () => ready(result.current.state).draft.members.map((m) => m.id);
+
+    act(() => void result.current.actions.addMember(String(memberB)));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.saveFailed));
+    expect(memberIds()).not.toContain(String(memberB));
+
+    toast.mockClear();
+    act(() => void result.current.actions.removeMember(String(memberA)));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.saveFailed));
+    expect(memberIds()).toContain(String(memberA));
+    expect(serverBundle(id)?.participants.map((p) => p.memberId)).toEqual([me, memberA]);
+  });
+
   it('이미 참여 중이거나 번치 멤버가 아니면 요청하지 않는다', async () => {
     const { id, result } = await renderReady();
     const before = serverBundle(id)?.revision;
