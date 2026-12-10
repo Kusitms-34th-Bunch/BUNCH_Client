@@ -1,12 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockDb } from '@/mocks/db';
-import { MOCK_BUNCH_ID, MOCK_MEMBER_IDS, MOCK_PHOTO_IDS } from '@/mocks/db/seed';
+import { MOCK_MEMBER_IDS, MOCK_PHOTO_IDS } from '@/mocks/db/seed';
 import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
-import { photoBoxKeys } from '../queries/keys';
 import { PHOTO_BOX_POLL_MS } from '../queries/photoLists';
 import { usePhotoBox } from './usePhotoBox';
 
@@ -58,29 +57,106 @@ describe('usePhotoBox 목록 다시 받기', () => {
 });
 
 describe('usePhotoBox 머무는 동안 다시 받기', () => {
-  // 화면이 보이는 동안의 간격은 구독자(observer)의 옵션으로 확인(20초를 실제로 기다리지 않음)
-  const pollIntervals = async (options?: Parameters<typeof usePhotoBox>[1]) => {
-    const client = createTestQueryClient();
-    const { result } = renderHook(() => usePhotoBox(undefined, options), {
-      wrapper: createQueryWrapper(client),
-    });
-    await waitFor(() => expect(result.current.state.kind).toBe('ready'));
-    const intervalOf = (key: readonly unknown[]) =>
-      client.getQueryCache().find({ queryKey: key })?.observers[0]?.options.refetchInterval;
-    const bunchId = String(MOCK_BUNCH_ID);
-    return [
-      intervalOf(photoBoxKeys.datedPhotos(bunchId)),
-      intervalOf(photoBoxKeys.undatedPhotos(bunchId)),
-    ];
+  afterEach(() => vi.useRealTimers());
+
+  // 날짜 있는 사진 total장(100장씩 쪽), 날짜 모르는 사진 없음. total은 도중에 바꿀 수 있음
+  const servePhotos = (list: { total: number; signed?: string; fail?: boolean }) => {
+    const counts = { dated: 0, undated: 0 };
+    server.use(
+      http.get('/api/bunches/:bunchId/photos/undated', () => {
+        counts.undated += 1;
+        return ok({ totalCount: 0, photos: [], nextCursor: null });
+      }),
+      http.get('/api/bunches/:bunchId/photos', ({ request }) => {
+        counts.dated += 1;
+        if (list.fail) return fail(500, 'COMMON_500');
+        const cursor = Number(new URL(request.url).searchParams.get('cursor') ?? 0);
+        const count = Math.max(0, Math.min(100, list.total - cursor));
+        return ok({
+          totalCount: list.total,
+          photos: Array.from({ length: count }, (_, index) => ({
+            photoId: cursor + index + 1,
+            thumbnailUrl: `https://example.com/${cursor + index}.jpg?sig=${list.signed ?? 'a'}`,
+            capturedDate: '2026-11-01',
+            uploaderIds: [MOCK_MEMBER_IDS.me],
+            usedInDraftBundle: false,
+          })),
+          nextCursor: cursor + count < list.total ? String(cursor + count) : null,
+        });
+      }),
+    );
+    return counts;
   };
 
-  it('사진함 화면은 머무는 동안 날짜 있음·없음 목록을 20초마다 다시 받는다', async () => {
-    expect(PHOTO_BOX_POLL_MS).toBe(20_000);
-    expect(await pollIntervals({ progressive: true })).toEqual([20_000, 20_000]);
+  const renderUntilAllPages = async (options?: Parameters<typeof usePhotoBox>[1]) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result } = renderPhotoBox(options);
+    await waitFor(() => {
+      const { state } = result.current;
+      expect(state.kind === 'ready' && state.data.more === undefined).toBe(true);
+    });
+    return result;
+  };
+
+  it('사진함 화면은 20초마다 첫 쪽만 확인하고, 같으면 받은 쪽을 다시 받지 않는다', async () => {
+    const counts = servePhotos({ total: 250 });
+    await renderUntilAllPages({ progressive: true });
+    const before = { ...counts };
+
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    expect(counts).toEqual({ dated: before.dated + 1, undated: before.undated + 1 });
   });
 
-  it('번들·상세 같은 일반 사용은 마운트할 때만 받고 주기적으로 받지 않는다', async () => {
-    expect(await pollIntervals()).toEqual([false, false]);
+  it('사진함 화면은 첫 쪽의 개수가 바뀌면 그 목록을 처음부터 다시 받아 지워진 사진을 뺀다', async () => {
+    const list = { total: 250 };
+    const counts = servePhotos(list);
+    const result = await renderUntilAllPages({ progressive: true });
+    const before = { ...counts };
+
+    list.total = 249;
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    // 확인 1건 + 3쪽 다시 받기
+    await waitFor(() => expect(counts.dated).toBe(before.dated + 4));
+    expect(counts.undated).toBe(before.undated + 1);
+    await waitFor(() => expect(readyData(result.current.state).photos).toHaveLength(249));
+  });
+
+  it('사진함 화면은 첫 쪽의 주소가 새로 서명되면 목록을 다시 받아 만료 전에 주소를 바꾼다', async () => {
+    const list = { total: 250, signed: 'a' };
+    const counts = servePhotos(list);
+    const result = await renderUntilAllPages({ progressive: true });
+    const before = counts.dated;
+
+    list.signed = 'b';
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    await waitFor(() => expect(counts.dated).toBe(before + 4));
+    await waitFor(() => expect(readyData(result.current.state).photos[0]?.src).toContain('sig=b'));
+  });
+
+  it('사진함 화면은 첫 쪽 확인이 실패해도 받아 둔 목록을 그대로 둔다', async () => {
+    const list = { total: 250, fail: false };
+    servePhotos(list);
+    const result = await renderUntilAllPages({ progressive: true });
+
+    list.fail = true;
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    expect(result.current.state.kind).toBe('ready');
+    expect(readyData(result.current.state).photos).toHaveLength(250);
+    expect(result.current.stale).toBe(false);
+  });
+
+  it('번들·상세 같은 일반 사용은 마운트할 때만 받고 주기적으로 확인하지 않는다', async () => {
+    const counts = servePhotos({ total: 250 });
+    await renderUntilAllPages();
+    const before = { ...counts };
+
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS * 2);
+
+    expect(counts).toEqual(before);
   });
 });
 
