@@ -52,4 +52,18 @@ describe('stableSignedUrls', () => {
     const fresh = signed('e/thumbnail.jpg', 'ccc');
     expect(stableSignedUrls(fresh, minutes(2))).toBe(fresh);
   });
+
+  it('상한(1,000개)이 차면 가장 오래 쓰지 않은 주소부터 빼고, 자주 다시 쓰는 주소는 남긴다(#755)', () => {
+    const hot = signed('lru/hot.jpg', 'aaa');
+    stableSignedUrls(hot, minutes(0));
+    for (let index = 0; index < 1000; index += 1) {
+      stableSignedUrls(signed(`lru/${index}.jpg`, 'aaa'), minutes(0));
+      // 사진함 첫 쪽처럼 계속 다시 받음
+      if (index % 100 === 0) stableSignedUrls(signed('lru/hot.jpg', 'bbb'), minutes(1));
+    }
+
+    expect(stableSignedUrls(signed('lru/hot.jpg', 'ccc'), minutes(2))).toBe(hot);
+    const oldest = signed('lru/0.jpg', 'bbb');
+    expect(stableSignedUrls(oldest, minutes(2))).toBe(oldest);
+  });
 });
