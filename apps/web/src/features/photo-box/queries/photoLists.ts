@@ -1,4 +1,10 @@
-import { infiniteQueryOptions, skipToken } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  skipToken,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { persistedFirstPage } from '@/shared/query/persistence';
 import { getDatedPhotosPage, getUndatedPhotosPage } from '../api/photos';
 import { photoBoxKeys } from './keys';
@@ -16,7 +22,7 @@ export const PHOTO_LIST_STALE_TIME = 30_000;
 export const PHOTO_BOX_STALE_TIME = 0;
 
 /**
- * 사진함에 머무는 동안 목록을 다시 받는 간격(20초)
+ * 사진함에 머무는 동안 목록이 바뀌었는지 확인하는 간격(20초, `usePhotoListPoll`)
  * 명세(3.1.1)는 진입·앱 복귀·당겨서 새로고침으로만 반영하지만, 오래 머무는 사이 다른 멤버가 지운 사진이 남아 있어 선택·삭제가 어긋나는 것을 줄이려는 운영 안전망
  * 화면이 가려지면(앱이 뒤로 가거나 다른 화면으로 이동) 멈추고, 돌아오면 진입·앱 복귀 갱신이 이어받음
  */
@@ -25,8 +31,6 @@ export const PHOTO_BOX_POLL_MS = 20_000;
 type PhotoListOptions = {
   /** 목록을 신선하다고 보는 시간. 기본은 `PHOTO_LIST_STALE_TIME` */
   staleTime?: number;
-  /** 화면이 보이는 동안 이 간격(ms)마다 다시 받음. 기본은 다시 받지 않음 */
-  refetchInterval?: number;
 };
 
 type PhotosPage = Awaited<ReturnType<typeof getDatedPhotosPage>>;
@@ -51,15 +55,13 @@ const flattenPages = (data: { pages: PhotosPage[] }) => data.pages.flatMap((page
  */
 export const datedPhotosQueryOptions = (
   bunchId: string | undefined,
-  { staleTime = PHOTO_LIST_STALE_TIME, refetchInterval }: PhotoListOptions = {},
+  { staleTime = PHOTO_LIST_STALE_TIME }: PhotoListOptions = {},
 ) =>
   infiniteQueryOptions({
     queryKey: photoBoxKeys.datedPhotos(bunchId),
     staleTime,
     // 앱을 다시 열면 지난 첫 쪽을 먼저 보이고 다시 받음
     ...persistedFirstPage,
-    // 화면이 가려진 동안(백그라운드)은 기본값(refetchIntervalInBackground: false)대로 멈춤
-    refetchInterval: refetchInterval ?? false,
     initialPageParam: undefined as string | undefined,
     queryFn: bunchId
       ? ({ pageParam, signal }) => getDatedPhotosPage({ bunchId, cursor: pageParam, signal })
@@ -71,14 +73,13 @@ export const datedPhotosQueryOptions = (
 /** 날짜를 모르는 사진을 쪽 단위로 받음 */
 export const undatedPhotosQueryOptions = (
   bunchId: string | undefined,
-  { staleTime = PHOTO_LIST_STALE_TIME, refetchInterval }: PhotoListOptions = {},
+  { staleTime = PHOTO_LIST_STALE_TIME }: PhotoListOptions = {},
 ) =>
   infiniteQueryOptions({
     queryKey: photoBoxKeys.undatedPhotos(bunchId),
     staleTime,
     // 앱을 다시 열면 지난 첫 쪽을 먼저 보이고 다시 받음
     ...persistedFirstPage,
-    refetchInterval: refetchInterval ?? false,
     initialPageParam: undefined as string | undefined,
     queryFn: bunchId
       ? ({ pageParam, signal }) => getUndatedPhotosPage({ bunchId, cursor: pageParam, signal })
@@ -86,3 +87,51 @@ export const undatedPhotosQueryOptions = (
     getNextPageParam,
     select: flattenPages,
   });
+
+// 첫 쪽의 개수와 사진이 같은지. 주소도 비교(같은 파일은 유효 시간 절반까지 같은 주소라, 바뀌면 다시 받아 만료 전에 교체)
+const sameFirstPage = (cached: PhotosPage, fresh: PhotosPage) =>
+  cached.totalCount === fresh.totalCount &&
+  JSON.stringify(cached.photos) === JSON.stringify(fresh.photos);
+
+/**
+ * 사진함에 머무는 동안 20초마다 두 목록의 첫 쪽만 받아, 받아 둔 첫 쪽과 다르면 그 목록만 처음부터 다시 받음
+ * 받은 쪽 전부를 주기로 받지 않으려는 것(#755). 개수가 같은 채 뒤쪽만 바뀐 경우는 진입·앱 복귀 때 반영
+ */
+export function usePhotoListPoll(bunchId: string | undefined, enabled: boolean) {
+  const queryClient = useQueryClient();
+  // queryClient·enabled는 응답을 바꾸지 않아 key에 넣지 않음(결과는 늘 null, enabled는 skipToken 분기만)
+  // oxlint-disable-next-line @tanstack/query/exhaustive-deps
+  useQuery({
+    queryKey: photoBoxKeys.listPoll(bunchId),
+    queryFn:
+      bunchId && enabled
+        ? async ({ signal }) => {
+            const lists = [
+              [photoBoxKeys.datedPhotos(bunchId), getDatedPhotosPage],
+              [photoBoxKeys.undatedPhotos(bunchId), getUndatedPhotosPage],
+            ] as const;
+            // 확인 실패는 다음 주기에 다시 확인(받아 둔 목록 유지, 20초마다 실패 보고가 쌓이지 않게)
+            await Promise.allSettled(
+              lists.map(async ([queryKey, getPage]) => {
+                const fresh = await getPage({ bunchId, signal });
+                // 삭제 중이면 서버 첫 쪽에 아직 지운 사진이 있어, 다시 받으면 빠진 사진이 잠깐 되살아남
+                if (queryClient.isMutating({ mutationKey: photoBoxKeys.deletePhotos(bunchId) }) > 0)
+                  return;
+                const cached = queryClient.getQueryData<InfiniteData<PhotosPage>>(queryKey);
+                // 받는 중이면 그 결과가 최신이라 건드리지 않음
+                if (!cached?.pages[0] || queryClient.isFetching({ queryKey, exact: true }) > 0)
+                  return;
+                if (sameFirstPage(cached.pages[0], fresh)) return;
+                await queryClient.refetchQueries({ queryKey, exact: true, type: 'active' });
+              }),
+            );
+            return null;
+          }
+        : skipToken,
+    // 진입·앱 복귀 때는 목록 자체가 다시 받으므로 주기로만 확인(initialData로 첫 마운트 요청도 막음)
+    initialData: null,
+    staleTime: Infinity,
+    // 화면이 가려진 동안(백그라운드)은 기본값(refetchIntervalInBackground: false)대로 멈춤
+    refetchInterval: enabled ? PHOTO_BOX_POLL_MS : false,
+  });
+}

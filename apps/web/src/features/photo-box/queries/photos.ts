@@ -25,7 +25,7 @@ const invalidateIfMissing = (
 export const useDeletePhotosMutation = (bunchId: string | undefined) => {
   const queryClient = useQueryClient();
   const lists = [photoBoxKeys.datedPhotos(bunchId), photoBoxKeys.undatedPhotos(bunchId)];
-  const mutationKey = [...photoBoxKeys.photos(bunchId), 'delete'];
+  const mutationKey = photoBoxKeys.deletePhotos(bunchId);
   // 이 삭제 말고 같은 번치의 다른 삭제가 아직 도는 중인지
   const othersDeleting = () => queryClient.isMutating({ mutationKey }) > 1;
   return useMutation({

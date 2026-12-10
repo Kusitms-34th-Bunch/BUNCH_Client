@@ -9,4 +9,9 @@ export const photoBoxKeys = {
   datedPhotos: (bunchId: string | undefined) => [...photoBoxKeys.photos(bunchId), 'dated'] as const,
   undatedPhotos: (bunchId: string | undefined) =>
     [...photoBoxKeys.photos(bunchId), 'undated'] as const,
+  // 삭제 mutation(진행 중 여부를 첫 쪽 확인이 봄)
+  deletePhotos: (bunchId: string | undefined) =>
+    [...photoBoxKeys.photos(bunchId), 'delete'] as const,
+  // 첫 쪽 확인(usePhotoListPoll). 삭제 뒤 무효화에 휩쓸려 바로 확인하지 않게 photos 밖에 둠
+  listPoll: (bunchId: string | undefined) => [...photoBoxKeys.all, 'list-poll', bunchId] as const,
 };
