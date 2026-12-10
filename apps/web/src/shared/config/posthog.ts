@@ -102,6 +102,19 @@ export const captureWebVital = (properties: Properties) => {
 export const captureRequestFailure = (properties: Properties) =>
   capturing?.capture('request_failed', properties);
 
+/** 제품 핵심 동작의 성공 이벤트 이름(사용자 글자·ID 없이 이름과 개수만) */
+export type ProductEvent =
+  | 'signup_completed'
+  | 'bunch_created'
+  | 'bunch_joined'
+  | 'bundle_published'
+  | 'photos_uploaded'
+  | 'comment_created';
+
+/** 핵심 동작 성공 한 건을 보냄(퍼널 측정, #757). 수집에 동의한 회원만, 속성은 개수 같은 숫자만 */
+export const captureProductEvent = (event: ProductEvent, properties?: Record<string, number>) =>
+  capturing?.capture(event, properties);
+
 const settleVitals = (posthog: PostHog | undefined) => {
   capturing = posthog;
   vitalsDecided = true;

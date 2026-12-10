@@ -1,6 +1,7 @@
 import { isApiError } from '@app/api-core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { logout } from '@/shared/api/logout';
+import { captureProductEvent } from '@/shared/config/posthog';
 import { sharedKeys } from '@/shared/query/keys';
 import { clearPersistedQueryStorage } from '@/shared/query/persistence';
 import type { OnboardingState } from '../api/onboarding';
@@ -77,6 +78,7 @@ export const useRegisterMutation = () => {
       if (session !== undefined && session?.signupStatus !== 'COMPLETED') {
         throw new Error('signup is not reflected yet');
       }
+      captureProductEvent('signup_completed');
     },
     // 이미 가입을 마친 계정(USER_003)이거나 약관 버전이 바뀐 경우(AUTH_016)는 서버 상태가 달라졌으므로 다시 읽어 가드가 알맞은 화면으로 보냄
     onError: (error) => {

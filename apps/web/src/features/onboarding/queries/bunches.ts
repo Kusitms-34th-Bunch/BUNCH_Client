@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { captureProductEvent } from '@/shared/config/posthog';
 import { bunchInvitationQueryOptions } from '@/shared/query/bunchInvitation';
 import { sharedKeys } from '@/shared/query/keys';
 import {
@@ -24,6 +25,7 @@ export const useCreateBunchMutation = () => {
       void queryClient.invalidateQueries({ queryKey: sharedKeys.me() });
       // 번치 전환 목록과 소속 개수 한도에 새 번치를 반영
       void queryClient.invalidateQueries({ queryKey: sharedKeys.myBunches() });
+      captureProductEvent('bunch_created');
     },
   });
 };

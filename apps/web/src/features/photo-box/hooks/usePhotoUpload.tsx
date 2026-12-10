@@ -6,6 +6,7 @@ import { toast } from '@app/design-system';
 import { useEffect, useRef } from 'react';
 import { getMyProfile } from '@/shared/api/myProfile';
 import { isNativeShell, photoUploadBridge } from '@/shared/bridge/client';
+import { captureProductEvent } from '@/shared/config/posthog';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useMountedRef } from '@/shared/hooks/useMountedRef';
 import { CameraPermissionDialog } from '../components/PhotoUploadDialogs';
@@ -243,6 +244,8 @@ export function usePhotoUpload(bunchId: string | undefined) {
     options: FinishOptions = {},
   ) => {
     const summary = summarizeUpload(results.map((result) => result.outcome));
+    // 처음 올리기와 다시 시도 모두 여기서 한 번씩 셈
+    if (summary.added > 0) captureProductEvent('photos_uploaded', { count: summary.added });
     // 응답을 받기 전에 끊긴 사진(다시 시도 대상)과 결과를 알 수 없는 실패(코드 없는 5xx 등)도 서버에는 저장됐을 수 있어 목록을 다시 받음
     if (
       summary.added > 0 ||

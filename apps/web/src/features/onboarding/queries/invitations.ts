@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { captureProductEvent } from '@/shared/config/posthog';
 import { sharedKeys } from '@/shared/query/keys';
 import { joinInvitation, verifyInvitation } from '../api/invitations';
 
@@ -18,6 +19,7 @@ export const useJoinInvitationMutation = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: sharedKeys.session() });
       void queryClient.invalidateQueries({ queryKey: sharedKeys.me() });
+      captureProductEvent('bunch_joined');
     },
   });
 };

@@ -311,4 +311,19 @@ describe('PostHog 제품 분석', () => {
     expect(sent?.properties.path).toBe('/bunch/:id/bundles/:id');
     expect(invite?.properties.path).toBe('/invite/:token');
   });
+
+  it('핵심 동작 성공 이벤트는 동의한 회원만 이름과 개수로 보낸다', async () => {
+    const { captureProductEvent, setAnalyticsConsent } = await load();
+
+    captureProductEvent('bunch_created');
+    expect(posthog.capture).not.toHaveBeenCalled();
+
+    await setAnalyticsConsent('1');
+    captureProductEvent('photos_uploaded', { count: 3 });
+    expect(posthog.capture).toHaveBeenCalledWith('photos_uploaded', { count: 3 });
+
+    await setAnalyticsConsent(null);
+    captureProductEvent('comment_created');
+    expect(posthog.capture).toHaveBeenCalledTimes(1);
+  });
 });

@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { isWireId, toDomainId } from '@/shared/api/client/ids';
+import { captureProductEvent } from '@/shared/config/posthog';
 import type { BundleDetailResponse } from '../model/bundleDetail';
 import type { CommentItemResponse, CommentPage } from '../model/comment';
 import type { FeedPage } from '../model/feed';
@@ -125,6 +126,8 @@ export const useCreateCommentMutation = () => {
       const known =
         roots?.pages.some((page) => page.items.some((item) => item.id === saved.id)) ||
         replies?.some((item) => item.id === saved.id);
+      // 앞 요청의 성공은 받지 못했으므로(받으면 키를 버림) 이미 목록에 있어도 셈
+      captureProductEvent('comment_created');
       if (known) {
         if (repliesKey) {
           queryClient.setQueryData<CommentItemResponse[]>(
