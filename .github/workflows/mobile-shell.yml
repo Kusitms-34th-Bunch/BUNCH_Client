@@ -24,8 +24,10 @@ permissions:
   contents: read
 
 jobs:
+  # 같은 저장소의 develop → main 릴리스 PR은 develop push에서 같은 코드를 이미 검사해 건너뜀
   check:
     name: Mobile Shell
+    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'develop' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

@@ -29,12 +29,10 @@ it('불러오지 못한 사진은 자리표시로 바꾸고, 새 주소를 받�
   expect(container.querySelector('img')).toBeNull();
 });
 
-it('들어가는 hero 동안 비는 칸을 메울 같은 사진을 평소에는 숨겨 둔다(#587)', () => {
+it('hero로 사진이 칸을 떠난 동안 같은 사진 대신 회색 빈 자리가 보이게 뒤에 깐다', () => {
   const { container } = render(<PhotoCell photo={photo('/a.jpg')} />);
-  const backing = container.querySelector('img[aria-hidden="true"]');
-  expect(backing?.getAttribute('src')).toBe('/a.jpg');
-  expect(backing?.getAttribute('decoding')).toBe('sync');
-  expect(backing?.getAttribute('loading')).toBe('lazy');
-  expect(backing?.className).toContain('invisible');
-  expect(backing?.className).toContain('in-data-page-leaving:visible');
+  // 같은 사진을 깔면 날아가는 사진과 두 장으로 보였음
+  expect(container.querySelectorAll('img')).toHaveLength(1);
+  const backing = container.querySelector('span[aria-hidden="true"].-z-10');
+  expect(backing?.className).toContain('bg-surface-tertiary');
 });

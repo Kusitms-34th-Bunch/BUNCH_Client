@@ -87,3 +87,33 @@ it('같은 묶음 안에서 같은 파일의 다른 주소가 실패하면 둘 �
   expect(invalidated('photos')).toBe(true);
   expect(invalidated('old')).toBe(true);
 });
+
+it('불러오지 못한 이미지는 표시를 달아 숨기고, 다시 불러오면 표시를 뗀다', () => {
+  setup();
+  const image = document.createElement('img');
+  image.src = 'https://example.com/me.jpg';
+  document.body.append(image);
+  onTestFinished(() => image.remove());
+
+  fireEvent.error(image);
+  expect(image.hasAttribute('data-image-failed')).toBe(true);
+
+  image.src = signed('a.jpg', 'new');
+  fireEvent.load(image);
+  expect(image.hasAttribute('data-image-failed')).toBe(false);
+});
+
+it('화면에서 빠지면 이미지 실패에 표시를 달지 않는다', () => {
+  const { unmount } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SignedImageRecovery />
+    </QueryClientProvider>,
+  );
+  unmount();
+  const image = document.createElement('img');
+  document.body.append(image);
+  onTestFinished(() => image.remove());
+
+  fireEvent.error(image);
+  expect(image.hasAttribute('data-image-failed')).toBe(false);
+});

@@ -8,6 +8,8 @@ import { forgetSignedUrl } from '@/shared/api/client/stableSignedUrls';
 const RETRY_GAP_MS = 15 * 60 * 1000;
 // 이미지 오류는 장마다 따로 들어와 잠깐 모은 뒤 한 번에 처리
 const BATCH_MS = 100;
+// 불러오지 못한 이미지 표시(globals.css가 숨겨 깨진 이미지 아이콘 대신 감싼 상자 배경이 보임)
+const FAILED_ATTRIBUTE = 'data-image-failed';
 
 // 편집 중 고정한 query(staleTime 무한): 보고 있는 화면의 옵션을 먼저, 없으면 마지막으로 받은 옵션
 // staleTime은 query에도 저장되지만 QueryOptions 타입에는 없음
@@ -17,7 +19,7 @@ const isFrozen = (query: Query) =>
 
 /**
  * 서명 사진 주소가 만료돼 이미지를 불러오지 못하면 그 주소를 가진 query를 다시 받음(#587)
- * 켜 둔 앱이 캐시의 지난 주소로 새 사진 칸을 그려 앱을 다시 켤 때까지 비던 문제. 편집 중 고정한 query(staleTime 무한)는 건드리지 않음
+ * 편집 중 고정한 query(staleTime 무한)는 건드리지 않고, 실패한 이미지는 불러올 때까지 숨겨 깨진 이미지 아이콘을 가림
  */
 export function SignedImageRecovery() {
   const queryClient = useQueryClient();
@@ -57,6 +59,7 @@ export function SignedImageRecovery() {
     const onError = (event: Event) => {
       const image = event.target;
       if (!(image instanceof HTMLImageElement)) return;
+      image.setAttribute(FAILED_ATTRIBUTE, '');
       const src = image.currentSrc || image.src;
       const file = forgetSignedUrl(src);
       if (!file) return;
@@ -69,10 +72,16 @@ export function SignedImageRecovery() {
       timer ??= setTimeout(flush, BATCH_MS);
       failed.add(src);
     };
-    // 이미지 error는 올라오지 않아 capture로 받음
+    // 새 주소로 불러오면(같은 img의 src 교체 포함) 다시 보임
+    const onLoad = (event: Event) => {
+      if (event.target instanceof HTMLImageElement) event.target.removeAttribute(FAILED_ATTRIBUTE);
+    };
+    // 이미지 error·load는 올라오지 않아 capture로 받음
     document.addEventListener('error', onError, true);
+    document.addEventListener('load', onLoad, true);
     return () => {
       document.removeEventListener('error', onError, true);
+      document.removeEventListener('load', onLoad, true);
       clearTimeout(timer);
     };
   }, [queryClient]);

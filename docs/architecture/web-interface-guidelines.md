@@ -6,6 +6,7 @@
 
 - 모든 interactive element는 보이는 focus 상태가 있어야 한다. `outline: none`을 focus 대체 없이 쓰지 않는다. 프로그램으로만 초점을 받는 `tabIndex={-1}` 제목·요약 줄은 조작 요소가 아니라 예외다(아래 절).
 - 클릭으로 생기는 focus ring을 피하려면 `:focus`가 아니라 `:focus-visible`을 쓴다.
+- 메뉴·시트·화면 이동 때 코드로 옮긴 초점에는 iOS WebKit이 `:focus-visible` 테두리를 그리기도 한다. 그래서 마지막 입력이 터치·마우스면 `html[data-input='pointer']`(`InputModality`, 터치 기기는 시작부터)에서 테두리를 감추고, Tab·방향키·Home·End·Escape를 누르면 다시 보인다(`globals.css`, 고대비 모드는 감추지 않음). 초점 이동 자체는 VoiceOver를 위해 그대로 둔다. 화면 키보드로 글자를 쳐도 테두리는 다시 보이지 않는다. 입력 칸은 `focus-within` 테두리 색이라 영향이 없다.
 - sticky header·footer·overlay가 focus된 요소를 가리지 않게 한다.
 
 ### 화면 이동 뒤 초점

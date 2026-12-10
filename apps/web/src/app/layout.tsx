@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { ApiMockingGate } from '@/mocks/ApiMockingGate';
 import './globals.css';
+import { InputModality } from '@/shared/components/layout/InputModality';
 import { NativeShellViewport } from '@/shared/components/layout/NativeShellViewport';
 import { PressScrollGuard } from '@/shared/components/layout/PressScrollGuard';
 import { WebVitalsReporter } from '@/shared/components/layout/WebVitalsReporter';
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <WebVitalsReporter />
         {/* 누른 채 움직이면 버튼·목록 줄의 눌림 표시를 풂, 앱 밖 초대 화면도 포함 */}
         <PressScrollGuard />
+        <InputModality />
         <ApiMockingGate>{children}</ApiMockingGate>
       </body>
     </html>
