@@ -13,6 +13,8 @@ const posthog = vi.hoisted(() => {
       state.optedIn = false;
     }),
     reset: vi.fn(),
+    stopSessionRecording: vi.fn(),
+    startSessionRecording: vi.fn(),
     capture: vi.fn(),
   };
 });
@@ -28,6 +30,8 @@ beforeEach(() => {
     posthog.opt_in_capturing,
     posthog.opt_out_capturing,
     posthog.reset,
+    posthog.stopSessionRecording,
+    posthog.startSessionRecording,
     posthog.capture,
   ].forEach((fn) => fn.mockClear());
   vi.stubEnv('NODE_ENV', 'production');
@@ -72,8 +76,8 @@ describe('PostHog 제품 분석', () => {
     expect(posthog.init).not.toHaveBeenCalled();
   });
 
-  it('동의 전 꺼짐·글자와 개인 속성 제외·녹화 끔으로 한 번만 초기화한다', async () => {
-    const { setAnalyticsConsent } = await load();
+  it('동의 전 꺼짐·글자와 개인 속성 제외·글자·입력값·사진을 가린 녹화로 한 번만 초기화한다', async () => {
+    const { maskReplayAttribute, setAnalyticsConsent } = await load();
 
     await Promise.all([setAnalyticsConsent('1'), setAnalyticsConsent('1')]);
 
@@ -94,7 +98,16 @@ describe('PostHog 제품 분석', () => {
             'aria-label',
           ]) as string[],
         },
-        disable_session_recording: true,
+        session_recording: expect.objectContaining({
+          maskAllInputs: true,
+          maskTextSelector: '*',
+          blockSelector: 'img, picture, video, canvas, input[type=file], input[type=hidden]',
+          maskAttributeFn: maskReplayAttribute,
+          recordHeaders: false,
+          recordBody: false,
+          captureCanvas: { recordCanvas: false },
+        }) as object,
+        enable_recording_console_log: false,
         capture_exceptions: false,
         disable_surveys: true,
         capture_performance: false,
@@ -325,5 +338,60 @@ describe('PostHog 제품 분석', () => {
     await setAnalyticsConsent(null);
     captureProductEvent('comment_created');
     expect(posthog.capture).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['aria-label', '여름 여행 번치', '*'],
+    ['data-text', '여름 외 2명', '*'],
+    ['data-hero-placeholder', 'https://cdn/a.jpg?sig=1', '*'],
+    ['href', '/invite/abc', '*'],
+    ['class', 'flex gap-2', 'flex gap-2'],
+    ['data-state', 'open', 'open'],
+    ['d', 'M0 0h24v24H0z', 'M0 0h24v24H0z'],
+    ['id', 'comment-123', '*'],
+    ['id', 'main', 'main'],
+    ['_cssText', '.a{color:red}', '.a{color:red}'],
+    ['rr_width', '120px', '120px'],
+    ['rr_dataURL', 'data:image/png;base64,AAA', '*'],
+    ['rr_src', 'https://pay.example/frame?token=1', '*'],
+    ['rr_scrollTop', '40', '40'],
+  ])('녹화에서 구조·상태 속성만 남긴다: %s', async (name, value, expected) => {
+    const { maskReplayAttribute } = await load();
+    expect(maskReplayAttribute(name, value)).toBe(expected);
+  });
+
+  it.each([
+    ['background-image: url("https://cdn/a(1).jpg?sig=X")', 'background-image: none'],
+    ["background-image: url('https://cdn/a.jpg')", 'background-image: none'],
+    ['background-image: URL(https://cdn/a.jpg)', 'background-image: none'],
+    ['background-image: image-set("https://cdn/a.jpg" 1x)', 'background-image: image-set("" 1x)'],
+    ['width: 10px; --a: url(x); --b: url(y)', 'width: 10px; --a: none; --b: none'],
+  ])('녹화 style에서 주소를 지운다: %s', async (value, expected) => {
+    const { maskReplayAttribute } = await load();
+    expect(maskReplayAttribute('style', value)).toBe(expected);
+  });
+
+  it('녹화의 페이지 주소도 숫자 ID·query·초대 토큰을 감춘다', async () => {
+    const { posthogOptions } = await load();
+    const mask = posthogOptions.session_recording.maskCapturedNetworkRequestFn;
+
+    expect(mask({ name: 'https://app/members/12?tab=1' } as never)?.name).toBe(
+      'https://app/members/:id',
+    );
+    expect(mask({ name: 'https://app/invite/abc' } as never)?.name).toBe(
+      'https://app/invite/:token',
+    );
+  });
+
+  it('동의를 거두면 녹화도 멈추고, 같은 문서에서 다시 동의하면 되살린다', async () => {
+    const { setAnalyticsConsent } = await load();
+
+    await setAnalyticsConsent('1');
+    await setAnalyticsConsent(null);
+
+    expect(posthog.stopSessionRecording).toHaveBeenCalledOnce();
+
+    await setAnalyticsConsent('1');
+    expect(posthog.startSessionRecording).toHaveBeenCalledTimes(2);
   });
 });
