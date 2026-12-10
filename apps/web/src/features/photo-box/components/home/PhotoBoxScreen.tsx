@@ -14,6 +14,7 @@ import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
 import { useHoldScrollOnLeave } from '@/shared/hooks/scroll/useHoldScrollOnLeave';
 import { useScrollInHistory } from '@/shared/hooks/scroll/useScrollInHistory';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { filterByMember, splitPhotos } from '@/shared/lib/photos/photoDate';
 import { countSelectedByMember, type PhotoSelection } from '@/shared/lib/photos/selection';
 import { ALL_MEMBERS, type PhotoBoxActions, type PhotoBoxState } from '@/shared/lib/photos/types';
@@ -247,6 +248,7 @@ export function PhotoBoxScreen({
               ref={menuTriggerRef}
               icon={selecting ? 'more' : 'add'}
               aria-label={selecting ? '메뉴 열기' : '사진 올리기'}
+              {...buttonName(selecting ? 'photo_menu_open' : 'photo_upload_fab')}
               aria-haspopup={selecting ? 'menu' : undefined}
               aria-expanded={selecting ? menu.open : undefined}
               disabled={selecting && selection.length === 0}

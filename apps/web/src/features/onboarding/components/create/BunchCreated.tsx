@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { replaceTabPath } from '@/shared/bridge/client';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { ProfilePhotoField } from '@/shared/components/profile/ProfilePhotoField';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { defaultBunchImage } from '@/shared/lib/profile/bunchProfile';
 import { ONBOARDING_PATHS } from '../../constants/paths';
 import { useCreateBunchDraft } from '../../contexts/createBunchDraftContext';
@@ -39,10 +40,12 @@ export function BunchCreated() {
             title="멤버 초대하기"
             description="친구를 초대해 함께 시작해 보세요"
             onClick={() => router.push(ONBOARDING_PATHS.createBunchInvite)}
+            {...buttonName('bunch_created_invite')}
           />
           <div className="pt-s5">
             <Button
               className="w-full"
+              {...buttonName('bunch_created_home')}
               onClick={() =>
                 replaceTabPath(ONBOARDING_PATHS.bunchHome, (href) => router.replace(href))
               }

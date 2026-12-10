@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { captureProductEvent } from '@/shared/config/posthog';
 import { sharedKeys } from '@/shared/query/keys';
 import { joinInvitation, verifyInvitation } from '../api/invitations';
 
@@ -15,9 +16,11 @@ export const useJoinInvitationMutation = () => {
   return useMutation({
     mutationFn: ({ invitation, idempotencyKey }: { invitation: string; idempotencyKey: string }) =>
       joinInvitation(invitation, idempotencyKey),
-    onSuccess: () => {
+    onSuccess: ({ outcome }) => {
       void queryClient.invalidateQueries({ queryKey: sharedKeys.session() });
       void queryClient.invalidateQueries({ queryKey: sharedKeys.me() });
+      // 이미 소속(다른 탭에서 먼저 참여 등)은 새 참여가 아니라 세지 않음
+      if (outcome === 'JOINED') captureProductEvent('bunch_joined');
     },
   });
 };

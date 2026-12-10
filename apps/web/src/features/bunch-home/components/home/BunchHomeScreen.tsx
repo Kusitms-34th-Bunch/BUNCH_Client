@@ -7,6 +7,7 @@ import { usePreservedCallback } from 'react-simplikit';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { useNativeFloatingButton } from '@/shared/hooks/native/useNativeFloatingButton';
 import { useScreenOverlay } from '@/shared/hooks/overlay/useScreenOverlay';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { onMainTabGesture } from '@/shared/lib/navigation/mainTabGesture';
 import { useRefreshActiveQueries } from '@/shared/query/useRefreshActiveQueries';
 import type { ListMoreQuery } from '../../lib/pages';
@@ -166,6 +167,7 @@ export function BunchHomeScreen({
               icon="add"
               aria-label={CREATE_BUNDLE_LABEL}
               onClick={onCreateBundle}
+              {...buttonName('bundle_create_fab')}
               className="right-s8 absolute bottom-[calc(var(--main-tab-bar-height)+var(--main-tab-bar-float-gap))] z-10"
             />
           ) : null}

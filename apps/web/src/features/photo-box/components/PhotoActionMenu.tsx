@@ -11,8 +11,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { buttonName, type PhotoActionName } from '@/shared/lib/analytics/buttonName';
 
-export type PhotoActionMenuItem<Id extends string> = {
+export type PhotoActionMenuItem<Id extends PhotoActionName> = {
   id: Id;
   label: string;
   /** 글자 앞 아이콘(장식이라 `aria-hidden` 아이콘 전달) */
@@ -23,7 +24,7 @@ export type PhotoActionMenuItem<Id extends string> = {
   dividerBefore?: boolean;
 };
 
-type PhotoActionMenuProps<Id extends string> = {
+type PhotoActionMenuProps<Id extends PhotoActionName> = {
   /** 메뉴의 접근성 이름(예: "사진 메뉴") */
   label: string;
   items: readonly PhotoActionMenuItem<Id>[];
@@ -47,7 +48,7 @@ type PhotoActionMenuProps<Id extends string> = {
  * Esc나 항목 선택으로 닫을 때 포커스는 여는 버튼으로 돌려 놓음(닫히는 동안 메뉴는 inert)
  * 위치는 호출하는 쪽이 정함
  */
-export function PhotoActionMenu<Id extends string>({
+export function PhotoActionMenu<Id extends PhotoActionName>({
   label,
   items,
   open,
@@ -133,7 +134,12 @@ export function PhotoActionMenu<Id extends string>({
       {items.map((item) => (
         <Fragment key={item.id}>
           {item.dividerBefore ? <MenuDivider /> : null}
-          <MenuItem tone={item.tone} icon={item.icon} onClick={() => choose(item.id)}>
+          <MenuItem
+            tone={item.tone}
+            icon={item.icon}
+            onClick={() => choose(item.id)}
+            {...buttonName(`photo_action_${item.id}`)}
+          >
             {item.label}
           </MenuItem>
         </Fragment>

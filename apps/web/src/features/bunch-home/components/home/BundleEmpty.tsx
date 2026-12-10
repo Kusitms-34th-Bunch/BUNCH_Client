@@ -1,4 +1,5 @@
 import { Button } from '@app/design-system';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { BUNCH_HOME_MESSAGES } from '../../constants/messages';
 
 type BundleEmptyProps = {
@@ -20,7 +21,12 @@ export function BundleEmpty({ title, showCreateButton = false, onCreateBundle }:
         </p>
       </div>
       {showCreateButton ? (
-        <Button size="md" className="w-full" onClick={onCreateBundle}>
+        <Button
+          size="md"
+          className="w-full"
+          onClick={onCreateBundle}
+          {...buttonName('bundle_create_empty')}
+        >
           첫 번들 만들기
         </Button>
       ) : null}
