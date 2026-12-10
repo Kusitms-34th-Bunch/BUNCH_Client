@@ -325,6 +325,33 @@ describe('PostHog 제품 분석', () => {
     expect(invite?.properties.path).toBe('/invite/:token');
   });
 
+  it('동의한 회원의 SDK를 불러오는 동안 나온 성공 이벤트는 켜진 뒤 보낸다', async () => {
+    const { captureProductEvent, setAnalyticsConsent } = await load();
+
+    const consent = setAnalyticsConsent('1');
+    captureProductEvent('signup_completed');
+    expect(posthog.capture).not.toHaveBeenCalled();
+    await consent;
+
+    expect(posthog.capture).toHaveBeenCalledWith('signup_completed', undefined);
+  });
+
+  it('불러오는 사이 동의를 거두거나 회원이 바뀌면 보관한 성공 이벤트를 버린다', async () => {
+    const { captureProductEvent, setAnalyticsConsent } = await load();
+
+    const first = setAnalyticsConsent('1');
+    captureProductEvent('signup_completed');
+    const withdrawn = setAnalyticsConsent(null);
+    await Promise.all([first, withdrawn]);
+
+    const second = setAnalyticsConsent('1');
+    captureProductEvent('bunch_created');
+    const other = setAnalyticsConsent('2');
+    await Promise.all([second, other]);
+
+    expect(posthog.capture).not.toHaveBeenCalled();
+  });
+
   it('핵심 동작 성공 이벤트는 동의한 회원만 이름과 개수로 보낸다', async () => {
     const { captureProductEvent, setAnalyticsConsent } = await load();
 

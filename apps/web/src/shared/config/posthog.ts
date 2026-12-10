@@ -196,9 +196,21 @@ export type ProductEvent =
   | 'photos_uploaded'
   | 'comment_created';
 
+// 동의한 회원의 SDK를 불러오는 동안 나온 성공 이벤트(가입 직후 등). 같은 회원으로 켜지면 보내고, 철회·회원 변경·SDK 없음이면 버림
+// 받기 실패는 같은 회원이 다시 켤 때까지 보관(최대 20건)
+let waitingMember: string | null = null;
+const pendingProductEvents: [ProductEvent, Record<string, number> | undefined][] = [];
+const MAX_PENDING_PRODUCT_EVENTS = 20;
+
 /** 핵심 동작 성공 한 건을 보냄(퍼널 측정, #757). 수집에 동의한 회원만, 속성은 개수 같은 숫자만 */
-export const captureProductEvent = (event: ProductEvent, properties?: Record<string, number>) =>
-  capturing?.capture(event, properties);
+export const captureProductEvent = (event: ProductEvent, properties?: Record<string, number>) => {
+  if (capturing) {
+    capturing.capture(event, properties);
+    return;
+  }
+  if (waitingMember !== null && pendingProductEvents.length < MAX_PENDING_PRODUCT_EVENTS)
+    pendingProductEvents.push([event, properties]);
+};
 
 const settleVitals = (posthog: PostHog | undefined) => {
   capturing = posthog;
@@ -250,6 +262,8 @@ let latestConsent = 0;
 
 export async function setAnalyticsConsent(memberId: string | null) {
   const call = ++latestConsent;
+  if (memberId !== waitingMember) pendingProductEvents.length = 0;
+  waitingMember = memberId;
   // 미동의는 기다리기 전에 확정(로딩 중에 들어온 지표가 앞선 동의 호출로 나가지 않게)
   if (memberId === null) settleVitals(undefined);
   if (memberId === null && !ready) return;
@@ -257,6 +271,8 @@ export async function setAnalyticsConsent(memberId: string | null) {
   if (call !== latestConsent) return;
   if (!posthog) {
     settleVitals(undefined);
+    waitingMember = null;
+    pendingProductEvents.length = 0;
     return;
   }
   if (memberId !== null) {
@@ -269,6 +285,10 @@ export async function setAnalyticsConsent(memberId: string | null) {
     // 같은 문서에서 철회 뒤 다시 동의하면 멈춘 녹화를 되살림(켜기 여부는 프로젝트 설정)
     posthog.startSessionRecording();
     settleVitals(posthog);
+    waitingMember = null;
+    pendingProductEvents
+      .splice(0)
+      .forEach(([event, properties]) => posthog.capture(event, properties));
     return;
   }
   if (posthog.has_opted_in_capturing()) {

@@ -16,10 +16,11 @@ export const useJoinInvitationMutation = () => {
   return useMutation({
     mutationFn: ({ invitation, idempotencyKey }: { invitation: string; idempotencyKey: string }) =>
       joinInvitation(invitation, idempotencyKey),
-    onSuccess: () => {
+    onSuccess: ({ outcome }) => {
       void queryClient.invalidateQueries({ queryKey: sharedKeys.session() });
       void queryClient.invalidateQueries({ queryKey: sharedKeys.me() });
-      captureProductEvent('bunch_joined');
+      // 이미 소속(다른 탭에서 먼저 참여 등)은 새 참여가 아니라 세지 않음
+      if (outcome === 'JOINED') captureProductEvent('bunch_joined');
     },
   });
 };
