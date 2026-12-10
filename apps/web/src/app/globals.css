@@ -64,6 +64,13 @@
   }
 }
 
+/* 불러오지 못한 이미지(SignedImageRecovery가 표시)는 깨진 이미지 아이콘 대신 감싼 상자 배경을 보임
+   layer 밖에 둬 opacity·전환 유틸리티보다 우선(바로 숨김), visibility 대신 opacity라 대체 텍스트는 보조 기술에 남음 */
+img[data-image-failed] {
+  opacity: 0;
+  transition: none;
+}
+
 /* 배경이 이미 같은 색인 화면(참여 초대 확인 화면)에서 내용만 페이드 인. 위치 이동은 main(overflow-y-auto)에 스크롤 바가 잠깐 생겨 제외 */
 @keyframes page-content-in {
   from {

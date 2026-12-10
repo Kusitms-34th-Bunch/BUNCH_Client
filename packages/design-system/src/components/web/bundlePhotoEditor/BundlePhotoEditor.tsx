@@ -63,7 +63,7 @@ export const BundlePhotoEditor = ({
   size === 'xs' ? (
     <div className={cn('relative aspect-square shrink-0', SIZES.xs, className)} {...props}>
       {/* 사진만 자르고 삭제 버튼은 모서리 밖으로 걸치게 틀을 둘로 나눔 */}
-      <div className="rounded-r2 absolute inset-0 overflow-hidden">
+      <div className="bg-surface-secondary rounded-r2 absolute inset-0 overflow-hidden">
         <img
           src={src}
           alt={alt}
@@ -83,7 +83,7 @@ export const BundlePhotoEditor = ({
   ) : (
     <div
       className={cn(
-        'rounded-r4 relative aspect-square shrink-0 overflow-hidden',
+        'bg-surface-secondary rounded-r4 relative aspect-square shrink-0 overflow-hidden',
         SIZES[size],
         className,
       )}
