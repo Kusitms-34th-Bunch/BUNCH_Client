@@ -10,9 +10,10 @@ import { server } from '@/mocks/server';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
 import type * as PhotoUploadLib from '../lib/photoUpload';
 import { PHOTO_BOX_MESSAGES } from '../constants/messages';
+import { PREPARE_AFTER_PICKER_MS } from '../lib/uploadStart';
 import { isPreparingUpload, uploadStatusStore } from '../lib/uploadStatus';
 import { photoBoxKeys } from '../queries/keys';
-import { PREPARE_AFTER_PICKER_MS, usePhotoUpload } from './usePhotoUpload';
+import { usePhotoUpload } from './usePhotoUpload';
 
 // 올리는 도중 목록 갱신 간격을 짧게 해서 테스트가 오래 걸리지 않게 함(필요한 테스트만 바꿈)
 const refreshInterval = vi.hoisted(() => ({ ms: 30 }));
