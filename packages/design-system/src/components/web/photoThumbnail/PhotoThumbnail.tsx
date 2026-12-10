@@ -17,7 +17,7 @@ export type PhotoThumbnailProps = Omit<HTMLAttributes<HTMLElement>, 'children'> 
   onImageError?: (() => void) | undefined;
 };
 
-const frame = 'relative block aspect-square w-30.75 shrink-0 overflow-hidden';
+const frame = 'bg-surface-secondary relative block aspect-square w-30.75 shrink-0 overflow-hidden';
 
 /**
  * 사진 선택 썸네일(Figma `Photo`): 123px 정사각형 사진
