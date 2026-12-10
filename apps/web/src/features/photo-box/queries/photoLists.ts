@@ -110,19 +110,31 @@ export function usePhotoListPoll(bunchId: string | undefined, enabled: boolean) 
               [photoBoxKeys.datedPhotos(bunchId), getDatedPhotosPage],
               [photoBoxKeys.undatedPhotos(bunchId), getUndatedPhotosPage],
             ] as const;
-            // 확인 실패는 다음 주기에 다시 확인(받아 둔 목록 유지, 20초마다 실패 보고가 쌓이지 않게)
+            // 삭제 중이면 서버 첫 쪽에 아직 지운 사진이 있어, 다시 받으면 빠진 사진이 잠깐 되살아남
+            const deleting = () =>
+              queryClient.isMutating({ mutationKey: photoBoxKeys.deletePhotos(bunchId) }) > 0;
+            // 받는 중이면 그 결과가 최신이라 건드리지 않음
+            const busy = (queryKey: readonly unknown[]) =>
+              deleting() || queryClient.isFetching({ queryKey, exact: true }) > 0;
+            const refetch = (queryKey: readonly unknown[]) =>
+              queryClient.refetchQueries({ queryKey, exact: true, type: 'active' });
+            // 첫 쪽 확인 실패는 다음 주기에 다시 확인(받아 둔 목록 유지, 보고하지 않음). 목록 다시 받기 실패는 목록 query가 보고
             await Promise.allSettled(
               lists.map(async ([queryKey, getPage]) => {
+                if (busy(queryKey)) return;
+                // 받기에 실패한 목록은 첫 쪽 확인 없이 다시 받음(오류는 목록 받기 성공으로만 풀림)
+                // 이어 받기 실패는 처음부터 다시 받으면 쪽 수만큼 요청이라 스크롤 재시도(그 쪽부터)에 맡김
+                const state = queryClient.getQueryState(queryKey);
+                if (state?.status === 'error') {
+                  if (state.fetchMeta?.fetchMore?.direction !== 'forward') await refetch(queryKey);
+                  return;
+                }
                 const fresh = await getPage({ bunchId, signal });
-                // 삭제 중이면 서버 첫 쪽에 아직 지운 사진이 있어, 다시 받으면 빠진 사진이 잠깐 되살아남
-                if (queryClient.isMutating({ mutationKey: photoBoxKeys.deletePhotos(bunchId) }) > 0)
-                  return;
+                // 확인하는 사이 시작된 삭제·받기도 건너뜀
                 const cached = queryClient.getQueryData<InfiniteData<PhotosPage>>(queryKey);
-                // 받는 중이면 그 결과가 최신이라 건드리지 않음
-                if (!cached?.pages[0] || queryClient.isFetching({ queryKey, exact: true }) > 0)
-                  return;
+                if (!cached?.pages[0] || busy(queryKey)) return;
                 if (sameFirstPage(cached.pages[0], fresh)) return;
-                await queryClient.refetchQueries({ queryKey, exact: true, type: 'active' });
+                await refetch(queryKey);
               }),
             );
             return null;

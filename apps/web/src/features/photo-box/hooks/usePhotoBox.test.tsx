@@ -2,10 +2,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockDb } from '@/mocks/db';
-import { MOCK_MEMBER_IDS, MOCK_PHOTO_IDS } from '@/mocks/db/seed';
+import { MOCK_BUNCH_ID, MOCK_MEMBER_IDS, MOCK_PHOTO_IDS } from '@/mocks/db/seed';
 import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
+import { photoBoxKeys } from '../queries/keys';
 import { PHOTO_BOX_POLL_MS } from '../queries/photoLists';
 import { usePhotoBox } from './usePhotoBox';
 
@@ -60,7 +61,12 @@ describe('usePhotoBox 머무는 동안 다시 받기', () => {
   afterEach(() => vi.useRealTimers());
 
   // 날짜 있는 사진 total장(100장씩 쪽), 날짜 모르는 사진 없음. total은 도중에 바꿀 수 있음
-  const servePhotos = (list: { total: number; signed?: string; fail?: boolean }) => {
+  const servePhotos = (list: {
+    total: number;
+    signed?: string;
+    fail?: boolean;
+    failNextPages?: boolean;
+  }) => {
     const counts = { dated: 0, undated: 0 };
     server.use(
       http.get('/api/bunches/:bunchId/photos/undated', () => {
@@ -71,6 +77,7 @@ describe('usePhotoBox 머무는 동안 다시 받기', () => {
         counts.dated += 1;
         if (list.fail) return fail(500, 'COMMON_500');
         const cursor = Number(new URL(request.url).searchParams.get('cursor') ?? 0);
+        if (list.failNextPages && cursor > 0) return fail(500, 'COMMON_500');
         const count = Math.max(0, Math.min(100, list.total - cursor));
         return ok({
           totalCount: list.total,
@@ -147,6 +154,77 @@ describe('usePhotoBox 머무는 동안 다시 받기', () => {
     expect(result.current.state.kind).toBe('ready');
     expect(readyData(result.current.state).photos).toHaveLength(250);
     expect(result.current.stale).toBe(false);
+  });
+
+  it('사진함 화면은 첫 받기에 실패한 목록을 다음 주기에 다시 받아 복구한다', async () => {
+    const list = { total: 250, fail: true };
+    servePhotos(list);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result } = renderPhotoBox({ progressive: true });
+    await waitFor(() => expect(result.current.state.kind).toBe('error'));
+
+    list.fail = false;
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    await waitFor(() => expect(result.current.state.kind).toBe('ready'));
+  });
+
+  it('사진함 화면은 다시 받기에 실패한 목록을 첫 쪽이 같아도 다음 주기에 다시 받아 오래된 목록 안내를 푼다', async () => {
+    const list = { total: 250, fail: false };
+    servePhotos(list);
+    const result = await renderUntilAllPages({ progressive: true });
+    list.fail = true;
+    await act(async () => {
+      await expect(result.current.refresh()).rejects.toThrow();
+    });
+    await waitFor(() => expect(result.current.stale).toBe(true));
+
+    list.fail = false;
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    await waitFor(() => expect(result.current.stale).toBe(false));
+  });
+
+  it('사진함 화면은 이어 받기에 실패한 목록을 주기로 처음부터 다시 받지 않는다', async () => {
+    const counts = servePhotos({ total: 250, failNextPages: true });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result } = renderPhotoBox({ progressive: true });
+    await waitFor(() => {
+      const { state } = result.current;
+      expect(state.kind === 'ready' && state.data.more === 'error').toBe(true);
+    });
+    const before = { ...counts };
+
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    // 날짜 모르는 목록의 첫 쪽 확인만
+    expect(counts).toEqual({ dated: before.dated, undated: before.undated + 1 });
+  });
+
+  it('사진함 화면은 사진을 지우는 중이면 첫 쪽 확인 요청을 보내지 않는다', async () => {
+    const counts = servePhotos({ total: 250 });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => usePhotoBox(undefined, { progressive: true }), {
+      wrapper: createQueryWrapper(client),
+    });
+    await waitFor(() => {
+      const { state } = result.current;
+      expect(state.kind === 'ready' && state.data.more === undefined).toBe(true);
+    });
+    // 끝나지 않는 삭제(요청 시간 초과와 무관하게 진행 중으로 둠)
+    void client
+      .getMutationCache()
+      .build(client, {
+        mutationKey: photoBoxKeys.deletePhotos(String(MOCK_BUNCH_ID)),
+        mutationFn: () => new Promise(() => undefined),
+      })
+      .execute(undefined);
+    const before = { ...counts };
+
+    await vi.advanceTimersByTimeAsync(PHOTO_BOX_POLL_MS);
+
+    expect(counts).toEqual(before);
   });
 
   it('번들·상세 같은 일반 사용은 마운트할 때만 받고 주기적으로 확인하지 않는다', async () => {
