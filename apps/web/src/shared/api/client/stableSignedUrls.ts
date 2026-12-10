@@ -3,7 +3,7 @@
 
 // 서명 유효 시간 상한(S3 presigned 최대 7일). 넘는 값은 서명 주소로 보지 않음(사용자 입력의 가짜 주소가 오래 남지 않게)
 const MAX_EXPIRES_S = 7 * 24 * 60 * 60;
-// 가장 오래된 것부터 지우는 상한
+// 가장 오래 쓰지 않은 것부터 지우는 상한(다시 쓰면 뒤로 옮김, 자주 다시 받는 사진함 첫 쪽이 밀려나지 않게)
 const LIMIT = 1000;
 // 받은 순간 기준 만료 시각(기기 시계가 서버와 달라도 어긋나지 않게)과 유효 시간
 const kept = new Map<string, { url: string; expiresAt: number; lifetime: number }>();
@@ -31,8 +31,11 @@ const stableUrl = (value: string, now: number) => {
   if (!signed) return value;
   const { key, expires } = signed;
   const previous = kept.get(key);
-  if (previous && previous.expiresAt - now > previous.lifetime / 2) return previous.url;
   kept.delete(key);
+  if (previous && previous.expiresAt - now > previous.lifetime / 2) {
+    kept.set(key, previous);
+    return previous.url;
+  }
   if (kept.size >= LIMIT) kept.delete(kept.keys().next().value!);
   kept.set(key, { url: value, expiresAt: now + expires * 1000, lifetime: expires * 1000 });
   return value;
