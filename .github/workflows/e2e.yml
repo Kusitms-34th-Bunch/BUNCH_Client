@@ -47,7 +47,8 @@ jobs:
   e2e:
     name: E2E (${{ matrix.name }})
     needs: changes
-    if: needs.changes.outputs.matrix != '[]'
+    # 같은 저장소의 develop → main 릴리스 PR은 develop push에서 같은 코드를 이미 검사해 건너뜀(E2E Result는 통과)
+    if: needs.changes.outputs.matrix != '[]' && !(github.event_name == 'pull_request' && github.head_ref == 'develop' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # 엔진별로 러너를 나눠 동시에 돌림(한 job에서 차례로 돌리면 web spec이 두 번이라 시간이 두 배)

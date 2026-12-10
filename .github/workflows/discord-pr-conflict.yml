@@ -1,16 +1,14 @@
 name: Discord PR Conflict
 
-# 충돌이 있는 PR은 병합 결과 commit을 만들 수 없어 pull_request workflow가 실행되지 않는다.
-# 그래서 PR이 열리거나 갱신될 때(pull_request_target)와 기준 브랜치가 바뀔 때(push) 둘 다 확인한다.
-# pull_request_target은 PR 코드를 checkout하지 않는 이 workflow에서만 안전하다. checkout 단계를 추가하지 않는다.
+# 기준 브랜치가 바뀔 때(push) 그 브랜치로 향하는 열린 PR 중 충돌한 것을 알린다.
+# 충돌한 PR에서는 pull_request workflow가 실행되지 않고, 공개 저장소의 pull_request_target은 GitHub가 기본으로 막아 PR 쪽 이벤트는 받지 않는다.
+# 그래서 열 때부터 충돌했거나 PR 쪽 push로 생긴 충돌은 다음 기준 브랜치 push 때 알린다.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
   push:
     branches: [main, develop]
 
 concurrency:
-  group: pr-conflict-${{ github.event.pull_request.number || github.ref }}
+  group: pr-conflict-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -24,8 +22,7 @@ jobs:
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       GH_TOKEN: ${{ github.token }}
-      BASE: ${{ github.base_ref || github.ref_name }}
-      ONLY_PR: ${{ github.event.pull_request.number }}
+      BASE: ${{ github.ref_name }}
 
     steps:
       - name: Notify conflicting pull requests
@@ -36,12 +33,11 @@ jobs:
             exit 0
           fi
 
-          # push는 기준 브랜치로 향하는 열린 PR 전체를, PR 이벤트는 그 PR 하나만 본다.
+          # 기준 브랜치로 향하는 열린 PR 전체를 본다.
           # mergeable은 GitHub가 비동기로 계산해서 직후에는 UNKNOWN일 수 있어 몇 번 다시 확인한다.
           for attempt in 1 2 3 4 5; do
             prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base "$BASE" --limit 100 \
-              --json number,title,url,author,mergeable |
-              jq --arg only "$ONLY_PR" 'map(select($only == "" or .number == ($only | tonumber)))')
+              --json number,title,url,author,mergeable)
             [ "$(jq 'map(select(.mergeable == "UNKNOWN")) | length' <<<"$prs")" = '0' ] && break
             sleep 6
           done
