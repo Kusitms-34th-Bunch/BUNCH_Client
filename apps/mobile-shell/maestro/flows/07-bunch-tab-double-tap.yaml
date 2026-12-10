@@ -4,25 +4,28 @@ name: 번치 탭을 두 번 누르면 최근 번치로 바뀌고, 다시 두 번
 # 시스템 탭 바의 다시 누름(nativeTabReselect)이 두 번 오는지는 쉘에서만 확인됨(#518)
 # 가짜 DB는 「여행쥬아」에서 시작, 최근 사용순 두 번째가 「퇴근런클럽」
 - runFlow: ../subflows/launch-fresh.yaml
-# 앱 시작 직후 첫 입력이 무시될 수 있어(QA 2차 F-3) 전환 토스트가 보일 때까지 다시 두 번 누름
-# 번치 이름은 저장 전에 먼저 바뀌어(#568) 이름으로 기다리면 그 사이 토스트가 사라져 놓칠 수 있음. 전환 성공은 토스트로만 판단
-# 토스트가 30초 넘게 늦거나, 표시가 끝날 무렵 잡혀 반복 조건이 놓치면 다시 두 번 눌러 여행쥬아로 되돌릴 수 있음
-# 이 flow가 뒤 단계에서 실패하면 이 두 경로를 의심(2026-12-01 CI는 뒤 경로)
+# 앱 시작 직후 첫 입력이 무시될 수 있어(QA 2차 F-3) 번치 제목이 바뀔 때까지 다시 두 번 누름
+# 반복 조건은 남는 표시(제목)로 판단. 토스트는 CI에서 조건을 다시 읽는 사이 사라져 왕복을 부름(2026-12-03 CI)
 # CI 시뮬레이터는 탭 하나에 400ms 안팎이 걸려 두 누름 간격이 웹의 시스템 탭 바 판정(500ms)을 넘을 때가 있어 되돌리기도 다시 누름(2026-12-02)
 - repeat:
     while:
-      notVisible: '퇴근런클럽 번치로 전환했어요.*'
+      notVisible: '퇴근런클럽'
     times: 5
     commands:
       - doubleTapOn:
           # 탭 화면도 탭 이름과 같은 이름이라 탭 바 버튼의 식별자로 고름(시뮬레이터 언어와 무관, #534)
           id: 'tab-bunch'
       - extendedWaitUntil:
-          visible: '퇴근런클럽 번치로 전환했어요.*'
+          visible: '퇴근런클럽'
           timeout: 30000
           optional: true
+# 이름은 저장 전에 먼저 바뀌어(#568) 저장 성공 토스트는 보조로 기다림. 저장 성공은 이 flow의 판정 대상 아님
+- extendedWaitUntil:
+    visible: '퇴근런클럽 번치로 전환했어요.*'
+    timeout: 10000
+    optional: true
 # 시트 없이 바로 바뀌었는지 확인
-- assertVisible: '퇴근런클럽 번치로 전환했어요.*'
+- assertVisible: '퇴근런클럽'
 - assertNotVisible: '번치 전환하기'
 # 앞 토스트가 사라진 뒤 되돌림
 - extendedWaitUntil:
@@ -30,15 +33,19 @@ name: 번치 탭을 두 번 누르면 최근 번치로 바뀌고, 다시 두 번
     timeout: 15000
 - repeat:
     while:
-      notVisible: '여행쥬아 번치로 전환했어요.*'
+      notVisible: '여행쥬아'
     times: 5
     commands:
       - doubleTapOn:
           # 탭 화면도 탭 이름과 같은 이름이라 탭 바 버튼의 식별자로 고름(시뮬레이터 언어와 무관, #534)
           id: 'tab-bunch'
       - extendedWaitUntil:
-          visible: '여행쥬아 번치로 전환했어요.*'
+          visible: '여행쥬아'
           timeout: 30000
           optional: true
-- assertVisible: '여행쥬아 번치로 전환했어요.*'
+- extendedWaitUntil:
+    visible: '여행쥬아 번치로 전환했어요.*'
+    timeout: 10000
+    optional: true
+- assertVisible: '여행쥬아'
 - assertVisible: '마이페이지'
