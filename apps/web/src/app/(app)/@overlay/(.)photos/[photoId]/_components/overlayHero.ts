@@ -124,16 +124,16 @@ export const prepareHero = (
   const targetBox = boxOf(pair.target);
   const copy = paintCopy(pair.target, targetBox);
   const atSource = fittedTo(targetBox, boxOf(pair.source));
+  const frames = direction === 'open' ? [atSource, settled] : [settled, atSource];
+  // 애니메이션이 다음 프레임에 시작해도 첫 프레임부터 출발 위치에 보이게(열기 복사본이 상세 크기로 한 프레임 보일 수 있음)
+  Object.assign(copy.style, frames[0]);
   return () => {
     document.body.append(copy);
-    const animation = copy.animate(
-      direction === 'open' ? [atSource, settled] : [settled, atSource],
-      {
-        duration: direction === 'open' ? HERO_OPEN_MS : HERO_CLOSE_MS,
-        easing: HERO_EASING,
-        fill: 'forwards',
-      },
-    );
+    const animation = copy.animate(frames, {
+      duration: direction === 'open' ? HERO_OPEN_MS : HERO_CLOSE_MS,
+      easing: HERO_EASING,
+      fill: 'forwards',
+    });
     const done = animation.finished.then(
       () => undefined,
       () => undefined,

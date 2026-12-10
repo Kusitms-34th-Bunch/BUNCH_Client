@@ -44,19 +44,9 @@ export const PhotoCell = memo(function PhotoCell({ photo }: PhotoCellProps) {
         active && 'touch-pan-y touch-pinch-zoom',
       )}
     >
-      {/* 상세로 들어가는 hero는 출발 사진을 투명하게 해 칸이 흰 구멍으로 보여, 나가는 화면(data-page-leaving)에서만 같은 사진을 뒤에 보임(#587)
-          보이는 순간 같은 프레임에 그리게 decoding sync(CSS 배경은 첫 디코딩에 몇 프레임 비었음). 돌아올 때는 착지할 칸과 겹치지 않게 숨김
-          썸네일과 같은 서명 주소를 그대로 써 next/image 최적화 대상이 아님 */}
-      {/* oxlint-disable-next-line nextjs/no-img-element */}
-      <img
-        src={photo.src}
-        alt=""
-        aria-hidden="true"
-        // 썸네일처럼 화면 근처에서만 받음(같은 주소라 캐시를 탐)
-        loading="lazy"
-        decoding="sync"
-        className="invisible absolute inset-0 -z-10 size-full object-cover in-data-page-leaving:visible"
-      />
+      {/* hero로 사진이 칸을 떠나 있는 동안(열기 출발·닫기 도착) 칸은 회색 빈 자리로 보임
+          같은 사진을 깔면 날아가는 사진과 두 장으로 보였음(#587에서 흰 구멍을 막으려 깔았던 사진 대신) */}
+      <span aria-hidden="true" className="bg-surface-tertiary absolute inset-0 -z-10" />
       <PhotoThumbnail
         src={photo.src}
         alt={active ? photo.alt : ''}
