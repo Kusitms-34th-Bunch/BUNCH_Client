@@ -1,13 +1,14 @@
 import { LineChevronRightSmallIcon, PageHeader } from '@app/design-system';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SpotDetail } from '@/api/spots/types';
 import { spotDetailQueryOptions } from '@/api/spots/queries';
 import { ErrorRetry } from '@/components/common/ErrorRetry';
 import { useRetryState } from '@/hooks/useRetryState';
 import { kstToday } from '@/lib/calendarDate';
 import { clearPastDates, EMPTY_SPOT_FORM, spotToForm } from '../../lib/spotForm';
+import { useSpotsListReturn } from '../../listReturn';
 import { SpotForm } from './SpotForm';
 
 // 기능명세 9.4.5 문구. 수정 화면은 Figma·명세에 제목이 없어 「번치 스팟 수정」으로 둠(확인 필요)
@@ -35,6 +36,13 @@ export type SpotFormScreenProps =
  */
 export function SpotFormScreen(props: SpotFormScreenProps) {
   const navigate = useNavigate();
+  // 목록에서 열었으면 그 탭·페이지로 돌아감
+  const listSearch = useSpotsListReturn();
+  // 목록으로 돌리는 effect는 맞지 않는 주소일 때 한 번만 돌게 조건 값은 ref로 읽음
+  const listSearchRef = useRef(listSearch);
+  useEffect(() => {
+    listSearchRef.current = listSearch;
+  }, [listSearch]);
   const id = props.kind === 'register' ? props.draftId : props.spotId;
   // 열 때마다 최신 값을 다시 받아 채움(다른 관리자 수정·비활성 캐시로 낡은 값을 덮어쓰지 않게)
   const { data, isError, isFetching, refetch } = useQuery({
@@ -59,7 +67,7 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
       : spot.status !== 'active' && spot.status !== 'scheduled');
 
   useEffect(() => {
-    if (mismatch) void navigate({ to: '/spots', replace: true });
+    if (mismatch) void navigate({ to: '/spots', search: listSearchRef.current, replace: true });
   }, [mismatch, navigate]);
 
   const title = props.kind === 'register' ? text.register : text.edit;
@@ -73,6 +81,7 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
             <li>
               <Link
                 to="/spots"
+                search={listSearch}
                 className="py-padding-p1 rounded-r2 typography-body-2-regular text-text-tertiary focus-visible:outline-border-brand block focus-visible:outline-2"
               >
                 {text.list}
@@ -126,6 +135,7 @@ export function SpotFormScreen(props: SpotFormScreenProps) {
                 : spotToForm(spot)
               : EMPTY_SPOT_FORM
           }
+          listSearch={listSearch}
           today={today}
           onDraftCreated={props.kind === 'register' ? props.onDraftCreated : undefined}
         />
