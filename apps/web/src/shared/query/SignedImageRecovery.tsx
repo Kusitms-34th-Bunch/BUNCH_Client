@@ -10,6 +10,8 @@ const RETRY_GAP_MS = 15 * 60 * 1000;
 const BATCH_MS = 100;
 // 불러오지 못한 이미지 표시(globals.css가 숨겨 깨진 이미지 아이콘 대신 감싼 상자 배경이 보임)
 const FAILED_ATTRIBUTE = 'data-image-failed';
+// 불러온 이미지 표시. 저장본의 만료 표시 주소(#expired)를 기기 캐시로 불러왔을 때만 쓰임
+const LOADED_ATTRIBUTE = 'data-image-loaded';
 
 // 편집 중 고정한 query(staleTime 무한): 보고 있는 화면의 옵션을 먼저, 없으면 마지막으로 받은 옵션
 // staleTime은 query에도 저장되지만 QueryOptions 타입에는 없음
@@ -73,8 +75,11 @@ export function SignedImageRecovery() {
       failed.add(src);
     };
     // 새 주소로 불러오면(같은 img의 src 교체 포함) 다시 보임
+    // 만료 표시 주소(#770)도 기기 캐시로 불러왔으면 보임(globals.css)
     const onLoad = (event: Event) => {
-      if (event.target instanceof HTMLImageElement) event.target.removeAttribute(FAILED_ATTRIBUTE);
+      if (!(event.target instanceof HTMLImageElement)) return;
+      event.target.removeAttribute(FAILED_ATTRIBUTE);
+      event.target.setAttribute(LOADED_ATTRIBUTE, '');
     };
     // 이미지 error·load는 올라오지 않아 capture로 받음
     document.addEventListener('error', onError, true);
