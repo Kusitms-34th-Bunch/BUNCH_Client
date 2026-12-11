@@ -6,6 +6,7 @@ import {
   LineDotsLargeIcon,
 } from '@app/design-system';
 import Link from 'next/link';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { BUNCH_HOME_MESSAGES } from '../constants/messages';
 import { BUNCH_HOME_PATHS } from '../constants/paths';
 
@@ -42,6 +43,7 @@ export function BunchHomeHeader({
           aria-haspopup="dialog"
           aria-expanded={switcherOpen}
           onClick={onBunchClick}
+          {...buttonName('bunch_switch_open')}
         />
       }
       trailing={

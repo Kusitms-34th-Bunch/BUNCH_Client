@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { PageLoading } from '@/shared/components/loading/PageLoading';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import type { DraftVisibility } from '../../lib/types';
 import { BUNDLE_MESSAGES } from '../../constants/messages';
 
@@ -68,6 +69,7 @@ export function DraftVisibilityScreen({
           <Button
             className="aria-disabled:bg-surface-disabled aria-disabled:text-text-disabled w-full aria-disabled:cursor-not-allowed"
             aria-disabled={blocked ? true : undefined}
+            {...buttonName('draft_publish')}
             onClick={() => {
               if (uploading) return;
               if (value === null) toast(BUNDLE_MESSAGES.visibilityRequired);

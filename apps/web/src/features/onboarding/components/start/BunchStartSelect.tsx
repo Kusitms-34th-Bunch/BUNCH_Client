@@ -12,6 +12,7 @@ import { replaceTabPath } from '@/shared/bridge/client';
 import { HeaderIconButton } from '@/shared/components/layout/HeaderIconButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { useBackOr } from '@/shared/hooks/useBackOr';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { ONBOARDING_PATHS } from '../../constants/paths';
 import { useExitFlowDialog } from '../../hooks/useExitFlowDialog';
 import { usePrefetchNextSteps } from '../../hooks/usePrefetchNextSteps';
@@ -64,6 +65,7 @@ export function BunchStartSelect({
           imageSrc="/images/onboarding/entry-create.jpg"
           graphic={<GraphicEntryCreateIcon />}
           onClick={() => router.push(ONBOARDING_PATHS.createBunch)}
+          {...buttonName('bunch_start_create')}
         />
         <EntryCard
           title="초대 받은 번치 참여하기"
@@ -71,6 +73,7 @@ export function BunchStartSelect({
           imageSrc="/images/onboarding/entry-join.jpg"
           graphic={<GraphicEntryJoinIcon />}
           onClick={() => router.push(ONBOARDING_PATHS.joinBunch)}
+          {...buttonName('bunch_start_join')}
         />
       </div>
     </PageShell>

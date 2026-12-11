@@ -9,6 +9,7 @@ import { HeaderBackButton } from '@/shared/components/layout/HeaderBackButton';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
 import { useRefocusWhenEnabled } from '@/shared/hooks/overlay/useRefocusWhenEnabled';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { readClipboardText } from '@/shared/lib/native/clipboard';
 import { INVITATION_ERROR_CODES, ONBOARDING_MESSAGES } from '../../constants/messages';
 import { ONBOARDING_PATHS } from '../../constants/paths';
@@ -119,7 +120,13 @@ export function BunchJoin() {
       }
       bottom={
         <div className="pt-padding-p5 px-padding-p8">
-          <Button className="w-full" ref={submitRef} disabled={submitDisabled} onClick={submit}>
+          <Button
+            className="w-full"
+            ref={submitRef}
+            disabled={submitDisabled}
+            onClick={submit}
+            {...buttonName('bunch_join_code_submit')}
+          >
             완료
           </Button>
         </div>

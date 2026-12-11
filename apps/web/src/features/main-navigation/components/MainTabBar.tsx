@@ -16,6 +16,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePreservedCallback } from 'react-simplikit';
 import { appBridge, isNativeShell, markHandedOffToNativeTabs } from '@/shared/bridge/client';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { emitMainTabGesture } from '@/shared/lib/navigation/mainTabGesture';
 import { scrollPageToTop } from '@/shared/lib/navigation/scrollPageToTop';
 import {
@@ -168,6 +169,7 @@ export function MainTabBar() {
               href={MAIN_TAB_PATHS[tabId]}
               className={state.className}
               aria-current={state['aria-current']}
+              {...buttonName(`tab_${tabId}`)}
               onPointerDown={(event) => {
                 endPress();
                 // 새 누름이 시작되면 앞선 꾹 누르기 기록은 끝(click이 생략된 브라우저에서 다음 탭·문맥 메뉴를 막지 않게)

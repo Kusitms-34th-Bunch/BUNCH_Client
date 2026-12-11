@@ -35,8 +35,10 @@ permissions:
 jobs:
   # 저장소 코드를 실행하는 job에는 쓰기 권한을 주지 않음(댓글은 아래 comment job)
   # 빌드가 다른 두 묶음을 동시에 측정(E2E와 비슷한 시간에 끝나게)
+  # 같은 저장소의 develop → main 릴리스 PR은 develop push에서 같은 코드를 이미 검사해 건너뜀
   measure:
     name: Lighthouse (${{ matrix.title }})
+    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'develop' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -181,6 +183,7 @@ jobs:
     # 측정하지 못한 커밋도 이전 결과가 남아 보이지 않게 댓글을 덮어씀
     if: >-
       !cancelled() && github.event_name == 'pull_request' && needs.measure.result != 'cancelled' &&
+      needs.measure.result != 'skipped' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest

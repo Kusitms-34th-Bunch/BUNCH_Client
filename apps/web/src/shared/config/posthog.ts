@@ -41,6 +41,77 @@ export const sanitizeAnalyticsEvent = (event: CaptureResult | null) => {
   return event;
 };
 
+// 녹화에 값을 남기는 속성(화면 재생에 필요한 구조·상태만). 그 밖은 사용자 글자·ID·주소가 섞일 수 있어 값을 지움
+const REPLAY_KEPT_ATTRIBUTES = new Set([
+  'class',
+  'role',
+  'type',
+  'rel',
+  'tabindex',
+  'disabled',
+  'hidden',
+  'open',
+  'aria-hidden',
+  'aria-expanded',
+  'aria-selected',
+  'aria-checked',
+  'aria-current',
+  'aria-disabled',
+  'aria-pressed',
+  'aria-modal',
+  'data-state',
+  'data-slot',
+  // SVG 아이콘 모양
+  'xmlns',
+  'viewBox',
+  'width',
+  'height',
+  'd',
+  'fill',
+  'fill-rule',
+  'clip-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'transform',
+  'cx',
+  'cy',
+  'r',
+  'x',
+  'y',
+  'points',
+]);
+
+// rrweb이 모든 속성을 가릴 때도 남기는 녹화기 속성과 같은 목록
+const RECORDER_KEPT_ATTRIBUTES = new Set([
+  'rr_width',
+  'rr_height',
+  'rr_left',
+  'rr_top',
+  'rr_position',
+  'rr_transform',
+  'rr_display',
+  'rr_scrollleft',
+  'rr_scrolltop',
+  'rr_mediastate',
+  'rr_open_mode',
+]);
+
+// `url(…)`(따옴표 안 괄호 포함)과 남은 따옴표 문자열(`image-set("…")` 등)
+const CSS_URL = /url\(\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^)]*)\s*\)/gi;
+const CSS_STRING = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
+
+/** 녹화 속성 가림: 구조·상태 속성만 남기고, style은 배경 사진 등 주소·문자열만 지움 */
+export const maskReplayAttribute = (name: string, value: string) => {
+  if (name === 'style') return value.replace(CSS_URL, 'none').replace(CSS_STRING, '""');
+  // 서버 ID·날짜가 든 id(댓글·사진 묶음 등)는 가림
+  if (name === 'id') return /\d/.test(value) ? '*' : value;
+  // 녹화기가 만든 속성(정적 앱 CSS 인라인 전제, 가린 요소의 자리 크기·위치). 그 밖의 rr_(캔버스 그림·iframe 주소)는 가림
+  if (name === '_cssText' || RECORDER_KEPT_ATTRIBUTES.has(name.toLowerCase())) return value;
+  return REPLAY_KEPT_ATTRIBUTES.has(name) ? value : '*';
+};
+
 export const posthogOptions = {
   // 기본 호스트를 바꾸면 CSP 허용 출처(securityHeaders.mjs)도 함께 변경
   api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com',
@@ -55,8 +126,22 @@ export const posthogOptions = {
     element_attribute_ignorelist: ['src', 'srcset', 'alt', 'href', 'aria-label', 'title'],
   },
   before_send: sanitizeAnalyticsEvent,
-  // 화면 녹화는 쓰지 않음(프로젝트 설정에서 켜도 이 앱은 녹화하지 않음)
-  disable_session_recording: true,
+  // 화면 녹화는 글자·입력값·사진을 모두 가린 채로만(ADR 018). 켜고 끄기와 최소 길이는 프로젝트 설정
+  session_recording: {
+    maskAllInputs: true,
+    maskTextSelector: '*',
+    // 파일·숨은 입력값은 maskAllInputs 대상이 아님
+    blockSelector: 'img, picture, video, canvas, input[type=file], input[type=hidden]',
+    maskAttributeFn: maskReplayAttribute,
+    // 녹화의 페이지 주소도 이벤트와 같이 정제(숫자 ID·query·초대 토큰)
+    maskCapturedNetworkRequestFn: (request) => ({ ...request, name: cleanPath(request.name) }),
+    // 프로젝트 설정만으로 요청 헤더·본문·캔버스가 녹화되지 않게 고정
+    recordHeaders: false,
+    recordBody: false,
+    captureCanvas: { recordCanvas: false },
+  },
+  // 콘솔 기록에 응답 값이 섞일 수 있어 녹화에 넣지 않음
+  enable_recording_console_log: false,
   // 막힌 지점 확인용: 반응 없는 클릭·클릭 히트맵
   capture_dead_clicks: true,
   capture_heatmaps: true,
@@ -101,6 +186,31 @@ export const captureWebVital = (properties: Properties) => {
  */
 export const captureRequestFailure = (properties: Properties) =>
   capturing?.capture('request_failed', properties);
+
+/** 제품 핵심 동작의 성공 이벤트 이름(사용자 글자·ID 없이 이름과 개수만) */
+export type ProductEvent =
+  | 'signup_completed'
+  | 'bunch_created'
+  | 'bunch_joined'
+  | 'bundle_published'
+  | 'photos_uploaded'
+  | 'comment_created';
+
+// 동의한 회원의 SDK를 불러오는 동안 나온 성공 이벤트(가입 직후 등). 같은 회원으로 켜지면 보내고, 철회·회원 변경·SDK 없음이면 버림
+// 받기 실패는 같은 회원이 다시 켤 때까지 보관(최대 20건)
+let waitingMember: string | null = null;
+const pendingProductEvents: [ProductEvent, Record<string, number> | undefined][] = [];
+const MAX_PENDING_PRODUCT_EVENTS = 20;
+
+/** 핵심 동작 성공 한 건을 보냄(퍼널 측정, #757). 수집에 동의한 회원만, 속성은 개수 같은 숫자만 */
+export const captureProductEvent = (event: ProductEvent, properties?: Record<string, number>) => {
+  if (capturing) {
+    capturing.capture(event, properties);
+    return;
+  }
+  if (waitingMember !== null && pendingProductEvents.length < MAX_PENDING_PRODUCT_EVENTS)
+    pendingProductEvents.push([event, properties]);
+};
 
 const settleVitals = (posthog: PostHog | undefined) => {
   capturing = posthog;
@@ -152,6 +262,8 @@ let latestConsent = 0;
 
 export async function setAnalyticsConsent(memberId: string | null) {
   const call = ++latestConsent;
+  if (memberId !== waitingMember) pendingProductEvents.length = 0;
+  waitingMember = memberId;
   // 미동의는 기다리기 전에 확정(로딩 중에 들어온 지표가 앞선 동의 호출로 나가지 않게)
   if (memberId === null) settleVitals(undefined);
   if (memberId === null && !ready) return;
@@ -159,6 +271,8 @@ export async function setAnalyticsConsent(memberId: string | null) {
   if (call !== latestConsent) return;
   if (!posthog) {
     settleVitals(undefined);
+    waitingMember = null;
+    pendingProductEvents.length = 0;
     return;
   }
   if (memberId !== null) {
@@ -168,11 +282,19 @@ export async function setAnalyticsConsent(memberId: string | null) {
       writeMember(memberId);
     }
     if (!posthog.has_opted_in_capturing()) posthog.opt_in_capturing();
+    // 같은 문서에서 철회 뒤 다시 동의하면 멈춘 녹화를 되살림(켜기 여부는 프로젝트 설정)
+    posthog.startSessionRecording();
     settleVitals(posthog);
+    waitingMember = null;
+    pendingProductEvents
+      .splice(0)
+      .forEach(([event, properties]) => posthog.capture(event, properties));
     return;
   }
   if (posthog.has_opted_in_capturing()) {
     posthog.opt_out_capturing();
+    // opt-out만으로는 녹화기가 멈추지 않음(전송은 막힘)
+    posthog.stopSessionRecording();
     posthog.reset();
   }
 }

@@ -11,6 +11,7 @@ import mood3 from '@/shared/assets/images/bunch-mood/type-3.svg';
 import mood4 from '@/shared/assets/images/bunch-mood/type-4.svg';
 import { PageShell } from '@/shared/components/layout/PageShell';
 import { LATE_OVERLAY_MS, PageLoading } from '@/shared/components/loading/PageLoading';
+import { buttonName } from '@/shared/lib/analytics/buttonName';
 import { BUNCH_ERROR_CODES, ONBOARDING_MESSAGES } from '../../constants/messages';
 import { ONBOARDING_PATHS } from '../../constants/paths';
 import { useCreateBunchDraft, type Mood } from '../../contexts/createBunchDraftContext';
@@ -97,6 +98,7 @@ export function BunchMood() {
           </Button>
           <Button
             ref={submitRef}
+            {...buttonName('bunch_create_submit')}
             className="flex-1"
             disabled={mood === null || create.isPending || create.isSuccess}
             aria-busy={create.isPending || undefined}
