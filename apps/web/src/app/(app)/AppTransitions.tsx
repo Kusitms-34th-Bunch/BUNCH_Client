@@ -134,22 +134,24 @@ const photoHero = hero(
 );
 // 피드 말풍선 → 번들 상세(댓글): 눌린 카드가 상세 화면 전체로 열리는 zoom static(뒤 피드는 그대로, 뒤로 가면 카드로 접힘)
 // 상세를 이미 댓글 위치로 내려 두고 열어 사진이 이어지는 hero 대신 씀(motion.md). 나가는 화면은 경계 id로 찾아 다른 전환과 같은 표식
-// 시간·곡선: 기본 spring은 약 0.2초에 90%라 빠르게 느껴져, 바로 출발하되 90%를 약 0.25초로 늦춘 450ms 감속 곡선(#568)
+// 시간·곡선: 기본 spring은 약 0.2초에 90%라 빠르게 느껴져, 90%를 약 0.25초로 늦춘 450ms 감속 곡선(#568)
+// 출발은 완만하게: 상세 첫 그림으로 앞 두 프레임이 밀려도 7%만 진행(이전 [0.3, 0.7, 0.4, 1]은 17%라 칸이 크게 튀어 나옴, #763 실기기 녹화)
 const ZOOM_MS = 450;
-const ZOOM_EASING = [0.3, 0.7, 0.4, 1] as const;
-// 접힐 때 카드 복제본이 나타나는 시간(말풍선): 기본은 접히는 내내 서서히 나타나 댓글 화면이 끝까지 비침(2026-12-02 실기기 녹화)
-const ZOOM_COVER_MS = 150;
+const ZOOM_EASING = [0.2, 0, 0, 1] as const;
+// 칸·카드 복제본의 투명도 시간. 기본은 전환 내내 바뀌어 두 화면이 겹쳐 보임
+// 접힐 때(말풍선): 복제본이 늦게 나타나 댓글 화면이 끝까지 비침(2026-12-02 실기기 녹화). 열 때(번치 격자): 칸 사진이 상세 위에 두 겹으로 남음(#763)
+const ZOOM_COPY_FADE_MS = 150;
 type ZoomParams = Parameters<ReturnType<typeof guardZoom>>[0];
-type ZoomOptions = { waitPhoto?: boolean; quickCover?: boolean };
+type ZoomOptions = { waitPhoto?: boolean; quickCover?: boolean; quickReveal?: boolean };
 const tuneZoom =
   (opening: boolean, behindIds: readonly string[], frontId: string, options: ZoomOptions) =>
   (params: ZoomParams) => {
     params.animation.set({ integrator: cubicBezierIntegrator(ZOOM_MS, ZOOM_EASING) });
     // 복제본 투명도 트랙(@ssgoi/core 7.4.1 static zoom, 이 경로에서는 투명도만 움직임). 올릴 때 role 이름·경로 다시 확인
-    if (!opening && options.quickCover) {
+    if (opening ? options.quickReveal : options.quickCover) {
       for (const track of params.animation.select('tile').getMotionTracks()) {
         if (track.motion.role === 'shared-media-source')
-          track.set({ integrator: cubicBezierIntegrator(ZOOM_COVER_MS, ZOOM_EASING) });
+          track.set({ integrator: cubicBezierIntegrator(ZOOM_COPY_FADE_MS, ZOOM_EASING) });
       }
     }
     guardZoom(opening, behindIds, frontId, options.waitPhoto)(params);
@@ -172,7 +174,7 @@ const feedCommentsZoom = zoomOver([MAIN_TAB_PATHS.feed], FEED_PATHS.transitionId
 const bunchGridZoom = zoomOver(
   [BUNCH_HOME_PATHS.home, BUNCH_HOME_PATHS.transitionIds.otherBunch],
   FEED_PATHS.transitionIds.bundle,
-  { waitPhoto: true },
+  { waitPhoto: true, quickReveal: true },
 );
 const sheetOver = (behindId: string) =>
   sheet(
