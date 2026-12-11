@@ -188,7 +188,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put: operations['update'];
+    put: operations['updateProfile_1'];
     post?: never;
     delete?: never;
     options?: never;
@@ -228,7 +228,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/visibility': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/visibility': {
     parameters: {
       query?: never;
       header?: never;
@@ -244,7 +244,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/title': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/title': {
     parameters: {
       query?: never;
       header?: never;
@@ -260,7 +260,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/published': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/published': {
     parameters: {
       query?: never;
       header?: never;
@@ -276,7 +276,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/photos/{photoId}/pick': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/photos/{photoId}/pick': {
     parameters: {
       query?: never;
       header?: never;
@@ -285,38 +285,6 @@ export interface paths {
     };
     get?: never;
     put: operations['pick'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/date': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put: operations['date'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/comments/me': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put: operations['comment'];
     post?: never;
     delete?: never;
     options?: never;
@@ -340,6 +308,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/date': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['date'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/comments/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['comment'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/spots/{spotId}': {
     parameters: {
       query?: never;
@@ -348,7 +348,7 @@ export interface paths {
       cookie?: never;
     };
     get: operations['detail'];
-    put: operations['update_1'];
+    put: operations['update'];
     post?: never;
     delete?: never;
     options?: never;
@@ -724,7 +724,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/publish': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/publish': {
     parameters: {
       query?: never;
       header?: never;
@@ -740,7 +740,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/photos/{photoId}/move': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/photos/{photoId}/move': {
     parameters: {
       query?: never;
       header?: never;
@@ -756,7 +756,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/photos/changes': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/photos/changes': {
     parameters: {
       query?: never;
       header?: never;
@@ -772,7 +772,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/participants': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/participants': {
     parameters: {
       query?: never;
       header?: never;
@@ -782,22 +782,6 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['addParticipant'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/leave': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['leave_1'];
     delete?: never;
     options?: never;
     head?: never;
@@ -814,6 +798,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['applyLocationIntent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/leave': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['leave_1'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1092,7 +1092,7 @@ export interface paths {
     patch: operations['patchPreferences'];
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/title/crdt': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/title/crdt': {
     parameters: {
       query?: never;
       header?: never;
@@ -1179,7 +1179,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['check'];
+    get: operations['checkWithdrawal'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1195,7 +1195,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['get_1'];
+    get: operations['onboarding'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1227,7 +1227,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['get_2'];
+    get: operations['get_1'];
     put?: never;
     post?: never;
     delete: operations['delete_2'];
@@ -1275,7 +1275,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['get_3'];
+    get: operations['get_2'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1556,14 +1556,14 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['get_4'];
+    get: operations['get_3'];
     put?: never;
     post?: never;
     delete: operations['delete_3'];
@@ -1572,7 +1572,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/presence': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/presence': {
     parameters: {
       query?: never;
       header?: never;
@@ -1860,7 +1860,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/bunches/{bunchId}/bundles/{id}/participants/{memberId}': {
+  '/api/v1/bunches/{bunchId}/bundles/{bundleId}/participants/{memberId}': {
     parameters: {
       query?: never;
       header?: never;
@@ -2262,14 +2262,6 @@ export interface components {
       data?: components['schemas']['BundlePhotoPicks'];
       error?: components['schemas']['ApiError'];
     };
-    BundleDateRequest: {
-      /** Format: date */
-      value?: string;
-      /** Format: int64 */
-      expectedVersion: number;
-      /** @enum {string} */
-      mode: 'DRAFT' | 'PUBLISHED';
-    };
     BundleLocationsRequest: {
       locations: components['schemas']['BundleLocationInput'][];
       /** Format: int64 */
@@ -2288,6 +2280,14 @@ export interface components {
       /** Format: int64 */
       locationVersion: number;
       locations: components['schemas']['BundleLocationResponse'][];
+    };
+    BundleDateRequest: {
+      /** Format: date */
+      value?: string;
+      /** Format: int64 */
+      expectedVersion: number;
+      /** @enum {string} */
+      mode: 'DRAFT' | 'PUBLISHED';
     };
     AdminSpotPlaceRequest: {
       provider: string;
@@ -4688,7 +4688,7 @@ export interface operations {
       };
     };
   };
-  update: {
+  updateProfile_1: {
     parameters: {
       query?: never;
       header: {
@@ -4778,7 +4778,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -4807,7 +4807,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -4836,7 +4836,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -4863,7 +4863,7 @@ export interface operations {
       header?: never;
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
         photoId: number;
       };
       cookie?: never;
@@ -4881,64 +4881,6 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponseBundlePhotoPicks'];
-        };
-      };
-    };
-  };
-  date: {
-    parameters: {
-      query?: never;
-      header?: {
-        'X-Request-Id'?: string;
-      };
-      path: {
-        bunchId: number;
-        id: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BundleDateRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['ApiResponseBundleSnapshot'];
-        };
-      };
-    };
-  };
-  comment: {
-    parameters: {
-      query?: never;
-      header?: {
-        'X-Request-Id'?: string;
-      };
-      path: {
-        bunchId: number;
-        id: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BundleTextRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['ApiResponseBundleSnapshot'];
         };
       };
     };
@@ -4995,6 +4937,64 @@ export interface operations {
       };
     };
   };
+  date: {
+    parameters: {
+      query?: never;
+      header?: {
+        'X-Request-Id'?: string;
+      };
+      path: {
+        bunchId: number;
+        bundleId: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BundleDateRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseBundleSnapshot'];
+        };
+      };
+    };
+  };
+  comment: {
+    parameters: {
+      query?: never;
+      header?: {
+        'X-Request-Id'?: string;
+      };
+      path: {
+        bunchId: number;
+        bundleId: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BundleTextRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseBundleSnapshot'];
+        };
+      };
+    };
+  };
   detail: {
     parameters: {
       query?: never;
@@ -5017,7 +5017,7 @@ export interface operations {
       };
     };
   };
-  update_1: {
+  update: {
     parameters: {
       query?: never;
       header?: never;
@@ -5726,7 +5726,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -5755,7 +5755,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
         photoId: number;
       };
       cookie?: never;
@@ -5785,7 +5785,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -5814,7 +5814,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -5823,31 +5823,6 @@ export interface operations {
         'application/json': components['schemas']['BundleParticipantRequest'];
       };
     };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          '*/*': components['schemas']['ApiResponseBundleSnapshot'];
-        };
-      };
-    };
-  };
-  leave_1: {
-    parameters: {
-      query?: never;
-      header?: {
-        'X-Request-Id'?: string;
-      };
-      path: {
-        bunchId: number;
-        id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
     responses: {
       /** @description OK */
       200: {
@@ -5885,6 +5860,31 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponseBundleLocationIntentResponse'];
+        };
+      };
+    };
+  };
+  leave_1: {
+    parameters: {
+      query?: never;
+      header?: {
+        'X-Request-Id'?: string;
+      };
+      path: {
+        bunchId: number;
+        bundleId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponseBundleSnapshot'];
         };
       };
     };
@@ -6338,7 +6338,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -6447,7 +6447,7 @@ export interface operations {
       };
     };
   };
-  check: {
+  checkWithdrawal: {
     parameters: {
       query?: never;
       header?: never;
@@ -6467,7 +6467,7 @@ export interface operations {
       };
     };
   };
-  get_1: {
+  onboarding: {
     parameters: {
       query?: never;
       header?: never;
@@ -6507,7 +6507,7 @@ export interface operations {
       };
     };
   };
-  get_2: {
+  get_1: {
     parameters: {
       query?: never;
       header?: never;
@@ -6593,7 +6593,7 @@ export interface operations {
       };
     };
   };
-  get_3: {
+  get_2: {
     parameters: {
       query?: {
         size?: number;
@@ -7019,13 +7019,13 @@ export interface operations {
       };
     };
   };
-  get_4: {
+  get_3: {
     parameters: {
       query?: never;
       header?: never;
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -7050,7 +7050,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -7073,7 +7073,7 @@ export interface operations {
       header?: never;
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
       };
       cookie?: never;
     };
@@ -7495,7 +7495,7 @@ export interface operations {
       };
       path: {
         bunchId: number;
-        id: number;
+        bundleId: number;
         memberId: number;
       };
       cookie?: never;
