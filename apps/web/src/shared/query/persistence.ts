@@ -3,6 +3,7 @@ import { STAGING_SHELL_USER_AGENT } from '@app/bridge';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { type Query, type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
+import { markExpiredSignedUrls } from '@/shared/api/client/stableSignedUrls';
 import { createListeners } from '@/shared/lib/listeners';
 
 /**
@@ -122,10 +123,17 @@ export const queryPersister: Persister = {
     const client = (await storagePersister.restoreClient()) as OwnedClient | undefined;
     if (!client) return client;
     restoredOwner = client.owner ?? null;
+    const now = Date.now();
     // 저장본 시각과 별개로 받은 지 24시간이 지난 항목은 다시 메모리에 올리지 않음
-    const queries = client.clientState.queries.filter(
-      (query) => Date.now() - query.state.dataUpdatedAt < PERSIST_MAX_AGE,
-    );
+    // 만료된 사진 주소는 표시를 붙여 다시 받기 전까지 깨진 이미지 아이콘 없이 숨김(#770)
+    // 표시한 query는 무효로 복원: 기기 시계가 빨라 유효한 주소를 만료로 봐도 staleTime과 상관없이 바로 다시 받음
+    const queries = client.clientState.queries
+      .filter((query) => now - query.state.dataUpdatedAt < PERSIST_MAX_AGE)
+      .map((query) => {
+        const data = markExpiredSignedUrls(query.state.data, now);
+        if (data === query.state.data) return query;
+        return { ...query, state: { ...query.state, data, isInvalidated: true } };
+      });
     return { ...client, clientState: { ...client.clientState, queries } };
   },
   removeClient: () => storagePersister.removeClient(),
