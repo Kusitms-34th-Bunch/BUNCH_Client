@@ -57,6 +57,57 @@ describe('PlaceSearch', () => {
     expect(onQueryChange).toHaveBeenCalledWith('플');
   });
 
+  it('한글 조합 중인 마지막 글자도 검색어로 넘기고, 입력칸은 친 글자를 그대로 보인다', () => {
+    const queries: string[] = [];
+    const Recorder = () => {
+      const [query, setQuery] = useState('');
+      return (
+        <PlaceSearch
+          {...COPY}
+          query={query}
+          onQueryChange={(next) => {
+            queries.push(next);
+            setQuery(next);
+          }}
+          status="idle"
+          results={[]}
+          onSelect={vi.fn()}
+        />
+      );
+    };
+    render(<Recorder />);
+    const input = screen.getByRole('combobox', { name: '장소검색' });
+
+    // 「한국공」의 마지막 글자 「공」이 아직 조합 중(다음 글자·띄어쓰기·벗어나기 전)
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: '한국고' }, isComposing: true });
+    fireEvent.input(input, { target: { value: '한국공' }, isComposing: true });
+    expect(queries.at(-1)).toBe('한국공');
+    expect((input as HTMLInputElement).value).toBe('한국공');
+
+    fireEvent.compositionEnd(input);
+    expect(queries.at(-1)).toBe('한국공');
+    expect((input as HTMLInputElement).value).toBe('한국공');
+  });
+
+  it('고른 장소가 있을 때 조합을 시작하면 첫 자모부터 다시 입력하는 중으로 바뀐다', async () => {
+    render(
+      <Example
+        status="loading"
+        selected={{ name: '플로디스튜디오 연남점', address: '서울 마포구 연남로 12, 2층' }}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: '장소검색' });
+    expect(screen.getByRole('button', { name: '변경' })).toBeTruthy();
+
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: 'ㅎ' }, isComposing: true });
+
+    // 조합이 끝나기 전에 장소 칸 대신 검색 패널(받는 중)
+    await waitFor(() => expect(screen.queryByRole('button', { name: '변경' })).toBeNull());
+    expect(screen.getByRole('status').textContent).toBe(COPY.loadingLabel);
+  });
+
   it('결과를 보여 주고 고르면 onSelect를 부른다', async () => {
     const onSelect = vi.fn();
     render(<Example status="results" onSelect={onSelect} />);
