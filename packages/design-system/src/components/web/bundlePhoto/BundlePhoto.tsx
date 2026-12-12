@@ -72,6 +72,8 @@ export const BundlePhoto = ({
   const [current, setCurrent] = useState(0);
   // 불러오지 못한 주소의 사진은 숨겨 iOS 깨진 이미지 표시(파란 물음표) 대신 칸 바탕을 보임. 새 주소를 받으면 다시 보임
   const [failedSrcs, setFailedSrcs] = useState<readonly string[]>([]);
+  // hero 출발 사진을 받은 뒤에는 lazy 해제: lazy 원본의 복사본은 한두 프레임 빈 칸으로 그려져 흰 깜빡임(#763, 바로 받는 위 3장은 정상)
+  const [heroLoaded, setHeroLoaded] = useState(false);
   const thumbnail = variant === 'thumbnail';
   const total = photos.length;
   const cover = thumbnail && (info || author);
@@ -127,8 +129,9 @@ export const BundlePhoto = ({
               alt={photo.alt ?? ''}
               // hero로 이어지는 첫 사진은 decoding 없음(SSGOI 데모와 같게, async면 복사본·돌아온 카드가 decode 전까지 빔, #573)
               decoding={heroKey && index === 0 ? undefined : 'async'}
-              loading={index === 0 && priority !== false ? undefined : 'lazy'}
+              loading={index === 0 && (priority !== false || heroLoaded) ? undefined : 'lazy'}
               fetchPriority={index === 0 && priority ? 'high' : undefined}
+              onLoad={index === 0 && heroKey ? () => setHeroLoaded(true) : undefined}
               data-failed={failedSrcs.includes(photo.src) || undefined}
               onError={() =>
                 setFailedSrcs((list) => (list.includes(photo.src) ? list : [...list, photo.src]))
