@@ -8,6 +8,7 @@ import { ErrorRetry } from '@/components/common/ErrorRetry';
 import { useRetryState } from '@/hooks/useRetryState';
 import { isSpotNotStoppable } from '@/lib/apiErrors';
 import { spotCode } from '../../lib/spotText';
+import { useSpotsListState } from '../../listReturn';
 import { SPOT_STATUS_COLOR, SPOT_TAB_LABEL } from '../../model';
 import { SpotDetailView } from './SpotDetailView';
 
@@ -45,6 +46,7 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
   } = useQuery({ ...spotDetailQueryOptions(spotId), enabled: open });
   const retry = useRetryState({ isError, hasData: spot !== undefined, queryKey: spotId ?? '' });
   const navigate = useNavigate();
+  const listState = useSpotsListState();
   const stopMutation = useStopSpotMutation();
   const pending = stopMutation.isPending;
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -132,7 +134,11 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
               className="flex-1"
               disabled={pending}
               onClick={() =>
-                void navigate({ to: '/spots/$spotId/edit', params: { spotId: spot.id } })
+                void navigate({
+                  to: '/spots/$spotId/edit',
+                  params: { spotId: spot.id },
+                  state: listState,
+                })
               }
             >
               수정하기
