@@ -12,6 +12,7 @@ import { useKeepPageInRange } from '@/hooks/useKeepPageInRange';
 import { useRetryState } from '@/hooks/useRetryState';
 import { useSkeletonOnSwitch } from '@/hooks/useSkeletonOnSwitch';
 import { TEMPORARY_ERROR } from '@/lib/messages';
+import { useSpotsListState } from '../listReturn';
 import {
   EMPTY_TAB_TEXT,
   MIN_ROWS_PER_PAGE,
@@ -78,6 +79,8 @@ export function SpotsScreen() {
     ? undefined
     : shown;
   const checkSearch = useSpotSearchCheck();
+  // 등록·수정을 마치면 지금 탭·페이지로 돌아오게 이동 기록에 남김
+  const listState = useSpotsListState();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // 노출 중지로 연 행이 지금 탭 목록에서 빠지면 상세를 닫은 뒤 초점을 건수 요약으로
@@ -151,7 +154,7 @@ export function SpotsScreen() {
             {/* 등록 화면은 모든 입력값이 빈 상태로 열기(기능명세 9.4.4 상세 동작 4) */}
             <Button
               leftIcon={<LineAddLargeIcon />}
-              onClick={() => void navigate({ to: '/spots/new' })}
+              onClick={() => void navigate({ to: '/spots/new', state: listState })}
             >
               {text.register}
             </Button>
@@ -202,7 +205,11 @@ export function SpotsScreen() {
                   onSelect={(row: SpotRow) => {
                     // 임시 저장은 상세 대신 등록 화면에 저장한 값을 채워 이어서 작성(기능명세 9.4.4 예외)
                     if (row.status === 'draft') {
-                      void navigate({ to: '/spots/new', search: { draft: row.id } });
+                      void navigate({
+                        to: '/spots/new',
+                        search: { draft: row.id },
+                        state: listState,
+                      });
                       return;
                     }
                     setSelectedId(row.id);

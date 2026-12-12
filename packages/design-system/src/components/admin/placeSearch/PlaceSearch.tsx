@@ -109,6 +109,13 @@ export const PlaceSearch = <T extends PlaceSearchResult>({
   // 다시 입력하는 중이면 고른 장소 칸은 숨김(「변경」 직후 빈 입력칸 아래도 비어 있음)
   const showSelected = Boolean(selected) && !editedAfterSelect;
 
+  // 사용자가 입력칸에 친 글자로 검색어를 바꿈(고른 뒤면 다시 입력하는 중)
+  const changeQueryByTyping = (next: string) => {
+    selectedNotice.clear();
+    setEditedAfterSelect(true);
+    onQueryChange(next);
+  };
+
   // 고른 장소 이름으로 되돌려 장소 칸으로 돌아감
   const restoreSelected = () => {
     if (!selected) return;
@@ -194,8 +201,11 @@ export const PlaceSearch = <T extends PlaceSearchResult>({
           if (details.reason === 'input-clear') return;
           // Esc는 직접 처리(다시 입력 중이면 고른 장소로 되돌림, 아니면 그대로)해 Base UI의 Esc 비우기는 무시
           if (details.reason === 'escape-key') return;
+          if (details.reason === 'input-change') {
+            changeQueryByTyping(next);
+            return;
+          }
           selectedNotice.clear();
-          if (details.reason === 'input-change') setEditedAfterSelect(true);
           onQueryChange(next);
         }}
         value={null}
@@ -229,6 +239,13 @@ export const PlaceSearch = <T extends PlaceSearchResult>({
             // inline이면 Base UI가 항상 펼쳐짐으로 표시해 실제로 목록이 보일 때만 펼쳐짐으로 덮어씀
             aria-expanded={listVisible}
             placeholder={placeholder}
+            onChange={(event) => {
+              // Base UI는 한글 등 조합이 끝날 때까지 입력값 변경을 알리지 않아(조합 중 목록을 거르지 않으려고) 검색어가 마지막 글자 없이 멈춤
+              // 결과는 호출자가 검색해 넘기므로 조합 중인 글자도 검색어로 넘김(입력칸 표시는 Base UI가 조합 값으로 유지)
+              if (event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing) {
+                changeQueryByTyping(event.currentTarget.value);
+              }
+            }}
             onKeyDown={(event) => {
               // Esc: 다시 입력하는 중 고른 장소가 있으면 그 이름으로 되돌려 장소 칸으로 돌아감
               if (

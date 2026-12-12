@@ -49,7 +49,8 @@ export function SpotRegisterScreen({ draft }: SpotRegisterScreenProps) {
       onDraftCreated={(id) => {
         if (!mountedRef.current) return;
         setEntry((prev) => ({ ...prev, created: id }));
-        void navigate({ to: '/spots/new', search: { draft: id }, replace: true });
+        // 돌아갈 목록 조건(이동 기록)은 그대로 둠
+        void navigate({ to: '/spots/new', search: { draft: id }, replace: true, state: true });
       }}
     />
   );
