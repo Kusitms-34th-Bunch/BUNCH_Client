@@ -187,4 +187,21 @@ if (toolName === 'Bash') {
       deny('git branch -D는 병합되지 않은 커밋을 잃을 수 있습니다. 사용자에게 먼저 확인받으세요.');
     }
   }
+
+  // 스킬을 거치지 않은 PR 생성의 리뷰 누락 방지. 위 차단 규칙 뒤라 차단이 우선
+  // ponytail: `bash -c "gh pr create"`처럼 따옴표 안 명령은 못 잡음. 셸 주석 속 문구는 확인 창 한 번 더(무해)
+  if (
+    /(^|[\s;&|(])(\S*\/)?gh\s[^;&|\n]*\bpr\s[^;&|\n]*\bcreate\b/.test(stripNonCommandText(command))
+  ) {
+    console.log(
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'ask',
+          permissionDecisionReason:
+            'PR을 올리기 전에 bunch-reviewer 리뷰를 거쳤는지 확인하세요. 거치지 않았으면 prepare-pull-request로 올립니다(docs/agent/bootstrap.md 「필수 호출 기준」).',
+        },
+      }),
+    );
+  }
 }

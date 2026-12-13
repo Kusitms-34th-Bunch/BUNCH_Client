@@ -50,9 +50,26 @@ export const useStopSpotMutation = () => {
 };
 
 // 저장 응답은 ID만 써서 목록·상세(변경 이력·성과)를 항상 재조회
+// 다시 받기는 기다리지 않음(저장 응답으로 처리 끝). 폼은 처음 받은 값으로 한 번만 채워 다시 받은 상세가 입력값을 덮지 않음
 const useSaveSettled = () => {
   const queryClient = useQueryClient();
-  return { onSettled: () => queryClient.invalidateQueries({ queryKey: spotsKeys.all }) };
+  return {
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: spotsKeys.all });
+    },
+  };
+};
+
+// 등록·수정 뒤 돌아간 목록·다시 연 상세가 저장 전 값을 잠깐 보이지 않고 새로 받게(목록은 Skeleton) 캐시를 지움
+const useSaveAndLeave = () => {
+  const queryClient = useQueryClient();
+  return {
+    onSuccess: (id: string) => {
+      queryClient.removeQueries({ queryKey: spotsKeys.lists() });
+      queryClient.removeQueries({ queryKey: spotsKeys.detail(id) });
+    },
+    ...useSaveSettled(),
+  };
 };
 
 /** 임시 저장(기능명세 9.4.11). 받은 ID로 다시 저장하면 같은 임시 저장을 수정 */
@@ -70,7 +87,7 @@ export const useRegisterSpotMutation = () =>
     mutationFn: ({ input, draftId }: { input: SpotInput; draftId: string | null }) =>
       registerSpot(input, draftId),
     meta: { errorMessage: TEMPORARY_ERROR },
-    ...useSaveSettled(),
+    ...useSaveAndLeave(),
   });
 
 /** 수정(기능명세 9.4.13 상세 동작 3) */
@@ -78,5 +95,5 @@ export const useUpdateSpotMutation = () =>
   useMutation({
     mutationFn: ({ id, input }: { id: string; input: SpotInput }) => updateSpot(id, input),
     meta: { errorMessage: TEMPORARY_ERROR },
-    ...useSaveSettled(),
+    ...useSaveAndLeave(),
   });

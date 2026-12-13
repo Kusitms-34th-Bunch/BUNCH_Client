@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 import { config, proxy } from './proxy';
@@ -29,7 +30,18 @@ describe('proxy(BFF CSRF 검사)', () => {
     }
   });
 
-  it('BFF 경로에만 적용한다', () => {
-    expect(config.matcher).toBe('/api/:path*');
+  it('BFF 경로의 다른 사이트·형제 서브도메인 요청에서만 실행한다(#773)', () => {
+    const matches = (url: string, fetchSite?: string) =>
+      unstable_doesMiddlewareMatch({
+        config,
+        url,
+        headers: fetchSite ? { 'sec-fetch-site': fetchSite } : {},
+      });
+    expect(matches('/api/bunches', 'cross-site')).toBe(true);
+    expect(matches('/api/auth/login', 'same-site')).toBe(true);
+    expect(matches('/api/bunches', 'same-origin')).toBe(false);
+    expect(matches('/api/bunches', 'none')).toBe(false);
+    expect(matches('/api/bunches')).toBe(false);
+    expect(matches('/bunch', 'cross-site')).toBe(false);
   });
 });

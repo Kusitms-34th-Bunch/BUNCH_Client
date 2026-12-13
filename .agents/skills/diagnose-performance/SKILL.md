@@ -28,3 +28,5 @@ LCP/FCP/CLS/TBT, bundle size, request 수는 서로 다른 지표이므로 사�
 ## 검증과 출력
 
 같은 시나리오에서 전후를 재측정하고 baseline, 개선값, 환경 caveat, UX trade-off, 남은 외부 blocker를 보고한다. 측정 없이 일괄 `useMemo`·code splitting을 적용하지 않는다.
+
+개선을 적용했으면 `docs/troubleshooting/README.md`의 「쓰는 법」대로 `records/`에 기록하고 목록에 한 줄을 추가한다. 버린 대안, 측정 조건, 재지 못한 항목(`미측정`)을 함께 쓴다.

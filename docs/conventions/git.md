@@ -114,6 +114,7 @@ checkout에는 `contents: read`, 라벨·assignee·본문 수정에는 `issues: 
 - `--no-verify`, `HUSKY=0`으로 husky hook을 건너뛰지 않는다.
 - `git add .`·`-A`·`-u`, `git commit -a`는 쓰지 않는다. 파일 경로를 하나씩 적어 add한다.
 - `reset --hard`, `clean -f`, `checkout .`, `restore .`, `stash pop·drop·clear`, `branch -D`처럼 되돌릴 수 없게 지우는 명령은 사용자 확인 뒤 사용자가 직접 실행한다.
+- `gh pr create`는 막지 않고 실행 전에 사용자 확인을 요청한다(Claude Code 기준, Codex 동작은 미확인). 스킬을 거치지 않고 PR을 올려 리뷰가 빠지는 일을 막기 위해서다. 리뷰를 거치지 않았으면 `prepare-pull-request`로 올린다.
 
 ## 브랜치 타입
 

@@ -56,7 +56,7 @@
 - 페이지·API·디자인 시스템 작업 순서: `.agents/guides/`의 해당 guide
 - 구현 전·후 흐름: `.agents/flows/`의 해당 flow
 - 장기적으로 방향을 제한하는 결정: `docs/decisions/README.md`
-- 재현 가능한 반복 장애: `docs/troubleshooting/README.md`
+- 원인을 찾은 장애·측정한 성능 개선·도구 함정의 기록: `docs/troubleshooting/README.md`
 - symbol·reference 탐색, Serena MCP 설정: `docs/agent/serena-mcp.md`
 - agent가 직접 브라우저로 UI 확인: `docs/agent/agent-browser-mcp.md`
 - agent가 React 컴포넌트·렌더 시간 확인: `docs/agent/react-devtools-mcp.md`
@@ -142,8 +142,8 @@ Claude Code와 Codex의 adapter는 각각 `.claude/agents/`, `.codex/agents/`에
 - 폼·검증·제출 구현: `implement-form-flow` → 서버 연동이 있으면 API 흐름
 - API 연동·query·mutation: 계약 미확인 시 `assess-api-contract` → 확정 후 `integrate-api` → `verify-api-integration`
 - 앱 재사용 UI·공용 primitive: 실제 소유 범위에 따라 `create-app-component` 또는 `create-ds-component`
-- 버그 수정: 재현·원인 확인 → 해당 구현 스킬 → 필요한 회귀 검증에 `gen-tests`. 원인 조사가 막히면 debugger 호출
-- 리팩터링·성능 개선: 각각 `refactor-code` 또는 `diagnose-performance`. 성능 개선은 기준선 측정 → 수정 → 같은 조건의 재측정
+- 버그 수정: 재현·원인 확인 → 해당 구현 스킬 → 필요한 회귀 검증에 `gen-tests` → `docs/troubleshooting/README.md`의 기록 대상이면 기록. 원인 조사가 막히면 debugger 호출
+- 리팩터링·성능 개선: 각각 `refactor-code` 또는 `diagnose-performance`. 성능 개선은 기준선 측정 → 수정 → 같은 조건의 재측정 → troubleshooting 기록
 - 테스트 작성·수정: 단위·컴포넌트 테스트는 `gen-tests`, 핵심 흐름은 `plan-e2e` → 설정·smoke 변경 시 `verify-e2e-smoke`
 - 검사 실행·검증만 요청: `verify-changes` → 변경 범위별 검증 스킬. 테스트 추가나 구현 수정으로 범위를 넓히지 않음
 - GitHub 자동화·agent 문서 변경: 각각 `verify-github-workflows` 또는 `verify-agent-docs`

@@ -42,7 +42,7 @@
 공통 확인 항목과 별개로 이 서비스에만 있는 경계다. 가장 비싼 사고는 **승인되지 않은 번치에 다른 번치의 사진·번들·명단이 보이는 것**과 **세션·토큰이 브라우저 코드나 다른 사용자에게 새는 것**이다. `security-reviewer`(`docs/agent/roles/security-reviewer.md`)가 이 절을 기준으로 본다.
 
 - **공개 범위·관계·역할**: 비공개 번치는 승인된 팔로워가 아니면 수치까지만, 차단 관계면 프로필·번들·명단 모두 볼 수 없다(기능명세 5.10). 역할별 권한은 `docs/specs/bunch-home.md`의 표를 따른다. API를 연결한 화면은 이 판정을 클라이언트 숨김(링크 제거, 조건부 렌더)만으로 하지 않는지, 잠긴 화면에서 목록 query를 보내지 않는지(`enabled: false`), 서버가 같은 조건으로 거절하는지 본다. API 연결 전 fixture·메모리 저장소 화면의 클라이언트 판정은 알려진 단계적 한계라 finding으로 올리지 않고, 화면 규칙과 어긋나는지만 본다.
-- **BFF·인증 쿠키**: `docs/architecture/api-boundary.md`가 기준이다. 새 Route Handler가 `createAuthorizedRoute`·`createServerApi`를 거치는지, 범용 프록시(`src/app/api/[...path]`)의 경로 정규화·헤더 걸러내기·쿠키 미전달이 약해지지 않았는지, `src/proxy.ts`의 상태 변경 요청 `Sec-Fetch-Site` 검사가 우회되지 않는지, 토큰을 브라우저 코드가 읽거나 저장하지 않는지 본다.
+- **BFF·인증 쿠키**: `docs/architecture/api-boundary.md`가 기준이다. 새 Route Handler가 `createAuthorizedRoute`·`createServerApi`를 거치는지, 범용 프록시(`src/app/api/[...path]`)의 경로 정규화·헤더 걸러내기·쿠키 미전달이 약해지지 않았는지, `src/proxy.ts`의 상태 변경 요청 `Sec-Fetch-Site` 검사가 우회되지 않는지(matcher 헤더 조건 포함), 토큰을 브라우저 코드가 읽거나 저장하지 않는지 본다.
 - **초대 링크·코드**(`features/bunch-invite`, `features/onboarding`): 코드가 추측 가능하거나 URL·로그·Sentry로 새지 않는지, 만료·재사용 처리를 클라이언트만 믿지 않는지 본다.
 - **사진 업로드**(`features/photo-box`, `features/bundle`, `shared/hooks/native/usePhotoPicker`): 파일 형식·크기를 확장자만으로 판단하지 않는지, 업로드 전후로 위치(EXIF GPS) 같은 메타데이터가 다른 번치에 공개되는 경로가 없는지 본다. 크기 제한은 백엔드(파일 6MB·요청 7MB)보다 작은 Vercel 요청 본문 한도(약 4.5MB)를 넘지 않게 둔다(업로드 4.4MB `features/photo-box/lib/photoUpload.ts`, 쉘 목표 4MiB).
 - **web ↔ 네이티브 bridge**(`packages/bridge`, `apps/web/src/shared/bridge`, `apps/mobile-shell`): 메시지를 스키마(`packages/bridge/src/schema.ts`)로 검증하는지, 웹 페이지가 네이티브 권한(카메라·사진·파일)을 사용자 동작 없이 부르거나 임의 URL을 열게 하는 경로가 없는지 본다.
