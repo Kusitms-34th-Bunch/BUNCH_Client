@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { SpotDetail, SpotInput, SpotPlace } from '@/api/spots/types';
 import { calendarDate, toDateString } from '@/lib/calendarDate';
 import { formatFullDate } from '@/lib/format';
@@ -84,18 +85,23 @@ export const formToInput = (values: SpotFormValues): SpotInput => {
 };
 
 /**
- * 연결 링크 형식(기능명세 9.4.8 예외): 비어 있으면 통과(선택 입력), 쓰면 https://로 시작하는 주소(http는 막음)
+ * 연결 링크 형식(기능명세 9.4.8 예외): 앞뒤 공백을 빼고 비어 있으면 통과(선택 입력), 쓰면 https://로 시작하고 호스트에 점이 있는 주소
+ * (http·localhost는 막음). URL 파서는 「https:주소」도 받아 https:// 꼴을 따로 확인
  */
-export const isValidLink = (text: string) => {
-  const value = text.trim();
-  if (value === '') return true;
-  if (!/^https:\/\//i.test(value)) return false;
-  try {
-    return new URL(value).hostname.includes('.');
-  } catch {
-    return false;
-  }
-};
+const linkSchema = z
+  .string()
+  .trim()
+  .pipe(
+    z.union([
+      z.literal(''),
+      z
+        .string()
+        .regex(/^https:\/\//i)
+        .pipe(z.url({ hostname: /\./ })),
+    ]),
+  );
+
+export const isValidLink = (text: string) => linkSchema.safeParse(text).success;
 
 /** 「임시저장」 활성(기능명세 9.4.11 로직 1): 입력값이 하나라도 있으면 */
 export const hasAnyValue = (values: SpotFormValues) =>
@@ -109,16 +115,25 @@ export const hasAnyValue = (values: SpotFormValues) =>
   values.start !== null ||
   values.end !== null;
 
-/** 「등록하기」 활성(기능명세 9.4.11 로직 2): 필수 항목이 모두 있고 링크 형식 오류가 없으면 */
-export const isRegisterReady = (values: SpotFormValues) =>
-  values.photoUrl !== null &&
-  values.name.trim() !== '' &&
-  values.intro.trim() !== '' &&
-  values.place !== null &&
-  values.locationGuide.trim() !== '' &&
-  values.start !== null &&
-  values.end !== null &&
-  isValidLink(values.linkUrl);
+// 공백만 있으면 빈 칸으로 봄. 글자 수는 입력칸 maxLength(SPOT_LIMITS)가 막아 여기서 다시 보지 않음
+const requiredText = z.string().trim().min(1);
+
+/**
+ * 「등록하기」 활성(기능명세 9.4.11 로직 2): 필수 항목이 모두 있고 링크 형식 오류가 없으면. 태그·링크는 선택
+ * 칸별 오류 문구가 없어(링크도 aria-invalid만) 통과 여부만 씀
+ */
+const registerSchema = z.object({
+  photoUrl: z.string(),
+  name: requiredText,
+  intro: requiredText,
+  place: z.custom<SpotPlace>((value) => value !== null && value !== undefined),
+  locationGuide: requiredText,
+  linkUrl: linkSchema,
+  start: z.instanceof(Date),
+  end: z.instanceof(Date),
+});
+
+export const isRegisterReady = (values: SpotFormValues) => registerSchema.safeParse(values).success;
 
 export const startOfDay = (date: Date) => {
   const day = new Date(date);
