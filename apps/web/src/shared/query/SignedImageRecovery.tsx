@@ -81,12 +81,28 @@ export function SignedImageRecovery() {
       event.target.removeAttribute(FAILED_ATTRIBUTE);
       event.target.setAttribute(LOADED_ATTRIBUTE, '');
     };
+    // 같은 img의 src 교체 시 이전 주소의 불러온 표시 제거(새 만료 표시 주소가 불러오기 전에 보이지 않게)
+    // MutationObserver는 그리기 전에 실행돼 교체 첫 프레임부터 숨김
+    const srcObserver = new MutationObserver((records) => {
+      for (const record of records) {
+        const image = record.target;
+        if (!(image instanceof HTMLImageElement)) continue;
+        if (image.getAttribute('src') === record.oldValue) continue;
+        image.removeAttribute(LOADED_ATTRIBUTE);
+      }
+    });
+    srcObserver.observe(document, {
+      subtree: true,
+      attributeFilter: ['src'],
+      attributeOldValue: true,
+    });
     // 이미지 error·load는 올라오지 않아 capture로 받음
     document.addEventListener('error', onError, true);
     document.addEventListener('load', onLoad, true);
     return () => {
       document.removeEventListener('error', onError, true);
       document.removeEventListener('load', onLoad, true);
+      srcObserver.disconnect();
       clearTimeout(timer);
     };
   }, [queryClient]);
