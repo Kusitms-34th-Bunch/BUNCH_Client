@@ -38,6 +38,11 @@ const readAsDataUrl = (file: File) =>
     reader.readAsDataURL(file);
   });
 
+// 끌고 온 것 중 파일이 있는지(글자만 있으면 표시 없음, 글자와 파일이 섞이면 놓을 때 파일을 받으니 표시)
+// 형식·크기는 놓을 때 확인하고 맞지 않으면 기존 형식 안내 문구로 알림
+const isFileDrag = (event: DragEvent) =>
+  Array.from(event.dataTransfer.items).some((item) => item.kind === 'file');
+
 /**
  * 대표 사진 1장(기능명세 9.4.6): 눌러서 고르거나 끌어다 놓기. JPG·PNG 10MB 이하만 받고, 받으면 썸네일과 지우기
  * 여러 장을 놓으면 첫 장만. 사진이 있을 때 다시 놓으면 바꿈. 서버에는 저장할 때 같이 올라감
@@ -52,6 +57,9 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
   const readSeqRef = useRef(0);
   const [invalid, setInvalid] = useState(false);
   const [reading, setReading] = useState(false);
+  // 끌고 오는 동안 칸 강조. 안쪽 요소를 지날 때도 dragenter·dragleave가 나서 들어온 깊이로 칸을 벗어났는지 판단
+  const [dragging, setDragging] = useState(false);
+  const dragDepthRef = useRef(0);
 
   useEffect(() => {
     onBusyChange(reading);
@@ -90,8 +98,21 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
       });
   };
 
+  const onDragEnter = (event: DragEvent) => {
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    if (dragDepthRef.current === 1) setDragging(isFileDrag(event));
+  };
+
+  const onDragLeave = () => {
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDragging(false);
+  };
+
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
+    dragDepthRef.current = 0;
+    setDragging(false);
     accept(event.dataTransfer.files[0]);
   };
 
@@ -115,13 +136,27 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
       </p>
       <div
         // 끌어다 놓기는 마우스 보조 동작이고, 키보드는 아래 버튼으로 같은 일을 함
+        onDragEnter={onDragEnter}
         onDragOver={(event) => event.preventDefault()}
+        onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className="bg-surface-secondary rounded-r4 relative"
+        data-dragging={dragging || undefined}
+        className="bg-surface-secondary rounded-r4 relative isolate"
       >
         <DashedBorder />
+        {/* 파일을 끌고 오는 동안 칸에 깔리는 브랜드 연한 배경·브랜드 점선. 내용 뒤에서 투명도로만 나타남 */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'rounded-r4 pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none',
+            'bg-surface-brand-subtle-1',
+            dragging && 'opacity-100',
+          )}
+        >
+          <DashedBorder colorClassName="text-border-brand" />
+        </div>
         {value ? (
-          <div className="p-padding-p5">
+          <div className="p-padding-p5 relative">
             <div className="rounded-r4 relative h-40 w-32 overflow-hidden">
               <img src={value} alt={text.thumbnail} className="size-full object-cover" />
               <CloseButton
@@ -144,7 +179,7 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
             onClick={() => {
               if (!reading) inputRef.current?.click();
             }}
-            className="gap-s8 focus-visible:outline-border-brand rounded-r4 flex h-45 w-full cursor-pointer flex-col items-center justify-center focus-visible:outline-2 aria-disabled:cursor-progress"
+            className="gap-s8 focus-visible:outline-border-brand rounded-r4 relative flex h-45 w-full cursor-pointer flex-col items-center justify-center focus-visible:outline-2 aria-disabled:cursor-progress"
           >
             <img src={uploadIcon} alt="" width={24} height={24} />
             <span className="gap-s2 flex flex-col items-center text-center">
