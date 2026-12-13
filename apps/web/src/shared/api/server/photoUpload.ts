@@ -247,12 +247,9 @@ export const uploadPhotoThroughPresign = async ({
       throw error;
     });
   } else if (upload.status === 'FAILED') {
-    // presign 응답에는 errorCode가 없어 상태 조회로 받음(재시도 가능 코드 전달). 조회 실패면 공통 실패 코드
-    const fallback = { uploadId, status: 'FAILED' as const };
-    state = await status(uploadId).then(
-      (found) => (found.status === 'FAILED' ? found : fallback),
-      () => fallback,
-    );
+    // presign 응답에는 errorCode가 없어 상태 조회로 받음. 조회 오류는 바꾸지 않고 클라이언트 분류에 맡김
+    const found = await status(uploadId);
+    state = found.status === 'FAILED' ? found : { uploadId, status: 'FAILED' };
   } else {
     state = { uploadId, status: upload.status };
   }

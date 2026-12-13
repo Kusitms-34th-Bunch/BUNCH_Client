@@ -260,16 +260,23 @@ describe('uploadPhotoThroughPresign', () => {
     await expect(upload()).rejects.toMatchObject({ status: 422, code: 'PHOTO_007' });
   });
 
-  it.each([
-    ['조회 실패', () => envelope({ error: { code: 'X' } }, 503)],
-    ['FAILED가 아닌 조회 결과', status({ status: 'PROCESSING' })],
-  ])('presign이 FAILED인데 %s면 공통 실패 코드(422)로 끝낸다', async (_, reply) => {
+  it('presign이 FAILED인데 FAILED가 아닌 조회 결과면 공통 실패 코드(422)로 끝낸다', async () => {
     stubFetch(
       at('POST', `${BASE}presign`, status({ status: 'FAILED' })),
-      at('GET', `${BASE}uploads/${UPLOAD_ID}`, reply),
+      at('GET', `${BASE}uploads/${UPLOAD_ID}`, status({ status: 'PROCESSING' })),
     );
 
     await expect(upload()).rejects.toMatchObject({ status: 422, code: 'PHOTO_UPLOAD_FAILED' });
+  });
+
+  it('presign이 FAILED인데 상태 조회가 일시 오류면 사진 실패로 바꾸지 않고 그 오류를 전한다', async () => {
+    stubFetch(
+      at('POST', `${BASE}presign`, status({ status: 'FAILED' })),
+      at('GET', `${BASE}uploads/${UPLOAD_ID}`, () => envelope({ error: { code: 'X' } }, 503)),
+    );
+
+    const error = await upload().catch((caught: unknown) => normalizeError(caught));
+    expect(error).toMatchObject({ status: 503 });
   });
 
   it('처리가 FAILED면 서버 오류 코드로 다시 시도하지 않을 실패(422)를 알린다', async () => {
