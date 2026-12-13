@@ -8,6 +8,6 @@
 2. 실제 실행한 명령과 결과를 적고, 미실행 검증과 이유를 분리한다.
 3. API·route·design system·automation 변경이면 영향을 받는 consumer와 수동 확인 항목을 적는다.
 4. 남은 위험, 의도적으로 제외한 범위, 다음 작업이 필요한 조건을 명시한다.
-5. 구조·계약·운영 규칙이 장기 제약을 만들면 decision 기록, 반복 장애면 troubleshooting 기록을 안내한다.
+5. 구조·계약·운영 규칙이 장기 제약을 만들면 decision 기록, `docs/troubleshooting/README.md`의 기록 대상(장애·성능·환경·도구)이면 troubleshooting 기록을 안내한다.
 
 검증되지 않은 완료를 선언하거나, 실제로 수행하지 않은 test·build·배포를 보고하지 않는다.

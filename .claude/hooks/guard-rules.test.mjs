@@ -89,6 +89,26 @@ for (const command of allowed) {
   });
 }
 
+test('gh pr create만 사용자 확인을 요청한다', () => {
+  const isAsked = (command) =>
+    spawnSync('node', [hook], {
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+    }).stdout.includes('"permissionDecision":"ask"');
+
+  assert.equal(isAsked('gh pr create --base develop --title "[Docs] x" --body-file pr.md'), true);
+  assert.equal(isAsked('git push -u origin 12-feat/x && gh pr create --fill'), true);
+  assert.equal(isAsked('gh -R o/r pr create --fill'), true);
+  assert.equal(isAsked('gh pr --repo o/r create --fill'), true);
+  assert.equal(isAsked('/opt/homebrew/bin/gh pr create --fill'), true);
+  assert.equal(isAsked('gh pr view 12'), false);
+  assert.equal(isAsked('git commit -m "docs: gh pr create 전 확인 안내"'), false);
+  assert.equal(isAsked("cat <<'EOF' > note.md\ngh pr create\nEOF"), false);
+  // 차단 규칙 우선
+  assert.equal(isAsked('git push --force origin x && gh pr create --fill'), false);
+  assert.equal(isDenied('git push --force origin x && gh pr create --fill'), true);
+});
+
 test('저장소 어디서나 pnpm을 허용하고 npm·yarn은 막는다', () => {
   assert.equal(isDenied('pnpm install', '/repo/apps/web'), false);
   assert.equal(isDenied('pnpm --filter @app/web test', '/repo'), false);
