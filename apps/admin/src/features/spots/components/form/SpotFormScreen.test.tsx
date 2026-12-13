@@ -226,6 +226,53 @@ describe('SpotFormScreen 등록', () => {
     expect(input()).toBeEnabled();
   });
 
+  it('파일을 끌고 오는 동안 칸을 강조하고(형식은 놓을 때 확인), 안쪽을 지나도 유지하다 벗어나거나 놓으면 푼다', async () => {
+    renderAt('/spots/new');
+    await formReady();
+    // 사진 칸(파일 입력을 품은 끌어다 놓기 영역)
+    const zone = photoInput().parentElement!;
+    const inner = screen.getByRole('button', { name: /대표사진/ });
+    const dragging = (type: string, kind = 'file') => ({
+      dataTransfer: { items: [{ kind, type }], files: [] },
+    });
+
+    fireEvent.dragEnter(zone, dragging('image/png'));
+    expect(zone).toHaveAttribute('data-dragging');
+    // 안쪽 버튼으로 들어갔다 나와도 칸 안이면 그대로
+    fireEvent.dragEnter(inner, dragging('image/png'));
+    fireEvent.dragLeave(inner);
+    expect(zone).toHaveAttribute('data-dragging');
+    fireEvent.dragLeave(zone);
+    expect(zone).not.toHaveAttribute('data-dragging');
+
+    // 형식이 맞지 않는 파일도 같은 강조(놓으면 형식 안내 문구)
+    fireEvent.dragEnter(zone, dragging('application/pdf'));
+    expect(zone).toHaveAttribute('data-dragging');
+    fireEvent.drop(zone, { dataTransfer: { items: [], files: [] } });
+    expect(zone).not.toHaveAttribute('data-dragging');
+    // 놓은 뒤 다시 끌고 와도 처음처럼 강조
+    fireEvent.dragEnter(zone, dragging('image/png'));
+    expect(zone).toHaveAttribute('data-dragging');
+    fireEvent.dragLeave(zone);
+
+    // 파일이 아닌 것(글자)은 표시 없음
+    fireEvent.dragEnter(zone, dragging('text/plain', 'string'));
+    expect(zone).not.toHaveAttribute('data-dragging');
+    fireEvent.dragLeave(zone);
+
+    // 글자 뒤에 파일이 섞여 있으면 놓을 때 파일을 받으니 강조
+    fireEvent.dragEnter(zone, {
+      dataTransfer: {
+        items: [
+          { kind: 'string', type: 'text/plain' },
+          { kind: 'file', type: 'image/png' },
+        ],
+        files: [],
+      },
+    });
+    expect(zone).toHaveAttribute('data-dragging');
+  });
+
   it('JPG·PNG 10MB 이하가 아니면 올리지 않고 오류를, 맞으면 썸네일을 보이고 지우면 처음으로 돌아간다', async () => {
     renderAt('/spots/new');
     await formReady();
@@ -267,6 +314,59 @@ describe('SpotFormScreen 등록', () => {
     fireEvent.change(endField, { target: { value: formatFieldDate('23:59')(later) } });
     fireEvent.keyDown(endField, { key: 'Enter' });
     expect(button('2주')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('달력을 열면 어디서 열었든 맨 아래까지 스무스하게 내려가고, 내려가는 중 자리가 늘어나도 늘어난 맨 아래에서 멈춘다', async () => {
+    renderAt('/spots/new');
+    await formReady();
+    // happy-dom은 높이를 재지 않아 직접 둠(화면 높이는 기본 innerHeight)
+    const root = document.documentElement;
+    const height = vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(3000);
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    // 중간에 실패해도 다음 테스트에 높이가 남지 않게 복원
+    try {
+      fireEvent.click(screen.getByRole('combobox', { name: '노출 시작일' }));
+      // 달력은 기다리지 않고 바로 펼침
+      expect(await screen.findByRole('dialog', { name: '노출 시작일 달력' })).toBeInTheDocument();
+      // 내려가는 중 달력 자리가 400 늘어남
+      height.mockReturnValue(3400);
+      const bottom = 3400 - window.innerHeight;
+      await waitFor(() =>
+        expect(scrollTo).toHaveBeenLastCalledWith({ top: bottom, behavior: 'instant' }),
+      );
+      // 한 번에 뛰지 않고 조금씩 내려감(처음 위치와 맨 아래 사이를 지남)
+      const tops = (scrollTo.mock.calls as [{ top: number }][]).map(([options]) => options.top);
+      // 그 순간의 맨 아래로 바로 옮긴 값(늘기 전 맨 아래)은 중간으로 치지 않음
+      const before = 3000 - window.innerHeight;
+      expect(tops.some((top) => top > 0 && top < bottom && top !== before)).toBe(true);
+    } finally {
+      height.mockRestore();
+      // 다음 테스트에 남지 않게 되돌림
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('맨 아래로 내려가는 중 사용자가 휠로 직접 스크롤하면 바로 멈춘다', async () => {
+    renderAt('/spots/new');
+    await formReady();
+    const root = document.documentElement;
+    const height = vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(3000);
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    try {
+      fireEvent.click(screen.getByRole('combobox', { name: '노출 시작일' }));
+      await screen.findByRole('dialog', { name: '노출 시작일 달력' });
+      fireEvent.wheel(window);
+      const calls = scrollTo.mock.calls.length;
+      height.mockReturnValue(3400);
+      // 멈춘 뒤에는 늘어난 맨 아래를 따라가지 않음
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(scrollTo.mock.calls.length).toBe(calls);
+    } finally {
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('필수 항목이 모두 있어도 연결 링크 형식이 틀리면 등록하기를 막는다', async () => {
