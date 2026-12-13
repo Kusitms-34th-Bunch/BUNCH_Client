@@ -196,10 +196,12 @@ describe('SpotsScreen', () => {
 
   it('「번치 스팟 등록」은 빈 등록 화면, 임시 저장 행은 그 값으로 이어 쓰는 등록 화면으로 간다', async () => {
     serveDefault();
-    const router = renderScreen();
+    const router = renderScreen('/spots?sort=oldest');
     fireEvent.click(await screen.findByRole('button', { name: '번치 스팟 등록' }, SLOW));
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots/new'));
     expect(router.state.location.search).toEqual({});
+    // 등록을 마치면 돌아올 목록 조건은 주소가 아닌 이동 기록에
+    expect(router.state.location.state.spotsListSearch).toMatchObject({ sort: 'oldest' });
     cleanup();
 
     const next = renderScreen();
@@ -207,6 +209,7 @@ describe('SpotsScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: '성수 보드게임 라운지' }, SLOW));
     await waitFor(() => expect(next.state.location.pathname).toBe('/spots/new'));
     expect(next.state.location.search).toEqual({ draft: '8' });
+    expect(next.state.location.state.spotsListSearch).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -329,10 +332,11 @@ describe('SpotsScreen', () => {
 
   it('상세의 「수정하기」는 그 스팟의 수정 화면으로 간다', async () => {
     serveDefault();
-    const router = renderScreen();
+    const router = renderScreen('/spots?sort=oldest');
     const dialog = await openDetail('플로디스튜디오');
     fireEvent.click(await within(dialog).findByRole('button', { name: '수정하기' }, SLOW));
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots/12/edit'));
+    expect(router.state.location.state.spotsListSearch).toMatchObject({ sort: 'oldest' });
   });
 
   it('노출 예정 상세는 성과 대신 안내 문구를 보인다', async () => {

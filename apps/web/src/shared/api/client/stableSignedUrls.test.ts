@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forgetSignedUrl, stableSignedUrls } from './stableSignedUrls';
+import { forgetSignedUrl, markExpiredSignedUrls, stableSignedUrls } from './stableSignedUrls';
 
 const signed = (path: string, signature: string, { expires = 1800, extra = '' } = {}) =>
   `https://r2.example.com/bunch-dev/photos/${path}?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261125T140000Z&X-Amz-Expires=${expires}&X-Amz-Signature=${signature}${extra}`;
@@ -65,5 +65,44 @@ describe('stableSignedUrls', () => {
     expect(stableSignedUrls(signed('lru/hot.jpg', 'ccc'), minutes(2))).toBe(hot);
     const oldest = signed('lru/0.jpg', 'bbb');
     expect(stableSignedUrls(oldest, minutes(2))).toBe(oldest);
+  });
+});
+
+describe('markExpiredSignedUrls', () => {
+  // signed()의 서명 시각(2026-11-25 14:00 UTC)
+  const signedAt = Date.UTC(2026, 10, 25, 14, 0, 0);
+
+  it('만료됐거나 1분 안에 만료될 서명 주소에만 표시를 붙인다(#770)', () => {
+    const expired = signed('m/a.jpg', 'aaa');
+    const soon = signed('m/b.jpg', 'bbb');
+    const valid = signed('m/c.jpg', 'ccc', { expires: 3600 });
+    const data = {
+      photos: [{ src: expired }, { src: soon }, { src: valid }],
+      title: '제목',
+      count: 3,
+    };
+
+    expect(markExpiredSignedUrls(data, signedAt + minutes(29.5))).toEqual({
+      photos: [{ src: `${expired}#expired` }, { src: `${soon}#expired` }, { src: valid }],
+      title: '제목',
+      count: 3,
+    });
+  });
+
+  it('서명 주소가 아니거나, 서명 시각 모양이 다르거나, 이미 표시가 붙은 값은 그대로 둔다', () => {
+    const marked = `${signed('m/d.jpg', 'ddd')}#expired`;
+    const badDate = signed('m/e.jpg', 'eee').replace('20261125T140000Z', '2026-11-25');
+    const later = signedAt + minutes(60);
+
+    expect(markExpiredSignedUrls('https://cdn.example.com/a.jpg', later)).toBe(
+      'https://cdn.example.com/a.jpg',
+    );
+    expect(markExpiredSignedUrls(marked, later)).toBe(marked);
+    expect(markExpiredSignedUrls(badDate, later)).toBe(badDate);
+  });
+
+  it('바뀐 주소가 없으면 같은 참조를 돌려준다(표시한 query 판단)', () => {
+    const data = { photos: [{ src: signed('m/f.jpg', 'fff', { expires: 3600 }) }], title: '제목' };
+    expect(markExpiredSignedUrls(data, signedAt + minutes(10))).toBe(data);
   });
 });

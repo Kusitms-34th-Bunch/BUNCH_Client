@@ -86,7 +86,10 @@ const deferred = () => {
   return { promise, resolve };
 };
 
-const renderAt = (path: string, seed?: (_client: QueryClient) => void) => {
+// 목록에서 열었을 때 이동 기록에 남는 값(listReturn.ts)
+type EntryState = { spotsListSearch?: unknown };
+
+const renderAt = (path: string, seed?: (_client: QueryClient) => void, state?: EntryState) => {
   const rootRoute = createRootRoute({ component: Outlet });
   const adminRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -115,11 +118,14 @@ const renderAt = (path: string, seed?: (_client: QueryClient) => void) => {
       return <SpotFormScreen kind="edit" spotId={spotId} />;
     },
   });
+  const history = createMemoryHistory({ initialEntries: [path] });
+  // 브라우저가 들고 있던 값이라 타입을 거치지 않고 그대로 넣음
+  if (state) history.replace(path, state as Parameters<typeof history.replace>[1]);
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       adminRoute.addChildren([listRoute, registerRoute, editRoute]),
     ]),
-    history: createMemoryHistory({ initialEntries: [path] }),
+    history,
   });
   const client = createQueryClient({ queries: { retry: false } });
   queryClient = client;
@@ -133,6 +139,15 @@ const renderAt = (path: string, seed?: (_client: QueryClient) => void) => {
 };
 
 const SLOW = { timeout: 3000 };
+// 목록에서 받아 둔 캐시(등록·수정에 성공하면 지움)
+const LIST_KEY = spotsKeys.list({
+  tab: 'all',
+  field: 'all',
+  q: '',
+  sort: 'latest',
+  page: 1,
+  size: 6,
+});
 const formReady = () => screen.findByRole('button', { name: '임시저장' }, SLOW);
 const button = (name: string) => screen.getByRole('button', { name });
 const field = (name: string) => screen.getByRole('textbox', { name });
@@ -293,6 +308,71 @@ describe('SpotFormScreen 등록', () => {
     expect(photoPart(saved?.body)).toBeInstanceOf(File);
   });
 
+  it('다른 탭·페이지에서 열어도 등록 뒤에는 전체 탭 1페이지로 가고, 낡은 목록 대신 새로 받게 목록 캐시를 지운다', async () => {
+    server.on('POST', 'v1/admin/spots', () => ({ id: 13 }));
+    const listKey = spotsKeys.list({
+      tab: 'scheduled',
+      field: 'all',
+      q: '',
+      sort: 'latest',
+      page: 2,
+      size: 6,
+    });
+    const router = renderAt(
+      '/spots/new',
+      (client) => client.setQueryData(listKey, { items: [], total: 0, pageCount: 1 }),
+      { spotsListSearch: { tab: 'scheduled', page: 2 } },
+    );
+    await formReady();
+    expect(screen.getByRole('link', { name: '번치 스팟 관리' })).toHaveAttribute(
+      'href',
+      '/spots?tab=scheduled&page=2',
+    );
+    await fillRequired();
+    fireEvent.click(button('등록하기'));
+    const dialog = await screen.findByRole('alertdialog', { name: '번치 스팟을 등록할까요?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: '예' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
+    // 새 스팟이 맨 위에 보이게 기본 목록(경로 링크만 열었던 목록으로)
+    expect(router.state.location.search).toEqual({});
+    expect(queryClient?.getQueryData(listKey)).toBeUndefined();
+  });
+
+  it('등록에 실패하면 확인창·입력값과 목록 캐시를 그대로 둔다', async () => {
+    server.on('POST', 'v1/admin/spots', () => fail(500, 'COMMON_001'));
+    const router = renderAt('/spots/new', (client) =>
+      client.setQueryData(LIST_KEY, { items: [], total: 0, pageCount: 1 }),
+    );
+    await formReady();
+    await fillRequired();
+    fireEvent.click(button('등록하기'));
+    const dialog = await screen.findByRole('alertdialog', { name: '번치 스팟을 등록할까요?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: '예' }));
+
+    await waitFor(() => expect(server.callsTo('POST', 'v1/admin/spots')).toHaveLength(1), SLOW);
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: '예' })).toBeEnabled());
+    expect(router.state.location.pathname).toBe('/spots/new');
+    expect(
+      screen.getByRole('alertdialog', { name: '번치 스팟을 등록할까요?' }),
+    ).toBeInTheDocument();
+    // 확인창이 열린 동안 폼은 접근성 트리에서 가려져 값으로 찾음
+    expect(screen.getByDisplayValue('새 공방')).toBeInTheDocument();
+    expect(queryClient?.getQueryData(LIST_KEY)).toBeDefined();
+  });
+
+  it('이동 기록의 목록 조건 중 맞지 않는 값만 기본값으로 돌아간다', async () => {
+    const router = renderAt('/spots/new', undefined, {
+      spotsListSearch: { tab: 'hacked', page: -3, q: '<script>', sort: 'oldest' },
+    });
+    await formReady();
+    fireEvent.click(screen.getByRole('link', { name: '번치 스팟 관리' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
+    // 검색어는 글자로만 쓰여 그대로 두고, 맞지 않는 탭·페이지는 기본값(주소에서 빠짐)
+    expect(router.state.location.search).toEqual({ q: '<script>', sort: 'oldest' });
+  });
+
   it('임시저장하면 화면에 머물고, 다시 저장해도 같은 임시 저장을 고친다', async () => {
     const [first, second] = [deferred(), deferred()];
     server.on('POST', 'v1/admin/spots', async () => {
@@ -303,7 +383,7 @@ describe('SpotFormScreen 등록', () => {
       await second.promise;
       return { id: Number(params.id) };
     });
-    const router = renderAt('/spots/new');
+    const router = renderAt('/spots/new', undefined, { spotsListSearch: { tab: 'draft' } });
     await formReady();
     type('장소명', '임시 공방');
     fireEvent.click(button('임시저장'));
@@ -320,6 +400,8 @@ describe('SpotFormScreen 등록', () => {
     // 처음 저장하면 주소에 임시 저장 ID를 남기고(뒤로 가기 기록은 늘리지 않음), 폼은 다시 그리지 않아 입력값 유지
     expect(router.state.location.search).toEqual({ draft: '21' });
     expect(router.history.length).toBe(1);
+    // 주소를 바꿔도 돌아갈 목록 조건은 남음
+    expect(router.state.location.state.spotsListSearch).toEqual({ tab: 'draft' });
     expect(field('한 줄 소개')).toHaveValue('고친 소개');
     // 처음은 새로 만들고(POST), 다시 저장은 받은 ID의 임시 저장을 고침(PUT)
     const created = server.callsTo('POST', 'v1/admin/spots');
@@ -400,10 +482,35 @@ describe('SpotFormScreen 이어 쓰기 등록', () => {
 });
 
 describe('SpotFormScreen 수정', () => {
-  it('기간이 끝난 스팟은 수정 주소로 와도 고치지 못하고 목록으로 돌아간다', async () => {
+  it('기간이 끝난 스팟은 수정 주소로 와도 고치지 못하고 목록으로 돌아간다(열었던 목록 조건으로)', async () => {
     serveDetail(() => lpBarSpot());
-    const router = renderAt('/spots/7/edit');
+    const router = renderAt('/spots/7/edit', undefined, {
+      spotsListSearch: { tab: 'ended', page: 2 },
+    });
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
+    expect(router.state.location.search).toEqual({ tab: 'ended', page: 2 });
+  });
+
+  it('수정은 상세 다시 받기가 늦어도 저장 응답만으로 목록에 가며, 목록·그 스팟 상세 캐시를 지운다', async () => {
+    // 저장 뒤 상세 다시 받기는 끝나지 않게 붙잡음(기다리면 목록으로 가지 못함)
+    const refetch = deferred();
+    let detailCalls = 0;
+    server.on('GET', 'v1/admin/spots/:id', async () => {
+      detailCalls += 1;
+      if (detailCalls > 1) await refetch.promise;
+      return flodySpot();
+    });
+    server.on('PUT', 'v1/admin/spots/:id', ({ params }) => ({ id: Number(params.id) }));
+    const router = renderAt('/spots/12/edit', (client) =>
+      client.setQueryData(LIST_KEY, { items: [], total: 0, pageCount: 1 }),
+    );
+    await waitFor(() => expect(field('장소명')).toHaveValue('플로디스튜디오'), SLOW);
+    fireEvent.click(button('수정하기'));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
+    expect(queryClient?.getQueryData(LIST_KEY)).toBeUndefined();
+    expect(queryClient?.getQueryData(spotsKeys.detail('12'))).toBeUndefined();
+    refetch.resolve();
   });
 
   it('노출을 중지한 스팟은 수정 주소로 와도 고치지 못하고 목록으로 돌아간다', async () => {
@@ -427,7 +534,9 @@ describe('SpotFormScreen 수정', () => {
   it('노출 중인 스팟은 시작일과 빠른 선택을 막고, 수정하면 바뀐 값을 보내고 목록으로 간다', async () => {
     serveDetail(() => flodySpot());
     server.on('PUT', 'v1/admin/spots/:id', ({ params }) => ({ id: Number(params.id) }));
-    const router = renderAt('/spots/12/edit');
+    const router = renderAt('/spots/12/edit', undefined, {
+      spotsListSearch: { tab: 'active', page: 3 },
+    });
     await waitFor(() => expect(field('장소명')).toHaveValue('플로디스튜디오'), SLOW);
     expect(screen.getByRole('heading', { name: '번치 스팟 수정', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '임시저장' })).toBeNull();
@@ -438,6 +547,8 @@ describe('SpotFormScreen 수정', () => {
     type('한 줄 소개', '도자기 클래스');
     fireEvent.click(button('수정하기'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/spots'), SLOW);
+    // 수정 화면을 연 목록 탭·페이지로 돌아감
+    expect(router.state.location.search).toEqual({ tab: 'active', page: 3 });
 
     // 변경 이력은 서버가 만듦. 화면은 시작일을 그대로 두고 사진 없이(기존 사진 유지) 폼 전체를 보냄
     const [saved] = server.callsTo('PUT', 'v1/admin/spots/12');

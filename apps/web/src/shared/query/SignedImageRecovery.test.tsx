@@ -103,6 +103,38 @@ it('불러오지 못한 이미지는 표시를 달아 숨기고, 다시 불러�
   expect(image.hasAttribute('data-image-failed')).toBe(false);
 });
 
+it('저장본의 만료 표시 주소도 기기 캐시로 불러오면 불러온 표시를 달아 보이게 한다(#770)', () => {
+  setup();
+  const image = document.createElement('img');
+  image.src = `${signed('b.jpg', 'old')}#expired`;
+  document.body.append(image);
+  onTestFinished(() => image.remove());
+
+  expect(image.hasAttribute('data-image-loaded')).toBe(false);
+  fireEvent.load(image);
+  expect(image.hasAttribute('data-image-loaded')).toBe(true);
+});
+
+it('같은 img의 src가 바뀌면 이전 주소의 불러온 표시를 지운다(#770)', async () => {
+  setup();
+  const image = document.createElement('img');
+  image.src = `${signed('b.jpg', 'old')}#expired`;
+  document.body.append(image);
+  onTestFinished(() => image.remove());
+  fireEvent.load(image);
+
+  // 같은 값을 다시 넣으면 load가 다시 오지 않을 수 있어(WebKit) 표시 유지
+  image.setAttribute('src', image.getAttribute('src') ?? '');
+  await Promise.resolve();
+  expect(image.hasAttribute('data-image-loaded')).toBe(true);
+
+  image.src = `${signed('c.jpg', 'other')}#expired`;
+  await Promise.resolve();
+  expect(image.hasAttribute('data-image-loaded')).toBe(false);
+  fireEvent.load(image);
+  expect(image.hasAttribute('data-image-loaded')).toBe(true);
+});
+
 it('화면에서 빠지면 이미지 실패에 표시를 달지 않는다', () => {
   const { unmount } = render(
     <QueryClientProvider client={new QueryClient()}>

@@ -136,6 +136,61 @@ describe('저장본 주인 확인', () => {
     expect(restored?.clientState.queries.map((query) => query.queryKey)).toEqual([['fresh']]);
   });
 
+  it('복원한 data의 만료된 사진 주소에 표시를 붙여 숨기고, 그 query는 무효로 복원한다(#770)', async () => {
+    // X-Amz-Date 모양(20261211T040000Z)
+    const amzDate = (ms: number) =>
+      new Date(ms)
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d{3}/, '');
+    const signed = (path: string, signedAt: number) =>
+      `https://r2.example.com/photos/${path}?X-Amz-Date=${amzDate(signedAt)}&X-Amz-Expires=7200&X-Amz-Signature=sig`;
+    const expired = signed('old.jpg', Date.now() - 3 * 60 * 60 * 1000);
+    const valid = signed('new.jpg', Date.now());
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        timestamp: Date.now(),
+        buster: '',
+        owner: 'A',
+        clientState: {
+          mutations: [],
+          queries: [
+            {
+              queryKey: ['feed'],
+              queryHash: '["feed"]',
+              state: {
+                data: {
+                  pages: [{ items: [{ cover: expired }, { cover: valid }] }],
+                  pageParams: [0],
+                },
+                dataUpdatedAt: Date.now() - 60 * 60 * 1000,
+                status: 'success',
+              },
+            },
+            {
+              queryKey: ['members'],
+              queryHash: '["members"]',
+              state: { data: [{ avatar: valid }], dataUpdatedAt: Date.now(), status: 'success' },
+            },
+          ],
+        },
+      }),
+    );
+
+    const restored = await queryPersister.restoreClient();
+
+    const [feed, members] = restored?.clientState.queries ?? [];
+    expect(feed?.state.data).toEqual({
+      pages: [{ items: [{ cover: `${expired}#expired` }, { cover: valid }] }],
+      pageParams: [0],
+    });
+    // 표시한 query만 무효로 복원해 staleTime과 상관없이 다시 받음(기기 시계가 빨라 잘못 표시해도 풀림)
+    expect(feed?.state.isInvalidated).toBe(true);
+    expect(members?.state.data).toEqual([{ avatar: valid }]);
+    expect(members?.state.isInvalidated).toBeUndefined();
+  });
+
   it('다른 회원의 저장본을 복원했으면 화면을 그리기 전에 지운다', async () => {
     save('A');
     await queryPersister.restoreClient();

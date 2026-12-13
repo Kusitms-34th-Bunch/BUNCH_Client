@@ -84,6 +84,24 @@ describe('BundlePhoto', () => {
     },
   );
 
+  it('hero로 이어지는 lazy 첫 사진은 받은 뒤 lazy를 떼고, 나머지 사진은 lazy로 둔다', () => {
+    const { container } = render(
+      <BundlePhoto photos={photos} priority={false} heroKey="bundle-1" />,
+    );
+    const [first, second] = container.querySelectorAll('img');
+    expect(first?.getAttribute('loading')).toBe('lazy');
+    fireEvent.load(first!);
+    expect(first?.getAttribute('loading')).toBeNull();
+    expect(second?.getAttribute('loading')).toBe('lazy');
+  });
+
+  it('hero 키 없이 그린 lazy 첫 사진은 받은 뒤에도 lazy다', () => {
+    const { container } = render(<BundlePhoto photos={photos} priority={false} />);
+    const first = container.querySelector('img')!;
+    fireEvent.load(first);
+    expect(first.getAttribute('loading')).toBe('lazy');
+  });
+
   it('대체 이미지가 있는 사진 칸은 사진을 받는 동안 그 이미지를 배경으로 보인다', () => {
     const { container } = render(
       <BundlePhoto
