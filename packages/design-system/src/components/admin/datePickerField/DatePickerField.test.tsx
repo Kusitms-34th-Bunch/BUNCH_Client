@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DatePickerField } from './DatePickerField';
 import { parseDateInput } from './DatePickerField.internal';
@@ -78,6 +79,35 @@ describe('DatePickerField', () => {
     fireEvent.click(screen.getByRole('combobox', { name: '시작일' }));
     const dialog = await screen.findByRole('dialog', { name: '시작일 달력' });
     expect(within(dialog).getByText('2030년 3월')).toBeTruthy();
+  });
+
+  it('고른 날짜는 다시 열었을 때 달력에 선택으로 보인다', async () => {
+    const Controlled = () => {
+      const [value, setValue] = useState<Date | null>(NOV_25);
+      return (
+        <DatePickerField
+          aria-label="시작일"
+          calendarLabel="시작일 달력"
+          value={value}
+          onValueChange={setValue}
+        />
+      );
+    };
+    render(<Controlled />);
+    const input = screen.getByRole('combobox', { name: '시작일' });
+
+    fireEvent.click(input);
+    const dialog = await screen.findByRole('dialog', { name: '시작일 달력' });
+    const nov27 = dialog.querySelector<HTMLElement>('[data-date="2026-11-27"]');
+    if (!nov27) throw new Error('11월 27일 칸 없음');
+    fireEvent.click(nov27);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(input);
+    const reopened = await screen.findByRole('dialog', { name: '시작일 달력' });
+    const selected = within(reopened).getAllByRole('gridcell', { selected: true });
+    expect(selected).toHaveLength(1);
+    expect(within(selected[0]!).getByRole('button').getAttribute('data-date')).toBe('2026-11-27');
   });
 
   it('입력칸을 누르면 달력이 열리고 날짜를 누르면 값을 알리고 닫는다', async () => {
