@@ -22,11 +22,11 @@ export const PHOTO_LIST_STALE_TIME = 30_000;
 export const PHOTO_BOX_STALE_TIME = 0;
 
 /**
- * 사진함에 머무는 동안 목록이 바뀌었는지 확인하는 간격(20초, `usePhotoListPoll`)
+ * 사진함에 머무는 동안 목록이 바뀌었는지 확인하는 간격(30초, `usePhotoListPoll`)
  * 명세(3.1.1)는 진입·앱 복귀·당겨서 새로고침으로만 반영하지만, 오래 머무는 사이 다른 멤버가 지운 사진이 남아 있어 선택·삭제가 어긋나는 것을 줄이려는 운영 안전망
  * 화면이 가려지면(앱이 뒤로 가거나 다른 화면으로 이동) 멈추고, 돌아오면 진입·앱 복귀 갱신이 이어받음
  */
-export const PHOTO_BOX_POLL_MS = 20_000;
+export const PHOTO_BOX_POLL_MS = 30_000;
 
 type PhotoListOptions = {
   /** 목록을 신선하다고 보는 시간. 기본은 `PHOTO_LIST_STALE_TIME` */
@@ -94,7 +94,7 @@ const sameFirstPage = (cached: PhotosPage, fresh: PhotosPage) =>
   JSON.stringify(cached.photos) === JSON.stringify(fresh.photos);
 
 /**
- * 사진함에 머무는 동안 20초마다 두 목록의 첫 쪽만 받아, 받아 둔 첫 쪽과 다르면 그 목록만 처음부터 다시 받음
+ * 사진함에 머무는 동안 30초마다 두 목록의 첫 쪽만 받아, 받아 둔 첫 쪽과 다르면 그 목록만 처음부터 다시 받음
  * 받은 쪽 전부를 주기로 받지 않으려는 것(#755). 개수가 같은 채 뒤쪽만 바뀐 경우는 진입·앱 복귀 때 반영
  */
 export function usePhotoListPoll(bunchId: string | undefined, enabled: boolean) {

@@ -25,7 +25,7 @@ describe('useServerBunchHome', () => {
 
     await waitFor(() => expect(client.getQueryData(draftsKey)).toBeDefined());
     // 주기는 계약값으로 확인(상수를 잘못 바꿔도 통과하지 않게)
-    expect(LIVE_REFRESH).toEqual({ staleTime: 0, refetchInterval: 20_000 });
+    expect(LIVE_REFRESH).toEqual({ staleTime: 0, refetchInterval: 30_000 });
     expect(optionsOf(homeKey)).toMatchObject(LIVE_REFRESH);
     expect(optionsOf(publishedBundlesQueryOptions(bunchId).queryKey)?.refetchInterval).toBeFalsy();
     expect(optionsOf(draftsKey)?.refetchInterval).toBeFalsy();
