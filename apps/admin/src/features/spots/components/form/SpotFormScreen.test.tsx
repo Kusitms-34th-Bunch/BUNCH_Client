@@ -258,6 +258,19 @@ describe('SpotFormScreen 등록', () => {
     // 파일이 아닌 것(글자)은 표시 없음
     fireEvent.dragEnter(zone, dragging('text/plain', 'string'));
     expect(zone).not.toHaveAttribute('data-dragging');
+    fireEvent.dragLeave(zone);
+
+    // 글자 뒤에 파일이 섞여 있으면 놓을 때 파일을 받으니 강조
+    fireEvent.dragEnter(zone, {
+      dataTransfer: {
+        items: [
+          { kind: 'string', type: 'text/plain' },
+          { kind: 'file', type: 'image/png' },
+        ],
+        files: [],
+      },
+    });
+    expect(zone).toHaveAttribute('data-dragging');
   });
 
   it('JPG·PNG 10MB 이하가 아니면 올리지 않고 오류를, 맞으면 썸네일을 보이고 지우면 처음으로 돌아간다', async () => {

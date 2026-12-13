@@ -38,8 +38,10 @@ const readAsDataUrl = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-// 파일을 끌고 왔는지(글자 등은 표시 없음). 형식·크기는 놓을 때 확인하고 맞지 않으면 기존 형식 안내 문구로 알림
-const isFileDrag = (event: DragEvent) => event.dataTransfer.items[0]?.kind === 'file';
+// 끌고 온 것 중 파일이 있는지(글자만 있으면 표시 없음, 글자와 파일이 섞이면 놓을 때 파일을 받으니 표시)
+// 형식·크기는 놓을 때 확인하고 맞지 않으면 기존 형식 안내 문구로 알림
+const isFileDrag = (event: DragEvent) =>
+  Array.from(event.dataTransfer.items).some((item) => item.kind === 'file');
 
 /**
  * 대표 사진 1장(기능명세 9.4.6): 눌러서 고르거나 끌어다 놓기. JPG·PNG 10MB 이하만 받고, 받으면 썸네일과 지우기
