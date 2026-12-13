@@ -28,7 +28,8 @@ apps/web은 Next.js Route Handler(`src/app/api/*/route.ts`)를 BFF로 써서 브
   - 쉘의 백그라운드 전송이 요청 1건으로 끝나 앱이 깨어 있지 않아도 되고, 저장소 PUT이 서버에서 나가 버킷 CORS·CSP 설정이 필요 없다.
   - presign에는 사진 정보 필드와 `contentType`(항상 `image/jpeg`, 보내는 쪽이 정한 파트 형식을 쓰지 않음)·`contentLength`·`fileHash`(보낼 바이트의 SHA-256)를 보낸다. 같은 사진이면 presign이 바로 READY를 줘 PUT을 건너뛴다.
   - 저장소 PUT은 계정 정보 없는 https 주소로만 보내고 리다이렉트를 따르지 않는다. 호스트는 아직 제한하지 않는다(저장소 도메인 확인 뒤 허용 목록 추가 예정). 사용자 토큰을 넣지 않고 presign 응답의 `headers`만 값 그대로 쓴다. 저장소 실패(거절·연결 실패)는 새 주소로 한 번만 다시 보내고, complete 일시 오류는 complete만 다시 부른다. 두 재시도 모두 남은 시간이 요청 1건(10초)보다 많을 때만 한다(요청 10초, PUT 15초 상한). 상태 조회의 일시 오류는 제한 시간 안에서 다음 확인으로 넘긴다.
-  - complete 뒤 READY가 아니면 상태 조회를 200ms 간격으로 확인한다. FAILED는 서버 `errorCode`로 422, 45초 안에 끝나지 않으면 저장 여부를 모르는 실패로 504(`BFF_UPLOAD_PROCESSING`)를 돌려준다. 다시 보내면 같은 해시라 서버가 중복으로 판별한다.
+  - 백엔드 요청은 본문 읽기까지 10초로 끊고 연결 실패와 같게 처리한다(ky `timeout`은 응답 헤더까지만 걸림).
+  - complete 뒤 READY가 아니면 상태 조회를 200ms 간격으로 확인한다. FAILED는 서버 `errorCode`로 422(presign이 FAILED면 상태 조회로 코드를 받음), 45초 안에 끝나지 않으면 저장 여부를 모르는 실패로 504(`BFF_UPLOAD_PROCESSING`)를 돌려준다. 다시 보내면 같은 해시라 서버가 중복으로 판별한다.
   - presign·complete·상태 응답은 서버에서 zod로 검사한다. 함수 실행 상한(`maxDuration`)은 60초다. 같은 주소의 다른 method(목록 조회)는 범용 프록시로 넘긴다.
 - **`authCookies`**: 백엔드 토큰을 httpOnly 쿠키로 발급·삭제한다. `SameSite=Lax`, 만료는 JWT `exp` 기준이다. `Secure`는 운영(`NODE_ENV=production`)에서 항상 붙이고, 개발에서는 요청이 https일 때만 붙인다(같은 망 실기기 http 주소 대응). refresh 쿠키는 `/api/auth` 경로에만 보낸다.
 - **`authSession`**: 로그인·재발급·로그아웃 백엔드 호출과 `reissueOnce`다. `reissueOnce`는 같은 refresh 토큰의 재발급을 한 번만 실행해 결과를 공유하고, 성공 결과를 10초 유지해 직후 도착한 이전 토큰 요청도 같은 토큰 쌍을 받게 한다(iOS 쉘의 탭 WebView 여러 개가 쿠키를 공유해 동시에 401을 받는 경우 대비). 웹 서버 메모리 기준이라 인스턴스가 여러 개면 인스턴스 사이에는 공유되지 않는다.
@@ -48,7 +49,7 @@ apps/web은 Next.js Route Handler(`src/app/api/*/route.ts`)를 BFF로 써서 브
 ## BFF 경로
 
 - 일반 요청은 범용 프록시(`src/app/api/[...path]/route.ts`)가 전달한다. BFF 경로는 백엔드 경로에서 `/api/v1`을 뺀 경로다(예: BFF `GET /api/members/nickname-availability` → 백엔드 `GET /api/v1/members/nickname-availability`). 그래서 API를 붙일 때 Route Handler를 새로 만들지 않는다.
-- 전용 Route Handler는 인증(쿠키 발급·삭제), 여러 백엔드 응답 조합·가공, 응답에서 민감한 값을 걸러야 할 때만 만들고 `createAuthorizedRoute`·`createServerApi`를 쓴다. 전용 Route Handler가 있는 경로는 프록시보다 우선한다.
+- 전용 Route Handler는 인증(쿠키 발급·삭제), 여러 백엔드 요청을 묶는 흐름(사진 업로드), 여러 백엔드 응답 조합·가공, 응답에서 민감한 값을 걸러야 할 때만 만들고 `createAuthorizedRoute`·`createServerApi`를 쓴다. 전용 Route Handler가 있는 경로는 프록시보다 우선한다.
 - MSW 가짜 서버(`src/mocks/`, `NEXT_PUBLIC_API_MOCKING=enabled`)는 브라우저 → BFF 요청(`/api/…`)을 BFF 앞에서 가로채므로 쿠키와 로그인이 필요 없다. BFF Route Handler와 서버 컴포넌트의 서버 요청(`serverClient`)은 가로채지 않는다.
 - 화면용 집계는 기본으로 두지 않는다. 요청이 서로 의존해 느리거나(측정으로 확인), 필요 없는 큰 데이터·민감한 필드를 걸러야 할 때만 더한다. 묶은 응답은 TanStack Query의 데이터 단위 무효화를 어렵게 만든다.
 - 집계가 필요하면 가벼운 순서로 고른다: ① 백엔드에 화면용 API 요청 ② Server Component에서 `serverClient`로 병렬 호출(Route Handler를 거치지 않음) ③ 브라우저에서 다시 불러야 하는 조합만 전용 Route Handler(`createAuthorizedRoute`).

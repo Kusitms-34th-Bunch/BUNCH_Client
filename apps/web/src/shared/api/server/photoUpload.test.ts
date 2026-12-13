@@ -5,7 +5,13 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { uploadPhotoThroughPresign } from './photoUpload';
 
-type Call = { method: string; url: string; headers: Headers; body: Uint8Array | undefined };
+type Call = {
+  method: string;
+  url: string;
+  headers: Headers;
+  body: Uint8Array | undefined;
+  signal: AbortSignal;
+};
 type Reply = (call: Call) => Response | undefined;
 
 const BASE = 'https://backend.example.com/api/v1/bunches/7/photos/';
@@ -30,7 +36,13 @@ const stubFetch = (...replies: Reply[]) => {
     vi.fn(async (input: Request | URL | string, init?: RequestInit) => {
       const request = input instanceof Request ? input : new Request(input, init);
       const body = request.body ? new Uint8Array(await request.arrayBuffer()) : undefined;
-      const call = { method: request.method, url: request.url, headers: request.headers, body };
+      const call = {
+        method: request.method,
+        url: request.url,
+        headers: request.headers,
+        body,
+        signal: request.signal,
+      };
       calls.push(call);
       const response = queue.shift()?.(call);
       if (!response) throw new Error(`예상하지 않은 요청: ${call.method} ${call.url}`);
@@ -206,6 +218,58 @@ describe('uploadPhotoThroughPresign', () => {
     );
 
     await expect(upload()).resolves.toEqual({ photoId: 42, result: 'STORED' });
+  });
+
+  it('complete가 헤더만 보내고 본문을 멈추면 10초에 끊고 complete만 다시 부른다', async () => {
+    vi.useFakeTimers();
+    // 실제 fetch처럼 요청 취소 신호가 오면 본문 읽기가 실패하는 응답
+    const stalled: Reply = (call) =>
+      call.method === 'POST' && call.url === `${BASE}complete`
+        ? new Response(
+            new ReadableStream({
+              start(controller) {
+                call.signal.addEventListener('abort', () => controller.error(call.signal.reason));
+              },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          )
+        : undefined;
+    stubFetch(
+      at('POST', `${BASE}presign`, presigned),
+      at('PUT', STORAGE, () => new Response(null, { status: 200 })),
+      stalled,
+      at('POST', `${BASE}complete`, ready),
+    );
+
+    const result = upload();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    await expect(result).resolves.toEqual({ photoId: 42, result: 'STORED' });
+  });
+
+  it('presign이 FAILED면 상태 조회로 서버 오류 코드를 받아 전한다', async () => {
+    stubFetch(
+      at('POST', `${BASE}presign`, status({ status: 'FAILED' })),
+      at(
+        'GET',
+        `${BASE}uploads/${UPLOAD_ID}`,
+        status({ status: 'FAILED', errorCode: 'PHOTO_007' }),
+      ),
+    );
+
+    await expect(upload()).rejects.toMatchObject({ status: 422, code: 'PHOTO_007' });
+  });
+
+  it.each([
+    ['조회 실패', () => envelope({ error: { code: 'X' } }, 503)],
+    ['FAILED가 아닌 조회 결과', status({ status: 'PROCESSING' })],
+  ])('presign이 FAILED인데 %s면 공통 실패 코드(422)로 끝낸다', async (_, reply) => {
+    stubFetch(
+      at('POST', `${BASE}presign`, status({ status: 'FAILED' })),
+      at('GET', `${BASE}uploads/${UPLOAD_ID}`, reply),
+    );
+
+    await expect(upload()).rejects.toMatchObject({ status: 422, code: 'PHOTO_UPLOAD_FAILED' });
   });
 
   it('처리가 FAILED면 서버 오류 코드로 다시 시도하지 않을 실패(422)를 알린다', async () => {

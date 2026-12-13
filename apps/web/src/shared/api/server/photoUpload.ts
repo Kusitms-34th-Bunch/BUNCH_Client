@@ -8,6 +8,7 @@ import {
   unwrapEnvelope,
   type ApiContract,
 } from '@app/api-core';
+import { isHTTPError, type ResponsePromise } from 'ky';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { createServerApi } from './serverClient';
@@ -157,12 +158,31 @@ export const uploadPhotoThroughPresign = async ({
 
   const api = await createServerApi({ accessToken, timeoutMs: REQUEST_TIMEOUT_MS });
   const base = `api/v1/bunches/${bunchId}/photos/`;
+  // ky timeout은 응답 헤더까지라 본문 읽기까지 같은 시간으로 끊음. 끊기면 연결 실패(일시 오류)로 처리
+  const readJson = async (request: (signal: AbortSignal) => ResponsePromise) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      return await request(controller.signal).json();
+    } catch (error) {
+      // 끊는 순간 도착한 HTTP 오류는 상태 코드 유지
+      if (!controller.signal.aborted || isHTTPError(error)) throw error;
+      throw new ApiError({
+        message: '백엔드 응답이 늦어지고 있습니다.',
+        category: 'network',
+        cause: error,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   const presign = async () =>
     parseOrThrow(
       presignResponseSchema,
       unwrapEnvelope(
-        await api
-          .post(`${base}presign`, {
+        await readJson((signal) =>
+          api.post(`${base}presign`, {
+            signal,
             json: {
               ...fields,
               // 웹·쉘은 JPEG만 보냄. 파트의 Content-Type(보내는 쪽이 정함)을 저장 형식으로 쓰지 않음
@@ -171,15 +191,25 @@ export const uploadPhotoThroughPresign = async ({
               // 업로드할 바이트의 해시: 같은 사진이면 서버가 PUT 없이 바로 READY, 저장소는 무결성 검사
               fileHash: createHash('sha256').update(bytes).digest('hex'),
             },
-          })
-          .json(),
+          }),
+        ),
       ),
       'photo presign',
     );
   const readStatus = async (request: Promise<unknown>, context: string) =>
     parseOrThrow(uploadStatusResponseSchema, unwrapEnvelope(await request), context);
   const complete = (uploadId: string) =>
-    readStatus(api.post(`${base}complete`, { json: { uploadId } }).json(), 'photo complete');
+    readStatus(
+      readJson((signal) => api.post(`${base}complete`, { json: { uploadId }, signal })),
+      'photo complete',
+    );
+  const status = (uploadId: string) =>
+    readStatus(
+      readJson((signal) =>
+        api.get(`${base}uploads/${encodeURIComponent(uploadId)}`, { retry: 0, signal }),
+      ),
+      'photo upload status',
+    );
   const put = (target: z.infer<typeof presignResponseSchema>) =>
     putToStorage(
       target.presignedUrl,
@@ -216,6 +246,13 @@ export const uploadPhotoThroughPresign = async ({
       if (isTransient(error) && remaining() > REQUEST_TIMEOUT_MS) return complete(uploadId);
       throw error;
     });
+  } else if (upload.status === 'FAILED') {
+    // presign 응답에는 errorCode가 없어 상태 조회로 받음(재시도 가능 코드 전달). 조회 실패면 공통 실패 코드
+    const fallback = { uploadId, status: 'FAILED' as const };
+    state = await status(uploadId).then(
+      (found) => (found.status === 'FAILED' ? found : fallback),
+      () => fallback,
+    );
   } else {
     state = { uploadId, status: upload.status };
   }
@@ -234,10 +271,7 @@ export const uploadPhotoThroughPresign = async ({
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
     try {
-      state = await readStatus(
-        api.get(`${base}uploads/${encodeURIComponent(uploadId)}`, { retry: 0 }).json(),
-        'photo upload status',
-      );
+      state = await status(uploadId);
     } catch (error) {
       // 조회 1번의 일시 오류로 끝내지 않음(사진은 이미 저장소에 있음). 다음 확인으로
       if (!isTransient(error)) throw error;
