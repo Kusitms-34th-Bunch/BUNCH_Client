@@ -46,23 +46,23 @@ describe('DatePickerField', () => {
     );
   });
 
-  it('reserveSpace면 입력칸 뒤에 낭독하지 않는 달력 자리를 두고, 열리면 그 높이를 잡는다', async () => {
+  it('side로 정한 쪽에 달력을 겹쳐 띄우고, 아래 내용을 미는 자리를 두지 않는다', async () => {
     const { container } = render(
       <DatePickerField
         aria-label="시작일"
         calendarLabel="시작일 달력"
         value={null}
         onValueChange={vi.fn()}
-        reserveSpace
+        side="top"
       />,
     );
-    const space = container.querySelector<HTMLElement>('label + div[aria-hidden="true"]');
-    expect(space?.style.height).toBe('0px');
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '시작일' }));
-    expect(await screen.findByRole('dialog', { name: '시작일 달력' })).toBeTruthy();
-    // jsdom은 높이를 재지 않아 0 + 입력칸과의 간격 8
-    expect(space?.style.height).toBe('8px');
+    const dialog = await screen.findByRole('dialog', { name: '시작일 달력' });
+    expect(dialog.getAttribute('data-side')).toBe('top');
+    // 입력칸 뒤에 아래 내용을 미는 빈 자리가 없고 달력은 포털에 그려짐
+    expect(container.querySelector('label + div')).toBeNull();
+    expect(container.contains(dialog)).toBe(false);
   });
 
   it('값이 없으면 고를 수 있는 첫날(minDate)의 달로 달력을 연다', async () => {

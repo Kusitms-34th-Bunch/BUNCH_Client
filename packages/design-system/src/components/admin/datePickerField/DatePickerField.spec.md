@@ -21,14 +21,14 @@
 
 ## Public API
 
-- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `reserveSpace`(열린 달력이 아래 내용을 밀어냄, 2026-12-02 #682 어드민 번치 스팟 등록 Figma `8273:148938`. 입력칸 뒤에 달력 높이+8 빈 자리를 두고 늘 아래로 열며, 호출자가 입력칸을 세로 묶음으로 감쌈. 빈 자리는 150ms 동안 늘어나고, 닫을 때는 달력이 사라지고(100ms) 100ms 더 둔 뒤 100ms 동안 줄어듦(2026-12-13 #769 사용자 결정, 유지·줄어듦은 150ms에서 줄임)(누른 순간 아래 버튼이 움직여 클릭이 빗나가지 않게, 옆 칸 달력으로 옮겨 열 때 높이가 잠깐 낮아지지 않게). 동작 줄이기면 모션 없이 바로. 화면 이동은 호출자가 `onOpenChange`로 정함, 빈 자리가 다 늘어나는 시간은 `DATE_PICKER_SPACE_MOTION_MS`), `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
+- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `side`(달력을 펼칠 쪽 `top`·`bottom`, 기본 `bottom`. 그쪽 화면에 자리가 없으면 Base UI가 반대쪽으로 뒤집음. 달력은 아래 내용을 밀지 않고 위에 겹쳐 뜬다(z-50). 2026-12-14 #781 디자이너 확인으로 아래 내용을 밀어내던 `reserveSpace`·열림 알림 `onOpenChange`를 뺌), `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
 - Controlled / uncontrolled: controlled.
 - 호출자 소유 책임: 선택 값, 표시 규칙(요일·시간), 안내 글자, 고를 수 있는 기간. 바깥 상자가 `<label>`이라 다시 `<label>`로 감싸지 않고 보이는 라벨은 `aria-labelledby`로 연결한다.
 
 ## 상태와 동작
 
 - Default: 안내 글자 `body-3-semibold` `text-quinary`, 테두리 `border-secondary`.
-- 열림(Figma Focused·Selected): 테두리 `border-strong`, 아래 8px에 입력칸 폭으로 달력. 입력칸 최소 폭은 달력 폭(354px)이라 좁은 자리에서도 달력이 잘리지 않는다(2026-11-27 사용자 결정).
+- 열림(Figma Focused·Selected): 테두리 `border-strong`, `side` 쪽(기본 아래) 8px에 입력칸 폭으로 달력. 입력칸 최소 폭은 달력 폭(354px)이라 좁은 자리에서도 달력이 잘리지 않는다(2026-11-27 사용자 결정).
 - Filled: 글자 `body-3-regular` `text-primary`.
 - 직접 입력: 입력 중에는 친 글자를 그대로 보여 주고, 칸을 벗어나거나 Enter일 때 해석한다. 해석할 수 없거나 고를 수 없는 날(최소·최대·`isDateDisabled`)이면 `onValueChange`를 부르지 않고 이전 값으로 되돌린다. 모두 지우면 `null`을 알린다.
 - 달력은 고른 날짜의 달로 열고, 값이 없으면 `minDate`의 달로 연다(둘 다 없으면 오늘 달). 호출자가 다른 시간대 기준의 오늘을 `minDate`로 넘겨도 막힌 달로 열리지 않게 한다(#725).
@@ -39,7 +39,7 @@
 ## 접근성
 
 - 입력칸: `role="combobox"`, `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`(열렸을 때 달력).
-- 달력 팝업: Base UI Popover(`dialog`), 이름은 `calendarLabel`. 열어도 초점은 입력칸에 둔다(바로 입력). ↓ 키로 열거나 열린 상태에서 ↓면 날짜 격자로 초점 이동. 닫는 순간 초점이 달력 안에 있을 때만 입력칸으로 되돌린다(다른 칸을 눌러 닫히면 그 칸의 초점을 빼앗지 않음).
+- 달력 팝업: Base UI Popover(`dialog`), 이름은 `calendarLabel`. 열어도 초점은 입력칸에 둔다(바로 입력). ↓ 키로 열거나 열린 상태에서 ↓면 날짜 격자로 초점 이동(`side="top"`으로 위에 떠도 ↓ 하나로 둔다). 닫는 순간 초점이 달력 안에 있을 때만 입력칸으로 되돌린다(다른 칸을 눌러 닫히면 그 칸의 초점을 빼앗지 않음).
 - Tab: 입력칸에서 Tab을 누르면 달력을 닫고 다음 칸으로 간다(달력에는 ↓로 들어감). 달력 안에서 Tab으로 마지막 요소를 지나면 닫고 다음 칸으로, Shift+Tab으로 첫 요소를 지나면 입력칸으로 간다. 입력칸에서 다른 칸으로 초점이 옮겨 가도 닫는다. 달력이 포털에 그려지고 입력칸이 Base UI Trigger가 아니라 Base UI 포커스 가드가 돌아갈 곳을 몰라 직접 처리한다(#600 리뷰). 다음 칸 후보에는 브라우저 기본 Tab 대상인 `details`의 첫 `summary`도 넣는다.
 - 비활성: 달력이 열린 채 `disabled`가 되면 달력을 닫고 입력 중인 글자를 버린다. 비활성 동안에는 날짜 선택·입력 확정으로 값을 바꾸지 않는다(#600 리뷰).
 - 달력 격자의 키보드 이동은 core `Calendar`가 맡는다.
@@ -58,7 +58,7 @@
 
 ## 모션
 
-- 펼침(2026-11-27 사용자 결정, 어드민 Figma에 모션이 없어 `Dropdown`과 같은 값): 입력칸 쪽에서 scale 0.9→1·투명도 0→1, 150ms ease-out. 닫기는 1→0.9·1→0, 100ms ease-in. 기준점은 Base UI `--transform-origin`. Base UI `data-starting-style`·`data-ending-style` + CSS transition(`scale`·`opacity`).
+- 펼침(2026-11-27 사용자 결정, 어드민 Figma에 모션이 없어 `Dropdown`과 같은 값): 입력칸 쪽에서 scale 0.9→1·투명도 0→1, 150ms ease-out. 닫기는 1→0.9·1→0, 100ms ease-in. 기준점은 입력칸을 향한 변의 가운데(위로 뜨면 아래 가운데, 아래로 뜨면 위 가운데, 2026-12-14 사용자 결정 #781, 모서리에서 열리던 `--transform-origin`에서 바꿈). Base UI `data-starting-style`·`data-ending-style` + CSS transition(`scale`·`opacity`).
 - 동작 줄이기: 크기 변화를 빼고 투명도만 바뀐다.
 
 ## 확인할 항목
