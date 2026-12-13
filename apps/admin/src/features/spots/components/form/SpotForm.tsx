@@ -6,6 +6,7 @@ import {
   useSaveSpotDraftMutation,
   useUpdateSpotMutation,
 } from '@/api/spots/queries';
+import type { SpotsSearch } from '../../search';
 import {
   formToInput,
   hasAnyValue,
@@ -63,6 +64,8 @@ type SpotFormProps = {
   initialValues: SpotFormValues;
   /** 오늘(테스트에서 고정) */
   today: Date;
+  /** 수정을 마치면 돌아갈 목록 조건(spots.spec.md 「사용자 흐름과 route」) */
+  listSearch: SpotsSearch;
   /** 새 폼에서 처음 임시 저장해 ID를 받았을 때(주소에 남겨 새로고침해도 이어서 쓰게) */
   onDraftCreated?: ((_id: string) => void) | undefined;
 };
@@ -72,7 +75,13 @@ type SpotFormProps = {
  * 등록: 「임시저장」(입력값이 하나라도 있으면)·「등록하기」(필수 항목이 모두 있고 링크가 맞으면 → 확인창)
  * 수정: 「수정하기」 하나(9.4.13 상세 동작 3), 노출 중이면 시작일을 바꿀 수 없음
  */
-export function SpotForm({ mode, initialValues, today, onDraftCreated }: SpotFormProps) {
+export function SpotForm({
+  mode,
+  initialValues,
+  listSearch,
+  today,
+  onDraftCreated,
+}: SpotFormProps) {
   const navigate = useNavigate();
   const [values, setValues] = useState(initialValues);
   // 처음 임시 저장한 뒤로는 같은 임시 저장을 고침
@@ -117,7 +126,8 @@ export function SpotForm({ mode, initialValues, today, onDraftCreated }: SpotFor
       );
     });
 
-  // 등록에 성공하면 목록 「전체」 탭(기능명세 9.4.12 로직 1). 실패하면 확인창과 입력값 유지
+  // 등록에 성공하면 새 스팟이 맨 위에 보이는 「전체」 탭 1페이지 최신순(기능명세 9.4.12 로직 1, 받는 동안 표는 Skeleton)
+  // 실패하면 확인창과 입력값 유지
   const onRegister = () =>
     run(async () => {
       await register.mutateAsync({ input: formToInput(values), draftId });
@@ -125,11 +135,12 @@ export function SpotForm({ mode, initialValues, today, onDraftCreated }: SpotFor
       await navigate({ to: '/spots' });
     });
 
+  // 수정에 성공하면 수정 화면을 연 목록 탭·페이지 그대로
   const onUpdate = () => {
     if (mode.kind !== 'edit') return;
     run(async () => {
       await update.mutateAsync({ id: mode.spotId, input: formToInput(values) });
-      await navigate({ to: '/spots' });
+      await navigate({ to: '/spots', search: listSearch });
     });
   };
 
