@@ -37,9 +37,12 @@ export type DatePickerFieldProps = {
   className?: string | undefined;
 } & ({ 'aria-label': string } | { 'aria-labelledby': string });
 
-// 달력 자리가 늘고 줄어드는 시간(달력 펼침 모션 150ms와 같음)
+// 달력 자리가 늘어나는 시간(달력 펼침 모션 150ms와 같음)
 export const DATE_PICKER_SPACE_MOTION_MS = 150;
 const SPACE_MOTION_MS = DATE_PICKER_SPACE_MOTION_MS;
+// 닫을 때는 달력 사라짐(100ms) → 빈 자리 유지 → 빈 자리 줄어듦을 모두 100ms로(2026-12-13 #769 사용자 결정, 유지·줄어듦은 150ms에서 줄임)
+const RELEASE_DELAY_MS = 100;
+const SPACE_RELEASE_MS = 100;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const defaultFormatValue = (date: Date) =>
@@ -104,12 +107,12 @@ export const DatePickerField = ({
   const [reserved, setReserved] = useState(false);
   // 입력칸 초점으로도 열리므로 열림 여부에서 맞춤(렌더 중 자기 state 갱신, 한 번만)
   if (reserveSpace && open && !reserved) setReserved(true);
-  // 닫힌 뒤에도 빈 자리 늘어나는 시간만큼 더 두었다가 줄임. 옆 칸 달력으로 옮겨 열 때 그쪽 자리가 다 늘어나기 전에
+  // 닫힌 뒤에도 잠깐(RELEASE_DELAY_MS) 더 두었다가 줄임. 옆 칸 달력으로 옮겨 열 때 그쪽 자리가 다 늘어나기 전에
   // 이쪽이 먼저 줄어 높이가 잠깐 낮아지지 않게 함
   const releaseTimerRef = useRef(0);
   const releaseReserved = () => {
     window.clearTimeout(releaseTimerRef.current);
-    releaseTimerRef.current = window.setTimeout(() => setReserved(false), SPACE_MOTION_MS);
+    releaseTimerRef.current = window.setTimeout(() => setReserved(false), RELEASE_DELAY_MS);
   };
   useEffect(() => {
     if (open) window.clearTimeout(releaseTimerRef.current);
@@ -385,7 +388,8 @@ export const DatePickerField = ({
           className="transition-[height] ease-out motion-reduce:transition-none"
           style={{
             height: open || reserved ? popupHeight + 8 : 0,
-            transitionDuration: `${SPACE_MOTION_MS}ms`,
+            // 늘어날 때는 달력 펼침과 같은 150ms, 줄어들 때는 100ms
+            transitionDuration: `${open ? SPACE_MOTION_MS : SPACE_RELEASE_MS}ms`,
           }}
         />
       ) : null}
