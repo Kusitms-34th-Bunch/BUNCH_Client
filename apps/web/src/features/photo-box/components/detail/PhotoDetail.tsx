@@ -9,7 +9,9 @@ import { useBackOr } from '@/shared/hooks/useBackOr';
 import { useCurrentYear } from '@/shared/hooks/useCurrentYear';
 import { replaceUrl } from '@/shared/lib/navigation/replaceUrl';
 import { toastAfterNavigation } from '@/shared/lib/navigation/toastAfterNavigation';
+import { filterByMember } from '@/shared/lib/photos/photoDate';
 import { getDetailOrder } from '@/shared/lib/photos/photoDetail';
+import { ALL_MEMBERS } from '@/shared/lib/photos/types';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
 import { PHOTO_BOX_PATHS } from '../../constants/paths';
 import { usePhotoBox } from '../../hooks/usePhotoBox';
@@ -28,6 +30,8 @@ const toOriginalSrcMap = (
 type PhotoDetailProps = {
   /** route에서 형식을 검증한 사진 id. 형식이 틀렸으면 undefined */
   photoId: string | undefined;
+  /** 사진함에서 고른 멤버(`?member=`). 그 멤버가 올린 사진만 넘김 */
+  memberId?: string | undefined;
   /** 사진함 위에 겹쳐 연 상세(@overlay). 나갈 때 뒤로 감 */
   inOverlay?: boolean | undefined;
 };
@@ -36,7 +40,7 @@ type PhotoDetailProps = {
  * `/photos/[photoId]` 사진 상세: 사진 데이터와 동작을 가져와 화면에 연결
  * 없는 사진(삭제됨·잘못된 id)은 「삭제된 사진이에요」 토스트 뒤 사진함으로 이동
  */
-export function PhotoDetail({ photoId, inOverlay = false }: PhotoDetailProps) {
+export function PhotoDetail({ photoId, memberId, inOverlay = false }: PhotoDetailProps) {
   const router = useRouter();
   const backOr = useBackOr();
   // 겹쳐 연 상세에서는 사진함 주소로 replace·push해도 Next가 이동하지 않아(#664) 쌓인 사진함으로 뒤로 감
@@ -51,9 +55,21 @@ export function PhotoDetail({ photoId, inOverlay = false }: PhotoDetailProps) {
   const { state, actions } = usePhotoBox();
   const data = state.kind === 'ready' ? state.data : undefined;
   const currentYear = useCurrentYear();
+  // 넘길 범위는 들어올 때 한 번 정함(내 이름만 빠져 범위가 바뀌어도 넘기던 목록이 갑자기 늘지 않게)
+  // 번치에 없는 멤버거나 처음 사진을 그 멤버가 올리지 않았으면(주소를 직접 고침 등) 전체
+  const [scope, setScope] = useState<string>();
+  if (data && scope === undefined) {
+    const opened = data.photos.find((photo) => photo.id === photoId);
+    const valid =
+      memberId !== undefined &&
+      data.members.some((member) => member.id === memberId) &&
+      opened?.uploaderIds.includes(memberId) === true;
+    setScope(valid ? memberId : ALL_MEMBERS);
+  }
+  const memberScope = scope ?? ALL_MEMBERS;
   const photos = useMemo(
-    () => (data ? getDetailOrder(data.photos, currentYear) : []),
-    [data, currentYear],
+    () => (data ? getDetailOrder(filterByMember(data.photos, memberScope), currentYear) : []),
+    [data, memberScope, currentYear],
   );
   const present = photos.some((photo) => photo.id === photoId);
   // 지금 보는 사진과 양옆 사진의 원본만 받아 쓰고, 받기 전에는 목록의 썸네일을 그대로 보여 줌
@@ -104,7 +120,8 @@ export function PhotoDetail({ photoId, inOverlay = false }: PhotoDetailProps) {
   }, [goneOnServer, invalidatePhotos, leave]);
 
   useEffect(() => {
-    if (!vanished || ownChange.current) return;
+    // 이미 나가는 중이면(내 이름만 빠져 범위를 벗어남 등) 늦게 도착한 목록으로 다시 알리지 않음
+    if (!vanished || ownChange.current || left.current) return;
     toastAfterNavigation(PHOTO_BOX_MESSAGES.deletedPhoto);
     leave();
   }, [vanished, leave]);
@@ -131,7 +148,13 @@ export function PhotoDetail({ photoId, inOverlay = false }: PhotoDetailProps) {
   };
   const guardedActions = {
     ...actions,
-    deletePhotos: (ids: readonly string[]) => whileOwnChange(() => actions.deletePhotos(ids)),
+    deletePhotos: (ids: readonly string[]) =>
+      whileOwnChange(async () => {
+        const result = await actions.deletePhotos(ids);
+        // 내 사진만 보는 중 함께 올린 사진에서 내 이름만 빠지면 범위에서 사라지므로 사진함으로 돌아감(사진은 남아 삭제 토스트 없음)
+        if (result.removedCount === 0 && memberScope === data?.viewer.memberId) leave();
+        return result;
+      }),
     changePhotoDates: (ids: readonly string[], date: Date | null) =>
       whileOwnChange(() => actions.changePhotoDates(ids, date)),
   };
@@ -151,7 +174,7 @@ export function PhotoDetail({ photoId, inOverlay = false }: PhotoDetailProps) {
       // 넘길 때마다 Next 이동 없이 주소만 맞춰 새로고침·공유가 현재 사진을 가리키게 함
       onPhotoChange={(id) => {
         setCurrentId(id);
-        replaceUrl(PHOTO_BOX_PATHS.detail(id));
+        replaceUrl(PHOTO_BOX_PATHS.detail(id, memberScope));
       }}
     />
   );
