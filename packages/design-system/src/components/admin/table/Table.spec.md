@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`admin` 구역)
 - Status: 구현됨(2026-11-27 #592)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Table Row/Type`(node `7782:38254`), `Table Row/Status`(node `7782:38648`). 표 틀·열 제목 줄·구분선은 화면설계서 `번치 스팟 관리`(node `8377:126100`)에서 가져왔다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Table Row/Type`(node `7782:38254`(이전 파일)), `Table Row/Status`(node `7782:38648`(이전 파일)). 표 틀·열 제목 줄·구분선은 화면설계서 `번치 스팟 관리`(node `8377:126100`(이전 파일))에서 가져왔다.
 - 이름: Figma는 행만 컴포넌트로 두었다. 코드는 표 전체를 Compound(`Table.Root` 등)로 묶는다. `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
 
 ## 목적과 범위
@@ -66,7 +66,7 @@
 | 구분선 #EAEAEA 1px, 행 간격(12px) 가운데·좌우 10px 안쪽                                                            | `after:bg-border-tertiary after:h-px after:bottom-[-6.5px] after:inset-x-2.5`                                                                      |
 
 - 허용되는 dependency: `tailwind-variants`, React context(행 상태를 행 버튼에 전달).
-- Storybook state matrix: 화면설계서 표 3개를 그대로 재현한 `SpotList`(번치 스팟 관리, node `8273:145344`, 누르면 Selected 이동), `MemberList`(회원 조회 및 정지, `8273:147324`), `ReportList`(신고 조회 및 처리/접수, `8273:145491`, 신고 수 많으면 `system-fail-text`), `StatusMatrix`(Disabled·Default·Selected). story에 화면 데이터 배열을 넣은 것은 Figma 표와 비교할 수 있게 해 달라는 사용자 요청에 따른 예외다(2026-11-27). 실제 화면의 열 구성은 feature가 따로 만든다.
+- Storybook state matrix: 화면설계서 표 3개를 그대로 재현한 `SpotList`(번치 스팟 관리, node `8273:145344`(이전 파일), 누르면 Selected 이동), `MemberList`(회원 조회 및 정지, `8273:147324`(이전 파일)), `ReportList`(신고 조회 및 처리/접수, `8273:145491`(이전 파일), 신고 수 많으면 `system-fail-text`), `StatusMatrix`(Disabled·Default·Selected). story에 화면 데이터 배열을 넣은 것은 Figma 표와 비교할 수 있게 해 달라는 사용자 요청에 따른 예외다(2026-11-27). 실제 화면의 열 구성은 feature가 따로 만든다.
 
 ## 확인할 항목
 

@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`admin` 구역)
 - Status: 구현됨(2026-11-27 #595)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Dropdown 컴포넌트` 섹션(node `8273:149293`): `Dropdown`(`7835:38435`), `Dropdown/Trigger`(`7835:38396`), `Dropdown/Option`(`7835:38375`). `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Dropdown 컴포넌트` 섹션(node `8273:149293`(이전 파일)): `Dropdown`(`7835:38435`(이전 파일)), `Dropdown/Trigger`(`7835:38396`(이전 파일)), `Dropdown/Option`(`7835:38375`(이전 파일)). `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
 
 ## 목적과 범위
 

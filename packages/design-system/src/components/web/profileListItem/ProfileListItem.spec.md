@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `web` 구역
 - Status: 구현됨(Storybook 치수 확인, 실기기 미검증)
-- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`)의 `Profile List- 01`(`1741:13815`: Disabled `1630:10005`, Default `2236:39640`, Pressed `2236:39652`)과 `Profile List - Button`(`2236:40679`)
+- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`(이전 파일))의 `Profile List- 01`(`1741:13815`: Disabled `1630:10005`, Default `2236:39640`, Pressed `2236:39652`)과 `Profile List - Button`(`2236:40679`)
 - 이슈: #138
 
 ## 목적과 범위

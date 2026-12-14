@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `core` 구역(2026-12-02 #661, 어드민 신고 처리 방법 카드로 함께 쓰여 web에서 이동)
 - Status: 구현됨(2026-11-24 크기·색 변경 뒤 Storybook·앱 캡처로 확인, 픽셀 치수 재측정·실기기 미검증)
-- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`)의 `Radio Card - Description`(`2198:44570`: Disabled `2198:44571`, Default `2198:44578`, Pressed `2198:44592`, Selected `2198:44585`)
+- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`(이전 파일))의 `Radio Card - Description`(`2198:44570`: Disabled `2198:44571`, Default `2198:44578`, Pressed `2198:44592`, Selected `2198:44585`)
 - 이슈: #140, 2026-11-24 색상 변경 #570(「11/24(화) 색상변경 관련 UI」 번치 프로필 편집 `7916:106344`)
 
 ## 목적과 범위
@@ -27,7 +27,7 @@
 - Pressed: 바탕에 `overlay-hover`(10%, 2026-11-24 이전 `overlay-pressed` 20%), 라디오 회색 링·점(카드 어디를 눌러도 적용). 글자는 그대로.
 - Selected: 바탕은 그대로 `surface-secondary`, 안쪽 1px `border-strong-lighter`(`#969AA0`) 링(2026-11-24 색상 변경으로 `surface-brand-subtle-1`·`border-brand-subtle`에서 변경), 라디오는 `core/radio`의 Selected(2026-11-24부터 `icon-tertiary` 회색 점).
 - Disabled: 바탕 `surface-secondary`(기본과 같음), 테두리 없음, 카드 40% 흐림, 제목·설명 `text-disabled`, 누를 수 없음.
-- 전환(화면설계서 `2145:39607` 5번): 눌림은 While Pressing / Dissolve / Ease out / 75ms, 선택은 On Click / Dissolve / Ease out / 75ms. 선택 링(`box-shadow`)은 75ms ease-out으로, 눌림 layer의 투명도는 공통 `press-overlay`로 150ms `cubic-bezier(0, 0, 0.15, 1)`로 바꾼다. 동작 줄이기에서는 즉시 바뀐다.
+- 전환(화면설계서 `2145:39607`(이전 파일) 5번): 눌림은 While Pressing / Dissolve / Ease out / 75ms, 선택은 On Click / Dissolve / Ease out / 75ms. 선택 링(`box-shadow`)은 75ms ease-out으로, 눌림 layer의 투명도는 공통 `press-overlay`로 150ms `cubic-bezier(0, 0, 0.15, 1)`로 바꾼다. 동작 줄이기에서는 즉시 바뀐다.
 - 긴 제목·설명은 줄바꿈한다(`break-keep`, 공백 없는 긴 영문·URL은 `wrap-break-word`로 끊음).
 
 ## 접근성

@@ -4,7 +4,7 @@
 
 - Route: `/onboarding`(`apps/web/src/app/(app)/onboarding/page.tsx`)
 - Status: UI 구현됨(Storybook이 아니라 `next build` 결과를 Figma 값과 측정으로 대조함. 실기기 검증 전). 닫기(X)는 첫 진입에서 중단 확인 모달을 연다
-- 디자인 출처: Figma `Bunch/Create/Entry`(node `791:5604`). 화면설계서(node `791:7675`)를 함께 참고했다.
+- 디자인 출처: Figma `Bunch/Create/Entry`(node `791:5604`(이전 파일)). 화면설계서(node `791:7675`(이전 파일))를 함께 참고했다.
 
 ## 목적과 범위
 

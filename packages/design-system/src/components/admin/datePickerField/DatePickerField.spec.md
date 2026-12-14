@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`admin` 구역)
 - Status: 구현됨(2026-11-27 #595)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Date Picker Text Field`(node `8111:91950`). 달력은 core `Calendar`(Figma `Calender`, 같은 컴포넌트)를 쓴다. `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Date Picker Text Field`(node `8111:91950`(이전 파일)). 달력은 core `Calendar`(Figma `Calender`, 같은 컴포넌트)를 쓴다. `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
 
 ## 목적과 범위
 
@@ -21,7 +21,7 @@
 
 ## Public API
 
-- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `reserveSpace`(열린 달력이 아래 내용을 밀어냄, 2026-12-02 #682 어드민 번치 스팟 등록 Figma `8273:148938`. 입력칸 뒤에 달력 높이+8 빈 자리를 두고 늘 아래로 열며, 호출자가 입력칸을 세로 묶음으로 감쌈. 빈 자리는 150ms 동안 늘어나고, 닫을 때는 달력이 사라지고(100ms) 100ms 더 둔 뒤 100ms 동안 줄어듦(2026-12-13 #769 사용자 결정, 유지·줄어듦은 150ms에서 줄임)(누른 순간 아래 버튼이 움직여 클릭이 빗나가지 않게, 옆 칸 달력으로 옮겨 열 때 높이가 잠깐 낮아지지 않게). 동작 줄이기면 모션 없이 바로. 화면 이동은 호출자가 `onOpenChange`로 정함, 빈 자리가 다 늘어나는 시간은 `DATE_PICKER_SPACE_MOTION_MS`), `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
+- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `reserveSpace`(열린 달력이 아래 내용을 밀어냄, 2026-12-02 #682 어드민 번치 스팟 등록 Figma `8273:148938`(이전 파일). 입력칸 뒤에 달력 높이+8 빈 자리를 두고 늘 아래로 열며, 호출자가 입력칸을 세로 묶음으로 감쌈. 빈 자리는 150ms 동안 늘어나고, 닫을 때는 달력이 사라지고(100ms) 100ms 더 둔 뒤 100ms 동안 줄어듦(2026-12-13 #769 사용자 결정, 유지·줄어듦은 150ms에서 줄임)(누른 순간 아래 버튼이 움직여 클릭이 빗나가지 않게, 옆 칸 달력으로 옮겨 열 때 높이가 잠깐 낮아지지 않게). 동작 줄이기면 모션 없이 바로. 화면 이동은 호출자가 `onOpenChange`로 정함, 빈 자리가 다 늘어나는 시간은 `DATE_PICKER_SPACE_MOTION_MS`), `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
 - Controlled / uncontrolled: controlled.
 - 호출자 소유 책임: 선택 값, 표시 규칙(요일·시간), 안내 글자, 고를 수 있는 기간. 바깥 상자가 `<label>`이라 다시 `<label>`로 감싸지 않고 보이는 라벨은 `aria-labelledby`로 연결한다.
 
