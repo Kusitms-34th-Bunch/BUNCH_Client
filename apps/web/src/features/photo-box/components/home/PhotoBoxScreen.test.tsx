@@ -36,6 +36,19 @@ describe('PhotoBoxScreen 목록', () => {
     expect(links[0]?.getAttribute('href')).toMatch(/^\/photos\/photo-\d+$/);
   });
 
+  it('멤버를 고르면 사진 링크에 그 멤버를 실어 상세에서도 그 멤버 사진만 넘긴다(#782)', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole('radio', { name: '은우' }));
+
+    const links = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/photos/'));
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link.getAttribute('href')).toMatch(/\?member=eunwoo$/);
+  });
+
   it('화면 제목(h1)과 헤더의 번치 이름·선택 버튼이 있다', () => {
     renderScreen();
 

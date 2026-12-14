@@ -213,6 +213,91 @@ describe('PhotoDetail', () => {
     vi.restoreAllMocks();
   });
 
+  describe('사진함에서 멤버를 고른 채 열면(#782)', () => {
+    // S4는 나(시연하는 사람)만 올린 사진
+    const myId = () =>
+      mockDb.get().photos.find((p) => p.photoId === MOCK_PHOTO_IDS.S4)!.uploaderIds[0]!;
+
+    it('그 멤버가 올린 사진만 넘기고, 넘길 때 주소에 멤버를 유지한다', async () => {
+      const replaceState = vi.spyOn(window.history, 'replaceState');
+      const memberId = String(myId());
+      render(<PhotoDetail photoId={firstId} memberId={memberId} />);
+      await loaded();
+
+      expect(screenProps?.photos.length).toBeGreaterThan(1);
+      expect(screenProps?.photos.length).toBeLessThan(13);
+      expect(screenProps?.photos.every((photo) => photo.uploaderIds.includes(memberId))).toBe(true);
+      screenProps?.onPhotoChange?.(String(MOCK_PHOTO_IDS.P3));
+      expect(replaceState).toHaveBeenCalledWith(
+        expect.anything(),
+        '',
+        PHOTO_BOX_PATHS.detail(String(MOCK_PHOTO_IDS.P3), memberId),
+      );
+      replaceState.mockRestore();
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('처음 사진을 그 멤버가 올리지 않았거나 없는 멤버면 전체 사진을 넘긴다', async () => {
+      const otherOwner = String(
+        mockDb.get().photos.find((p) => p.photoId === MOCK_PHOTO_IDS.S1)!.uploaderIds[0],
+      );
+      const { unmount } = render(<PhotoDetail photoId={firstId} memberId={otherOwner} />);
+      await loaded();
+      expect(screenProps?.photos).toHaveLength(13);
+      unmount();
+
+      render(<PhotoDetail photoId={firstId} memberId="nobody" />);
+      await loaded();
+      expect(screenProps?.photos).toHaveLength(13);
+    });
+
+    // S4를 다른 멤버와 함께 올린 사진으로 바꿈(삭제하면 내 이름만 빠지고 사진은 남음)
+    const coUploadS4 = () => {
+      const other = mockDb.get().photos.find((p) => p.photoId === MOCK_PHOTO_IDS.S1)!
+        .uploaderIds[0]!;
+      mockDb.update((current) => ({
+        ...current,
+        photos: current.photos.map((photo) =>
+          photo.photoId === MOCK_PHOTO_IDS.S4
+            ? { ...photo, uploaderIds: [...photo.uploaderIds, other] }
+            : photo,
+        ),
+      }));
+    };
+    const removeMine = async () => {
+      let removedCount: number | undefined;
+      await act(async () => {
+        removedCount = (await screenProps?.actions.deletePhotos([firstId]))?.removedCount;
+      });
+      return removedCount;
+    };
+
+    it('내 사진만 보는 중 함께 올린 사진에서 내 이름만 빠지면 삭제 토스트 없이 사진함으로 돌아간다', async () => {
+      coUploadS4();
+      const client = createTestQueryClient();
+      baseRender(<PhotoDetail photoId={firstId} memberId={String(myId())} />, {
+        wrapper: createQueryWrapper(client),
+      });
+      await loaded();
+
+      expect(await removeMine()).toBe(0);
+      expect(replace).toHaveBeenCalledWith(PHOTO_BOX_PATHS.list);
+      // 삭제 뒤 기다리지 않는 목록 다시 받기가 끝나 그 사진이 범위에서 빠져도 「삭제된 사진이에요」를 예약하지 않음
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      expect(toastAfterNavigation).not.toHaveBeenCalled();
+    });
+
+    it('전체로 보는 중이면 내 이름만 빠져도 상세에 머문다', async () => {
+      coUploadS4();
+      render(<PhotoDetail photoId={firstId} />);
+      await loaded();
+
+      expect(await removeMine()).toBe(0);
+      expect(replace).not.toHaveBeenCalled();
+      expect(screen.getByTestId('detail-screen')).toBeTruthy();
+    });
+  });
+
   it('사진을 넘기면 Next 이동 없이 주소만 현재 사진으로 바꾸고 history.state는 지우지 않는다', async () => {
     window.history.replaceState({ __NA: true }, '', '/');
     const replaceState = vi.spyOn(window.history, 'replaceState');

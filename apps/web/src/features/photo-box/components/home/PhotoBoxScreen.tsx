@@ -20,6 +20,7 @@ import { countSelectedByMember, type PhotoSelection } from '@/shared/lib/photos/
 import { ALL_MEMBERS, type PhotoBoxActions, type PhotoBoxState } from '@/shared/lib/photos/types';
 import type { UploadStatus } from '../../lib/uploadStatus';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
+import { MemberFilterContext } from '../../contexts/memberFilter';
 import { PhotoSelectionProvider } from '../../contexts/PhotoSelectionContext';
 import { usePhotoSelectionFlow } from '../../hooks/usePhotoSelectionFlow';
 import { LONG_PRESS_MS } from '../../lib/dragSelect';
@@ -286,14 +287,16 @@ export function PhotoBoxScreen({
             selectedCounts={selectedCounts}
           />
           <PhotoUploadStatus status={uploadStatus} bunchName={bunch.name} />
-          <PhotoDragArea
-            sections={sections}
-            undated={undated}
-            viewer={state.data.viewer}
-            actions={actions}
-            enabled={selecting && !flow.busy}
-            onMovingChange={setDragMoving}
-          />
+          <MemberFilterContext value={memberId}>
+            <PhotoDragArea
+              sections={sections}
+              undated={undated}
+              viewer={state.data.viewer}
+              actions={actions}
+              enabled={selecting && !flow.busy}
+              onMovingChange={setDragMoving}
+            />
+          </MemberFilterContext>
           {isEmpty ? (
             <PhotoBoxEmpty reason={memberId === ALL_MEMBERS ? 'bunch' : 'member'} />
           ) : null}
