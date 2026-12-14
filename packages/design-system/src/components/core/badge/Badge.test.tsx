@@ -9,29 +9,21 @@ describe('Badge', () => {
     expect(screen.getByText('TIP').tagName).toBe('SPAN');
   });
 
-  it('defaults to weak brand large', () => {
+  it('defaults to weak gray large', () => {
     render(<Badge>TIP</Badge>);
     const badge = screen.getByText('TIP');
 
-    expect(badge.className).toContain('bg-chip-blue-bg');
-    expect(badge.className).toContain('text-chip-blue-fg');
+    expect(badge.className).toContain('bg-chip-gray-bg');
+    expect(badge.className).toContain('text-chip-gray-fg');
     expect(badge.className).toContain('typography-body-3-semibold');
   });
 
-  it.each([
-    ['weak', 'gray', 'bg-chip-gray-bg', 'text-chip-gray-fg'],
-    ['strong', 'brand', 'bg-chip-blue-fg', 'text-text-inversed'],
-    ['strong', 'gray', 'bg-chip-gray-fg', 'text-chip-gray-bg'],
-  ] as const)('applies %s %s colors', (variant, color, bg, fg) => {
-    render(
-      <Badge variant={variant} color={color}>
-        TIP
-      </Badge>,
-    );
+  it('applies strong gray colors', () => {
+    render(<Badge variant="strong">TIP</Badge>);
     const badge = screen.getByText('TIP');
 
-    expect(badge.className).toContain(bg);
-    expect(badge.className).toContain(fg);
+    expect(badge.className).toContain('bg-chip-gray-fg');
+    expect(badge.className).toContain('text-chip-gray-bg');
   });
 
   it.each([

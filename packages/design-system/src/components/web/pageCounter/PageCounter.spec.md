@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `Page Counter`(node `3043:65937`). 변형 없이 한 가지 모양이고 숫자 두 개(현재·전체)만 바뀐다. `Bundle Photo Editor`(node `1439:31041`)의 `Size=M, Type=Photo` 왼쪽 아래에서 쓰인다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `Page Counter`(node `3043:65937`). 변형 없이 한 가지 모양이고 숫자 두 개(현재·전체)만 바뀐다. `Bundle Photo Editor`(node `1439:31041`(이전 파일))의 `Size=M, Type=Photo` 왼쪽 아래에서 쓰인다.
 
 ## 목적과 범위
 

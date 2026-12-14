@@ -1,4 +1,4 @@
-import { ColorBadge } from '@app/design-system';
+import { GroupBadge } from '@app/design-system';
 import { Dropdown } from '@app/design-system/admin';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -142,9 +142,9 @@ export function SuspensionReportsView({
         <div className="bg-surface-secondary rounded-r5 px-padding-p8 py-padding-p5 gap-s3 flex flex-col">
           <p className="gap-s3 flex items-start">
             <span className="typography-heading-1-semibold text-text-primary">{header.title}</span>
-            <ColorBadge variant="weak" color={header.badge.color}>
+            <GroupBadge variant="weak" color={header.badge.color}>
               {header.badge.label}
-            </ColorBadge>
+            </GroupBadge>
           </p>
           <p className="typography-body-4-regular text-text-tertiary">{header.reportsSummary}</p>
         </div>
@@ -212,9 +212,9 @@ export function SuspensionReportsView({
                   <span className="typography-body-3-semibold text-text-tertiary">
                     {TARGET_LABEL[report.target]}
                   </span>
-                  <ColorBadge variant="weak" color={REPORT_STATUS_COLOR[report.status]}>
+                  <GroupBadge variant="weak" color={REPORT_STATUS_COLOR[report.status]}>
                     {REPORT_STATUS_LABEL[report.status]}
-                  </ColorBadge>
+                  </GroupBadge>
                 </div>
                 <p className="typography-body-1-medium text-text-secondary">{report.content}</p>
                 <div className="flex items-end justify-between">

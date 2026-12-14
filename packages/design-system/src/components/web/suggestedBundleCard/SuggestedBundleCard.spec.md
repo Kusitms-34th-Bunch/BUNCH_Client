@@ -5,7 +5,7 @@
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `SuggestedBundleCard`(node `1667:9510`). 변형은 `Layout=3Photos` × `State=Default·Pressed·Selected` 3개다.
-- 의존: `ColorBadge`(멤버 칩), 아이콘 `LinePhotoSmallIcon`·`LineCalendarSmallIcon`·`LineChevronRightMediumIcon`. `LineCalendar*` 3개 크기는 이 작업에서 Figma(`Line/Icon-{S,M,L}/calendar`)를 받아 추가했다.
+- 의존: `GroupBadge`(멤버 칩), 아이콘 `LinePhotoSmallIcon`·`LineCalendarSmallIcon`·`LineChevronRightMediumIcon`. `LineCalendar*` 3개 크기는 이 작업에서 Figma(`Line/Icon-{S,M,L}/calendar`)를 받아 추가했다.
 
 ## 목적과 범위
 
@@ -31,7 +31,7 @@
 ## 상태와 동작
 
 - Default: 흰 배경(`surface-primary`), 반경 `r8`(16px), 안쪽 여백 `s8`(16px), 요소 간격 `s4`(8px). 사진은 높이 178px·반경 `r4`·`object-cover`. 이름은 `typography-body-1-semi-bold`(16/24, 자간 -0.25px) `text-tertiary`.
-- 멤버 칩: `ColorBadge`(lg, weak). Default·Pressed·Selected 모두 `gray`(2026-11-24 색상 변경으로 Selected의 `brand`를 없앰). 칩 간격 `s3`(6px).
+- 멤버 칩: `GroupBadge`(lg, weak). Default·Pressed·Selected 모두 `gray`(2026-11-24 색상 변경으로 Selected의 `brand`를 없앰). 칩 간격 `s3`(6px).
 - 사진 수·날짜: 16px 아이콘 + `typography-body-3-regular`(14/21), 사이 간격 `s6`(12px), 아이콘과 글자 2px. Default `text-tertiary`.
 - Pressed: 카드 어디를 눌러도(`:active`) 카드 전체에 `overlay-hover`(검정 10%)를 얹어 사진·칩·화살표까지 어두워진다.
 - Selected: 글자·칩은 Default와 같고 안쪽 1px `border-strong-lighter`(`#969AA0`) 테두리만 더한다(2026-11-24 색상 변경으로 `text-brand`·`brand` 칩·`border-brand-subtle`에서 변경). 안쪽 링이라 선택 전후 레이아웃이 움직이지 않는다.
@@ -46,7 +46,7 @@
 - 포커스 윤곽선은 카드 바깥 2px라 카드를 `overflow-hidden`으로 감싼 부모 안에 두면 잘릴 수 있다. 호출하는 쪽이 부모 여백을 확인한다.
 - 대표 사진은 이름 옆에 있어 기본으로 장식(`alt=""`)이며 필요하면 `imageAlt`를 준다. 아이콘은 모두 `aria-hidden`이다.
 - Keyboard·focus: Tab으로 카드 버튼 → 화살표 버튼 순서이고 Enter·Space로 누른다. 카드 버튼 포커스는 카드 바깥 2px `border-brand` 윤곽선으로, 화살표 버튼 포커스는 그 버튼 둘레로 보인다.
-- 색 대비(토큰 hex로 계산): 이름·날짜 `#535A61`이 흰 배경에서 7.2:1, 칩은 `ColorBadge` spec의 계산을 따른다(gray 6.4). Selected 테두리 `#969AA0`은 흰 배경에서 약 2.8:1로 비텍스트 대비 3:1에 조금 못 미친다(Figma 값, 확인할 항목). 2026-11-24부터 선택은 테두리와 `aria-pressed`로만 전달된다(글자색 구분 없음).
+- 색 대비(토큰 hex로 계산): 이름·날짜 `#535A61`이 흰 배경에서 7.2:1, 칩은 `GroupBadge` spec의 계산을 따른다(gray 6.4). Selected 테두리 `#969AA0`은 흰 배경에서 약 2.8:1로 비텍스트 대비 3:1에 조금 못 미친다(Figma 값, 확인할 항목). 2026-11-24부터 선택은 테두리와 `aria-pressed`로만 전달된다(글자색 구분 없음).
 
 ## Styling과 의존성
 

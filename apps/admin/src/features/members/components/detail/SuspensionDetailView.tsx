@@ -1,5 +1,5 @@
 import {
-  ColorBadge,
+  GroupBadge,
   LineChevronRightSmallIcon,
   ProfileImage,
   TextButton,
@@ -74,9 +74,9 @@ export function SuspensionDetailView({ model, onShowReports }: SuspensionDetailV
               <span className="typography-heading-1-semibold text-text-primary truncate">
                 {model.title}
               </span>
-              <ColorBadge variant="weak" color={model.badge.color}>
+              <GroupBadge variant="weak" color={model.badge.color}>
                 {model.badge.label}
-              </ColorBadge>
+              </GroupBadge>
             </p>
             <p className="typography-body-4-regular text-text-quaternary">{model.idLine}</p>
           </div>

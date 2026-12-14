@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `web`(`@app/design-system/web`으로 import)
 - Status: 구현됨(단위 테스트·Storybook 확인. 시각 대조와 실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `추가, 수정된 컴포넌트`(node `6163:187431`) 안 `InviteMemberCard`(node `6163:189178`). 화면 맥락은 `Bunch/Create/Success`(node `6079:176817`)를 따른다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `추가, 수정된 컴포넌트`(node `6163:187431`(이전 파일)) 안 `InviteMemberCard`(node `6163:189178`). 화면 맥락은 `Bunch/Create/Success`(node `6079:176817`)를 따른다.
 - 이슈: #290. 이전 구현(라디오 선택 카드, node `640:3926`)을 Figma 수정에 맞춰 눌러서 이동하는 카드로 바꿨다.
 
 ## 목적과 범위

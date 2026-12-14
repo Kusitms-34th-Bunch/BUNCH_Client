@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LineChevronLeftIcon } from '../../../icons';
 import { TextButton, type TextButtonSize, type TextButtonVariant } from './TextButton';
 
-const variants: TextButtonVariant[] = ['primary', 'secondary', 'warning'];
+const variants: TextButtonVariant[] = ['secondary', 'warning'];
 const sizes: TextButtonSize[] = ['lg', 'md', 'sm'];
 
 const meta = {
@@ -74,7 +74,7 @@ export const SideBySide: Story = {
       <TextButton variant="secondary" className="min-w-0 flex-1">
         취소하고 돌아가기
       </TextButton>
-      <TextButton variant="primary" className="min-w-0 flex-1">
+      <TextButton variant="warning" className="min-w-0 flex-1">
         확인했습니다 다음으로
       </TextButton>
     </div>

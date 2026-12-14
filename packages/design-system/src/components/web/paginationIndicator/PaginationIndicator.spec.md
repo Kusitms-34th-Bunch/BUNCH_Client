@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `Pagination Indicator`(node `1532:17987`)와 점 하나 `Pagination Indicator Item`(node `1532:17892`). 변형은 인디케이터 `CurrentPage=1~6`, 아이템 `State=Active·Middle·Far`다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `Pagination Indicator`(node `1532:17987`(이전 파일))와 점 하나 `Pagination Indicator Item`(node `1532:17892`(이전 파일)). 변형은 인디케이터 `CurrentPage=1~6`, 아이템 `State=Active·Middle·Far`다.
 - 의존: `PaginationIndicatorItem`.
 
 ## 목적과 범위

@@ -117,8 +117,6 @@ describe('Button', () => {
     ['secondarySubtle', 'bg-surface-tertiary'],
     ['tertiary', 'bg-surface-primary'],
     ['warning', 'bg-surface-danger'],
-    ['brand', 'bg-surface-brand'],
-    ['brandSubtle', 'bg-surface-brand-subtle-1'],
   ] as const)('%s 변형은 %s 배경을 쓴다', (variant, background) => {
     render(<Button variant={variant}>확인</Button>);
 

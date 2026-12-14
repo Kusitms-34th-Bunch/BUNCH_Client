@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { FillCircleCheckLargeIcon } from '../../../icons';
 import { cn } from '../../../utils';
-import { ColorBadge } from '../../core/colorBadge';
+import { GroupBadge } from '../../core/groupBadge';
 import { ProfileImage } from '../../core/profileImage';
 
 export type BunchRadioItemProps = Omit<ComponentProps<'input'>, 'type' | 'children'> & {
@@ -53,7 +53,7 @@ export const BunchRadioItem = ({
           {label}
         </span>
         {alertCount && alertCount > 0 ? (
-          <ColorBadge
+          <GroupBadge
             color="pink"
             size="md"
             // 좁은 행: 이름이 먼저 말줄임, 칩은 max-w-full 해제로 글자 유지
@@ -65,7 +65,7 @@ export const BunchRadioItem = ({
             <span>
               <span className="typography-caption-1-medium">{alertCount}</span>개
             </span>
-          </ColorBadge>
+          </GroupBadge>
         ) : null}
       </span>
     </span>

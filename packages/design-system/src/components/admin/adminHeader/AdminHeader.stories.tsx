@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ColorBadge } from '../../core/colorBadge';
+import { GroupBadge } from '../../core/groupBadge';
 import { AdminHeader } from './AdminHeader';
 
 const noop = () => {};
@@ -11,9 +11,9 @@ const meta = {
     title: '플로디스튜디오',
     code: '#S-0012',
     badge: (
-      <ColorBadge variant="weak" color="brand">
+      <GroupBadge variant="weak" color="brand">
         노출중
-      </ColorBadge>
+      </GroupBadge>
     ),
     back: { onClick: noop, label: '목록으로' },
     close: { onClick: noop, label: '닫기' },

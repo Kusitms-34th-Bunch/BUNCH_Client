@@ -5,7 +5,11 @@ spec과 코드가 Figma 디자인과 내부 기획 자료를 가리킬 때의 �
 ## 파일 위치
 
 - 디자인과 화면설계서는 같은 Figma 파일 `BUNCH - 작업파일`에 있다.
-- 파일 링크: https://www.figma.com/design/3nvm4AeRaybVAu8kUZv5Mv/BUNCH---작업파일
+- 파일 링크: https://www.figma.com/design/HcZ9GzQSAUuKyTG9L1kayU/BUNCH---작업파일
+- 이전 파일 링크: https://www.figma.com/design/3nvm4AeRaybVAu8kUZv5Mv/BUNCH---작업파일
+  - 2026-12-14 작업 파일을 새 파일로 옮겼다. 새 파일의 `2. GUI` 페이지는 이전 파일의 같은 페이지(`5367:110089`)를 옮긴 것이라 node ID가 같다.
+  - 이전 파일의 다른 GUI 페이지와 어드민 페이지는 새 파일에 없다. spec·코드 주석의 node가 새 파일에 없으면 이전 파일에서 읽는다.
+  - 이전 파일 기준 node는 해당 화면을 다시 구현할 때 새 파일의 node로 바꾼다.
 - 파일은 BUNCH 조직 구성원만 접근한다. 링크나 파일 키만으로는 열 수 없고, 에이전트는 Figma MCP를 인증한 사용자 권한으로 읽는다.
 - 파일 키는 이 문서에만 둔다. spec·코드 주석·이슈·PR에는 파일 키가 든 링크를 쓰지 않고 node ID만 적는다.
 

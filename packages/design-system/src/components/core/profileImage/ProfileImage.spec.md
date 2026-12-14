@@ -5,7 +5,7 @@
 - 소유 경계: design-system `core`(`@app/design-system`으로 import). web과 admin(사이드바 관리자 프로필 40px, 회원 상세 64px)이 함께 쓴다. 2026-12-01 #646에서 `web`에서 옮김.
 - Status: 구현됨(Storybook 렌더를 Figma 스크린샷과 눈으로 대조함. 실기기 검증 전)
 - 디자인 출처: Figma `BUNCH - 작업파일`의 `Profile Image`(node `796:4797`). Figma의 `Default` / `Output` / `DeletedUser` 상태는 `src` 하나로 표현한다(`DeletedUser` 이미지는 쓰는 화면이 넘긴다. 지금은 `features/feed`).
-- 화면설계서: 프로필 작성 화면의 "Profile" 영역(설계서 프레임 `796:9226`, node `796:6629`).
+- 화면설계서: 프로필 작성 화면의 "Profile" 영역(설계서 프레임 `796:9226`(이전 파일), node `796:6629`(이전 파일)).
 
 ## 목적과 범위
 
