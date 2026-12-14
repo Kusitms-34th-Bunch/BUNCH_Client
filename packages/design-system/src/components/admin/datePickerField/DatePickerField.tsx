@@ -95,7 +95,7 @@ export const DatePickerField = ({
   // 고르는 순간 고른 칸과 이전 칸 색이 사라지는 달력 위에서 서로 바뀌어 깜빡여 보이지 않게(#781)
   const [shownValue, setShownValue] = useState(value);
   // 렌더마다 새 Date를 넘겨도 반복 갱신하지 않게 날짜 값으로 비교
-  if (open && (shownValue?.getTime() ?? null) !== (value?.getTime() ?? null)) setShownValue(value);
+  if (open && !Object.is(shownValue?.getTime(), value?.getTime())) setShownValue(value);
   // 입력 중인 글자(입력 중이 아니면 null이고 선택된 날짜의 표시 글자를 보여 줌)
   const [draft, setDraftState] = useState<string | null>(null);
   // 같은 입력을 blur·닫힘이 겹쳐 두 번 확정하지 않게 최신 글자를 ref로도 보관

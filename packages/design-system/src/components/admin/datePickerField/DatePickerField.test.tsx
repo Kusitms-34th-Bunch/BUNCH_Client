@@ -110,6 +110,42 @@ describe('DatePickerField', () => {
     expect(within(selected[0]!).getByRole('button').getAttribute('data-date')).toBe('2026-11-27');
   });
 
+  it('날짜를 골라 달력이 사라지는 동안 선택 표시를 바꾸지 않는다', async () => {
+    // 사라지는 모션이 끝나지 않은 상태로 붙잡아 달력을 DOM에 남김
+    const prototype = Element.prototype as { getAnimations?: unknown };
+    const original = prototype.getAnimations;
+    prototype.getAnimations = () => [{ finished: new Promise(() => {}) }];
+    try {
+      const Controlled = () => {
+        const [value, setValue] = useState<Date | null>(NOV_25);
+        return (
+          <DatePickerField
+            aria-label="시작일"
+            calendarLabel="시작일 달력"
+            value={value}
+            onValueChange={setValue}
+          />
+        );
+      };
+      render(<Controlled />);
+      const input = screen.getByRole('combobox', { name: '시작일' });
+      fireEvent.click(input);
+      const dialog = await screen.findByRole('dialog', { name: '시작일 달력' });
+      fireEvent.click(dialog.querySelector('[data-date="2026-11-27"]')!);
+
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+      expect(dialog.isConnected).toBe(true);
+      const selected = dialog.querySelectorAll('[role="gridcell"][aria-selected="true"]');
+      expect(selected).toHaveLength(1);
+      expect(selected[0]?.querySelector('[data-date]')?.getAttribute('data-date')).toBe(
+        '2026-11-25',
+      );
+    } finally {
+      if (original === undefined) delete prototype.getAnimations;
+      else prototype.getAnimations = original;
+    }
+  });
+
   it('입력칸을 누르면 달력이 열리고 날짜를 누르면 값을 알리고 닫는다', async () => {
     const onValueChange = vi.fn<(_date: Date | null) => void>();
     render(
