@@ -1,4 +1,4 @@
-import type { ColorBadgeColor } from '@app/design-system';
+import type { GroupBadgeColor } from '@app/design-system';
 import type { BunchStatus, MemberStatus, SignupProvider } from '@/api/suspensions/types';
 import type { BunchRole } from '@/api/types';
 
@@ -26,7 +26,7 @@ export const MEMBER_STATUS_LABEL: Record<MemberStatus, string> = {
 };
 
 // Figma 가입 상태 Badge: 정상 brand, 정지 pink, 탈퇴 회색
-export const MEMBER_STATUS_COLOR: Record<MemberStatus, ColorBadgeColor> = {
+export const MEMBER_STATUS_COLOR: Record<MemberStatus, GroupBadgeColor> = {
   active: 'brand',
   suspended: 'pink',
   withdrawn: 'gray',
@@ -37,7 +37,7 @@ export const BUNCH_STATUS_LABEL: Record<BunchStatus, string> = {
   suspended: '정지',
 };
 
-export const BUNCH_STATUS_COLOR: Record<BunchStatus, ColorBadgeColor> = {
+export const BUNCH_STATUS_COLOR: Record<BunchStatus, GroupBadgeColor> = {
   active: 'brand',
   suspended: 'pink',
 };

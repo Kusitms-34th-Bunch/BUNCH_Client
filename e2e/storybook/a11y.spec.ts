@@ -31,9 +31,8 @@ const KNOWN_LOW_CONTRAST: Record<string, string[]> = {
   'Admin/Overlay/Drawer': ['#969aa0/#ffffff'],
   'Admin/Selection/Dropdown': ['#bcbec2/#ffffff'],
   'Components/AdPhotoCard': ['#bcbec2/#f5f5f5'],
-  'Components/Badge': ['#777ff2/#f1f2ff', '#ffffff/#777ff2'],
   'Components/Button': ['#ffffff/#db3c19'],
-  'Components/ColorBadge': [
+  'Components/GroupBadge': [
     '#00dd4b/#e6fcee',
     '#e6fcee/#00dd4b',
     '#ff53c5/#fff0fa',
@@ -51,7 +50,7 @@ const KNOWN_LOW_CONTRAST: Record<string, string[]> = {
   ],
   'Components/Option': ['#bcbec2/#ffffff'],
   'Components/TextButton': ['#f04d29/#ffffff'],
-  'Components/TextField': ['#b5b8f2/#f9faff', '#bcbec2/#ffffff'],
+  'Components/TextField': ['#a0a0a0/#f7f7f7', '#bcbec2/#ffffff'],
   'Components/Toast': ['#ffffff/#7c7e81'],
   'Web/Card/AddMemberCard': ['#bcbec2/#ffffff'],
   'Web/Card/BundleCommentCard': ['#bcbec2/#ffffff', '#f04d29/#ffffff'],

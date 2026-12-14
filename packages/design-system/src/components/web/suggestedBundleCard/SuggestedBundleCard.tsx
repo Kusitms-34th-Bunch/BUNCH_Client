@@ -7,7 +7,7 @@ import {
   LinePhotoSmallIcon,
 } from '../../../icons';
 import { cn } from '../../../utils';
-import { ColorBadge } from '../../core/colorBadge';
+import { GroupBadge } from '../../core/groupBadge';
 import { IconButton } from '../../core/iconButton';
 import { fitChipCount } from './fitMemberChips.internal';
 
@@ -184,7 +184,7 @@ export const SuggestedBundleCard = ({
             >
               {chips.map((chip, index) => (
                 <li key={`${chip}-${index}`} className="shrink-0">
-                  <ColorBadge color="gray">{chip}</ColorBadge>
+                  <GroupBadge color="gray">{chip}</GroupBadge>
                 </li>
               ))}
             </ul>
@@ -196,20 +196,20 @@ export const SuggestedBundleCard = ({
             >
               {members.slice(0, capCount).map((name, index) => (
                 <li key={`plain-${index}`} data-chip="plain" className="shrink-0">
-                  <ColorBadge color="gray">
+                  <GroupBadge color="gray">
                     <span data-text={name} className="before:content-[attr(data-text)]" />
-                  </ColorBadge>
+                  </GroupBadge>
                 </li>
               ))}
               {members.slice(0, capCount).map((name, index) =>
                 index + 1 < members.length ? (
                   <li key={`summary-${index}`} data-chip="summary" className="shrink-0">
-                    <ColorBadge color="gray">
+                    <GroupBadge color="gray">
                       <span
                         data-text={`${name} 외 ${members.length - index - 1}명`}
                         className="before:content-[attr(data-text)]"
                       />
-                    </ColorBadge>
+                    </GroupBadge>
                   </li>
                 ) : null,
               )}

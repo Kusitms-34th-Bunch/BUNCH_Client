@@ -29,8 +29,6 @@ const button = tv({
         base: 'border border-border-secondary bg-surface-primary text-text-primary disabled:border-transparent',
       },
       warning: { base: 'bg-surface-danger text-text-inversed before:bg-overlay-pressed' },
-      brand: { base: 'bg-surface-brand text-text-inversed' },
-      brandSubtle: { base: 'bg-surface-brand-subtle-1 text-text-brand' },
     },
     size: {
       lg: { base: 'h-s18 gap-s4 px-s12 typography-label-l', icon: 'size-6' },

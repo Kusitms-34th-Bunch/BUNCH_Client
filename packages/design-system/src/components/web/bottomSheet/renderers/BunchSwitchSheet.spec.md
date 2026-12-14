@@ -29,7 +29,7 @@
 
 ## Styling과 의존성
 
-- `BunchListItem`, `ColorBadge`(md, pink·gray), `Button variant="tertiary"`(+ `LineAddIcon`).
+- `BunchListItem`, `GroupBadge`(md, pink·gray), `Button variant="tertiary"`(+ `LineAddIcon`).
 - 제목·목록 24(기본 16 + `mt-s4`), 행 사이 6(`gap-s3`).
 
 ## 확인할 항목

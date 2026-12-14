@@ -1,4 +1,4 @@
-import { Button, ColorBadge, Dialog, Skeleton, TextButton } from '@app/design-system';
+import { Button, GroupBadge, Dialog, Skeleton, TextButton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -91,9 +91,9 @@ export function SpotDrawer({ spotId, open, onOpenChange, finalFocus }: SpotDrawe
           code={spotId ? spotCode(spotId) : undefined}
           badge={
             spot ? (
-              <ColorBadge variant="weak" color={SPOT_STATUS_COLOR[spot.status]}>
+              <GroupBadge variant="weak" color={SPOT_STATUS_COLOR[spot.status]}>
                 {SPOT_TAB_LABEL[spot.status]}
-              </ColorBadge>
+              </GroupBadge>
             ) : undefined
           }
           close={{ label: '닫기' }}

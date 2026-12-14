@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`admin` 구역)
 - Status: 구현됨(2026-11-27 #590, 브라우저 시각 비교 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Side Menu`(node `7602:161023`). Figma 이름과 코드 이름이 같다. `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Side Menu`(node `7602:161023`(이전 파일)). Figma 이름과 코드 이름이 같다. `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
 
 ## 목적과 범위
 
@@ -60,9 +60,9 @@
 | Default 라벨 `text-secondary`, 아이콘 선 #25282D                            | `text-text-secondary`, `text-icon-secondary`                           |
 | Hover `overlay-hover`                                                       | `hover:bg-overlay-hover`                                               |
 | Selected 바탕 `surface-inversed-lighter`, 라벨 `text-inversed`, 아이콘 흰색 | `bg-surface-inversed-lighter text-text-inversed`, `text-icon-inversed` |
-| 배지 `chip-pink-bg`·`chip-pink-fg`, 패딩 8×4, `radius-r4`, `Body-3-Regular` | `ColorBadge`(weak, pink, lg)와 같은 값                                 |
+| 배지 `chip-pink-bg`·`chip-pink-fg`, 패딩 8×4, `radius-r4`, `Body-3-Regular` | `GroupBadge`(weak, pink, lg)와 같은 값                                 |
 
-- 허용되는 dependency: `tailwind-variants`, `core`의 `ColorBadge`.
+- 허용되는 dependency: `tailwind-variants`, `core`의 `GroupBadge`.
 - Storybook state matrix: `Default`, `Selected`, `WithoutCount`, `LongLabel`, `Menu`(여러 항목, 누르면 이동하지 않고 선택만 바뀜). story는 링크 기본 동작을 막아 Storybook 화면이 이동하지 않음.
 
 ## 모션
@@ -72,10 +72,10 @@
 
 ## 확인할 항목
 
-- 배지 컴포넌트 위치 (확정): `ColorBadge`를 `web`에서 `core`로 옮겨 쓴다(2026-11-27 사용자).
+- 배지 컴포넌트 위치 (확정): `GroupBadge`를 `web`에서 `core`로 옮겨 쓴다(2026-11-27 사용자).
 - 링크 렌더링 (확정): 링크로 그리고 `renderLink`로 호출자의 라우터 링크를 받는다(2026-11-27 사용자).
 - 라벨 말줄임 (제안): Figma에 긴 라벨 모양이 없어 한 줄 말줄임으로 둔다. 잘린 이름을 화면에서 볼 방법은 없다(스크린 리더는 전체를 읽음). 어드민 메뉴 이름은 짧아 문제가 되지 않을 것으로 본다.
-- 배지 글자 대비 (미정): `ColorBadge` pink weak는 글자 대비 2.62:1로 AA(4.5:1)에 못 미친다(`ColorBadge.spec.md`). 건수는 글자로 전달되지만 읽기 어려울 수 있다. 디자이너 확인이 필요하다.
+- 배지 글자 대비 (미정): `GroupBadge` pink weak는 글자 대비 2.62:1로 AA(4.5:1)에 못 미친다(`GroupBadge.spec.md`). 건수는 글자로 전달되지만 읽기 어려울 수 있다. 디자이너 확인이 필요하다.
 - 건수의 뜻 (제안): "신고 조회 및 처리 12"로 읽혀 무엇의 12인지 화면 낭독만으로는 알기 어렵다. 실제 화면에서 건수의 뜻(처리 대기 등)이 정해지면 보조 문구를 받는 prop을 검토한다.
 
 ## 검증

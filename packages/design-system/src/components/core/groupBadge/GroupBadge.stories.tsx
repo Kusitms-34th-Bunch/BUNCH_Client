@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ColorBadge, type ColorBadgeColor } from './ColorBadge';
+import { GroupBadge, type GroupBadgeColor } from './GroupBadge';
 
 const meta = {
-  title: 'Components/ColorBadge',
-  component: ColorBadge,
+  title: 'Components/GroupBadge',
+  component: GroupBadge,
   args: { children: '뱃지' },
-} satisfies Meta<typeof ColorBadge>;
+} satisfies Meta<typeof GroupBadge>;
 
 export default meta;
 
@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-const COLORS: ColorBadgeColor[] = ['gray', 'brand', 'pink', 'green', 'orange'];
+const COLORS: GroupBadgeColor[] = ['gray', 'brand', 'pink', 'green', 'orange'];
 
 /** Figma Badge 30종: 크기 3 × 색 5 × Weak·Fill */
 export const Matrix: Story = {
@@ -23,9 +23,9 @@ export const Matrix: Story = {
         (['weak', 'fill'] as const).map((variant) => (
           <div key={`${size}-${variant}`} className="gap-s4 flex items-center">
             {COLORS.map((color) => (
-              <ColorBadge key={color} size={size} variant={variant} color={color}>
+              <GroupBadge key={color} size={size} variant={variant} color={color}>
                 뱃지
-              </ColorBadge>
+              </GroupBadge>
             ))}
           </div>
         )),
@@ -38,7 +38,7 @@ export const Matrix: Story = {
 export const LongLabel: Story = {
   render: () => (
     <div className="w-24">
-      <ColorBadge>아주 긴 뱃지 문구입니다</ColorBadge>
+      <GroupBadge>아주 긴 뱃지 문구입니다</GroupBadge>
     </div>
   ),
 };

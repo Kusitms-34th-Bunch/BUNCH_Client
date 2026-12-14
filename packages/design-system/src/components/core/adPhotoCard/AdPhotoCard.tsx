@@ -1,7 +1,7 @@
 import { useId, type ComponentProps, type MouseEvent } from 'react';
 import { FillCircleCheckLargeIcon, FillMapPinSmallIcon, LineDotsMediumIcon } from '../../../icons';
 import { cn } from '../../../utils';
-import { ColorBadge } from '../colorBadge';
+import { GroupBadge } from '../groupBadge';
 import { IconButton } from '../iconButton';
 import { PlacePickButton } from '../placePickButton';
 import { ProfileImage } from '../profileImage';
@@ -244,9 +244,9 @@ export const AdPhotoCard = (props: AdPhotoCardProps) => {
           <ul className="gap-s3 flex flex-wrap">
             {tags.map((tag, index) => (
               <li key={`${tag}-${index}`}>
-                <ColorBadge size="sm" color="gray">
+                <GroupBadge size="sm" color="gray">
                   {tag}
-                </ColorBadge>
+                </GroupBadge>
               </li>
             ))}
           </ul>

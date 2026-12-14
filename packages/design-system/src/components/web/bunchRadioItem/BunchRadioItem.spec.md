@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `web` 구역
 - Status: 구현됨(Storybook 치수 확인, 실기기 미검증)
-- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`)의 `Profile - Label`(`1873:31868`: Disabled `1873:31869`, Default `1873:31880`, Pressed `1873:31891`)
+- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`(이전 파일))의 `Profile - Label`(`1873:31868`: Disabled `1873:31869`, Default `1873:31880`, Pressed `1873:31891`)
 - 이슈: #158
 
 ## 목적과 범위
@@ -44,7 +44,7 @@
 | 이미지 40, 테두리 `border-tertiary`, 이미지·글자 간격 10                                    | `ProfileImage size="S"` + `border border-border-tertiary`, `gap-s5`                                          |
 | 이름 Body-1-Medium `text-primary`                                                           | `typography-body-1-medium text-text-primary`                                                                 |
 | 이름·칩 간격 6                                                                              | `gap-s3`                                                                                                     |
-| 알림 칩 `chip-pink-bg`·`chip-pink-fg`, 좌우 4·위아래 2, radius `r2`, Caption-1(숫자 Medium) | `ColorBadge` pink `md` + `px-padding-p2 py-padding-p1 rounded-r2 gap-s1`, 숫자 `typography-caption-1-medium` |
+| 알림 칩 `chip-pink-bg`·`chip-pink-fg`, 좌우 4·위아래 2, radius `r2`, Caption-1(숫자 Medium) | `GroupBadge` pink `md` + `px-padding-p2 py-padding-p1 rounded-r2 gap-s1`, 숫자 `typography-caption-1-medium` |
 | 체크 `Fill/Icon-L/circle-check` 24, #BCBEC2                                                 | `FillCircleCheckLargeIcon` + `text-icon-quaternary`                                                          |
 | Pressed 바탕 `overlay-hover`, 이미지 `overlay-pressed`                                      | `has-checked`·`active` 바탕, 이미지 `after:bg-overlay-pressed`                                               |
 

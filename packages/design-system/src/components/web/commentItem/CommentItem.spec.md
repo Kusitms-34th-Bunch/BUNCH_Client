@@ -51,7 +51,7 @@
 | --------- | ------------------------------------------------ | ------------------------------------------------------------------------------ |
 | 프로필    | 34, 테두리 1 `#EAEAEA`                           | `ProfileImage size="XS"`, `outline outline-border-tertiary -outline-offset-1`  |
 | 닉네임    | Body-3-Semibold 14/21 `#25282D`                  | `typography-body-3-semibold text-text-secondary`                               |
-| 배지      | Caption-1-Regular 12/16, 좌우 6·위아래 2, 반경 6 | `ColorBadge size="sm"`                                                         |
+| 배지      | Caption-1-Regular 12/16, 좌우 6·위아래 2, 반경 6 | `GroupBadge size="sm"`                                                         |
 | 날짜      | Caption-1-Regular `#969AA0`                      | `typography-caption-1-regular text-text-quaternary`                            |
 | 본문      | Body-3-Regular 14/21 `#25282D`                   | `typography-body-3-regular text-text-secondary whitespace-pre-line`            |
 | 답글 버튼 | Body-4-Regular 13/18 `#969AA0`, 아이콘 16        | `typography-body-4-regular text-text-quaternary`, `LineMessageCircleSmallIcon` |

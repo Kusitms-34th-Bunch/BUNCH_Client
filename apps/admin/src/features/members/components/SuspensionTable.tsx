@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ColorBadge, Skeleton, type ColorBadgeColor } from '@app/design-system';
+import { GroupBadge, Skeleton, type GroupBadgeColor } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { Suspension, SuspensionStatus } from '@/api/types';
 import { ErrorRetry } from '@/components/common/ErrorRetry';
@@ -19,7 +19,7 @@ export type SuspensionTableRow = {
   title: string;
   /** 소속 번치 또는 관리자 */
   secondary: string;
-  badge: { label: string; color: ColorBadgeColor };
+  badge: { label: string; color: GroupBadgeColor };
   suspension: Suspension;
   releasedAt: string | null;
 };
@@ -55,23 +55,23 @@ const EndBadge = ({ row, status }: { row: SuspensionTableRow; status: Suspension
   if (row.releasedAt !== null) {
     const date = formatDateTimeParts(row.releasedAt).date;
     return (
-      <ColorBadge variant="weak" color="gray" className="min-w-16.25">
+      <GroupBadge variant="weak" color="gray" className="min-w-16.25">
         {status === 'released' ? date : `${date} 해제`}
-      </ColorBadge>
+      </GroupBadge>
     );
   }
   if (row.suspension.endAt === null) {
     return (
-      <ColorBadge variant="weak" color="pink" className="min-w-16.25">
+      <GroupBadge variant="weak" color="pink" className="min-w-16.25">
         영구정지
-      </ColorBadge>
+      </GroupBadge>
     );
   }
   const date = formatDateTimeParts(row.suspension.endAt).date;
   return (
-    <ColorBadge variant="weak" color="gray" className="min-w-16.25">
+    <GroupBadge variant="weak" color="gray" className="min-w-16.25">
       {date}
-    </ColorBadge>
+    </GroupBadge>
   );
 };
 
@@ -196,9 +196,9 @@ export function SuspensionTable({
                   {row.secondary}
                 </Table.Cell>
                 <Table.Cell>
-                  <ColorBadge variant="weak" color={row.badge.color} className="w-13">
+                  <GroupBadge variant="weak" color={row.badge.color} className="w-13">
                     {row.badge.label}
-                  </ColorBadge>
+                  </GroupBadge>
                 </Table.Cell>
                 <Table.Cell className="pe-s10 truncate">
                   {row.suspension.reason ? REPORT_REASON_LABEL[row.suspension.reason] : '-'}
