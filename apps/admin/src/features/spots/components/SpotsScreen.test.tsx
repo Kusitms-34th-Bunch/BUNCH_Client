@@ -120,6 +120,10 @@ const openDetail = async (name: string) => {
   return screen.findByRole('dialog', { name }, SLOW);
 };
 
+/** 건수 상태 영역(검색 폼의 확인 중 상태 영역과 구분) */
+const summary = () =>
+  screen.getAllByRole('status').find((element) => element.textContent?.startsWith('전체'));
+
 describe('SpotsScreen', () => {
   it('처음에는 전체 탭 최신순 목록과 탭별 건수를 보여 준다', async () => {
     serveDefault();
@@ -137,7 +141,7 @@ describe('SpotsScreen', () => {
     expect(screen.getByRole('tab', { name: /노출 예정/ })).toHaveTextContent('1');
     expect(screen.getByRole('tab', { name: /임시 저장/ })).toHaveTextContent('2');
     expect(screen.getByRole('tab', { name: /종료/ })).toHaveTextContent('6');
-    expect(screen.getByRole('status')).toHaveTextContent('12개');
+    expect(summary()).toHaveTextContent('12개');
     expect(screen.getByRole('button', { name: '번치 스팟 등록' })).toBeEnabled();
   });
 
@@ -270,7 +274,7 @@ describe('SpotsScreen', () => {
 
     renderScreen('/spots?field=location&q=성수역');
     // 위치 안내에 「성수역」: 성수 보드게임 라운지(임시 저장)·성수 캔들 공방
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('2개'), SLOW);
+    await waitFor(() => expect(summary()).toHaveTextContent('2개'), SLOW);
     expect(rowButtons()).toEqual(['성수 보드게임 라운지', '성수 캔들 공방']);
     cleanup();
 

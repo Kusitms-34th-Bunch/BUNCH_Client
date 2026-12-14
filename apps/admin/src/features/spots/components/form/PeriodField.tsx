@@ -1,6 +1,6 @@
 import { Button } from '@app/design-system';
-import { DATE_PICKER_SPACE_MOTION_MS, DatePickerField } from '@app/design-system/admin';
-import { useEffect, useId, useRef, useState } from 'react';
+import { DatePickerField } from '@app/design-system/admin';
+import { useId, useState } from 'react';
 import { formatFieldDate, QUICK_WEEKS, quickPeriod, startOfDay } from '../../lib/spotForm';
 import { RequiredMark } from './FormSection';
 
@@ -36,23 +36,6 @@ type PeriodFieldProps = Period & {
 export function PeriodField({ start, end, onChange, startLocked, today }: PeriodFieldProps) {
   const id = useId();
   const [pressedWeeks, setPressedWeeks] = useState<number | null>(null);
-  // 달력을 열면 달력·빠른 선택·하단 버튼이 함께 보이게 맨 아래로 이동
-  // 달력 자리가 다 늘어난 뒤 이동(높이를 잰 다음 프레임부터 늘어나 여유를 더함)
-  const scrollTimerRef = useRef(0);
-  useEffect(() => () => window.clearTimeout(scrollTimerRef.current), []);
-  const scrollToBottomOnOpen = (open: boolean) => {
-    window.clearTimeout(scrollTimerRef.current);
-    if (!open) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    scrollTimerRef.current = window.setTimeout(
-      () =>
-        window.scrollTo({
-          top: document.documentElement.scrollHeight,
-          behavior: reduce ? 'auto' : 'smooth',
-        }),
-      reduce ? 50 : DATE_PICKER_SPACE_MOTION_MS + 150,
-    );
-  };
   const firstDay = startOfDay(today);
   // 시작일이 지난 노출 중 스팟을 고칠 때도 이미 지난 날로 끝내지 않게 오늘부터
   const endMin = start && start > firstDay ? start : firstDay;
@@ -64,7 +47,7 @@ export function PeriodField({ start, end, onChange, startLocked, today }: Period
           <span className="typography-body-3-semibold text-text-secondary">{text.label}</span>
           <RequiredMark />
         </p>
-        {/* 열린 달력은 아래 빠른 선택을 밀어냄(Figma 날짜 선택 예시 8273:148938). 달력 자리를 입력칸 묶음 안에 둠 */}
+        {/* 달력은 입력칸 위쪽에 겹쳐 띄움(아래 내용을 밀지 않음). 위에 자리가 없으면 아래로 */}
         <div className="gap-s2 flex items-start">
           <div className="flex w-93.75 shrink-0 flex-col">
             <DatePickerField
@@ -81,8 +64,7 @@ export function PeriodField({ start, end, onChange, startLocked, today }: Period
               placeholder={text.startPlaceholder}
               minDate={firstDay}
               disabled={startLocked}
-              reserveSpace
-              onOpenChange={scrollToBottomOnOpen}
+              side="top"
             />
           </div>
           <span
@@ -104,8 +86,7 @@ export function PeriodField({ start, end, onChange, startLocked, today }: Period
               formatValue={formatEnd}
               placeholder={text.endPlaceholder}
               minDate={endMin}
-              reserveSpace
-              onOpenChange={scrollToBottomOnOpen}
+              side="top"
             />
           </div>
         </div>

@@ -1,16 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ColorBadge } from './ColorBadge';
+import { GroupBadge } from './GroupBadge';
 
-describe('ColorBadge', () => {
+describe('GroupBadge', () => {
   it('children을 그린다', () => {
-    render(<ColorBadge>뱃지</ColorBadge>);
+    render(<GroupBadge>뱃지</GroupBadge>);
 
     expect(screen.getByText('뱃지').tagName).toBe('SPAN');
   });
 
   it('기본값은 lg·weak·gray다', () => {
-    render(<ColorBadge>뱃지</ColorBadge>);
+    render(<GroupBadge>뱃지</GroupBadge>);
     const badge = screen.getByText('뱃지');
 
     expect(badge.className).toContain('rounded-r4');
@@ -21,10 +21,10 @@ describe('ColorBadge', () => {
   it('weak와 fill은 배경과 글자색이 서로 바뀐다', () => {
     render(
       <>
-        <ColorBadge color="orange">weak</ColorBadge>
-        <ColorBadge color="orange" variant="fill">
+        <GroupBadge color="orange">weak</GroupBadge>
+        <GroupBadge color="orange" variant="fill">
           fill
-        </ColorBadge>
+        </GroupBadge>
       </>,
     );
 
@@ -36,9 +36,9 @@ describe('ColorBadge', () => {
 
   it('brand fill은 surface-brand 배경에 흰 글자다', () => {
     render(
-      <ColorBadge color="brand" variant="fill">
+      <GroupBadge color="brand" variant="fill">
         뱃지
-      </ColorBadge>,
+      </GroupBadge>,
     );
 
     expect(screen.getByText('뱃지').className).toContain('bg-surface-brand');
@@ -46,7 +46,7 @@ describe('ColorBadge', () => {
   });
 
   it('md는 반경 r3과 12/16 글자를 쓴다', () => {
-    render(<ColorBadge size="md">뱃지</ColorBadge>);
+    render(<GroupBadge size="md">뱃지</GroupBadge>);
     const badge = screen.getByText('뱃지');
 
     expect(badge.className).toContain('rounded-r3');
@@ -54,7 +54,7 @@ describe('ColorBadge', () => {
   });
 
   it('sm은 md와 같은 글자에 여백만 좌우 6·위아래 2로 작다', () => {
-    render(<ColorBadge size="sm">뱃지</ColorBadge>);
+    render(<GroupBadge size="sm">뱃지</GroupBadge>);
     const badge = screen.getByText('뱃지');
 
     expect(badge.className).toContain('px-padding-p3');
@@ -65,9 +65,9 @@ describe('ColorBadge', () => {
 
   it('color는 DOM 속성으로 넘어가지 않고 className과 span 속성은 합쳐진다', () => {
     render(
-      <ColorBadge color="pink" className="mt-2" data-testid="b">
+      <GroupBadge color="pink" className="mt-2" data-testid="b">
         뱃지
-      </ColorBadge>,
+      </GroupBadge>,
     );
     const badge = screen.getByTestId('b');
 

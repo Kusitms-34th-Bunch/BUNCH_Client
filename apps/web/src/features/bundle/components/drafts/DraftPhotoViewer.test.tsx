@@ -135,7 +135,7 @@ describe('DraftPhotoViewer 구성', () => {
       />,
     );
 
-    expect(container.querySelector('[style*="calc(100cqw / 0.75)"]')).not.toBeNull();
+    expect(container.querySelector('[style*="--photo-ratio: 0.75"]')).not.toBeNull();
   });
 
   it('사진함 데이터를 받는 동안에도 화면은 보이고 배지와 날짜만 비운다', () => {

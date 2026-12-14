@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactNode, useState } from 'react';
-import { ColorBadge, type ColorBadgeColor } from '../../core/colorBadge';
+import { GroupBadge, type GroupBadgeColor } from '../../core/groupBadge';
 import { Table } from './Table';
 
 const meta = {
@@ -30,12 +30,12 @@ const Chip = ({
   children,
 }: {
   width: string;
-  color: ColorBadgeColor;
+  color: GroupBadgeColor;
   children: ReactNode;
 }) => (
-  <ColorBadge variant="weak" color={color} className={width}>
+  <GroupBadge variant="weak" color={color} className={width}>
     {children}
-  </ColorBadge>
+  </GroupBadge>
 );
 
 // 접수 일시: 날짜 36px · 시간 38px, 간격 6px(Figma Display Period)
@@ -65,7 +65,7 @@ const SPOTS: {
   place: string;
   period?: [string, string];
   status: string;
-  badge: ColorBadgeColor;
+  badge: GroupBadgeColor;
   pin: string;
   hide: string;
 }[] = [
@@ -206,7 +206,7 @@ const MEMBERS: {
   time: string;
   name: string;
   bunch: string;
-  joined: { label: string; color: ColorBadgeColor };
+  joined: { label: string; color: GroupBadgeColor };
   reason: string;
   count: number;
 }[] = [

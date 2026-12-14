@@ -5,7 +5,7 @@ import {
   LineMessageCircleSmallIcon,
 } from '../../../icons';
 import { cn } from '../../../utils';
-import { ColorBadge, type ColorBadgeColor } from '../../core/colorBadge';
+import { GroupBadge, type GroupBadgeColor } from '../../core/groupBadge';
 import { IconButton } from '../../core/iconButton';
 import { ProfileImage } from '../../core/profileImage';
 
@@ -17,7 +17,7 @@ export type CommentItemProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** 작성자 번치 이름(배지) */
   bunchName?: string | undefined;
   /** 배지 색(번치 성격에 맞춰 호출자가 정함). 기본 brand */
-  bunchColor?: ColorBadgeColor | undefined;
+  bunchColor?: GroupBadgeColor | undefined;
   /** 작성 날짜 글자(예: 「2025.06.08」) */
   date?: string | undefined;
   /** 본문. 줄바꿈 유지 */
@@ -129,9 +129,9 @@ export const CommentItem = ({
                   </span>
                 )}
                 {!deleted && bunchName ? (
-                  <ColorBadge color={bunchColor} size="sm">
+                  <GroupBadge color={bunchColor} size="sm">
                     {bunchName}
-                  </ColorBadge>
+                  </GroupBadge>
                 ) : null}
               </div>
               {!deleted && date ? (

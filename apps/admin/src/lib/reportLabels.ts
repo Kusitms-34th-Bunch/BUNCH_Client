@@ -1,4 +1,4 @@
-import type { ColorBadgeColor } from '@app/design-system';
+import type { GroupBadgeColor } from '@app/design-system';
 import type { ReportReason, ReportStatus, ReportTarget, SuspensionPeriod } from '@/api/types';
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
@@ -10,7 +10,7 @@ export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
 
 // 조치 초록은 조치 탭 목록(Figma 8377:113692) 기준, 기각은 Figma에 없어 회색
 // 신고 내역 카드 Figma 인스턴스의 주황 「조치」는 따르지 않고 모든 화면 같은 색
-export const REPORT_STATUS_COLOR: Record<ReportStatus, ColorBadgeColor> = {
+export const REPORT_STATUS_COLOR: Record<ReportStatus, GroupBadgeColor> = {
   received: 'orange',
   reviewing: 'brand',
   actioned: 'green',

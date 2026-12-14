@@ -4,14 +4,14 @@
 
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일` `Bundle Engagement`(node `3982:72803`), `Comment Item`(수, node `3335:79001`)
+- 디자인 출처: Figma `BUNCH - 작업파일` `Bundle Engagement`(node `3982:72803`(이전 파일)), `Comment Item`(수, node `3335:79001`)
 - 기능 명세: `docs/specs/feed.md` 6.1.3·6.2.6
 - 이슈: #253
 
 ## 목적과 범위
 
 - 피드 카드·상세 아래의 반응 줄: `LikeButton`, 말풍선과 댓글 수, 선택적으로 오른쪽 `BundleParticipants`.
-- 바깥 여백(위 14·아래 8·좌우 16)과 흰 배경까지 포함한다(`3982:72803`). 피드 카드 안에서는 `className="p-0"`로 여백을 뺀다(`4940:100841`).
+- 바깥 여백(위 14·아래 8·좌우 16)과 흰 배경까지 포함한다(`3982:72803`(이전 파일)). 피드 카드 안에서는 `className="p-0"`로 여백을 뺀다(`4940:100841`).
 
 ## Public API
 

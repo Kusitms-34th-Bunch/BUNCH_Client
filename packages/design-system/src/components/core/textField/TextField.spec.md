@@ -14,7 +14,7 @@
 - 변형 3종은 props로 고른다.
   - 기본: `action`·`onClear` 없음. 지우기·버튼이 없다.
   - 지우기(Figma `Delete`): `onClear`를 주면 오른쪽에 지우기 버튼이 모든 상태에서 보인다. 누르면 `onClear`를 호출하고 입력창으로 포커스가 돌아간다(값 비우기는 호출자).
-  - 버튼(Figma `Button`): `action`에 넘긴 영역을 오른쪽에 둔다(예: `Button variant="brandSubtle" size="sm"`).
+  - 버튼(Figma `Button`): `action`에 넘긴 영역을 오른쪽에 둔다(예: `Button variant="secondary" size="sm"`).
 - 상태 5종은 입력 상태와 `editing` prop으로 표현한다.
   - `Default`: 값 없음·포커스 없음(placeholder).
   - `Focused`: 입력 영역(`focus-within`)에 포커스. 강한 테두리로 바뀌고 안내 문구가 사라져 캐럿만 보인다.

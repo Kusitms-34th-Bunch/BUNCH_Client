@@ -226,6 +226,53 @@ describe('SpotFormScreen 등록', () => {
     expect(input()).toBeEnabled();
   });
 
+  it('파일을 끌고 오는 동안 칸을 강조하고(형식은 놓을 때 확인), 안쪽을 지나도 유지하다 벗어나거나 놓으면 푼다', async () => {
+    renderAt('/spots/new');
+    await formReady();
+    // 사진 칸(파일 입력을 품은 끌어다 놓기 영역)
+    const zone = photoInput().parentElement!;
+    const inner = screen.getByRole('button', { name: /대표사진/ });
+    const dragging = (type: string, kind = 'file') => ({
+      dataTransfer: { items: [{ kind, type }], files: [] },
+    });
+
+    fireEvent.dragEnter(zone, dragging('image/png'));
+    expect(zone).toHaveAttribute('data-dragging');
+    // 안쪽 버튼으로 들어갔다 나와도 칸 안이면 그대로
+    fireEvent.dragEnter(inner, dragging('image/png'));
+    fireEvent.dragLeave(inner);
+    expect(zone).toHaveAttribute('data-dragging');
+    fireEvent.dragLeave(zone);
+    expect(zone).not.toHaveAttribute('data-dragging');
+
+    // 형식이 맞지 않는 파일도 같은 강조(놓으면 형식 안내 문구)
+    fireEvent.dragEnter(zone, dragging('application/pdf'));
+    expect(zone).toHaveAttribute('data-dragging');
+    fireEvent.drop(zone, { dataTransfer: { items: [], files: [] } });
+    expect(zone).not.toHaveAttribute('data-dragging');
+    // 놓은 뒤 다시 끌고 와도 처음처럼 강조
+    fireEvent.dragEnter(zone, dragging('image/png'));
+    expect(zone).toHaveAttribute('data-dragging');
+    fireEvent.dragLeave(zone);
+
+    // 파일이 아닌 것(글자)은 표시 없음
+    fireEvent.dragEnter(zone, dragging('text/plain', 'string'));
+    expect(zone).not.toHaveAttribute('data-dragging');
+    fireEvent.dragLeave(zone);
+
+    // 글자 뒤에 파일이 섞여 있으면 놓을 때 파일을 받으니 강조
+    fireEvent.dragEnter(zone, {
+      dataTransfer: {
+        items: [
+          { kind: 'string', type: 'text/plain' },
+          { kind: 'file', type: 'image/png' },
+        ],
+        files: [],
+      },
+    });
+    expect(zone).toHaveAttribute('data-dragging');
+  });
+
   it('JPG·PNG 10MB 이하가 아니면 올리지 않고 오류를, 맞으면 썸네일을 보이고 지우면 처음으로 돌아간다', async () => {
     renderAt('/spots/new');
     await formReady();
@@ -267,6 +314,21 @@ describe('SpotFormScreen 등록', () => {
     fireEvent.change(endField, { target: { value: formatFieldDate('23:59')(later) } });
     fireEvent.keyDown(endField, { key: 'Enter' });
     expect(button('2주')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('달력은 입력칸 위쪽에 겹쳐 띄우고 페이지는 스크롤하지 않는다', async () => {
+    renderAt('/spots/new');
+    await formReady();
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    try {
+      fireEvent.click(screen.getByRole('combobox', { name: '노출 시작일' }));
+      const dialog = await screen.findByRole('dialog', { name: '노출 시작일 달력' });
+      expect(dialog).toHaveAttribute('data-side', 'top');
+      expect(scrollTo).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('필수 항목이 모두 있어도 연결 링크 형식이 틀리면 등록하기를 막는다', async () => {

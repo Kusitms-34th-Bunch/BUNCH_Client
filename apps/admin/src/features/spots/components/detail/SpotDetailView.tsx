@@ -1,4 +1,4 @@
-import { ColorBadge } from '@app/design-system';
+import { GroupBadge } from '@app/design-system';
 import { MetricCard } from '@app/design-system/admin';
 import { useId, type ReactNode, type Ref } from 'react';
 import type { SpotDetail } from '@/api/spots/types';
@@ -166,9 +166,9 @@ export function SpotDetailView({ spot, now, performanceTitleRef }: SpotDetailVie
                     <span>{time}</span>
                   </span>
                   <span className="gap-s3 flex min-w-0 items-center">
-                    <ColorBadge variant="weak" color="gray" size="sm">
+                    <GroupBadge variant="weak" color="gray" size="sm">
                       {item.type}
-                    </ColorBadge>
+                    </GroupBadge>
                     <span className="typography-body-2-medium text-text-secondary min-w-0">
                       {item.detail}
                     </span>

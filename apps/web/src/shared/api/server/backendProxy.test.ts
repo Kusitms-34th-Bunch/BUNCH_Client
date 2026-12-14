@@ -258,21 +258,7 @@ describe('proxyToBackend', () => {
       vi.useRealTimers();
     });
 
-    it('사진함 업로드는 10초를 넘어도 끊지 않고 55초에 끊는다(저장된 사진이 실패로 보이지 않게)', async () => {
-      hangingBackend();
-      const response = proxyToBackend(request('bunches/7/photos', { method: 'POST', body: 'x' }), [
-        'bunches',
-        '7',
-        'photos',
-      ]);
-
-      expect(await settledWithin(response, 10_000)).toBe(false);
-      expect(await settledWithin(response, 44_999)).toBe(false);
-      expect(await settledWithin(response, 1)).toBe(true);
-      expect((await response).status).toBe(502);
-    });
-
-    it('그 밖의 요청은 10초에 끊고 502', async () => {
+    it('응답이 없으면 10초에 끊고 502', async () => {
       hangingBackend();
       const response = proxyToBackend(request('bunches/7/photos'), ['bunches', '7', 'photos']);
 

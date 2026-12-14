@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Tab } from '../tab';
@@ -66,5 +66,44 @@ describe('TabList', () => {
 
     expect(screen.getByRole('tab', { name: '접수 12' }).getAttribute('tabindex')).toBe('0');
     expect(screen.getByRole('tab', { name: '조치 3' }).getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('선택을 바꿀 때만 선이 미끄러지고, 선택은 그대로인데 탭 너비가 바뀌면(건수 도착) 바로 맞춘다', () => {
+    vi.useFakeTimers();
+    // 중간에 실패해도 가짜 타이머가 다음 테스트로 남지 않게 복원
+    try {
+      const sliding = () => document.querySelector('[data-sliding]');
+      // 테스트 DOM은 실제 이동을 그리지 않아 선에 전환 클래스가 붙는지로 확인
+      const transition = () => document.querySelector('[class*="transition-[left,width]"]');
+      const Counted = ({ count }: { count?: number }) => (
+        <TabList aria-label="신고 상태" value="received" onValueChange={() => undefined}>
+          <Tab value="received" count={count}>
+            접수
+          </Tab>
+          <Tab value="done">조치</Tab>
+        </TabList>
+      );
+      const { rerender } = render(<Counted />);
+
+      // 첫 그림과 늦게 온 건수는 미끄러지지 않음
+      expect(sliding()).toBeNull();
+      rerender(<Counted count={12} />);
+      expect(sliding()).toBeNull();
+      expect(transition()).toBeNull();
+      cleanup();
+
+      // 다른 탭을 고르면 전환 시간(250ms + 여유 50ms) 동안 미끄러진 뒤 다시 꺼짐
+      render(<Example />);
+      fireEvent.click(screen.getByRole('tab', { name: '조치 3' }));
+      expect(sliding()).not.toBeNull();
+      expect(transition()).toBe(sliding());
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(sliding()).toBeNull();
+      expect(transition()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

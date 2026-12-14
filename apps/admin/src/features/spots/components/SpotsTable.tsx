@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ColorBadge, Skeleton } from '@app/design-system';
+import { GroupBadge, Skeleton } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { SpotRow } from '@/api/spots/types';
 import { ErrorRetry } from '@/components/common/ErrorRetry';
@@ -158,13 +158,13 @@ export function SpotsTable({
                   )}
                 </Table.Cell>
                 <Table.Cell>
-                  <ColorBadge
+                  <GroupBadge
                     variant="weak"
                     color={SPOT_STATUS_COLOR[row.status]}
                     className="w-16.25"
                   >
                     {SPOT_TAB_LABEL[row.status]}
-                  </ColorBadge>
+                  </GroupBadge>
                 </Table.Cell>
                 <Table.Cell align="end" className="typography-body-2-medium">
                   <CountBox>{countText(row.pickCount)}</CountBox>

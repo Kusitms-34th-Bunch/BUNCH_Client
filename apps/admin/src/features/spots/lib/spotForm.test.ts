@@ -3,10 +3,12 @@ import {
   clearPastDates,
   EMPTY_SPOT_FORM,
   formToInput,
+  isRegisterReady,
   isValidLink,
   quickPeriod,
   registerConfirmText,
   spotToForm,
+  type SpotFormValues,
 } from './spotForm';
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
@@ -48,6 +50,44 @@ describe('spotForm', () => {
     expect(isValidLink('http://flody.studio/oneday')).toBe(false);
     expect(isValidLink('javascript:alert(1)')).toBe(false);
     expect(isValidLink('https://localhost')).toBe(false);
+    // 앞뒤 공백은 빼고 보고, 대소문자는 가리지 않음
+    expect(isValidLink('  https://flody.studio  ')).toBe(true);
+    expect(isValidLink('HTTPS://Flody.Studio')).toBe(true);
+    expect(isValidLink('   ')).toBe(true);
+    // https:// 꼴이 아니면 막음(브라우저가 주소로 읽어도)
+    expect(isValidLink('https:flody.studio')).toBe(false);
+    expect(isValidLink('https://')).toBe(false);
+  });
+
+  it('필수 항목(사진·장소명·한 줄 소개·장소·위치 안내·기간)이 모두 있고 링크 형식이 맞아야 등록할 수 있다', () => {
+    const ready: SpotFormValues = {
+      ...EMPTY_SPOT_FORM,
+      photoUrl: 'https://photo',
+      name: '새 공방',
+      intro: '원데이 클래스',
+      place: { provider: 'kakao', id: '1', name: '공방', address: '서울' },
+      locationGuide: '합정역 도보 3분',
+      start: day(2026, 12, 1),
+      end: day(2026, 12, 7),
+    };
+    expect(isRegisterReady(ready)).toBe(true);
+    // 태그·링크는 선택
+    expect(isRegisterReady({ ...ready, tags: [], linkUrl: '' })).toBe(true);
+    expect(isRegisterReady({ ...ready, linkUrl: 'https://flody.studio' })).toBe(true);
+
+    for (const missing of [
+      { photoUrl: null },
+      { name: '' },
+      { name: '   ' },
+      { intro: ' ' },
+      { place: null },
+      { locationGuide: '' },
+      { start: null },
+      { end: null },
+      { linkUrl: 'flody.studio' },
+    ] satisfies Partial<SpotFormValues>[]) {
+      expect(isRegisterReady({ ...ready, ...missing })).toBe(false);
+    }
   });
 
   it('보낼 때 날짜는 YYYY-MM-DD, 사진은 새로 고른 파일만 보내고 지웠는지 알린다', () => {

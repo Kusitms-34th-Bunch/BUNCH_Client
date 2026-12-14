@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn, ColorBadge, Skeleton } from '@app/design-system';
+import { cn, GroupBadge, Skeleton } from '@app/design-system';
 import { Table } from '@app/design-system/admin';
 import type { ReportRow } from '@/api/reports/types';
 import { ErrorRetry } from '@/components/common/ErrorRetry';
@@ -141,9 +141,9 @@ export function ReportsTable({
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <ColorBadge variant="weak" color="gray" className="w-12">
+                  <GroupBadge variant="weak" color="gray" className="w-12">
                     {TARGET_LABEL[row.target]}
-                  </ColorBadge>
+                  </GroupBadge>
                 </Table.Cell>
                 <Table.Cell className="pe-s10">
                   <Table.RowButton
@@ -175,13 +175,13 @@ export function ReportsTable({
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <ColorBadge
+                  <GroupBadge
                     variant="weak"
                     color={REPORT_STATUS_COLOR[row.status]}
                     className="w-13"
                   >
                     {REPORT_STATUS_LABEL[row.status]}
-                  </ColorBadge>
+                  </GroupBadge>
                 </Table.Cell>
               </Table.Row>
             );

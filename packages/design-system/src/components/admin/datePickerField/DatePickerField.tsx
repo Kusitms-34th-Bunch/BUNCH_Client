@@ -27,19 +27,13 @@ export type DatePickerFieldProps = {
   isDateDisabled?: ((_date: Date) => boolean) | undefined;
   disabled?: boolean | undefined;
   /**
-   * 열린 달력이 아래 내용을 덮지 않고 밀어냄(Figma 어드민 번치 스팟 날짜 선택 예시 8273:148938). 입력칸 바로 뒤에 달력 높이+8만큼 빈 자리를 두고
-   * 달력은 늘 아래로 엶. 빈 자리가 입력칸의 형제로 그려지므로 호출자가 입력칸을 세로 묶음으로 감쌈
+   * 달력을 펼칠 쪽. 기본 `bottom`(입력칸 아래). 그쪽 화면에 자리가 없으면 반대쪽으로 뒤집음
+   * 달력은 아래 내용을 밀지 않고 위에 겹쳐 뜸(z-50)
    */
-  reserveSpace?: boolean | undefined;
-  /** 달력이 열리고 닫힐 때 알림(예: 열린 달력이 보이게 화면을 옮김). 빈 자리가 다 늘어나는 시간은 `DATE_PICKER_SPACE_MOTION_MS` */
-  onOpenChange?: ((_open: boolean) => void) | undefined;
+  side?: 'top' | 'bottom' | undefined;
   /** 바깥 상자에 적용(폭은 부모를 채움) */
   className?: string | undefined;
 } & ({ 'aria-label': string } | { 'aria-labelledby': string });
-
-// 달력 자리가 늘고 줄어드는 시간(달력 펼침 모션 150ms와 같음)
-export const DATE_PICKER_SPACE_MOTION_MS = 150;
-const SPACE_MOTION_MS = DATE_PICKER_SPACE_MOTION_MS;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const defaultFormatValue = (date: Date) =>
@@ -92,38 +86,16 @@ export const DatePickerField = ({
   maxDate,
   isDateDisabled,
   disabled,
-  reserveSpace,
-  onOpenChange,
+  side = 'bottom',
   className,
   ...labelProps
 }: DatePickerFieldProps) => {
   const [open, setOpen] = useState(false);
-  // reserveSpace일 때 비워 둘 달력 높이
-  const [popupHeight, setPopupHeight] = useState(0);
-  // 닫힘 모션이 끝날 때까지 자리를 유지(누른 순간 아래 버튼이 위로 움직여 클릭이 빗나가지 않게)
-  const [reserved, setReserved] = useState(false);
-  // 입력칸 초점으로도 열리므로 열림 여부에서 맞춤(렌더 중 자기 state 갱신, 한 번만)
-  if (reserveSpace && open && !reserved) setReserved(true);
-  // 닫힌 뒤에도 빈 자리 늘어나는 시간만큼 더 두었다가 줄임. 옆 칸 달력으로 옮겨 열 때 그쪽 자리가 다 늘어나기 전에
-  // 이쪽이 먼저 줄어 높이가 잠깐 낮아지지 않게 함
-  const releaseTimerRef = useRef(0);
-  const releaseReserved = () => {
-    window.clearTimeout(releaseTimerRef.current);
-    releaseTimerRef.current = window.setTimeout(() => setReserved(false), SPACE_MOTION_MS);
-  };
-  useEffect(() => {
-    if (open) window.clearTimeout(releaseTimerRef.current);
-  }, [open]);
-  useEffect(() => () => window.clearTimeout(releaseTimerRef.current), []);
-
-  // 열림 상태를 바꾸는 곳이 여러 군데(입력칸 초점·Enter·달력 선택·바깥 누름)라 바뀐 값을 한곳에서 알림
-  // 바뀐 때만 알림(호출자가 렌더마다 새 함수를 넘겨도 반복하지 않게 이전 값과 비교)
-  const notifiedOpenRef = useRef(false);
-  useEffect(() => {
-    if (notifiedOpenRef.current === open) return;
-    notifiedOpenRef.current = open;
-    onOpenChange?.(open);
-  }, [open, onOpenChange]);
+  // 달력에 보이는 선택. 열린 동안만 값에 맞추고, 닫히는 동안(사라짐 100ms)은 그대로 둠
+  // 고르는 순간 고른 칸과 이전 칸 색이 사라지는 달력 위에서 서로 바뀌어 깜빡여 보이지 않게(#781)
+  const [shownValue, setShownValue] = useState(value);
+  // 렌더마다 새 Date를 넘겨도 반복 갱신하지 않게 날짜 값으로 비교
+  if (open && !Object.is(shownValue?.getTime(), value?.getTime())) setShownValue(value);
   // 입력 중인 글자(입력 중이 아니면 null이고 선택된 날짜의 표시 글자를 보여 줌)
   const [draft, setDraftState] = useState<string | null>(null);
   // 같은 입력을 blur·닫힘이 겹쳐 두 번 확정하지 않게 최신 글자를 ref로도 보관
@@ -134,29 +106,6 @@ export const DatePickerField = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const popupId = useId();
-
-  useEffect(() => {
-    if (!reserveSpace || !open) return;
-    let observer: ResizeObserver | undefined;
-    let frame = 0;
-    // 포털 달력이 그려진 다음 프레임에 잡힐 수 있어 찾을 때까지 다음 프레임에 다시 봄
-    const watch = () => {
-      const popup = popupRef.current;
-      if (!popup) {
-        frame = requestAnimationFrame(watch);
-        return;
-      }
-      setPopupHeight(popup.offsetHeight);
-      if (typeof ResizeObserver === 'undefined') return;
-      observer = new ResizeObserver(() => setPopupHeight(popup.offsetHeight));
-      observer.observe(popup);
-    };
-    watch();
-    return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-    };
-  }, [open, reserveSpace]);
   // 달력을 닫으며 입력칸으로 초점을 되돌릴 때는 다시 열지 않음
   const skipFocusOpenRef = useRef(false);
   // ↓ 키로 열었으면 달력이 그려진 뒤 격자로 초점 이동
@@ -285,9 +234,6 @@ export const DatePickerField = ({
   return (
     <Popover.Root
       open={open}
-      onOpenChangeComplete={(next) => {
-        if (!next && reserveSpace) releaseReserved();
-      }}
       onOpenChange={(next, details) => {
         if (next) {
           setOpen(true);
@@ -378,25 +324,15 @@ export const DatePickerField = ({
           {notice}
         </span>
       </label>
-      {reserveSpace ? (
-        // 달력 자리(입력칸 아래 8 + 달력 높이). 열 때는 늘어나고, 닫을 때는 달력이 사라진 뒤 줄어듦. 장식이라 낭독하지 않음
-        <div
-          aria-hidden="true"
-          className="transition-[height] ease-out motion-reduce:transition-none"
-          style={{
-            height: open || reserved ? popupHeight + 8 : 0,
-            transitionDuration: `${SPACE_MOTION_MS}ms`,
-          }}
-        />
-      ) : null}
       <Popover.Portal>
-        {/* 입력칸 아래 8px(Figma spacing-s4)에 입력칸 폭으로 펼침 */}
+        {/* 입력칸 위나 아래 8px(Figma spacing-s4)에 입력칸 폭으로 펼침. 자리가 없으면 반대쪽으로 뒤집음
+            위아래 모두 좁아도 옆으로 열어 옆 칸을 덮지 않게 fallbackAxisSide를 끔(기본값 end) */}
         <Popover.Positioner
           anchor={anchorRef}
+          side={side}
           sideOffset={8}
           align="start"
-          // 자리를 비워 둔 경우 위로 뒤집지 않고 늘 그 자리(아래)에
-          collisionAvoidance={reserveSpace ? { side: 'none' } : undefined}
+          collisionAvoidance={{ fallbackAxisSide: 'none' }}
           className="z-50"
         >
           <Popover.Popup
@@ -438,17 +374,18 @@ export const DatePickerField = ({
               // 그림자는 토큰이 없어 Figma 값 그대로(토큰 추가 필요)
               'drop-shadow-[4px_4px_2px_rgba(0,0,0,0.1)]',
               // 펼침 모션은 Dropdown과 같은 값: 입력칸 쪽에서 살짝 커지며 열리고 줄며 닫힘, 동작 줄이기면 투명도만
-              'origin-(--transform-origin) transition-[scale,opacity] duration-150 ease-out',
+              // 기준점은 입력칸을 향한 변의 가운데(위로 뜨면 아래 가운데, 아래로 뜨면 위 가운데, 2026-12-14 사용자 결정 #781)
+              'data-[side=top]:origin-bottom data-[side=bottom]:origin-top transition-[scale,opacity] duration-150 ease-out',
               'data-starting-style:scale-90 data-starting-style:opacity-0',
               'data-ending-style:pointer-events-none data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-ending-style:ease-in',
               'motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100',
             )}
           >
             <Calendar
-              selected={value}
+              selected={shownValue}
               onSelectDate={selectDate}
               // 값이 없으면 고를 수 있는 첫날의 달로 열기(브라우저 오늘과 minDate 기준이 다른 시간대에서 막힌 달로 열리지 않게)
-              defaultMonth={value ?? minDate}
+              defaultMonth={shownValue ?? minDate}
               minDate={minDate}
               maxDate={maxDate}
               isDateDisabled={isDateDisabled}

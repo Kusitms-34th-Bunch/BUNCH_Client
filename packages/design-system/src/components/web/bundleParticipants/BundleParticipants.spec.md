@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일` `Bundle Author Info`(node `4137:109682`)와 `Bundle Engagement`(node `3982:72803`)의 참여자 묶음
+- 디자인 출처: Figma `BUNCH - 작업파일` `Bundle Author Info`(node `4137:109682`)와 `Bundle Engagement`(node `3982:72803`(이전 파일))의 참여자 묶음
 - 기능 명세: `docs/specs/feed.md` 6.1.3·6.3.2
 - 이슈: #253
 

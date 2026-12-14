@@ -11,7 +11,7 @@
 ### 제공하는 동작
 
 - 여러 앱이 같은 모양과 접근성 계약으로 쓰는 공용 버튼. 글자 하나와 선택적인 앞·뒤 아이콘을 가진다.
-- 변형 7개(`primary`, `secondary`, `secondarySubtle`, `tertiary`, `warning`, `brand`, `brandSubtle`) × 크기 3개(`lg`, `md`, `sm`).
+- 변형 5개(`primary`, `secondary`, `secondarySubtle`, `tertiary`, `warning`) × 크기 3개(`lg`, `md`, `sm`). 파란색 `brand`·`brandSubtle`은 2026-12-14 Figma에서 삭제되어 함께 지웠다.
 - 기본, 눌림(`:active`), 비활성(`disabled`) 상태.
 
 ### 제공하지 않는 동작
@@ -36,7 +36,7 @@
 - 비활성: 모든 변형이 `surface-disabled` 배경과 `text-disabled` 글자색. `tertiary`는 테두리를 투명하게 둬서 크기가 바뀌지 않는다(Figma에서는 비활성 `tertiary`가 테두리 없이 2px 좁다).
 - 긴 텍스트·overflow: 글자는 줄바꿈 없이 버튼 폭(부모 폭)을 넘으면 말줄임으로 잘린다(`truncate`, `max-w-full`). 접근성 이름은 전체 글자라서 스크린 리더에는 영향이 없지만 시각 사용자는 잘린 뒷부분을 볼 수 없다. 동작을 구분하는 중요한 문구(예: "…삭제")가 잘리지 않게 호출하는 쪽이 문구를 짧게 쓴다.
 - 나란히 놓기: 버튼은 `shrink-0`라서 같은 flex 행의 두 버튼은 줄어들지 않고 행이 넘칠 수 있다. 좁은 폭에서 나란히 놓을 때는 호출하는 쪽이 `min-w-0 flex-1` 같은 클래스로 폭을 정한다(`SideBySide` story).
-- 알려진 대비 한계(디자인 값, 코드에서 고치지 않음): `warning`의 흰 글자와 `#db3c19`의 대비는 약 4.5:1로 기준선에 걸쳐 있고, `brandSubtle` 눌림 상태의 글자 대비는 약 3.9:1이다. 비활성 글자(`#969aa0`)는 약 2.4:1이다(비활성 UI 요소는 대비 기준의 예외). 디자이너에게 공유한다.
+- 알려진 대비 한계(디자인 값, 코드에서 고치지 않음): `warning`의 흰 글자와 `#db3c19`의 대비는 약 4.5:1로 기준선에 걸쳐 있다. 비활성 글자(`#969aa0`)는 약 2.4:1이다(비활성 UI 요소는 대비 기준의 예외). 디자이너에게 공유한다.
 
 - 상태 전환 (확정): 색 전환은 디자이너 공통 지침 `Dissolve / Ease Out / 75ms`를 따른다(2026-10-22 디자이너 공통 지침 변경: 100ms → 75ms). 곡선은 CSS Ease Out인 `cubic-bezier(0, 0, 0.58, 1)`로 명시한다. Disabled ↔ Default는 배경·글자·테두리 색을 전환한다(해당 색상이 있는 variant). 눌림 오버레이의 opacity는 공통 `press-overlay`로 누를 때·뗄 때 150ms `cubic-bezier(0, 0, 0.15, 1)`로 전환한다(2026-11-27, `docs/architecture/motion.md`). 누르는 동안 `press-scale-medium`(기본 0.97)로 살짝 줄어들고 레이아웃은 그대로다. `prefers-reduced-motion: reduce`에서는 줄지 않고 즉시 전환한다.
 
@@ -52,14 +52,12 @@
 
 - Token·기존 primitive: 모두 기존 토큰(`bg-surface-*`, `text-text-*`, `border-border-secondary`, `rounded-r4`, `h-s14/16/18`, `px-s6/8/12`, `gap-s3/4`, `typography-label-l/m/s`, `bg-overlay-hover/pressed`). 하드코딩한 색·간격 값이 없다. 변형·크기는 `tailwind-variants`(`tv`)로 선언하고(slots: `base`·`icon`·`label`), 호출하는 쪽의 `className`은 `tv` 호출에 넘겨 한 곳에서 병합한다.
 - 허용되는 dependency: `tailwind-variants`(변형 선언). 병합은 기존 `tailwind-merge`를 쓰며, `cn`과 `tv`가 같은 설정(토큰 이름 등록)을 공유한다.
-- 토큰 차이 (해소, 2026-10-19): 저장소 `surface-brand-subtle-1`이 `#e2e4ff`(`bunch-100`)로 Figma(`#f1f2ff`, `bunch-50`)와 달랐으나 `develop`의 PR #60으로 `bunch-50`이 되어 `brandSubtle`이 Figma와 같아졌다(코드 변경 없음).
 - Figma 변형 이름 `Scondary`는 오타로 보고 코드에서는 `secondary`로 쓴다.
 - Storybook state matrix: `Matrix`(변형 × 크기 × 기본·비활성), `WithIcons`, `Disabled`, `LongLabel`, `SideBySide`. 눌림은 `:active`라서 표로 재현할 수 없어 직접 눌러 확인한다. Storybook은 `.storybook/storybook.css`로 Tailwind와 토큰 CSS를 연결한다.
 - 웹 앱에서 쓸 때: 앱의 `globals.css`가 디자인 시스템 소스를 Tailwind 스캔 범위에 넣어야(`@source`) 클래스가 만들어진다. 첫 소비자를 연결할 때 함께 확인한다.
 
 ## 확인할 항목
 
-- `brandSubtle` 배경 토큰 (해소, 2026-10-19): 위 "토큰 차이"와 같다. 저장소와 Figma가 `#f1f2ff`로 같다.
 - 눌림 오버레이 (미정): Warning만 20%인 것이 의도인지 디자이너에게 확인한다.
 - 이름 (제안): Figma `SolidButton`은 코드에서 `Button`, 오타 `Scondary`는 `secondary`로 쓴다.
 - `secondarySubtle` (디자이너 확인 필요): Figma `SolidButton` 세트(`115:761`)에는 없다. 팔로잉·팔로우 요청됨·차단해제·거절 버튼 화면에서 `Scondary` 인스턴스의 글자색만 `text-tertiary`로 바꾼 조합이 반복되어 코드에 먼저 추가했다. 세트에 변형으로 추가하거나 다른 이름으로 정하면 맞춰 바꾼다.

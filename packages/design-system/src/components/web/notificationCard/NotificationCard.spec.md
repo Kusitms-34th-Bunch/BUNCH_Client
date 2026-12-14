@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `web` 구역
 - Status: 구현됨(Storybook 치수 확인, 실기기 미검증)
-- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`)의 `Alert_Label`(`2290:42771`: Default·Important × Disabled·Default·Pressed, 기본 카드 `2290:42739`)
+- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`(이전 파일))의 `Alert_Label`(`2290:42771`(이전 파일): Default·Important × Disabled·Default·Pressed, 기본 카드 `2290:42739`)
 - 이슈: #146
 
 ## 목적과 범위
