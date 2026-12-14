@@ -120,7 +120,8 @@ export function PhotoDetail({ photoId, memberId, inOverlay = false }: PhotoDetai
   }, [goneOnServer, invalidatePhotos, leave]);
 
   useEffect(() => {
-    if (!vanished || ownChange.current) return;
+    // 이미 나가는 중이면(내 이름만 빠져 범위를 벗어남 등) 늦게 도착한 목록으로 다시 알리지 않음
+    if (!vanished || ownChange.current || left.current) return;
     toastAfterNavigation(PHOTO_BOX_MESSAGES.deletedPhoto);
     leave();
   }, [vanished, leave]);

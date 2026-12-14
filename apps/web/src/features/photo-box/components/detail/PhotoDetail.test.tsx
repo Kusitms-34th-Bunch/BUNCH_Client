@@ -274,11 +274,16 @@ describe('PhotoDetail', () => {
 
     it('내 사진만 보는 중 함께 올린 사진에서 내 이름만 빠지면 삭제 토스트 없이 사진함으로 돌아간다', async () => {
       coUploadS4();
-      render(<PhotoDetail photoId={firstId} memberId={String(myId())} />);
+      const client = createTestQueryClient();
+      baseRender(<PhotoDetail photoId={firstId} memberId={String(myId())} />, {
+        wrapper: createQueryWrapper(client),
+      });
       await loaded();
 
       expect(await removeMine()).toBe(0);
       expect(replace).toHaveBeenCalledWith(PHOTO_BOX_PATHS.list);
+      // 삭제 뒤 기다리지 않는 목록 다시 받기가 끝나 그 사진이 범위에서 빠져도 「삭제된 사진이에요」를 예약하지 않음
+      await waitFor(() => expect(client.isFetching()).toBe(0));
       expect(toastAfterNavigation).not.toHaveBeenCalled();
     });
 
