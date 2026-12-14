@@ -325,12 +325,14 @@ export const DatePickerField = ({
         </span>
       </label>
       <Popover.Portal>
-        {/* 입력칸 위나 아래 8px(Figma spacing-s4)에 입력칸 폭으로 펼침. 자리가 없으면 Base UI가 반대쪽으로 뒤집음 */}
+        {/* 입력칸 위나 아래 8px(Figma spacing-s4)에 입력칸 폭으로 펼침. 자리가 없으면 반대쪽으로 뒤집음
+            위아래 모두 좁아도 옆으로 열어 옆 칸을 덮지 않게 fallbackAxisSide를 끔(기본값 end) */}
         <Popover.Positioner
           anchor={anchorRef}
           side={side}
           sideOffset={8}
           align="start"
+          collisionAvoidance={{ fallbackAxisSide: 'none' }}
           className="z-50"
         >
           <Popover.Popup

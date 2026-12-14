@@ -21,7 +21,7 @@
 
 ## Public API
 
-- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `side`(달력을 펼칠 쪽 `top`·`bottom`, 기본 `bottom`. 그쪽 화면에 자리가 없으면 Base UI가 반대쪽으로 뒤집음. 달력은 아래 내용을 밀지 않고 위에 겹쳐 뜬다(z-50). 2026-12-14 #781 디자이너 확인으로 아래 내용을 밀어내던 `reserveSpace`·열림 알림 `onOpenChange`를 뺌), `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
+- Props: `value`(`Date | null`), `onValueChange`, `formatValue`(기본 `2026.11.25`), `placeholder`, `invalidInputMessage`(되돌렸을 때 낭독할 글자), `calendarLabel`(필수, 달력 팝업 이름), `minDate`, `maxDate`, `isDateDisabled`, `disabled`, `side`(달력을 펼칠 쪽 `top`·`bottom`, 기본 `bottom`. 그쪽 화면에 자리가 없으면 반대쪽으로 뒤집고, 위아래 모두 좁아도 옆으로는 열지 않음(넘친 만큼 잘릴 수 있음). 달력은 아래 내용을 밀지 않고 위에 겹쳐 뜬다(z-50). 2026-12-14 #781 디자이너 확인으로 아래 내용을 밀어내던 `reserveSpace`·열림 알림 `onOpenChange`를 뺌), `className`(바깥 상자), `aria-label` 또는 `aria-labelledby`(필수).
 - Controlled / uncontrolled: controlled.
 - 호출자 소유 책임: 선택 값, 표시 규칙(요일·시간), 안내 글자, 고를 수 있는 기간. 바깥 상자가 `<label>`이라 다시 `<label>`로 감싸지 않고 보이는 라벨은 `aria-labelledby`로 연결한다.
 
