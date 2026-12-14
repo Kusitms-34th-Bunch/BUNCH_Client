@@ -141,7 +141,13 @@ export function PhotoField({ value, onChange, onBusyChange }: PhotoFieldProps) {
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         data-dragging={dragging || undefined}
-        className="bg-surface-secondary rounded-r4 relative isolate"
+        className={cn(
+          'bg-surface-secondary rounded-r4 relative isolate',
+          // Hover: 올리기 버튼에 마우스를 올리면 칸 배경이 한 단계 진한 회색으로 200ms ease(2026-12-14 사용자 결정, 읽는 중 제외)
+          // 버튼에 배경을 깔면 아래 점선이 가려져 칸 배경을 바꿈
+          'transition-colors duration-200 ease-[ease] motion-reduce:transition-none',
+          'has-[>button:not([aria-disabled=true]):hover]:bg-surface-tertiary',
+        )}
       >
         <DashedBorder />
         {/* 파일을 끌고 오는 동안 칸에 깔리는 브랜드 연한 배경·브랜드 점선. 내용 뒤에서 투명도로만 나타남 */}

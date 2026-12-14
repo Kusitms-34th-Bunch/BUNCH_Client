@@ -21,11 +21,11 @@ export const Tab = ({ children, count, className, ...props }: TabProps) => (
   <Tabs.Tab
     {...props}
     className={cn(
-      'gap-s2 px-padding-p8 py-padding-p1 relative inline-flex shrink-0 cursor-pointer items-end whitespace-nowrap',
+      'gap-s2 px-padding-p8 py-padding-p4 relative inline-flex shrink-0 cursor-pointer items-end whitespace-nowrap',
       // Hover 덮개는 글자 위까지 덮어 글자도 함께 어둡게(Figma Hover 글자색 = 토큰 색 + 검정 10%). 선택·비활성 탭은 Hover 모양 없음
       'before:bg-overlay-hover before:pointer-events-none before:absolute before:inset-0 before:opacity-0',
       'not-data-active:not-data-disabled:hover:before:opacity-100',
-      // 선택 선은 TabList의 Indicator 하나가 선택된 탭 아래로 옮겨 다니며 그림(탭 높이 31px 안쪽)
+      // 선택 선은 TabList의 Indicator 하나가 선택된 탭 아래로 옮겨 다니며 그림(탭 높이 43px 안쪽)
       'data-disabled:cursor-not-allowed data-disabled:opacity-(--semantic-opacity-disabled)',
       'focus-visible:outline-border-brand focus-visible:outline-2 focus-visible:-outline-offset-2',
       className,
