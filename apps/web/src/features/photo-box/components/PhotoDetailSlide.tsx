@@ -2,7 +2,7 @@
 
 import { cn } from '@app/design-system';
 import { UploaderBadge } from '@app/design-system/web';
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import type { PhotoBoxMember, PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { getUploaders } from '@/shared/lib/photos/photoDetail';
@@ -25,8 +25,8 @@ const TRANSITION_WAIT_MS = 1000;
  * 슬라이드 한 장: 원본 비율의 큰 사진과 오른쪽 위 올린 멤버 배지(함께 올린 사진은 세로로 여러 개)
  * Swiper Zoom이 `swiper-zoom-target`을 확대하므로 사진과 배지를 한 덩어리로 묶음
  * 처리 중이거나 불러오지 못한 사진은 회색 정사각형 자리표시
- * 틀 높이는 보이는 이미지 비율을 따름. 썸네일 뒤 원본 주소가 오면 같은 img의 주소를 바꾸지 않고(디코딩 전 빈 칸이 깜빡임)
- * 원본을 숨긴 img로 받아 둔 뒤 그 img를 썸네일 위로 페이드인하고, 그때 높이도 원본 비율로 늘림(미리 받은 원본이면 처음부터 원본 비율)
+ * 틀 크기(높이·폭)는 보이는 이미지 비율을 따름. 썸네일 뒤 원본 주소가 오면 같은 img의 주소를 바꾸지 않고(디코딩 전 빈 칸이 깜빡임)
+ * 원본을 숨긴 img로 받아 둔 뒤 그 img를 썸네일 위로 페이드인하고, 그때 크기도 원본 비율로 바꿈(미리 받은 원본이면 처음부터 원본 비율)
  */
 export function PhotoDetailSlide({ photo, members, chromeHidden, current }: PhotoDetailSlideProps) {
   const reducedMotion = useReducedMotion();
@@ -98,12 +98,17 @@ export function PhotoDetailSlide({ photo, members, chromeHidden, current }: Phot
   const heroRole = underSrc === null ? 'shown' : 'under';
 
   return (
-    // 높이를 슬라이드 폭 기준(cqw)으로 계산해 transition이 길이끼리 이어지게 함
-    <div className="swiper-zoom-container @container">
+    // 크기를 사진 영역 기준(cqw·cqh)으로 계산해 transition이 길이끼리 이어지게 함
+    <div className="swiper-zoom-container @container-size">
       <div
-        className="swiper-zoom-target relative w-full overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)] motion-reduce:transition-none"
-        // 비율을 모르는 동안은 정사각형(썸네일 모양) 높이를 잡아 원본이 오면 숫자 높이끼리 전환
-        style={showPlaceholder ? undefined : { height: `calc(100cqw / ${ratio ?? 1})` }}
+        className={cn(
+          'swiper-zoom-target relative w-full overflow-hidden transition-[width,height] duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)] motion-reduce:transition-none',
+          // 폭을 채우되 영역보다 긴 사진은 높이를 영역에 맞추고 폭을 비율대로 줄임(배지가 화면 밖으로 밀리지 않게, #787)
+          !showPlaceholder &&
+            'h-[min(calc(100cqw/var(--photo-ratio)),100cqh)] w-[min(100cqw,calc(100cqh*var(--photo-ratio)))]',
+        )}
+        // 비율을 모르는 동안은 1(정사각형, 썸네일 모양)로 잡아 원본이 오면 숫자 크기끼리 전환
+        style={showPlaceholder ? undefined : ({ '--photo-ratio': ratio ?? 1 } as CSSProperties)}
       >
         {showPlaceholder || shownBroken ? (
           <div

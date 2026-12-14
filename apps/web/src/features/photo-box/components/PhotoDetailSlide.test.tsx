@@ -25,6 +25,7 @@ const nextFrame = () =>
   act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
 const frame = () => screen.getByRole('img', { name: '사진' }).parentElement!;
+const ratio = () => frame().style.getPropertyValue('--photo-ratio');
 // 보이지 않게 받는 새 주소의 이미지(alt 없음)
 const pending = (container: HTMLElement, src: string) =>
   container.querySelector<HTMLImageElement>(`img[aria-hidden][src="${src}"]`)!;
@@ -37,20 +38,20 @@ describe('PhotoDetailSlide 틀 높이', () => {
       <PhotoDetailSlide photo={photo('/thumb.jpg')} {...props} />,
     );
     // 비율을 모르는 처음에는 정사각형 높이(전환이 숫자 높이끼리 일어나게)
-    expect(frame().style.height).toBe('calc(100cqw / 1)');
+    expect(ratio()).toBe('1');
     load(screen.getByRole('img', { name: '사진' }), 300, 300);
 
     // 원본 주소가 와도 보이는 이미지는 썸네일 그대로(같은 img의 주소를 바꾸면 디코딩 전에 빈 칸이 깜빡임)
     rerender(<PhotoDetailSlide photo={photo('/original.jpg')} {...props} />);
     expect(screen.getByRole('img', { name: '사진' }).getAttribute('src')).toBe('/thumb.jpg');
-    expect(frame().style.height).toBe('calc(100cqw / 1)');
+    expect(ratio()).toBe('1');
 
     load(pending(container, '/original.jpg'), 300, 400);
 
     await nextFrame();
     const shown = screen.getByRole('img', { name: '사진' });
     expect(shown.getAttribute('src')).toBe('/original.jpg');
-    expect(frame().style.height).toBe('calc(100cqw / 0.75)');
+    expect(ratio()).toBe('0.75');
     // 페이드인하는 동안 썸네일이 아래에 남고, 끝나면 치움
     expect(container.querySelector('img[aria-hidden][src="/thumb.jpg"]')).not.toBeNull();
     fireEvent.animationEnd(shown);
@@ -60,15 +61,15 @@ describe('PhotoDetailSlide 틀 높이', () => {
   it('서버가 준 원본 비율이 있으면 이미지를 받기 전부터 그 높이로 그려 원본이 와도 커지지 않는다(#583)', async () => {
     const withRatio = { ...photo('/thumb-r.jpg'), aspectRatio: 0.75 };
     const { container, rerender } = render(<PhotoDetailSlide photo={withRatio} {...props} />);
-    expect(frame().style.height).toBe('calc(100cqw / 0.75)');
+    expect(ratio()).toBe('0.75');
     // 정사각형 썸네일을 받아도 틀은 원본 비율 그대로
     load(screen.getByRole('img', { name: '사진' }), 300, 300);
-    expect(frame().style.height).toBe('calc(100cqw / 0.75)');
+    expect(ratio()).toBe('0.75');
 
     rerender(<PhotoDetailSlide photo={{ ...withRatio, src: '/original-r.jpg' }} {...props} />);
     load(pending(container, '/original-r.jpg'), 300, 400);
     await nextFrame();
-    expect(frame().style.height).toBe('calc(100cqw / 0.75)');
+    expect(ratio()).toBe('0.75');
   });
 
   it('썸네일을 받기 전에 원본 주소로 바뀌어도 원본을 다 받으면 원본 비율로 바뀐다', async () => {
@@ -76,12 +77,12 @@ describe('PhotoDetailSlide 틀 높이', () => {
       <PhotoDetailSlide photo={photo('/thumb-2.jpg')} {...props} />,
     );
     rerender(<PhotoDetailSlide photo={photo('/original-2.jpg')} {...props} />);
-    expect(frame().style.height).toBe('calc(100cqw / 1)');
+    expect(ratio()).toBe('1');
 
     load(pending(container, '/original-2.jpg'), 300, 600);
 
     await nextFrame();
-    expect(frame().style.height).toBe('calc(100cqw / 0.5)');
+    expect(ratio()).toBe('0.5');
   });
 
   it('원본만 받지 못하면 보이던 썸네일을 그대로 두고, 썸네일도 실패했으면 회색 자리표시로 바꾼다', async () => {
@@ -203,7 +204,7 @@ describe('PhotoDetailSlide 틀 높이', () => {
       leaving.remove();
       act(() => frames.splice(0).forEach((callback) => callback(0)));
       expect(screen.getByRole('img', { name: '사진' }).getAttribute('src')).toBe('/original-6.jpg');
-      expect(frame().style.height).toBe('calc(100cqw / 0.5)');
+      expect(ratio()).toBe('0.5');
     });
 
     it('동작 줄이기면 페이드 없이 바로 바꾸고 아래 썸네일을 남기지 않는다', async () => {
@@ -264,7 +265,7 @@ describe('PhotoDetailSlide 틀 높이', () => {
     first.unmount();
 
     render(<PhotoDetailSlide photo={photo('/known.jpg')} {...props} />);
-    expect(frame().style.height).toBe('calc(100cqw / 2)');
+    expect(ratio()).toBe('2');
   });
 });
 
@@ -281,5 +282,35 @@ describe('PhotoDetailSlide 올린 멤버 배지', () => {
     const badges = container.querySelector('[data-photo-badges]');
     expect(badges?.textContent).toContain('민지');
     expect(badges?.className).toContain('in-data-hero-flying:opacity-0');
+  });
+});
+
+describe('PhotoDetailSlide 긴 사진', () => {
+  it('긴 사진도 높이를 영역(cqh)으로 제한하고 폭을 비율대로 줄이는 클래스를 붙인다(#787)', () => {
+    render(
+      <PhotoDetailSlide
+        photo={{ ...photo('/tall.jpg'), aspectRatio: 1 / 3 }}
+        members={[]}
+        chromeHidden={false}
+        current
+      />,
+    );
+    expect(frame().className).toContain('h-[min(calc(100cqw/var(--photo-ratio)),100cqh)]');
+    expect(frame().className).toContain('w-[min(100cqw,calc(100cqh*var(--photo-ratio)))]');
+    expect(frame().parentElement?.className).toContain('@container-size');
+  });
+
+  it('처리 중인 사진의 자리표시는 맞춤 크기 없이 정사각형 그대로 둔다', () => {
+    render(
+      <PhotoDetailSlide
+        photo={{ ...photo('/tall.jpg'), status: 'processing' }}
+        members={[]}
+        chromeHidden={false}
+        current
+      />,
+    );
+    const placeholder = screen.getByRole('img', { name: '처리 중인 사진' }).parentElement!;
+    expect(placeholder.style.getPropertyValue('--photo-ratio')).toBe('');
+    expect(placeholder.className).not.toContain('h-[min(');
   });
 });
