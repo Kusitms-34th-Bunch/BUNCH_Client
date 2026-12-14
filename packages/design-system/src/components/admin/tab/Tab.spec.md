@@ -46,17 +46,17 @@
 
 ## Styling과 의존성
 
-| Figma 값                                                  | 토큰·클래스                                          |
-| --------------------------------------------------------- | ---------------------------------------------------- |
-| 패딩 좌우 `padding-p8`(16), 위아래 `padding-p4`(8)        | `px-padding-p8 py-padding-p4`                        |
-| 간격 `spacing-s2`(4), 아래 정렬                           | `gap-s2 items-end`                                   |
-| 라벨 `Heading-2-Medium` 18/27, `text-secondary`           | `typography-heading-2-medium text-text-secondary`    |
-| 건수 `Body-3-Regular` 14/21, `text-tertiary`              | `typography-body-3-regular text-text-tertiary`       |
-| Selected 아래 선 `border-width-strong`(2), `border-brand` | `TabList`의 `Tabs.Indicator` `h-0.5 bg-border-brand` |
-| Hover `overlay-hover`(글자 위 덮개)                       | `before:bg-overlay-hover hover:before:opacity-100`   |
+| Figma 값                                                  | 토큰·클래스                                           |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| 패딩 좌우 `padding-p8`(16), 위아래 `padding-p4`(8)        | `px-padding-p8 py-padding-p4`                         |
+| 간격 `spacing-s2`(4), 아래 정렬                           | `gap-s2 items-end`                                    |
+| 라벨 `Heading-2-Medium` 18/27, `text-secondary`           | `typography-heading-2-medium text-text-secondary`     |
+| 건수 `Body-3-Regular` 14/21, `text-tertiary`              | `typography-body-3-regular text-text-tertiary`        |
+| Selected 아래 선 `border-width-strong`(2), `border-brand` | `TabList`의 `Tabs.Indicator` `h-0.5 bg-border-brand`  |
+| Hover `overlay-hover`(글자 위 덮개)                       | `before:bg-overlay-hover hover:before:opacity-100`    |
+| Disabled `opacity-disabled`(40)                           | `data-disabled:opacity-(--semantic-opacity-disabled)` |
 
 위아래 여백 8px(`padding-p4`)은 Figma 값이 아니라 2026-12-14 사용자 지시(#781)다. 이전에는 `padding-p1`(2)이었다.
-| Disabled `opacity-disabled`(40) | `data-disabled:opacity-(--semantic-opacity-disabled)` |
 
 - 허용되는 dependency: `@base-ui/react`(Tabs).
 - Storybook state matrix: `Matrix`(Disabled·Default·Selected), `WithoutCount`, `LongLabel`. 묶음 동작은 `Admin/Navigation/TabList`.
