@@ -38,7 +38,6 @@ export function SearchForm({
   const inputId = useId();
   const [keyword, setKeyword] = useState(initialKeyword);
   const [noResult, setNoResult] = useState(false);
-  const [checking, setChecking] = useState(false);
   // 폼을 새로 그리지 않고 값만 맞춰 검색·지우기 뒤에도 초점 유지(key로 새로 그리면 초점이 사라짐)
   const [syncedKey, setSyncedKey] = useState(resetKey);
   // 입력·지우기·조건 변경 때 올려, 그 전에 시작한 검색 결과는 버림
@@ -48,20 +47,24 @@ export function SearchForm({
     setKeyword(initialKeyword);
     setNoResult(false);
   }
-  // 같은 틱의 두 번째 제출 방지(state 반영 전)
-  const checkingRef = useRef(false);
+  // 확인 중인 세대. 같은 검색어를 두 번 보내지 않고, 검색어를 고쳤으면 새 검색은 막지 않음
+  // 확인 중에 「검색」을 끄면 눌렀던 초점이 사라져 버튼은 그대로 두고 여기서 막음
+  const checkingRef = useRef<number | null>(null);
   // resetKey가 바뀐 렌더 직후 세대를 올림(렌더 중 ref 변경 금지, 화면 반영 전에 올려 틈을 없앰)
   useLayoutEffect(() => {
     generationRef.current += 1;
+    // 화면을 떠난 뒤 끝난 검색이 목록 주소로 되돌리지 않게 버림
+    return () => {
+      generationRef.current += 1;
+    };
   }, [resetKey]);
 
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const term = keyword.trim();
-    if (term === '' || noResult || checkingRef.current) return;
-    checkingRef.current = true;
-    setChecking(true);
     const generation = generationRef.current;
+    if (term === '' || noResult || checkingRef.current === generation) return;
+    checkingRef.current = generation;
     try {
       const found = await checkResult(term);
       if (generation !== generationRef.current) return;
@@ -75,8 +78,7 @@ export function SearchForm({
     } catch {
       // 실패하면 검색어를 반영하지 않고 그대로 둠(안내 토스트는 쿼리 공통 처리)
     } finally {
-      checkingRef.current = false;
-      setChecking(false);
+      if (checkingRef.current === generation) checkingRef.current = null;
     }
   };
 
@@ -105,11 +107,7 @@ export function SearchForm({
         }}
         className="w-80"
       />
-      <Button
-        type="submit"
-        variant="secondary"
-        disabled={keyword.trim() === '' || noResult || checking}
-      >
+      <Button type="submit" variant="secondary" disabled={keyword.trim() === '' || noResult}>
         {text.submit}
       </Button>
     </form>
