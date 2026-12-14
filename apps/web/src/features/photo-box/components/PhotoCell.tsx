@@ -3,9 +3,10 @@
 import { cn } from '@app/design-system';
 import { PhotoThumbnail } from '@app/design-system/web';
 import Link from 'next/link';
-import { memo, useState } from 'react';
+import { memo, use, useState } from 'react';
 import type { PhotoBoxPhoto } from '@/shared/lib/photos/types';
 import { PHOTO_BOX_PATHS, photoHeroKey } from '../constants/paths';
+import { MemberFilterContext } from '../contexts/memberFilter';
 import { usePhotoOrder, usePhotoSelectionActions } from '../contexts/photoSelection';
 import { PHOTO_ID_ATTRIBUTE } from '../lib/dragSelect';
 
@@ -24,6 +25,7 @@ export const PhotoCell = memo(function PhotoCell({ photo }: PhotoCellProps) {
   const { active, onToggle } = usePhotoSelectionActions();
   // 자기 번호만 구독해 다른 사진을 골라도 다시 그려지지 않음(사진이 많은 화면에서 한 장을 누를 때마다 전체가 다시 그려져 다음 터치가 밀리던 문제 방지)
   const order = usePhotoOrder(photo.id);
+  const memberId = use(MemberFilterContext);
 
   if (photo.status !== 'ready' || broken) {
     const label = photo.status === 'processing' ? '처리 중인 사진' : '불러오지 못한 사진';
@@ -61,7 +63,7 @@ export const PhotoCell = memo(function PhotoCell({ photo }: PhotoCellProps) {
       />
       {active ? null : (
         <Link
-          href={PHOTO_BOX_PATHS.detail(photo.id)}
+          href={PHOTO_BOX_PATHS.detail(photo.id, memberId)}
           prefetch={false}
           aria-label={photo.alt}
           className="focus-visible:outline-border-brand absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2"
