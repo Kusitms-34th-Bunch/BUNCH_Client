@@ -22,7 +22,8 @@ export type DialogMediaProps = ComponentProps<'div'>;
 export type DialogTitleProps = ComponentProps<'h2'>;
 export type DialogDescriptionProps = ComponentProps<'p'>;
 export type DialogFooterProps = ComponentProps<'div'>;
-export type DialogActionProps = Omit<ButtonProps, 'variant'> & {
+// 크기는 Figma Dialog의 M 고정
+export type DialogActionProps = Omit<ButtonProps, 'variant' | 'size'> & {
   appearance?: 'solid' | 'text';
   /** tertiary는 solid 취소 전용(흰 바탕·테두리). 확인이 warning(빨강)일 때 쓰는 취소 짝 */
   variant?: 'primary' | 'secondary' | 'tertiary' | 'warning';
@@ -123,21 +124,22 @@ const Footer = ({ className, ...props }: DialogFooterProps) => (
     className={cn('gap-s4 p-padding-p8 pt-padding-p10 flex shrink-0 justify-end', className)}
   />
 );
-// solid 버튼은 Footer 안에서 같은 폭으로 나눠 가짐
+// solid 버튼은 Footer 안에서 같은 폭으로 나눠 가짐. 버튼 크기는 Figma Dialog의 M(높이 40)
 const solidWidth = (appearance: DialogActionProps['appearance'], className: string | undefined) =>
   cn(appearance === 'solid' && 'min-w-0 flex-1', className);
+
+// TextButton은 secondary·warning만 있음(Figma Varient)
+const textVariant = (variant: DialogActionProps['variant']) =>
+  variant === 'warning' ? 'warning' : 'secondary';
 
 const Cancel = ({ appearance = 'solid', variant, className, ...props }: DialogActionProps) => (
   <AlertDialog.Close
     data-dialog-cancel=""
     render={
       appearance === 'text' ? (
-        <TextButton
-          children={props.children}
-          variant={variant === undefined || variant === 'tertiary' ? 'secondary' : variant}
-        />
+        <TextButton children={props.children} variant={textVariant(variant)} size="md" />
       ) : (
-        <Button children={props.children} variant={variant ?? 'secondary'} />
+        <Button children={props.children} variant={variant ?? 'secondary'} size="md" />
       )
     }
     {...props}
@@ -148,7 +150,8 @@ const Confirm = ({ appearance = 'solid', variant, className, ...props }: DialogA
   appearance === 'text' ? (
     <TextButton
       data-dialog-confirm=""
-      variant={variant === undefined || variant === 'tertiary' ? 'secondary' : variant}
+      variant={textVariant(variant)}
+      size="md"
       className={className}
       {...props}
     />
@@ -156,6 +159,7 @@ const Confirm = ({ appearance = 'solid', variant, className, ...props }: DialogA
     <Button
       data-dialog-confirm=""
       variant={variant ?? 'primary'}
+      size="md"
       className={solidWidth(appearance, className)}
       {...props}
     />
@@ -295,6 +299,7 @@ export const ActionDialog = ({
             key={`${index}-${action.label}`}
             data-dialog-confirm=""
             variant={action.variant ?? defaultActionVariants[index] ?? 'tertiary'}
+            size="md"
             className="w-full"
             disabled={action.disabled}
             onClick={action.onClick}
@@ -303,7 +308,7 @@ export const ActionDialog = ({
           </Button>
         ))}
         {cancelAppearance === 'solid' ? (
-          // 세로 쌓기라 가로 나눔용 flex-1을 끔(높이 48 유지), 글자색은 Figma text-tertiary
+          // 세로 쌓기라 가로 나눔용 flex-1을 끔(높이 40 유지), 글자색은 Figma text-tertiary
           <Cancel className="text-text-tertiary w-full flex-none">{cancelLabel}</Cancel>
         ) : (
           <Cancel appearance="text" className="text-text-tertiary w-full">
