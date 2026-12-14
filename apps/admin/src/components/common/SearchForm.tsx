@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'r
 
 const text = {
   submit: '검색',
+  checking: '검색 결과를 찾는 중',
   // 기능명세 9.2.2 문구(붙여 씀)
   noResult: '검색 결과가 없어요. 다시 확인해주세요.',
 } as const;
@@ -38,6 +39,8 @@ export function SearchForm({
   const inputId = useId();
   const [keyword, setKeyword] = useState(initialKeyword);
   const [noResult, setNoResult] = useState(false);
+  // 확인 중 표시(버튼 모양·화면 읽기). 중복 요청은 아래 checkingRef가 막음
+  const [checking, setChecking] = useState(false);
   // 폼을 새로 그리지 않고 값만 맞춰 검색·지우기 뒤에도 초점 유지(key로 새로 그리면 초점이 사라짐)
   const [syncedKey, setSyncedKey] = useState(resetKey);
   // 입력·지우기·조건 변경 때 올려, 그 전에 시작한 검색 결과는 버림
@@ -46,6 +49,7 @@ export function SearchForm({
     setSyncedKey(resetKey);
     setKeyword(initialKeyword);
     setNoResult(false);
+    setChecking(false);
   }
   // 확인 중인 세대. 같은 검색어를 두 번 보내지 않고, 검색어를 고쳤으면 새 검색은 막지 않음
   // 확인 중에 「검색」을 끄면 눌렀던 초점이 사라져 버튼은 그대로 두고 여기서 막음
@@ -65,6 +69,7 @@ export function SearchForm({
     const generation = generationRef.current;
     if (term === '' || noResult || checkingRef.current === generation) return;
     checkingRef.current = generation;
+    setChecking(true);
     try {
       const found = await checkResult(term);
       if (generation !== generationRef.current) return;
@@ -78,7 +83,11 @@ export function SearchForm({
     } catch {
       // 실패하면 검색어를 반영하지 않고 그대로 둠(안내 토스트는 쿼리 공통 처리)
     } finally {
-      if (checkingRef.current === generation) checkingRef.current = null;
+      // 검색어를 고쳐 새로 시작한 검색의 표시는 지우지 않음
+      if (checkingRef.current === generation) {
+        checkingRef.current = null;
+        setChecking(false);
+      }
     }
   };
 
@@ -98,18 +107,31 @@ export function SearchForm({
           generationRef.current += 1;
           setKeyword(event.target.value);
           setNoResult(false);
+          setChecking(false);
         }}
         onClear={() => {
           generationRef.current += 1;
           setKeyword('');
           setNoResult(false);
+          setChecking(false);
           onClear();
         }}
         className="w-80"
       />
-      <Button type="submit" variant="secondary" disabled={keyword.trim() === '' || noResult}>
+      <Button
+        type="submit"
+        variant="secondary"
+        disabled={keyword.trim() === '' || noResult}
+        // 확인 중에는 초점을 지키려고 끄지 않고 Disabled 모양만 냄
+        aria-busy={checking || undefined}
+        className="aria-busy:bg-surface-disabled aria-busy:text-text-disabled"
+      >
         {text.submit}
       </Button>
+      {/* 늘 두고 글자만 바꿔 읽게(button의 aria-busy는 대부분 읽지 않음) */}
+      <p role="status" className="sr-only">
+        {checking ? text.checking : ''}
+      </p>
     </form>
   );
 }
