@@ -105,7 +105,7 @@ describe('usePhotoBox 머무는 동안 다시 받기', () => {
     return result;
   };
 
-  it('사진함 화면은 20초마다 첫 쪽만 확인하고, 같으면 받은 쪽을 다시 받지 않는다', async () => {
+  it('사진함 화면은 30초마다 첫 쪽만 확인하고, 같으면 받은 쪽을 다시 받지 않는다', async () => {
     const counts = servePhotos({ total: 250 });
     await renderUntilAllPages({ progressive: true });
     const before = { ...counts };

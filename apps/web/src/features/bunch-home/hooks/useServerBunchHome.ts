@@ -50,7 +50,7 @@ const NO_DRAFTS = { items: [] };
 export function useServerBunchHome(): ServerBunchHome {
   const profile = useQuery(myProfileQueryOptions());
   const bunchId = profile.data?.bunch?.id;
-  // 홈 정보(요청 1건)만 들어올 때·앱 복귀 때·보이는 동안 20초마다 다시 받아 다른 멤버의 가입·번들 개수를 확인
+  // 홈 정보(요청 1건)만 들어올 때·앱 복귀 때·보이는 동안 30초마다 다시 받아 다른 멤버의 가입·번들 개수를 확인
   // 전환 중에는 멈춤(저장 전 응답은 소속 없음, PAUSED_REFRESH)
   const switching = useIsMutating({ mutationKey: bunchHomeKeys.switchBunch() }) > 0;
   const home = useQuery({

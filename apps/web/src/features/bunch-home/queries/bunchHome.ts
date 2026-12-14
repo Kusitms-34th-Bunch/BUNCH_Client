@@ -30,10 +30,10 @@ import { FIRST_PAGE, nextPageOf } from '../lib/pages';
 import { bunchHomeKeys } from './keys';
 
 /**
- * 다른 멤버의 변경(가입, 번들 발행·초안)을 보이는 화면에 반영하는 갱신(들어올 때·앱 복귀 때·보이는 동안 20초마다)
+ * 다른 멤버의 변경(가입, 번들 발행·초안)을 보이는 화면에 반영하는 갱신(들어올 때·앱 복귀 때·보이는 동안 30초마다)
  * 요청이 가벼운 단건 query에만 씀(쪽 단위 목록은 홈 개수가 바뀔 때만 다시 받음, useRefetchListsOnCountChange). 가려지면 멈춤
  */
-export const LIVE_REFRESH = { staleTime: 0, refetchInterval: 20_000 } as const;
+export const LIVE_REFRESH = { staleTime: 0, refetchInterval: 30_000 } as const;
 
 /**
  * 번치 전환 중에는 번치 홈을 다시 받지 않음
@@ -112,7 +112,7 @@ export const useRefetchListsOnCountChange = (
     for (const [changed, queryKey] of lists) {
       // 진행 중인 다음 쪽 받기가 있어도 취소하고 첫 쪽부터 다시 받음(기본 cancelRefetch)
       const state = queryClient.getQueryState(queryKey);
-      // 실패한 목록은 이미 다시 받는 중이면 그대로 둠(느린 장애에서 20초마다 취소되지 않게)
+      // 실패한 목록은 이미 다시 받는 중이면 그대로 둠(느린 장애에서 주기마다 취소되지 않게)
       const failed = state?.status === 'error' && state.fetchStatus !== 'fetching';
       if (changed || failed) {
         void queryClient.invalidateQueries({ queryKey });
