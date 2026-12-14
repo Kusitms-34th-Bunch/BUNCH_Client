@@ -282,6 +282,8 @@ describe('PhotoDetailSlide 올린 멤버 배지', () => {
     const badges = container.querySelector('[data-photo-badges]');
     expect(badges?.textContent).toContain('민지');
     expect(badges?.className).toContain('in-data-hero-flying:opacity-0');
+    // 좁은 세로 사진에서도 배지가 틀 안에서 말줄임되게 폭 상한
+    expect(badges?.className).toContain('max-w-[calc(100%-var(--spacing-s8))]');
   });
 });
 
