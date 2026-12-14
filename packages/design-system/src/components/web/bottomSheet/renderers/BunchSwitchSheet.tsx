@@ -2,7 +2,7 @@
 
 import { LineAddIcon } from '../../../../icons';
 import { Button } from '../../../core/button';
-import { ColorBadge } from '../../../core/colorBadge';
+import { GroupBadge } from '../../../core/groupBadge';
 import { BunchListItem, type BunchListItemStatus } from '../../bunchListItem';
 import { BottomSheet, type BottomSheetRootProps } from '../BottomSheet';
 
@@ -56,13 +56,13 @@ export const BunchSwitchSheet = ({
             onClick={() => (status === 'unavailable' ? onUnavailableSelect?.(id) : onSelect(id))}
             badge={
               status === 'unavailable' ? (
-                <ColorBadge color="gray" size="md">
+                <GroupBadge color="gray" size="md">
                   접근 불가
-                </ColorBadge>
+                </GroupBadge>
               ) : status === 'default' && (notificationCount ?? 0) > 0 ? (
-                <ColorBadge color="pink" size="md">
+                <GroupBadge color="pink" size="md">
                   알림 {notificationCount}개
-                </ColorBadge>
+                </GroupBadge>
               ) : undefined
             }
           />

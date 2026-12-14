@@ -97,7 +97,6 @@ describe('TextButton', () => {
   });
 
   it.each([
-    ['primary', 'text-text-brand'],
     ['secondary', 'text-text-secondary'],
     ['warning', 'text-system-fail-text'],
   ] as const)('%s variant는 %s 글자색을 쓴다', (variant, color) => {
@@ -106,7 +105,7 @@ describe('TextButton', () => {
     expect(screen.getByRole('button').className.split(' ')).toContain(color);
   });
 
-  it.each(['primary', 'secondary', 'warning'] as const)(
+  it.each(['secondary', 'warning'] as const)(
     '%s variant의 눌림 오버레이는 모두 10%(overlay-hover)다',
     (variant) => {
       render(<TextButton variant={variant}>확인</TextButton>);

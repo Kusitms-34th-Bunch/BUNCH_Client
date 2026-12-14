@@ -20,7 +20,7 @@ Line 37종·Fill 12종, 아이콘 49종을 크기별 SVG(small·medium·large, �
 
 ## 그래픽 아이콘
 
-시작 화면 카드용 컬러 그래픽 아이콘 2종, 역할 배지 6종 등을 `svg-graphic/`에서 만든다. Figma `그래픽아이콘`(node `758:6075`).
+시작 화면 카드용 컬러 그래픽 아이콘 2종, 역할 배지 6종 등을 `svg-graphic/`에서 만든다. Figma `그래픽아이콘`(node `758:6075`(이전 파일)).
 
 시작 화면 `EntryCard`의 그래픽 2종(Figma `Entry Card/Graphic` Create `6176:13824`·Join `6176:13836`)도 `svg-graphic/`에 있다(`GraphicEntryCreateIcon`·`GraphicEntryJoinIcon`, 48). Figma 원본이 흰 정사각형 레이어(Module)뿐이라 좌표를 그대로 옮겨 SVG `rect`로 조립했다. 그래픽 규약이 정사각형 캔버스를 요구해서 Figma 프레임(47.99×47.31)을 48×48로 맞추고 도형을 아래 기준으로 0.69px 내려, 글자와의 간격이 Figma와 같다. 흰색이라 어두운 사진 배경을 전제로 한다.
 

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ColorBadge } from '../../core/colorBadge';
+import { GroupBadge } from '../../core/groupBadge';
 import { BunchListItem } from './BunchListItem';
 
 const meta = {
@@ -17,9 +17,9 @@ export const Default: Story = {};
 export const WithBadge: Story = {
   args: {
     badge: (
-      <ColorBadge color="pink" size="md">
+      <GroupBadge color="pink" size="md">
         알림 5개
-      </ColorBadge>
+      </GroupBadge>
     ),
   },
 };
@@ -33,9 +33,9 @@ export const Unavailable: Story = {
     name: '홍대 먹짱',
     status: 'unavailable',
     badge: (
-      <ColorBadge color="gray" size="md">
+      <GroupBadge color="gray" size="md">
         접근 불가
-      </ColorBadge>
+      </GroupBadge>
     ),
   },
 };

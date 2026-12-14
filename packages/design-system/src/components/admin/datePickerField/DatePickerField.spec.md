@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`admin` 구역)
 - Status: 구현됨(2026-11-27 #595)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Date Picker Text Field`(node `8111:91950`). 달력은 core `Calendar`(Figma `Calender`, 같은 컴포넌트)를 쓴다. `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `어드민 컴포넌트` > `Date Picker Text Field`(node `8111:91950`(이전 파일)). 달력은 core `Calendar`(Figma `Calender`, 같은 컴포넌트)를 쓴다. `core`에 같은 이름이 없어 접두사를 붙이지 않는다.
 
 ## 목적과 범위
 

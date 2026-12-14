@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import type { VariantProps } from 'tailwind-variants';
 import { tv } from '../../../utils';
 
-const colorBadge = tv({
+const groupBadge = tv({
   base: 'inline-flex max-w-full shrink-0 items-center justify-center overflow-clip whitespace-nowrap',
   variants: {
     variant: { weak: '', fill: '' },
@@ -28,27 +28,27 @@ const colorBadge = tv({
   defaultVariants: { variant: 'weak', color: 'gray', size: 'lg' },
 });
 
-type ColorBadgeVariants = VariantProps<typeof colorBadge>;
+type GroupBadgeVariants = VariantProps<typeof groupBadge>;
 
-export type ColorBadgeVariant = NonNullable<ColorBadgeVariants['variant']>;
-export type ColorBadgeColor = NonNullable<ColorBadgeVariants['color']>;
-export type ColorBadgeSize = NonNullable<ColorBadgeVariants['size']>;
+export type GroupBadgeVariant = NonNullable<GroupBadgeVariants['variant']>;
+export type GroupBadgeColor = NonNullable<GroupBadgeVariants['color']>;
+export type GroupBadgeSize = NonNullable<GroupBadgeVariants['size']>;
 
-export type ColorBadgeProps = ComponentProps<'span'> & {
-  variant?: ColorBadgeVariant;
-  color?: ColorBadgeColor;
-  size?: ColorBadgeSize;
+export type GroupBadgeProps = ComponentProps<'span'> & {
+  variant?: GroupBadgeVariant;
+  color?: GroupBadgeColor;
+  size?: GroupBadgeSize;
 };
 
-export const ColorBadge = ({
+export const GroupBadge = ({
   variant,
   color,
   size,
   className,
   children,
   ...props
-}: ColorBadgeProps) => (
-  <span className={colorBadge({ variant, color, size, className })} {...props}>
+}: GroupBadgeProps) => (
+  <span className={groupBadge({ variant, color, size, className })} {...props}>
     {children}
   </span>
 );

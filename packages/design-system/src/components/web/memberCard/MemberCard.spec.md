@@ -59,4 +59,4 @@
 
 ## 편집 중 상태(#267)
 
-- `editing`을 주면 프로필 사진 오른쪽 아래에 지름 10px 초록 점(Figma `Status Badge`, `Member Card` `5367:146362`, 색은 `primitive-green-400`)이 붙는다. `editingLabel`을 주면 점이 이미지(`role="img"`)로 읽히고 없으면 장식으로 숨는다.
+- `editing`을 주면 프로필 사진 오른쪽 아래에 지름 10px 초록 점(Figma `Status Badge`, `Member Card` `5367:146362`(이전 파일), 색은 `primitive-green-400`)이 붙는다. `editingLabel`을 주면 점이 이미지(`role="img"`)로 읽히고 없으면 장식으로 숨는다.

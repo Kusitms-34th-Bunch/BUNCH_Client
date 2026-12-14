@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `web`(`@app/design-system/web`으로 import)
 - Status: 구현됨(단위 테스트·Storybook 확인. 시각 대조와 실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `추가, 수정된 컴포넌트`(node `6163:187431`) 안 `Entry Card`(Default `6167:13857`, Pressed `6163:184472`)와 `Entry Card/Graphic`(Create `6176:13824`, Join `6176:13836`). 화면 맥락은 `Bunch/Create/Entry`(node `6144:182796`)를 따른다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `추가, 수정된 컴포넌트`(node `6163:187431`(이전 파일)) 안 `Entry Card`(Default `6167:13857`, Pressed `6163:184472`)와 `Entry Card/Graphic`(Create `6176:13824`, Join `6176:13836`). 화면 맥락은 `Bunch/Create/Entry`(node `6144:182796`)를 따른다.
 - 이슈: #290. 기존 `CreateBunchCard`(흰 원 아이콘 카드)를 대체하며 삭제했다.
 
 ## 목적과 범위

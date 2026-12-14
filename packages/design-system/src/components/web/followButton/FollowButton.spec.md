@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `web` 구역
 - Status: 구현됨(Storybook 치수 확인, 실기기 미검증)
-- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`)의 `Follow Button`(`2500:47875`: Follow `2500:47874`, Following `2500:47872`, Request `2500:47873`)
+- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`(이전 파일))의 `Follow Button`(`2500:47875`: Follow `2500:47874`, Following `2500:47872`, Request `2500:47873`)
 - 이슈: #144
 
 ## 목적과 범위

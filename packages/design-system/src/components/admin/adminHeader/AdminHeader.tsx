@@ -15,7 +15,7 @@ export type AdminHeaderProps = Omit<ComponentProps<'header'>, 'title' | 'childre
   title: string;
   /** 제목 옆 식별 코드(예: `#S-0012`) */
   code?: string | undefined;
-  /** 제목 뒤 상태 배지(예: `ColorBadge`로 그린 「노출중」) */
+  /** 제목 뒤 상태 배지(예: `GroupBadge`로 그린 「노출중」) */
   badge?: ReactNode;
   /** 제목 앞 뒤로 가기 버튼. 없으면 숨김 */
   back?: AdminHeaderAction | undefined;

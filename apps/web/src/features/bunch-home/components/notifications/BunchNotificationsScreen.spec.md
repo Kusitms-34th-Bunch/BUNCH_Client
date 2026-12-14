@@ -4,7 +4,7 @@
 
 - Route: `/bunch/notifications`(`apps/web/src/app/(app)/bunch/notifications/page.tsx`)
 - Status: 목록, 읽지 않음 표시, 누르면 읽음, 「모두 읽음」, 알림 받기 설정 안내 줄 구현(#186). 목록·열기·모두 읽음을 서버에 연결(#352).
-- 디자인 출처: Figma `알림`(`1892:36947`), 화면설계서 `번치 삭제하기`(`2236:41816`) 3·3-1번(알림 아이콘, 알림 헤더), 알림 카드는 디자인 시스템 `NotificationCard`(`Alert_Label`).
+- 디자인 출처: Figma `알림`(`1892:36947`(이전 파일)), 화면설계서 `번치 삭제하기`(`2236:41816`(이전 파일)) 3·3-1번(알림 아이콘, 알림 헤더), 알림 카드는 디자인 시스템 `NotificationCard`(`Alert_Label`).
 - 기능 spec: 기능명세서 5.12(1110판, 2026-11-10 기준), `docs/specs/bunch-home.md`.
 
 ## 목적과 범위
@@ -43,7 +43,7 @@
 ## UI와 접근성
 
 - Component mapping: `Header`(뒤로 가기, `TextButton` sm 「모두 읽음」), `NotificationCard`(목록 `ul > li`), sr-only `h1`(「{번치} 알림」).
-- 간격(`1892:36948`): 헤더 아래 12, 안내 줄(py12·px16·r10, `surface-tertiary`, 화살표 `icon-quaternary`)과 목록 사이 24, 카드 사이 8.
+- 간격(`1892:36948`(이전 파일)): 헤더 아래 12, 안내 줄(py12·px16·r10, `surface-tertiary`, 화살표 `icon-quaternary`)과 목록 사이 24, 카드 사이 8.
 
 ## 검증
 

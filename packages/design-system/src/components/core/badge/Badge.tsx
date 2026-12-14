@@ -5,37 +5,33 @@ import { tv } from '../../../utils';
 const badge = tv({
   base: 'inline-flex max-w-full shrink-0 items-center justify-center overflow-clip rounded-r3 whitespace-nowrap',
   variants: {
-    variant: { weak: '', strong: '' },
-    color: { brand: '', gray: '' },
+    // Figma Color는 gray만 남음(brand 삭제)
+    variant: {
+      weak: 'bg-chip-gray-bg text-chip-gray-fg',
+      strong: 'bg-chip-gray-fg text-chip-gray-bg',
+    },
     size: {
       lg: 'px-padding-p4 py-padding-p2 typography-body-3-semibold',
       md: 'px-1.75 py-0.75 typography-body-4-semi-bold',
       sm: 'px-1.75 py-0.75 typography-caption-1-medium',
     },
   },
-  compoundVariants: [
-    { variant: 'weak', color: 'brand', class: 'bg-chip-blue-bg text-chip-blue-fg' },
-    { variant: 'weak', color: 'gray', class: 'bg-chip-gray-bg text-chip-gray-fg' },
-    { variant: 'strong', color: 'brand', class: 'bg-chip-blue-fg text-text-inversed' },
-    { variant: 'strong', color: 'gray', class: 'bg-chip-gray-fg text-chip-gray-bg' },
-  ],
-  defaultVariants: { variant: 'weak', color: 'brand', size: 'lg' },
+  defaultVariants: { variant: 'weak', size: 'lg' },
 });
 
 type BadgeVariants = VariantProps<typeof badge>;
 
 export type BadgeVariant = NonNullable<BadgeVariants['variant']>;
-export type BadgeColor = NonNullable<BadgeVariants['color']>;
 export type BadgeSize = NonNullable<BadgeVariants['size']>;
 
-export type BadgeProps = ComponentProps<'span'> & {
+// span의 옛 color 속성으로 새지 않게 제외
+export type BadgeProps = Omit<ComponentProps<'span'>, 'color'> & {
   variant?: BadgeVariant;
-  color?: BadgeColor;
   size?: BadgeSize;
 };
 
-export const Badge = ({ variant, color, size, className, children, ...props }: BadgeProps) => (
-  <span className={badge({ variant, color, size, className })} {...props}>
+export const Badge = ({ variant, size, className, children, ...props }: BadgeProps) => (
+  <span className={badge({ variant, size, className })} {...props}>
     {children}
   </span>
 );

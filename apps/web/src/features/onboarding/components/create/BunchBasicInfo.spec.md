@@ -4,7 +4,7 @@
 
 - Route: `/onboarding/create`(`apps/web/src/app/(app)/onboarding/create/(steps)/page.tsx`)
 - Status: UI와 입력 규칙 구현됨(`next build` 렌더를 Figma 값과 측정으로 대조함). 「다음」은 2단계(`BunchDescription.spec.md`)로 이동하고 헤더 뒤로 가기는 중단 확인 모달(`ExitFlowDialog`)을 연다. 실기기 검증 전
-- 디자인 출처: Figma `Bunch/Create/BasicInfo`(node `791:2868` 빈 입력, `791:2892`·`874:5460` 입력됨, `875:5539` 오류). 화면설계서(node `791:8338`)를 함께 참고했다.
+- 디자인 출처: Figma `Bunch/Create/BasicInfo`(node `791:2868`(이전 파일) 빈 입력, `791:2892`(이전 파일)·`874:5460`(이전 파일) 입력됨, `875:5539`(이전 파일) 오류). 화면설계서(node `791:8338`(이전 파일))를 함께 참고했다.
 
 ## 목적과 범위
 
@@ -61,7 +61,7 @@
 
 ### 온보딩 단계 진행바
 
-- Header Animation(Figma `1998:35008`, Smart animation·Slow·600ms): 진행바는 현재 단계까지의 막대를 채우고(2026-11-26 디자이너 확인으로 누적 유지, 2026-11 Figma는 현재 막대만이었음) 새 막대가 왼쪽에서 오른쪽으로 늘어난다(Fill Right). 제목은 5px 아래에서 올라오며 나타난다(Slide Up). 곡선은 둘 다 Slow 근사 `cubic-bezier(0.24, 0.3, 0.14, 1)`이다. Figma가 지정한 곡선이라 공통 규칙의 「진행바는 `linear`」의 예외다. 이전 기준(화면설계서 `791:8480` 「진행바만 인터랙션 O」, 색만 300ms)을 대체한다.
+- Header Animation(Figma `1998:35008`(이전 파일), Smart animation·Slow·600ms): 진행바는 현재 단계까지의 막대를 채우고(2026-11-26 디자이너 확인으로 누적 유지, 2026-11 Figma는 현재 막대만이었음) 새 막대가 왼쪽에서 오른쪽으로 늘어난다(Fill Right). 제목은 5px 아래에서 올라오며 나타난다(Slide Up). 곡선은 둘 다 Slow 근사 `cubic-bezier(0.24, 0.3, 0.14, 1)`이다. Figma가 지정한 곡선이라 공통 규칙의 「진행바는 `linear`」의 예외다. 이전 기준(화면설계서 `791:8480`(이전 파일) 「진행바만 인터랙션 O」, 색만 300ms)을 대체한다.
 - `CreateBunchFrame`이 같은 `Stepper` 요소를 유지하고 `current`만 바꾼다. 첫 표시는 현재 막대만 `@starting-style`로 채운다. 제목은 단계 화면마다 새로 마운트되므로 `PageHeader`에 `animate-step-title-in`(`globals.css`의 keyframe·`@utility`)을 건다. `@starting-style`을 지원하지 않는 브라우저(Safari 17.5·Chrome 117 미만)에서는 첫 표시 채움 없이 채운 상태로 바로 보인다. 모션 감소 설정에서는 둘 다 끈다. 전체 페이지의 300ms 슬라이드와 별도이다.
 
 ### 공개 범위 카드 눌림

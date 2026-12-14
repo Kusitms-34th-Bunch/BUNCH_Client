@@ -7,8 +7,6 @@ const variants: ButtonVariant[] = [
   'secondarySubtle',
   'tertiary',
   'warning',
-  'brand',
-  'brandSubtle',
 ];
 const sizes: ButtonSize[] = ['lg', 'md', 'sm'];
 

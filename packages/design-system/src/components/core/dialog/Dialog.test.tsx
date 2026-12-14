@@ -144,6 +144,28 @@ describe('Dialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it.each(['solid', 'text'] as const)(
+    'draws %s buttons at size M like the Figma Dialog',
+    async (appearance) => {
+      render(
+        <ConfirmDialog
+          open
+          onOpenChange={vi.fn()}
+          title="안내"
+          cancelLabel="취소"
+          confirmLabel="확인"
+          onConfirm={vi.fn()}
+          appearance={appearance}
+        />,
+      );
+
+      for (const name of ['취소', '확인']) {
+        const classes = (await screen.findByRole('button', { name })).className.split(' ');
+        expect(classes).toContain('h-s16');
+      }
+    },
+  );
+
   it('supports compound composition and preserves native attributes', async () => {
     render(
       <Dialog.Root open onOpenChange={() => {}}>
@@ -252,6 +274,15 @@ describe('ActionDialog', () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('button', { name: '취소' })),
     );
+  });
+
+  it('draws every action and cancel at size M', async () => {
+    renderActions();
+
+    await screen.findByRole('alertdialog', { name: '경진님을 어떻게 할까요?' });
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.className.split(' ')).toContain('h-s16');
+    }
   });
 
   it('draws cancel as a filled button when cancelAppearance is solid', async () => {

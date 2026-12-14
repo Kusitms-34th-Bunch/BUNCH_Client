@@ -1,4 +1,4 @@
-import type { ColorBadgeColor } from '@app/design-system';
+import type { GroupBadgeColor } from '@app/design-system';
 import type { BunchDetail, MemberDetail } from '@/api/suspensions/types';
 import type {
   PastSuspension,
@@ -25,7 +25,7 @@ type InfoChip = { text: string; note?: string | undefined };
 export type SuspensionDetailModel = {
   title: string;
   profileImageUrl?: string | undefined;
-  badge: { label: string; color: ColorBadgeColor };
+  badge: { label: string; color: GroupBadgeColor };
   /** 「회원 ID u_1 ・ 카카오 가입」 / 「번치 ID b_1 ・ 2026.03.12 개설」 */
   idLine: string;
   statusLabel: string;
