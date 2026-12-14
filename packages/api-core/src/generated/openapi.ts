@@ -580,6 +580,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bunches/{bunchId}/photos/presign': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['presign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/bunches/{bunchId}/photos/delete': {
     parameters: {
       query?: never;
@@ -606,6 +622,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['changeDate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bunches/{bunchId}/photos/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['complete_1'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1468,6 +1500,38 @@ export interface paths {
       cookie?: never;
     };
     get: operations['detail_2'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bunches/{bunchId}/photos/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['uploadStatuses'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bunches/{bunchId}/photos/uploads/{uploadId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['uploadStatus'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2570,6 +2634,43 @@ export interface components {
       /** @enum {string} */
       result: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED';
     };
+    PhotoPresignRequest: {
+      /** Format: uuid */
+      uploadBatchId: string;
+      contentType: string;
+      /** Format: int64 */
+      contentLength: number;
+      fileHash?: string;
+      /** Format: date */
+      capturedDate?: string;
+      capturedTime?: components['schemas']['LocalTime'];
+      originalFileHash?: string;
+      capturedUtcOffset?: string;
+      sourceType?: string;
+      capturedMillis?: string;
+      deviceModel?: string;
+    };
+    ApiResponsePhotoPresignResponse: {
+      success: boolean;
+      data?: components['schemas']['PhotoPresignResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    PhotoPresignResponse: {
+      /** @enum {string} */
+      status: 'PRESIGNED' | 'PROCESSING' | 'READY' | 'FAILED';
+      /** Format: uuid */
+      uploadId?: string;
+      presignedUrl?: string;
+      headers?: {
+        [key: string]: string;
+      };
+      /** Format: date-time */
+      expiresAt?: string;
+      /** Format: int64 */
+      photoId?: number;
+      /** @enum {string} */
+      result?: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED';
+    };
     PhotoDeleteRequest: {
       photoIds: number[];
     };
@@ -2598,6 +2699,26 @@ export interface components {
     PhotoDateChangeResponse: {
       /** Format: int32 */
       updatedCount: number;
+    };
+    PhotoCompleteRequest: {
+      /** Format: uuid */
+      uploadId: string;
+    };
+    ApiResponsePhotoUploadStatusResponse: {
+      success: boolean;
+      data?: components['schemas']['PhotoUploadStatusResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    PhotoUploadStatusResponse: {
+      /** Format: uuid */
+      uploadId: string;
+      /** @enum {string} */
+      status: 'PRESIGNED' | 'PROCESSING' | 'READY' | 'FAILED';
+      /** Format: int64 */
+      photoId?: number;
+      /** @enum {string} */
+      result?: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED';
+      errorCode?: string;
     };
     OwnerTransferRequest: {
       /** Format: int64 */
@@ -3478,6 +3599,14 @@ export interface components {
       memberId: number;
       nickname?: string;
       imageUrl?: string;
+    };
+    ApiResponsePhotoUploadStatusListResponse: {
+      success: boolean;
+      data?: components['schemas']['PhotoUploadStatusListResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    PhotoUploadStatusListResponse: {
+      uploads: components['schemas']['PhotoUploadStatusResponse'][];
     };
     ApiResponsePhotoUndatedResponse: {
       success: boolean;
@@ -5456,6 +5585,32 @@ export interface operations {
       };
     };
   };
+  presign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PhotoPresignRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponsePhotoPresignResponse'];
+        };
+      };
+    };
+  };
   delete: {
     parameters: {
       query?: never;
@@ -5504,6 +5659,32 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponsePhotoDateChangeResponse'];
+        };
+      };
+    };
+  };
+  complete_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PhotoCompleteRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponsePhotoUploadStatusResponse'];
         };
       };
     };
@@ -6898,6 +7079,53 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponsePhotoDetailResponse'];
+        };
+      };
+    };
+  };
+  uploadStatuses: {
+    parameters: {
+      query: {
+        ids: string[];
+      };
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponsePhotoUploadStatusListResponse'];
+        };
+      };
+    };
+  };
+  uploadStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bunchId: number;
+        uploadId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponsePhotoUploadStatusResponse'];
         };
       };
     };
