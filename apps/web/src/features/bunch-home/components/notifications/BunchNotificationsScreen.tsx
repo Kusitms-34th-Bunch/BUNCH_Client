@@ -137,7 +137,8 @@ export function BunchNotificationsScreen({
         {notifications === undefined ? '' : status}
       </p>
       {/* 헤더 아래 12, 안내 줄과 목록 사이 24, 카드 사이 8(Figma 1892:36948) */}
-      <div className="gap-s12 pt-padding-p6 px-padding-p8 pb-s8 flex flex-col">
+      {/* 아래 여백에 Safe Area를 더함: 화면 끝까지 스크롤되고 마지막 카드와 키보드 포커스는 홈 인디케이터 위에서 멈춤(route의 data-bottom-bleed) */}
+      <div className="gap-s12 pt-padding-p6 px-padding-p8 flex flex-col pb-[calc(var(--spacing-s8)+var(--safe-area-bottom))] **:scroll-mb-(--safe-area-bottom)">
         {/* 누르면 알림 설정(MY 7.3, 5.12.1 상세 3) */}
         <Link
           href={BUNCH_HOME_PATHS.notificationSettings}
