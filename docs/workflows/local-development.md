@@ -23,7 +23,7 @@
 | `@app/web`   | `pnpm --filter @app/web dev`   | Next default port |
 | `@app/admin` | `pnpm --filter @app/admin dev` | `5173`            |
 
-admin은 Vite `strictPort`를 사용한다. E2E는 같은 `5173` 포트를 사용한다.
+admin은 Vite `strictPort`를 사용한다. E2E는 `5273` 포트에 따로 서버를 띄우므로 개발 서버를 켜 둔 채로 돌려도 된다.
 
 admin은 운영에서 브라우저가 백엔드를 직접 부르지만, 로컬에서는 Vite 개발 서버가 `/api` 요청을 백엔드로 전달한다(결정 기록 041). `localhost`와 `dev.bunch.kr`이 서로 다른 사이트라 바로 부르면 로그인 쿠키가 실리지 않을 수 있어서다. `apps/admin/.env.local`에 `API_BASE_URL`(예: `https://dev.bunch.kr`)을 두고 `VITE_API_BASE_URL`은 비운다. 백엔드 개발 서버는 `http://localhost:5173`만 허용하므로 다른 포트나 `127.0.0.1`로 열면 요청이 막힌다. 번치 스팟 장소 검색은 같은 파일의 카카오 JavaScript 키 `VITE_KAKAO_JS_KEY`를 쓰고, 카카오 디벨로퍼에 `http://localhost:5173`을 등록해야 한다. 없으면 장소 검색만 실패한다. 의존성이 바뀌면(예: `pnpm install` 뒤) 켜 둔 개발 서버를 껐다 켠다. 그대로 두면 옛 사전 번들을 찾다 화면이 「Outdated Optimize Dep(504)」로 멈춘다.
 
