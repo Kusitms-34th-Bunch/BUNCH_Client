@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { createListeners } from './listeners';
-import { UPLOAD_STATUS_REMOVE_AT } from './uploadStatusMotion';
 
 /**
  * 번들 업로드(발행) 상태(#791). 공개 범위 화면이 요청을 보내고 바로 피드로 떠나면 피드 위 상태 줄이 진행·완료를 보임
@@ -14,8 +13,6 @@ const bundleUploadSchema = z.object({
   phase: z.enum(['uploading', 'complete', 'failed']),
   /** 실패 안내 문구 */
   message: z.string().optional(),
-  /** 완료 문구가 처음 보인 시각 */
-  shownAt: z.number().optional(),
 });
 export type BundleUpload = z.infer<typeof bundleUploadSchema>;
 
@@ -24,6 +21,9 @@ const STORAGE_KEY = 'bunch:bundle-upload';
 const STALE_UPLOADING_MS = 60_000;
 // 완료·실패를 보일 피드가 이 시간 안에 보이지 않으면 버림(한참 뒤 피드에서 지난 결과가 뜨지 않게)
 const STALE_RESULT_MS = 10 * 60_000;
+
+// 피드가 보인 완료 줄. 이 문서 안에만 두어 다른 탭에 다녀와도 남고, 앱을 다시 열거나 당겨서 새로고침하면 사라짐
+let held: BundleUpload | undefined;
 
 const listeners = createListeners();
 // localStorage를 못 쓰는 환경(사생활 보호 모드 등)에서는 이 문서 안에서만 씀
@@ -63,11 +63,8 @@ const parse = (raw: string | null) => {
   }
 };
 
-const expired = (upload: BundleUpload, now: number) => {
-  if (upload.phase === 'uploading') return now - upload.id > STALE_UPLOADING_MS;
-  if (upload.shownAt !== undefined) return now - upload.shownAt > UPLOAD_STATUS_REMOVE_AT;
-  return now - upload.id > STALE_RESULT_MS;
-};
+const expired = (upload: BundleUpload, now: number) =>
+  now - upload.id > (upload.phase === 'uploading' ? STALE_UPLOADING_MS : STALE_RESULT_MS);
 
 const read = () => {
   const raw = readRaw();
@@ -86,7 +83,13 @@ const update = (id: number, change: (_upload: BundleUpload) => BundleUpload | un
 let lastId = 0;
 
 export const bundleUploadStore = {
-  getSnapshot: read,
+  /** 저장소의 진행·결과, 없으면 이 문서가 붙잡은 완료 줄. 다른 업로드가 보이면 붙잡은 줄은 버림(새 업로드가 실패해 지워져도 앞 완료 줄이 다시 나오지 않게) */
+  getSnapshot: () => {
+    const current = read();
+    // 만료로 숨긴 값도 새 업로드면 버림(아무도 보기 전에 만료돼도 앞 줄이 되살아나지 않게)
+    if (held && cached.value && cached.value.id !== held.id) held = undefined;
+    return current ?? held;
+  },
   /** 서버 렌더에는 올리는 중인 번들이 없음 */
   getServerSnapshot: (): BundleUpload | undefined => undefined,
   /** 이 문서의 변경과 다른 문서(다른 탭 WebView·브라우저 탭)의 저장소 변경을 함께 구독 */
@@ -124,16 +127,26 @@ export const bundleUploadStore = {
         ? { ...upload, phase: 'complete' }
         : { ...upload, phase: 'failed', message: result.message },
     ),
-  /** 완료 문구가 화면에 보였음. 처음 한 번만 유지 시간을 시작함 */
-  markShown: (id: number) =>
-    update(id, (upload) =>
-      upload.shownAt === undefined ? { ...upload, shownAt: Date.now() } : upload,
-    ),
-  /** 줄을 지움(접힘이 끝남·실패 안내를 띄움) */
+  /** 피드가 완료 줄을 보임. 저장소에서 꺼내 이 문서에만 남김(처음 꺼냈을 때만 true) */
+  hold: (id: number) => {
+    const current = read();
+    if (current?.id !== id || current.phase !== 'complete') return false;
+    held = current;
+    writeRaw(undefined);
+    return true;
+  },
+  /** 줄을 지움(실패 안내를 띄움) */
   clear: (id: number) => update(id, () => undefined),
+  /** 붙잡은 완료 줄을 내려놓음(당겨서 새로고침) */
+  release: () => {
+    if (held === undefined) return;
+    held = undefined;
+    listeners.emit();
+  },
   /** 회원이 바뀔 때(clearPersistedQueryStorage)와 테스트 사이에 비움 */
   reset: () => {
     lastId = 0;
+    held = undefined;
     writeRaw(undefined);
   },
 };

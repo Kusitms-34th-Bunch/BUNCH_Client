@@ -11,7 +11,9 @@ import {
 import { APP_PATHS } from '@/shared/constants/paths';
 import { useBackOr } from '@/shared/hooks/useBackOr';
 import { bundleUploadStore } from '@/shared/lib/bundleUpload';
+import { toastAfterNavigation } from '@/shared/lib/navigation/toastAfterNavigation';
 import type { DraftVisibility } from '../../lib/types';
+import { BUNDLE_MESSAGES } from '../../constants/messages';
 import { BUNDLE_PATHS } from '../../constants/paths';
 import { useDraftContext } from '../../contexts/draftContext';
 import { getDraftAccess } from '../../lib/permissions';
@@ -28,7 +30,8 @@ type BundleDraftVisibilityProps = {
 
 /**
  * `/bunch/drafts/[draftId]/visibility` 업로드 직전 공개 범위 화면: layout의 초안 상태를 작성 화면과 함께 봄
- * 공개 범위를 고르고 「업로드」하면 발행 요청을 보내자마자 피드로 이동하고, 결과는 피드 위 상태 줄이 보임(#791)
+ * 「공개」는 발행 요청을 보내자마자 피드로 이동하고 결과는 피드 위 상태 줄이 보임(#791)
+ * 「멤버 공개」는 피드에 나오지 않아 여기서 발행을 끝낸 뒤 번치 홈으로 이동하고 토스트(기능명세서 4.3.12 상세 6)
  * 요청 전 단계(위치·사진·저장)에서 막히면 이 화면에 남아 안내함
  * 직접 주소로 들어왔는데 업로드 조건을 못 채웠거나 권한이 없으면 작성 화면으로 돌려보냄
  */
@@ -80,6 +83,20 @@ export function BundleDraftVisibility({
     submitted.current = true;
     setFrozen(draft.visibility);
     setUploading(true);
+    // 보내기 전에 막혔거나 실패하면 다시 시도할 수 있게 풂(안내는 이미 나감)
+    const unlock = () => {
+      submitted.current = false;
+      setUploading(false);
+      setFrozen(null);
+    };
+    if (draft.visibility === 'members') {
+      void actions.publish().then((outcome) => {
+        if (outcome !== 'published') return unlock();
+        toastAfterNavigation(BUNDLE_MESSAGES.published);
+        router.replace(BUNDLE_PATHS.bunchHome);
+      });
+      return;
+    }
     // 보낸 업로드의 줄 번호(보내기 전에 막혔으면 없음)
     let uploadId: number | undefined;
     void actions
@@ -98,10 +115,7 @@ export function BundleDraftVisibility({
           if (outcome === 'published') bundleUploadStore.finish(uploadId);
           return;
         }
-        // 보내기 전에 막혔으면 다시 시도할 수 있게 풂(안내는 이미 나감)
-        submitted.current = false;
-        setUploading(false);
-        setFrozen(null);
+        unlock();
       });
   };
 
