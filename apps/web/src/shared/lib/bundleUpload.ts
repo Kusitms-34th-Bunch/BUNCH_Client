@@ -26,14 +26,17 @@ const STALE_RESULT_MS = 10 * 60_000;
 let held: BundleUpload | undefined;
 
 const listeners = createListeners();
-// localStorage를 못 쓰는 환경(사생활 보호 모드 등)에서는 이 문서 안에서만 씀
+// localStorage를 못 쓰는 환경(사생활 보호 모드 등)이나 쓰기 실패(용량 부족) 뒤에는 이 문서 안에서만 씀
 let memory: string | null = null;
+// 읽기는 되는데 쓰기만 실패하면 저장소의 옛 값이 아니라 이 문서의 값을 읽음
+let writeFailed = false;
 let cached: { raw: string | null; value: BundleUpload | undefined } = {
   raw: null,
   value: undefined,
 };
 
 const readRaw = () => {
+  if (writeFailed) return memory;
   try {
     return localStorage.getItem(STORAGE_KEY);
   } catch {
@@ -47,8 +50,10 @@ const writeRaw = (value: BundleUpload | undefined) => {
   try {
     if (raw === null) localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, raw);
+    writeFailed = false;
   } catch {
     // 저장하지 못하면 이 문서 안에서만 보임
+    writeFailed = true;
   }
   listeners.emit();
 };
@@ -74,8 +79,10 @@ const read = () => {
   return value && !expired(value, Date.now()) ? value : undefined;
 };
 
+// 표시 만료와 무관하게 같은 업로드면 받음(발행 응답 뒤 홈 재요청이 오프라인으로 1분 넘게 멈춰도 완료를 잃지 않게)
 const update = (id: number, change: (_upload: BundleUpload) => BundleUpload | undefined) => {
-  const current = read();
+  read();
+  const current = cached.value;
   if (current?.id !== id) return;
   writeRaw(change(current));
 };
@@ -147,6 +154,7 @@ export const bundleUploadStore = {
   reset: () => {
     lastId = 0;
     held = undefined;
+    writeFailed = false;
     writeRaw(undefined);
   },
 };

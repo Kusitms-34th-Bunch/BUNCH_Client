@@ -526,10 +526,15 @@ describe('useDraft 저장', () => {
   it('발행 응답을 기다리는 중 다시 들어와 업로드하면 두 번째 요청을 보내지 않고 안내한다(#791)', async () => {
     const first = await renderReady();
     let requests = 0;
+    // 두 번째 업로드를 확인할 때까지 첫 응답을 붙잡음(시간에 기대지 않게)
+    let respond!: () => void;
+    const responded = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
     server.use(
       http.post('/api/bunches/:bunchId/bundles/:id/publish', async () => {
         requests += 1;
-        await delay(200);
+        await responded;
         return fail(409, 'BUNDLE_003');
       }),
     );
@@ -547,6 +552,7 @@ describe('useDraft 저장', () => {
     await act(async () => {
       outcome = await again.result.current.actions.publish({ onSend: vi.fn(), onFail: vi.fn() });
     });
+    respond();
     await act(async () => {
       await pending;
     });

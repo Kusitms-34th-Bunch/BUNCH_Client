@@ -95,4 +95,32 @@ describe('bundleUploadStore(#791)', () => {
 
     expect(bundleUploadStore.getSnapshot()).toBeUndefined();
   });
+
+  it('올리는 중 표시가 만료된 뒤 늦게 온 같은 업로드의 완료는 받고, 바뀐 업로드의 결과는 계속 무시한다', () => {
+    vi.useFakeTimers();
+    const id = bundleUploadStore.start({ bunchName: '여행가조' });
+    vi.advanceTimersByTime(60_001);
+    expect(bundleUploadStore.getSnapshot()).toBeUndefined();
+
+    bundleUploadStore.finish(id);
+    expect(bundleUploadStore.getSnapshot()).toMatchObject({ id, phase: 'complete' });
+
+    const next = bundleUploadStore.start({ bunchName: '여행가조' });
+    bundleUploadStore.finish(id, { message: '실패' });
+    expect(bundleUploadStore.getSnapshot()).toMatchObject({ id: next, phase: 'uploading' });
+  });
+
+  it('저장소 쓰기만 실패하면(용량 부족) 이 문서 안의 값으로 이어간다', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    try {
+      const id = bundleUploadStore.start({ bunchName: '여행가조' });
+      expect(bundleUploadStore.getSnapshot()).toMatchObject({ id, phase: 'uploading' });
+      bundleUploadStore.finish(id);
+      expect(bundleUploadStore.getSnapshot()).toMatchObject({ id, phase: 'complete' });
+    } finally {
+      setItem.mockRestore();
+    }
+  });
 });
