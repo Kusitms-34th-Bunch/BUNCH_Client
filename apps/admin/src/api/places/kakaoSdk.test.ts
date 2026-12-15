@@ -106,6 +106,24 @@ describe('searchKakaoPlaces', () => {
     await expect(retried).resolves.toEqual([]);
   });
 
+  it('실패를 정리하다 예외가 나도 다음 검색에서 다시 받는다', async () => {
+    const search = await load();
+    const failed = search('플로디');
+    // 지울 수 없는 전역 등으로 정리 도중 예외가 나는 경우
+    const [first] = scripts;
+    if (!first) throw new Error('script가 붙지 않았습니다.');
+    first.remove = () => {
+      throw new TypeError('정리 실패');
+    };
+    first.dispatchEvent(new Event('error'));
+    await expect(failed).rejects.toThrow();
+    keywordSearch.mockImplementation((_keyword, callback) => callback([], 'OK'));
+    const retried = search('플로디');
+    expect(scripts).toHaveLength(2);
+    finishScript();
+    await expect(retried).resolves.toEqual([]);
+  });
+
   it('SDK를 받는 동안 취소된 검색은 카카오를 부르지 않는다', async () => {
     const search = await load();
     const controller = new AbortController();

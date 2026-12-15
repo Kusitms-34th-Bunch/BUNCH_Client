@@ -60,13 +60,14 @@ const loadSdk = (): Promise<KakaoMaps> => {
     document.head.append(script);
   });
   sdk = withTimeout(loading, '카카오 SDK 로딩 시간 초과').catch((error: unknown) => {
-    // 다음 검색에서 처음부터 다시 받게 함. 로딩 상태가 전역에 남아 함께 지움
+    // 다음 검색에서 처음부터 다시 받게 함. 아래 정리가 실패해도 다시 받을 수 있게 먼저 비움
+    sdk = undefined;
     // 포기한 script가 늦게 도착해도 새로 받는 SDK를 건드리지 않게 함
     listeners.abort();
     script.remove();
+    // 로딩 상태가 전역에 남아 함께 지움
     delete window.kakao;
     delete window.daum;
-    sdk = undefined;
     throw error;
   });
   return sdk;
