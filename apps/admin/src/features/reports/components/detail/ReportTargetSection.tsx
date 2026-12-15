@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn, ColorBadge, ProfileImage } from '@app/design-system';
+import { cn, GroupBadge, ProfileImage } from '@app/design-system';
 import type {
   BunchReportDetail,
   BundleReportDetail,
@@ -73,9 +73,9 @@ function BundleTarget({ detail }: { detail: BundleReportDetail }) {
         <p className="gap-s3 flex items-center">
           <span className="typography-heading-1-semibold text-text-primary">{bundle.title}</span>
           {bundle.deleted ? (
-            <ColorBadge variant="weak" color="gray">
+            <GroupBadge variant="weak" color="gray">
               삭제됨
-            </ColorBadge>
+            </GroupBadge>
           ) : null}
         </p>
         <div className="gap-s4 flex items-center">
@@ -160,19 +160,19 @@ function ThreadItem({
       {reported ? (
         <span className="gap-s2 flex shrink-0">
           {deleted ? (
-            <ColorBadge variant="weak" color="gray">
+            <GroupBadge variant="weak" color="gray">
               삭제됨
-            </ColorBadge>
+            </GroupBadge>
           ) : null}
           {withdrawn ? (
-            <ColorBadge variant="weak" color="gray">
+            <GroupBadge variant="weak" color="gray">
               탈퇴
-            </ColorBadge>
+            </GroupBadge>
           ) : null}
           {/* Figma 「신고됨」: system-fail 바탕·글자, 작은 배지 */}
-          <ColorBadge size="sm" className="bg-system-fail-bg text-system-fail-text">
+          <GroupBadge size="sm" className="bg-system-fail-bg text-system-fail-text">
             신고됨
-          </ColorBadge>
+          </GroupBadge>
         </span>
       ) : null}
     </div>
@@ -237,9 +237,9 @@ function BunchTarget({ detail }: { detail: BunchReportDetail }) {
             </span>
             {note ? <Note>{note}</Note> : null}
             {bunch.deleted ? (
-              <ColorBadge variant="weak" color="gray">
+              <GroupBadge variant="weak" color="gray">
                 삭제됨
-              </ColorBadge>
+              </GroupBadge>
             ) : null}
           </p>
           <p className="typography-body-3-regular text-text-secondary">{bunch.intro ?? '-'}</p>

@@ -29,7 +29,7 @@ describe('installFetchServer', () => {
   it('나중에 등록한 흉내가 먼저, fail()은 그 상태로', async () => {
     const server = installFetchServer();
     server.on('GET', 'v1/admin/me', () => ({ username: 'a' }));
-    server.on('GET', 'v1/admin/me', () => fail(401, 'BFF_UNAUTHENTICATED'));
+    server.on('GET', 'v1/admin/me', () => fail(401, 'AUTH_001'));
     const response = await fetch('http://localhost/api/v1/admin/me');
     expect(response.status).toBe(401);
   });

@@ -1,6 +1,6 @@
 import { Button } from '@app/design-system';
-import { DATE_PICKER_SPACE_MOTION_MS, DatePickerField } from '@app/design-system/admin';
-import { useEffect, useId, useRef, useState } from 'react';
+import { DatePickerField } from '@app/design-system/admin';
+import { useId, useState } from 'react';
 import { formatFieldDate, QUICK_WEEKS, quickPeriod, startOfDay } from '../../lib/spotForm';
 import { RequiredMark } from './FormSection';
 
@@ -29,62 +29,6 @@ type PeriodFieldProps = Period & {
   today: Date;
 };
 
-// 맨 아래까지 스무스하게 내려가는 시간
-const GLIDE_MS = 400;
-// 그 뒤에도 달력 자리가 다 늘어날 때까지 맨 아래에 붙여 둠(높이를 잰 뒤 늘기 시작해 여유를 더함)
-const SETTLE_MS = Math.max(GLIDE_MS, DATE_PICKER_SPACE_MOTION_MS + 150);
-// 페이지 높이가 이만큼 연속한 프레임 동안 그대로면 자리가 다 늘었다고 봄
-const STABLE_FRAMES = 6;
-// 어떤 경우에도 이 시간 뒤에는 멈춤(사용자 스크롤과 오래 다투지 않게)
-const MAX_FOLLOW_MS = 1500;
-const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
-// 사용자가 직접 스크롤하는 키(방향키는 달력 안 날짜 이동에 써서 뺌)
-const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End']);
-
-/**
- * 달력을 열면 어디서 열었든 페이지 맨 아래(빠른 선택·하단 버튼)까지 스무스하게 이동
- * 이동 중에도 달력 자리가 늘어 맨 아래가 계속 바뀌므로, 매 프레임 그때의 맨 아래를 향해 감속하며 따라감
- * (브라우저 smooth 스크롤은 처음 정한 목적지에서 멈춰 자리가 다 늘면 덜 내려감). 동작 줄이기면 바로 맨 아래. 멈추는 함수를 돌려줌
- * 시간은 첫 프레임부터 셈: 달력을 처음 그리느라 첫 프레임이 늦으면 연 순간부터 센 시간이 이미 지나 자리가 늘기 전에 끝나 버림
- * 이동이 끝나도 페이지 높이가 몇 프레임 그대로일 때까지 맨 아래를 따라감. 사용자가 휠·터치·스크롤 키로 직접 움직이면 바로 멈춤
- */
-const glideToBottom = () => {
-  const root = document.documentElement;
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  const startY = window.scrollY;
-  let startedAt: number | undefined;
-  let lastHeight = -1;
-  let stableFrames = 0;
-  let frame = 0;
-  const step = (now: number) => {
-    startedAt ??= now;
-    const elapsed = now - startedAt;
-    const height = root.scrollHeight;
-    stableFrames = height === lastHeight ? stableFrames + 1 : 0;
-    lastHeight = height;
-    const bottom = height - window.innerHeight;
-    const progress = reduce ? 1 : easeOutCubic(Math.min(elapsed / GLIDE_MS, 1));
-    window.scrollTo({ top: startY + (bottom - startY) * progress, behavior: 'instant' });
-    const settled = elapsed >= SETTLE_MS && stableFrames >= STABLE_FRAMES;
-    if (!settled && elapsed < MAX_FOLLOW_MS) frame = requestAnimationFrame(step);
-    else stop();
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (SCROLL_KEYS.has(event.key)) stop();
-  };
-  const stop = () => {
-    cancelAnimationFrame(frame);
-    window.removeEventListener('wheel', stop);
-    window.removeEventListener('touchstart', stop);
-    window.removeEventListener('keydown', onKeyDown);
-  };
-  window.addEventListener('wheel', stop, { passive: true });
-  window.addEventListener('touchstart', stop, { passive: true });
-  window.addEventListener('keydown', onKeyDown);
-  frame = requestAnimationFrame(step);
-  return stop;
-};
-
 /**
  * 노출 기간(기능명세 9.4.9): 시작·종료 달력과 빠른 선택 1주·2주·4주
  * 시작일은 오늘부터, 종료일은 시작일(지난 시작일이면 오늘)부터 고를 수 있음. 날짜를 직접 바꾸면 빠른 선택 눌림을 풂
@@ -92,15 +36,6 @@ const glideToBottom = () => {
 export function PeriodField({ start, end, onChange, startLocked, today }: PeriodFieldProps) {
   const id = useId();
   const [pressedWeeks, setPressedWeeks] = useState<number | null>(null);
-  // 진행 중인 맨 아래 이동(사라질 때 멈춤)
-  const stopGlideRef = useRef<(() => void) | undefined>(undefined);
-  useEffect(() => () => stopGlideRef.current?.(), []);
-  // 열릴 때만 시작. 닫힘 알림으로는 멈추지 않음(시작일에서 종료일로 옮겨 열 때 앞 칸의 닫힘이 새 이동을 끊지 않게)
-  const glideOnOpen = (open: boolean) => {
-    if (!open) return;
-    stopGlideRef.current?.();
-    stopGlideRef.current = glideToBottom();
-  };
   const firstDay = startOfDay(today);
   // 시작일이 지난 노출 중 스팟을 고칠 때도 이미 지난 날로 끝내지 않게 오늘부터
   const endMin = start && start > firstDay ? start : firstDay;
@@ -112,7 +47,7 @@ export function PeriodField({ start, end, onChange, startLocked, today }: Period
           <span className="typography-body-3-semibold text-text-secondary">{text.label}</span>
           <RequiredMark />
         </p>
-        {/* 열린 달력은 아래 빠른 선택을 밀어냄(Figma 날짜 선택 예시 8273:148938). 달력 자리를 입력칸 묶음 안에 둠 */}
+        {/* 달력은 입력칸 위쪽에 겹쳐 띄움(아래 내용을 밀지 않음). 위에 자리가 없으면 아래로 */}
         <div className="gap-s2 flex items-start">
           <div className="flex w-93.75 shrink-0 flex-col">
             <DatePickerField
@@ -129,8 +64,7 @@ export function PeriodField({ start, end, onChange, startLocked, today }: Period
               placeholder={text.startPlaceholder}
               minDate={firstDay}
               disabled={startLocked}
-              reserveSpace
-              onOpenChange={glideOnOpen}
+              side="top"
             />
           </div>
           <span
@@ -152,8 +86,7 @@ export function PeriodField({ start, end, onChange, startLocked, today }: Period
               formatValue={formatEnd}
               placeholder={text.endPlaceholder}
               minDate={endMin}
-              reserveSpace
-              onOpenChange={glideOnOpen}
+              side="top"
             />
           </div>
         </div>

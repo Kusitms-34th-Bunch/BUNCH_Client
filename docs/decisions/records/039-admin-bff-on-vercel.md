@@ -1,6 +1,6 @@
 # 039: 어드민은 SPA를 유지하고 Vercel 함수 BFF로 인증·API를 잇는다
 
-- 상태: accepted
+- 상태: superseded([041](./041-admin-direct-api.md)로 대체, 2026-12-14. BFF 코드는 삭제)
 - 기록일: 2026-12-03
 - 관련: [031: apps/admin 기능 개발 보류를 해제하고 운영 도구로 개발한다](./031-admin-resumed.md)의 「인증·API 연동 방식은 별도 결정」과 재검토 조건
 - 구현 상태(2026-12-03 #706 확인): BFF(`apps/admin/server/bff.ts`)·Vercel 함수 진입점(`apps/admin/api/bff.ts`)·로컬 Vite 연결·로그인·로그아웃·내 정보·접근 제어를 만들었다. 운영 배포 workflow(`.github/workflows/admin-deploy.yml`)와 도메인 연결 절차는 #721에서 만들었다(`docs/workflows/admin-deployment.md`).

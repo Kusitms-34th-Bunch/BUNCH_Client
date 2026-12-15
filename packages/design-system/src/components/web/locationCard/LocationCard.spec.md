@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `Location_Card`(node `3740:77678`, `Status=Default` `3740:77677`, `Status=Status2` `3963:83840`), 콕한 장소 - Flow B 컴포넌트(node `4096:79217`)
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `Location_Card`(node `3740:77678`, `Status=Default` `3740:77677`, `Status=Status2` `3963:83840`), 콕한 장소 - Flow B 컴포넌트(node `4096:79217`(이전 파일))
 - 기능 명세: 콕 8.1.3(장소 카드), 8.1.4(더보기), 8.1.5(카드 눌러 번들로 이동), 8.1.6(볼 수 없는 번들)
 - 이슈: #245
 

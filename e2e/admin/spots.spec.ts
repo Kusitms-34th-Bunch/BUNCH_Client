@@ -8,13 +8,14 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
 );
-const PLACE = {
-  provider: 'kakao',
-  externalId: '12345',
-  name: '플로디스튜디오 연남점',
-  category: '공방',
-  address: '서울 마포구 연남동 1',
-};
+const PLACE = { externalId: '12345', name: '플로디스튜디오 연남점' };
+// 카카오 SDK 흉내(화면이 쓰는 부분만). 외부 스크립트를 받지 않고 실제 결과 모양을 돌려줌
+const KAKAO_SDK = `window.kakao = { maps: { load: (ready) => ready(), services: { Places: class {
+  keywordSearch(keyword, callback) {
+    callback([{ id: '${PLACE.externalId}', place_name: '${PLACE.name}', category_name: '문화,예술 > 공방',
+      address_name: '서울 마포구 연남동 1', road_address_name: '' }], 'OK');
+  }
+} } } };`;
 
 type SavedSpot = { contentType: string; spot: unknown; hasPhoto: boolean };
 
@@ -25,7 +26,9 @@ test('번치 스팟 등록 화면에서 필수 항목을 채워 등록하면 mul
   const saved: SavedSpot[] = [];
   let registered = false;
 
-  adminApi.on('GET', '/api/places/search', () => ok({ places: [PLACE] }));
+  await page.route('https://dapi.kakao.com/**', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: KAKAO_SDK }),
+  );
   adminApi.on('POST', SPOTS, async (request) => {
     const contentType = request.headers()['content-type'] ?? '';
     // 받은 본문을 브라우저와 같은 방식으로 다시 풀어 파트 확인

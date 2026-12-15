@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { VariantProps } from 'tailwind-variants';
 import { tv } from '../../../utils';
 
-// 눌림 오버레이: 글자 아래의 -z-10 pseudo 요소(isolate로 쌓임 맥락 분리). 세 variant 모두 overlay-hover(10%)
+// 눌림 오버레이: 글자 아래의 -z-10 pseudo 요소(isolate로 쌓임 맥락 분리). 두 variant 모두 overlay-hover(10%)
 const textButton = tv({
   slots: {
     base: [
@@ -19,7 +19,6 @@ const textButton = tv({
   },
   variants: {
     variant: {
-      primary: { base: 'text-text-brand' },
       secondary: { base: 'text-text-secondary' },
       warning: { base: 'text-system-fail-text' },
     },

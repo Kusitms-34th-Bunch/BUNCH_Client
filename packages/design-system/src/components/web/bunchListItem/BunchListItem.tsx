@@ -11,7 +11,7 @@ export type BunchListItemProps = Omit<
   name: string;
   /** 번치 대표 이미지. 없으면 빈 원 표시 */
   imageSrc?: string | undefined;
-  /** 이름 옆 표시(예: 알림 개수 `ColorBadge`). `unavailable`이면 오른쪽 끝에 배치 */
+  /** 이름 옆 표시(예: 알림 개수 `GroupBadge`). `unavailable`이면 오른쪽 끝에 배치 */
   badge?: ReactNode;
   /** `current`(지금 보고 있는 번치)는 흐림·선택 불가, `unavailable`(접근 불가)은 흐림이지만 눌러서 안내를 열 수 있음 */
   status?: BunchListItemStatus | undefined;

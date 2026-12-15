@@ -50,5 +50,6 @@
 - [036: 타입 검사 CLI만 TypeScript 7로 돌린다](./records/036-typescript-7-typecheck.md) (accepted)
 - [037: lint를 ESLint에서 oxlint로 옮긴다](./records/037-oxlint.md) (accepted)
 - [038: web 번들러를 webpack에서 Turbopack으로 바꾼다](./records/038-turbopack.md) (accepted)
-- [039: 어드민은 SPA를 유지하고 Vercel 함수 BFF로 인증·API를 잇는다](./records/039-admin-bff-on-vercel.md) (accepted)
+- [039: 어드민은 SPA를 유지하고 Vercel 함수 BFF로 인증·API를 잇는다](./records/039-admin-bff-on-vercel.md) (041로 대체)
 - [040: 어드민 폼에 react-hook-form을 넣지 않고, 여러 칸을 함께 보는 검사는 zod 스키마로 적는다](./records/040-admin-form-without-rhf.md) (accepted)
+- [041: 어드민은 BFF 없이 백엔드를 직접 부르고, 장소 검색은 카카오 JavaScript SDK를 쓴다](./records/041-admin-direct-api.md) (accepted)

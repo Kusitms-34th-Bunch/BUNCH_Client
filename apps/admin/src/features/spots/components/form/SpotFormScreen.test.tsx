@@ -22,25 +22,23 @@ import { validateSpotFormSearch } from '../../search';
 import { SpotFormScreen } from './SpotFormScreen';
 import { SpotRegisterScreen } from './SpotRegisterScreen';
 
-// BFF 장소 검색 응답(`GET places/search`, places/schemas.ts)
-const PLACES = {
-  places: [
-    {
-      provider: 'kakao',
-      externalId: 'place-flody-yeonnam',
-      name: '플로디스튜디오 연남점',
-      category: '공방',
-      address: '서울 마포구 연남로 12, 2층',
-    },
-    {
-      provider: 'kakao',
-      externalId: 'place-flody-seongsu',
-      name: '플로디스튜디오 성수점',
-      category: '공방',
-      address: '서울 성동구 서울숲2길 32-14 2층',
-    },
-  ],
-};
+// 카카오 SDK 검색 결과(원본 모양). 변환은 실제 코드를 거침
+const searchKakaoPlaces = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+vi.mock('@/api/places/kakaoSdk', () => ({ searchKakaoPlaces }));
+const PLACES = [
+  {
+    id: 'place-flody-yeonnam',
+    place_name: '플로디스튜디오 연남점',
+    category_name: '문화,예술 > 공방',
+    road_address_name: '서울 마포구 연남로 12, 2층',
+  },
+  {
+    id: 'place-flody-seongsu',
+    place_name: '플로디스튜디오 성수점',
+    category_name: '문화,예술 > 공방',
+    road_address_name: '서울 성동구 서울숲2길 32-14 2층',
+  },
+];
 
 let server: FetchServer;
 let queryClient: QueryClient | null = null;
@@ -50,7 +48,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   server = installFetchServer();
-  server.on('GET', 'places/search', () => PLACES);
+  searchKakaoPlaces.mockResolvedValue(PLACES);
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -316,55 +314,17 @@ describe('SpotFormScreen 등록', () => {
     expect(button('2주')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('달력을 열면 어디서 열었든 맨 아래까지 스무스하게 내려가고, 내려가는 중 자리가 늘어나도 늘어난 맨 아래에서 멈춘다', async () => {
+  it('달력은 입력칸 위쪽에 겹쳐 띄우고 페이지는 스크롤하지 않는다', async () => {
     renderAt('/spots/new');
     await formReady();
-    // happy-dom은 높이를 재지 않아 직접 둠(화면 높이는 기본 innerHeight)
-    const root = document.documentElement;
-    const height = vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(3000);
-    const scrollTo = vi.fn();
-    vi.stubGlobal('scrollTo', scrollTo);
-    // 중간에 실패해도 다음 테스트에 높이가 남지 않게 복원
-    try {
-      fireEvent.click(screen.getByRole('combobox', { name: '노출 시작일' }));
-      // 달력은 기다리지 않고 바로 펼침
-      expect(await screen.findByRole('dialog', { name: '노출 시작일 달력' })).toBeInTheDocument();
-      // 내려가는 중 달력 자리가 400 늘어남
-      height.mockReturnValue(3400);
-      const bottom = 3400 - window.innerHeight;
-      await waitFor(() =>
-        expect(scrollTo).toHaveBeenLastCalledWith({ top: bottom, behavior: 'instant' }),
-      );
-      // 한 번에 뛰지 않고 조금씩 내려감(처음 위치와 맨 아래 사이를 지남)
-      const tops = (scrollTo.mock.calls as [{ top: number }][]).map(([options]) => options.top);
-      // 그 순간의 맨 아래로 바로 옮긴 값(늘기 전 맨 아래)은 중간으로 치지 않음
-      const before = 3000 - window.innerHeight;
-      expect(tops.some((top) => top > 0 && top < bottom && top !== before)).toBe(true);
-    } finally {
-      height.mockRestore();
-      // 다음 테스트에 남지 않게 되돌림
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('맨 아래로 내려가는 중 사용자가 휠로 직접 스크롤하면 바로 멈춘다', async () => {
-    renderAt('/spots/new');
-    await formReady();
-    const root = document.documentElement;
-    const height = vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(3000);
     const scrollTo = vi.fn();
     vi.stubGlobal('scrollTo', scrollTo);
     try {
       fireEvent.click(screen.getByRole('combobox', { name: '노출 시작일' }));
-      await screen.findByRole('dialog', { name: '노출 시작일 달력' });
-      fireEvent.wheel(window);
-      const calls = scrollTo.mock.calls.length;
-      height.mockReturnValue(3400);
-      // 멈춘 뒤에는 늘어난 맨 아래를 따라가지 않음
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      expect(scrollTo.mock.calls.length).toBe(calls);
+      const dialog = await screen.findByRole('dialog', { name: '노출 시작일 달력' });
+      expect(dialog).toHaveAttribute('data-side', 'top');
+      expect(scrollTo).not.toHaveBeenCalled();
     } finally {
-      height.mockRestore();
       vi.unstubAllGlobals();
     }
   });

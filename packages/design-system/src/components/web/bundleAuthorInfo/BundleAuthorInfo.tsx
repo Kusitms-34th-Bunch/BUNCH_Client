@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../../../utils';
-import { ColorBadge } from '../../core/colorBadge';
+import { GroupBadge } from '../../core/groupBadge';
 import { ProfileImage } from '../../core/profileImage';
 import { BundleParticipants, type BundleParticipant } from '../bundleParticipants';
 
@@ -52,9 +52,9 @@ export const BundleAuthorInfo = (props: BundleAuthorInfoProps) => {
             className="outline-border-tertiary outline -outline-offset-1"
           />
           <div className="gap-s2 flex min-w-0 flex-1 flex-col items-start">
-            <ColorBadge size="sm" color="gray">
+            <GroupBadge size="sm" color="gray">
               {badge}
-            </ColorBadge>
+            </GroupBadge>
             <p className="px-padding-p2 typography-caption-1-medium text-text-tertiary w-full truncate">
               {tagline}
             </p>

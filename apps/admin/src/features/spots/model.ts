@@ -1,4 +1,4 @@
-import type { ColorBadgeColor } from '@app/design-system';
+import type { GroupBadgeColor } from '@app/design-system';
 import type { SpotSearchField, SpotStatus, SpotTab } from '@/api/spots/types';
 
 /** 탭 순서(기능명세 9.4.2 상세 동작 1) */
@@ -14,7 +14,7 @@ export const SPOT_TAB_LABEL: Record<SpotTab, string> = {
 };
 
 /** 상태 Badge 색(Figma 8377:126011: 노출 중 brand, 노출 예정 주황, 임시 저장·종료 회색) */
-export const SPOT_STATUS_COLOR: Record<SpotStatus, ColorBadgeColor> = {
+export const SPOT_STATUS_COLOR: Record<SpotStatus, GroupBadgeColor> = {
   active: 'brand',
   scheduled: 'orange',
   draft: 'gray',

@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system (`web`)
 - Status: 구현됨(스크린 리더·실기기 검증 전)
-- 디자인 출처: `Like Item`(node `3335:78953`, `Liked=False·True`), 좋아요 모션(node `4118:103009`)
+- 디자인 출처: `Like Item`(node `3335:78953`, `Liked=False·True`), 좋아요 모션(node `4118:103009`(이전 파일))
 - 기능 명세: `docs/specs/feed.md` 6.1.3·6.2.6
 - 이슈: #253
 

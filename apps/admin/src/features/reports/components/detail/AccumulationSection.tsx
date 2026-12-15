@@ -1,4 +1,4 @@
-import { ColorBadge, LineChevronRightSmallIcon } from '@app/design-system';
+import { GroupBadge, LineChevronRightSmallIcon } from '@app/design-system';
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import type { Accumulation } from '@/api/reports/types';
@@ -38,9 +38,9 @@ export function AccumulationSection({
         className="gap-s3 typography-heading-2-semibold text-text-primary flex items-center"
       >
         {kind === 'bunch' ? '번치 누적 신고' : '작성자 누적 신고'}
-        <ColorBadge variant="weak" color="pink">
+        <GroupBadge variant="weak" color="pink">
           이용 정지 대상
-        </ColorBadge>
+        </GroupBadge>
       </h3>
       <div className="border-border-secondary rounded-r4 px-padding-p6 py-padding-p7 gap-s5 flex flex-col border">
         {author ? (

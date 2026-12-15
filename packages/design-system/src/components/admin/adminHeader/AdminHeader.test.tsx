@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ColorBadge } from '../../core/colorBadge';
+import { GroupBadge } from '../../core/groupBadge';
 import { AdminHeader } from './AdminHeader';
 
 afterEach(cleanup);
@@ -12,9 +12,9 @@ describe('AdminHeader', () => {
         title="플로디스튜디오"
         code="#S-0012"
         badge={
-          <ColorBadge variant="weak" color="brand">
+          <GroupBadge variant="weak" color="brand">
             노출중
-          </ColorBadge>
+          </GroupBadge>
         }
       />,
     );

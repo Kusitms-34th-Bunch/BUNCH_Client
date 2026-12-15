@@ -36,7 +36,7 @@ const filled: Story['render'] = (args) => <Controlled {...args} initial="으누�
 
 const clear = { onClear: () => undefined };
 const action = (
-  <Button variant="brandSubtle" size="sm">
+  <Button variant="secondary" size="sm">
     BUTTON
   </Button>
 );

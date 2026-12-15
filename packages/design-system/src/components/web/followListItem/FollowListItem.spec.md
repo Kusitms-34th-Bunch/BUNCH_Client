@@ -4,7 +4,7 @@
 
 - 소유 경계: design-system `web` 구역
 - Status: 구현됨(Storybook 치수 확인, 실기기 미검증)
-- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`)의 `Profile List - 02`(`2500:49347`: Unfollow `2500:49346`, Follow `2500:49348`)와 `Profile List - 3`(`2500:50011`)
+- Figma: 「번치 및 번치 관련 상세 화면 컴포넌트」(`1873:31851`(이전 파일))의 `Profile List - 02`(`2500:49347`: Unfollow `2500:49346`, Follow `2500:49348`)와 `Profile List - 3`(`2500:50011`)
 - 이슈: #149
 
 ## 목적과 범위

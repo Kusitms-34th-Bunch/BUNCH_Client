@@ -1,4 +1,4 @@
-import { Button, ColorBadge, Dialog, Skeleton } from '@app/design-system';
+import { Button, GroupBadge, Dialog, Skeleton } from '@app/design-system';
 import { Drawer } from '@app/design-system/admin';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -182,9 +182,9 @@ export function ReportDrawer({ reportId, open, onOpenChange, finalFocus }: Repor
             code={reportId ? reportCode(reportId) : undefined}
             badge={
               detail ? (
-                <ColorBadge variant="weak" color={REPORT_STATUS_COLOR[detail.status]}>
+                <GroupBadge variant="weak" color={REPORT_STATUS_COLOR[detail.status]}>
                   {REPORT_STATUS_LABEL[detail.status]}
-                </ColorBadge>
+                </GroupBadge>
               ) : undefined
             }
             close={{ label: '닫기' }}

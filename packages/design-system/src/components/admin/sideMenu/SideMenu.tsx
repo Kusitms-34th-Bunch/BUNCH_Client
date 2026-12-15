@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import { tv } from '../../../utils';
-import { ColorBadge } from '../../core/colorBadge';
+import { GroupBadge } from '../../core/groupBadge';
 
 /** `renderLink`가 받는 값: 링크 요소에 그대로 붙여 같은 모양으로 그림 */
 export type SideMenuLinkState = {
@@ -91,9 +91,9 @@ export const SideMenu = ({
       {count !== undefined ? (
         <>
           {/* 접근성 이름이 「이름 건수」로 띄어 읽히도록 공백 문자 유지 */}{' '}
-          <ColorBadge variant="weak" color="pink" size="lg">
+          <GroupBadge variant="weak" color="pink" size="lg">
             {count}
-          </ColorBadge>
+          </GroupBadge>
         </>
       ) : null}
     </>

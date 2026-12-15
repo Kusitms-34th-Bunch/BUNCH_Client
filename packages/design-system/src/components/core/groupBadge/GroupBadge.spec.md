@@ -1,10 +1,10 @@
-# 컴포넌트: ColorBadge
+# 컴포넌트: GroupBadge
 
 ## 메타데이터
 
 - 소유 경계: design-system (`core`). 2026-11-27 #590에서 `web`에서 옮겼다. 어드민 `SideMenu`의 건수 배지가 같은 모양(weak·pink·lg)을 쓴다.
 - Status: 구현됨(스크린 리더·실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `Badge`(node `1648:8846`). Figma 이름은 `Badge`지만 기존 `core/badge`의 `Badge`(node `637:3630`)와 값이 달라 별도 컴포넌트로 두고 `ColorBadge`로 이름을 붙였다.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `Group Badge`(node `1648:8846`). 2026-12-14 Figma에서 두 `Badge`의 이름을 `Badge`(`637:3630`)와 `Group Badge`로 나누면서 코드 이름도 `ColorBadge`에서 `GroupBadge`로 맞췄다.
 
 ## 목적과 범위
 
@@ -38,7 +38,7 @@
 - Accessible name·label: 글자가 그대로 읽힌다.
 - Keyboard·focus: 상호작용이 없어 focus 대상이 아니다.
 - 대비(토큰 hex로 계산, 렌더로 재지 않음): gray 6.41(Weak)·6.99(Fill), brand 5.54·6.16으로 AA(4.5:1)를 넘는다. pink 2.62, green 1.71, orange 2.10으로 일반 텍스트 AA에 크게 못 미친다(확인할 항목). 색은 디자인 값이라 코드에서 바꾸지 않았다. 의미를 색에만 의존하지 않고 글자로 전달하는 보조 라벨로 쓴다.
-- `color`: native span의 deprecated `color` 속성과 이름이 같지만 ColorBadge의 색 축으로만 쓰이며 DOM에 전달되지 않는다.
+- `color`: native span의 deprecated `color` 속성과 이름이 같지만 GroupBadge의 색 축으로만 쓰이며 DOM에 전달되지 않는다.
 
 ## Styling과 의존성
 

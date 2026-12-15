@@ -4,13 +4,13 @@
 
 - 소유 경계: design-system `web`(`@app/design-system/web`으로 import). BUNCH 사용자 앱(web)에서만 쓴다. `Menu`(`web/menu`)와 `MenuItem`(`web/menuItem`)·`MenuDivider`(`web/menuDivider`)가 한 묶음이다.
 - Status: 구현됨(Storybook 렌더를 Figma 값과 대조함. 실기기 검증 전)
-- 디자인 출처: Figma `BUNCH - 작업파일`의 `Menu Item`(node `1422:23422`), `Menu`(node `1431:23489`), 구분선 위치 시안(node `1782:30152`). 이슈 #96.
+- 디자인 출처: Figma `BUNCH - 작업파일`의 `Menu Item`(node `1422:23422`), `Menu`(node `1431:23489`), 구분선 위치 시안(node `1782:30152`(이전 파일)). 이슈 #96.
 
 ## 목적과 범위
 
 ### 제공하는 동작
 
-- `Menu`: 폭 172px 흰색 카드(radius 16, 안쪽 여백 8, 항목 간격 4, 그림자 `0 0 13px rgba(0,0,0,0.1)`, Figma 사진함_17 `7548:97613`). 항목 묶음을 나누고 싶은 위치에 `MenuDivider`(0.4px `border-secondary`, 위아래 간격은 항목 간격 4px)를 자식으로 넣는다. Figma 시안은 "삭제" 앞에만 선이 있다.
+- `Menu`: 폭 172px 흰색 카드(radius 16, 안쪽 여백 8, 항목 간격 4, 그림자 `0 0 13px rgba(0,0,0,0.1)`, Figma 사진함_17 `7548:97613`(이전 파일)). 항목 묶음을 나누고 싶은 위치에 `MenuDivider`(0.4px `border-secondary`, 위아래 간격은 항목 간격 4px)를 자식으로 넣는다. Figma 시안은 "삭제" 앞에만 선이 있다.
 - `MenuItem`: 높이 44px 이상 행(좌우 16, 상하 10, radius 12). Default / Warning 두 톤과 선택적 Medium(20px) 아이콘. 누르는 동안 `overlay-hover`(10%) 오버레이.
 
 ### 제공하지 않는 동작
