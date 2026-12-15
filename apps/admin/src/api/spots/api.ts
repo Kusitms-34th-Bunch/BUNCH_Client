@@ -100,13 +100,20 @@ const spotFormData = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', remove
  * 400 COMMON_001·503 PHOTO_007은 공통 오류
  * 명세와 Swagger의 저장 응답 필드가 달라 스팟 ID만 사용(상세는 재조회)
  */
+// 사진(최대 10MB)을 함께 보내면 기본 12초로는 느린 망에서 끊겨, 저장됐는데 실패로 보일 수 있음
+const PHOTO_UPLOAD_TIMEOUT_MS = 60_000;
+
 const saveSpot = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', spotId: string | null) => {
   const body = await spotFormData(input, mode, spotId !== null && !input.hasPhoto);
   const data = await requestData(
     spotId === null ? 'v1/admin/spots' : `v1/admin/spots/${encodeURIComponent(spotId)}`,
     savedSpotSchema,
     mode === 'DRAFT' ? 'adminSpotDraft' : 'adminSpotRegister',
-    { method: spotId === null ? 'post' : 'put', body },
+    {
+      method: spotId === null ? 'post' : 'put',
+      body,
+      ...(input.photoFile ? { timeout: PHOTO_UPLOAD_TIMEOUT_MS } : {}),
+    },
   );
   return String(data.id);
 };

@@ -3,7 +3,7 @@ import type { z, ZodType } from 'zod';
 import { normalizeError, parseOrThrow, unwrapEnvelope } from '@app/api-core';
 import { createHttpClient } from '@app/api-core/http';
 
-// 사진을 함께 보내는 스팟 저장까지 한 값으로
+// 사진을 함께 보내는 스팟 저장은 따로 길게 줌(spots/api.ts)
 const TIMEOUT_MS = 12_000;
 
 // 비어 있으면 같은 출처(테스트·E2E, 로컬은 Vite가 백엔드로 전달). 운영 빌드 누락은 배포 workflow가 막음
