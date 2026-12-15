@@ -1,7 +1,7 @@
 // 번치 스팟 요청 함수(기능명세 9.4). 백엔드 확인 대기 항목은 spots.spec.md 「API 계약」
 
 import type { operations } from '@app/api-core/generated';
-import { PhotoTooLargeError, shrinkPhoto, UPLOAD_MAX_BYTES } from '@/lib/photo';
+import { fitPhoto } from '@/lib/photo';
 import type {
   SpotDetail,
   SpotInput,
@@ -80,7 +80,7 @@ export async function stopSpot(id: string): Promise<void> {
 
 /**
  * 사진은 새로 골랐을 때만 보냄(빼면 기존 사진 유지)
- * 배포 요청 본문 한도 때문에 큰 사진은 브라우저에서 축소
+ * 가로·세로 4096px를 넘는 사진만 브라우저에서 줄임(백엔드 상한, `lib/photo.ts`)
  */
 const spotFormData = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', removePhoto: boolean) => {
   const body = new FormData();
@@ -91,10 +91,7 @@ const spotFormData = async (input: SpotInput, mode: 'DRAFT' | 'REGISTER', remove
     }),
   );
   if (input.photoFile) {
-    const photo = await shrinkPhoto(input.photoFile);
-    // 줄이지 못한 큰 원본은 배포 요청 한도에 막히므로 보내지 않고 실패 처리(안내는 공통 오류)
-    if (photo.size > UPLOAD_MAX_BYTES) throw new PhotoTooLargeError();
-    body.append('photo', photo);
+    body.append('photo', await fitPhoto(input.photoFile));
   }
   return body;
 };
