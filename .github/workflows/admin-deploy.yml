@@ -153,18 +153,25 @@ jobs:
           name: vercel-project
           path: .vercel
 
-      # 서버 전용 값(API_BASE_URL·KAKAO_REST_API_KEY)은 Vercel 프로젝트 환경 변수로 실행할 때 들어감
-      # --standalone: 배포 job에는 저장소가 없으므로 BFF 함수가 쓰는 파일을 결과물 안에 복사
-      - name: 빌드
-        run: pnpm dlx vercel@65.1.0 build --prod --standalone
+      # 빌드 때 화면 코드에 박히는 공개 값. 비면 로그인이나 장소 검색이 안 되는 화면이 배포되므로 막음
+      - name: 필수 공개 변수 확인
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_KAKAO_JS_KEY: ${{ vars.VITE_KAKAO_JS_KEY }}
+        run: |
+          [[ "$VITE_API_BASE_URL" =~ ^https://[a-z0-9.-]+/?$ ]] || { echo "VITE_API_BASE_URL 변수가 https 주소가 아닙니다(GitHub environment production)."; exit 1; }
+          test -n "$VITE_KAKAO_JS_KEY" || { echo "VITE_KAKAO_JS_KEY 변수가 비어 있습니다(GitHub environment production)."; exit 1; }
 
-      # 화면(정적 파일)과 BFF 함수(/api)가 함께 있어야 로그인·관리 화면이 동작
+      - name: 빌드
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_KAKAO_JS_KEY: ${{ vars.VITE_KAKAO_JS_KEY }}
+        run: pnpm dlx vercel@65.1.0 build --prod
+
       - name: 결과물 구성 확인
         run: |
           test -f .vercel/output/static/index.html || { echo "화면 결과물(index.html)이 없습니다."; exit 1; }
-          test -d .vercel/output/functions/api || { echo "BFF 함수(/api) 결과물이 없습니다."; exit 1; }
 
-      # 함수 결과물이 심볼릭 링크를 쓸 수 있어 링크를 보존하게 묶어서 넘김(artifact는 링크를 따라가 복사함)
       - name: 결과물 묶기
         run: tar -czf vercel-output.tgz -C .vercel output
 
@@ -228,21 +235,38 @@ jobs:
       - name: Root Directory 자리 만들기
         run: mkdir -p apps/admin
 
-      # 그린: 운영 환경 변수로 올리되 운영 주소는 아직 연결하지 않음
+      # 로그인·CSRF 방어가 백엔드 출처 설정에 달려 있어 올리기 전에 확인(운영 어드민만 쿠키 요청 허용, 다른 출처는 거절)
+      - name: 백엔드 출처 설정 확인
+        shell: bash
+        env:
+          API: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          preflight() {
+            curl --silent --show-error --retry 3 --max-time 20 --output /dev/null --dump-header - --request OPTIONS \
+              --header "Origin: $1" --header 'Access-Control-Request-Method: POST' \
+              --header 'Access-Control-Request-Headers: content-type' "${API%/}/api/v1/admin/auth/login" | tr -d '\r'
+          }
+          allowed=$(preflight https://admin.bunch.kr)
+          grep -qix 'access-control-allow-origin: https://admin.bunch.kr' <<< "$allowed" || { echo "백엔드가 https://admin.bunch.kr 요청을 허용하지 않습니다."; exit 1; }
+          grep -qix 'access-control-allow-credentials: true' <<< "$allowed" || { echo "백엔드가 쿠키를 담은 요청을 허용하지 않습니다."; exit 1; }
+          other=$(preflight https://example.invalid)
+          if grep -qi '^access-control-allow-origin:' <<< "$other"; then echo "백엔드가 다른 출처의 요청도 허용합니다."; exit 1; fi
+          # 재시도하면 응답 헤더가 쌓여 마지막 상태만 봄
+          grep '^HTTP/' <<< "$other" | tail -n 1 | grep -q ' 403' || { echo "백엔드가 다른 출처의 요청을 403으로 거절하지 않습니다."; exit 1; }
+
+      # 그린: 새 버전을 올리되 운영 주소는 아직 연결하지 않음
       - name: 새 버전 올리기
         id: upload
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        # --regions: --prebuilt 배포는 vercel.json의 regions 미적용이라 함수 지역 직접 지정(Web Deploy와 같음)
         run: |
-          out=$(npm exec --yes -- vercel@65.1.0 deploy --prebuilt --prod --skip-domain --regions icn1)
+          out=$(npm exec --yes -- vercel@65.1.0 deploy --prebuilt --prod --skip-domain)
           url=$(printf '%s\n' "$out" | tail -n 1)
           [[ "$url" =~ ^https://[a-z0-9.-]+\.vercel\.app$ ]] || { echo "배포 URL 형식이 아닙니다: $url"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      # 새 버전에서 로그인 화면이 열리고, BFF 함수가 쿠키 없는 요청에 자기 401(BFF_UNAUTHENTICATED)을 주는지 확인
-      # 보호 계층의 401과 구분하려고 본문 코드까지 봄. API_BASE_URL 누락은 이 확인으로 잡지 못함(쿠키가 없으면 백엔드를 부르기 전에 401)
+      # 새 버전에서 로그인 화면이 열리는지 확인
       - name: 새 버전 확인
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -251,14 +275,6 @@ jobs:
           npm exec --yes -- vercel@65.1.0 curl /login --deployment "$URL" \
             -- --fail --silent --show-error --output /dev/null --retry 3 --retry-all-errors
           echo "통과: /login"
-          status=$(npm exec --yes -- vercel@65.1.0 curl /api/v1/admin/me --deployment "$URL" \
-            -- --silent --show-error --output bff.json --write-out '%{http_code}' --retry 3)
-          [ "$status" = 401 ] || { echo "BFF 응답이 401이 아닙니다: $status"; exit 1; }
-          node -e '
-            const body = JSON.parse(require("fs").readFileSync("bff.json", "utf8"));
-            if (body?.error?.code !== "BFF_UNAUTHENTICATED") { console.error("BFF가 아닌 401입니다"); process.exit(1); }
-          '
-          echo "통과: /api/v1/admin/me (BFF 401)"
 
       - name: 운영 주소 전환
         env:
