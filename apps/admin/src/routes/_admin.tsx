@@ -51,7 +51,7 @@ function AdminRoute() {
       accountName={me?.username ?? ''}
       profileImageSrc={me?.profileImageUrl ?? undefined}
       pendingReportCount={pendingReportCount}
-      // 확인 없이 로그아웃(9.3.1). BFF에 닿지 못하면 쿠키가 남아 이동하지 않음
+      // 확인 없이 로그아웃(9.3.1). 실패하면 쿠키가 남아 이동하지 않음
       onLogout={() => {
         if (loggingOut.current) return;
         loggingOut.current = true;

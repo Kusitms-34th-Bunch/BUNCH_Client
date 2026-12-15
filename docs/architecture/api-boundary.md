@@ -8,6 +8,7 @@ apps/web은 Next.js Route Handler(`src/app/api/*/route.ts`)를 BFF로 써서 브
 
 ## 백엔드 계약
 
+- 아래는 web이 쓰는 회원 API 기준이다. 어드민 API는 백엔드가 httpOnly 쿠키와 출처 허용 목록으로 처리한다(결정 기록 041).
 - 로그인·재발급은 access·refresh 토큰을 응답 본문으로 주고, 인증은 `Authorization: Bearer`로만 받는다. 백엔드는 쿠키와 `Set-Cookie`를 쓰지 않고 CORS도 꺼져 있어 브라우저가 직접 호출할 수 없다.
 - 응답은 `{ success, data, error: { code, message, detail } }` envelope이다. 성공은 `@app/api-core`의 `unwrapEnvelope`로 `data`를 꺼내고, 실패는 `normalizeError`가 `error` 안의 `code`·`message`를 읽는다.
 - 재발급은 refresh 토큰을 원자적으로 교체한다. 같은 refresh 토큰으로 두 번 재발급하면 두 번째는 401이다.

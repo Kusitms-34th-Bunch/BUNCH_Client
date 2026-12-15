@@ -33,8 +33,8 @@ export const useLoginMutation = () => {
 };
 
 /**
- * 로그아웃(기능명세 9.3.1). BFF가 응답하면 쿠키가 지워져 성공이라 그때만 캐시 비움
- * BFF에 닿지 못하면 쿠키가 남아 실패 처리, 화면 유지
+ * 로그아웃(기능명세 9.3.1). 쿠키는 백엔드만 지울 수 있어 성공했을 때만 캐시 비움
+ * 실패하면 쿠키가 남아 화면 유지. 이미 만료된 401은 공통 처리가 로그인 화면으로
  */
 export const useLogoutMutation = () => {
   const queryClient = useQueryClient();

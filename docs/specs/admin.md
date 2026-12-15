@@ -33,16 +33,16 @@
 
 - 로그인한 관리자만 쓴다. 로그인하지 않고 다른 주소로 들어오면 로그인 화면으로, 로그인한 채 로그인 화면에 오면 첫 화면으로 보낸다(9.1.1).
 - 1시간 동안 요청이 없으면 자동으로 로그아웃한다(9.3.1 로직 2).
-- 인증 방식(백엔드 쿠키 직접 또는 BFF)은 미정이다(`apps/admin/src/features/auth/auth.spec.md`).
+- 인증은 백엔드의 httpOnly 쿠키로 하고 브라우저가 백엔드를 직접 부른다(결정 기록 041, `apps/admin/src/features/auth/auth.spec.md`).
 
 ## 사용자 흐름과 route
 
-| route      | 화면                       | 명세 | 세부 spec                                         | 상태                                     |
-| ---------- | -------------------------- | ---- | ------------------------------------------------- | ---------------------------------------- |
-| `/login`   | 어드민 로그인              | 9.1  | `apps/admin/src/features/auth/auth.spec.md`       | UI 완료, 인증 연동 대기                  |
-| `/reports` | 신고 조회 및 처리(첫 화면) | 9.3  | `apps/admin/src/features/reports/reports.spec.md` | UI 완료(임시 데이터)                     |
-| `/members` | 회원・번치 관리            | 9.2  | `apps/admin/src/features/members/members.spec.md` | UI 완료(임시 데이터)                     |
-| `/spots`   | 번치 스팟 관리             | 9.4  | `apps/admin/src/features/spots/spots.spec.md`     | 목록·상세·등록·수정 UI 완료(임시 데이터) |
+| route      | 화면                       | 명세 | 세부 spec                                         | 상태          |
+| ---------- | -------------------------- | ---- | ------------------------------------------------- | ------------- |
+| `/login`   | 어드민 로그인              | 9.1  | `apps/admin/src/features/auth/auth.spec.md`       | API 연결 완료 |
+| `/reports` | 신고 조회 및 처리(첫 화면) | 9.3  | `apps/admin/src/features/reports/reports.spec.md` | API 연결 완료 |
+| `/members` | 회원・번치 관리            | 9.2  | `apps/admin/src/features/members/members.spec.md` | API 연결 완료 |
+| `/spots`   | 번치 스팟 관리             | 9.4  | `apps/admin/src/features/spots/spots.spec.md`     | API 연결 완료 |
 
 - 사이드바 메뉴 순서는 신고 조회 및 처리 → 회원・번치 관리 → 번치 스팟 관리다. 신고 메뉴 옆에 「접수」 건수 Badge를 두고 0건이면 숨긴다(9.3.1).
 - 화면 사이 이동: 회원・번치 관리의 신고 내역 카드 → 그 신고 상세(9.2.5), 번치 누적 신고 「외 N건 더보기」 → 그 번치의 번들 신고 내역(9.3.15). 열린 Drawer는 주소에 남기지 않고, 다른 화면에서 들어올 때만 상세를 연다.
@@ -84,8 +84,7 @@
 
 ## API 계약
 
-- 미정(백엔드 명세 대기). 9.1~9.3은 `apps/admin/src/api/`의 가짜 요청으로 화면을 먼저 만들었고, API가 나오면 요청 함수 본문만 바꾼다. 확인할 항목은 각 세부 spec 「API 계약」에 둔다.
-- 9.4는 사진 업로드, 장소 검색(번들 위치 4.3.10과 같은 서비스), 성과 집계(1시간마다 갱신) 계약이 필요하다.
+- 9.1~9.4 모두 실제 API에 연결했다. 세부 계약은 각 세부 spec 「API 계약」에 둔다.
 
 ## 정책 확정이 필요한 항목
 

@@ -1,7 +1,7 @@
 # 기능: 어드민 로그인
 
 > Status: In Progress
-> Date: 2026-12-03
+> Date: 2026-12-14
 
 ## 목적
 
@@ -9,7 +9,7 @@
 
 ## 문제 정의
 
-어드민 관리 화면(회원·신고·스팟)은 관리자만 써야 한다. 백엔드는 로그인 토큰을 응답 본문(Bearer)으로 주고 브라우저 허용(CORS)을 열지 않아, 어드민에 BFF를 두고 토큰을 httpOnly 쿠키로 다룬다(`docs/decisions/records/039-admin-bff-on-vercel.md`, #706).
+어드민 관리 화면(회원·신고·스팟)은 관리자만 써야 한다. 로그인 토큰은 백엔드가 httpOnly 쿠키로 주고, 브라우저가 백엔드를 직접 부른다(`docs/decisions/records/041-admin-direct-api.md`).
 
 ## 범위 외 항목
 
@@ -19,7 +19,7 @@
 
 ## 대상 사용자와 접근 권한
 
-관리자. 관리 화면(`_admin` 아래)은 로그인해야 열린다. route의 확인은 화면 이동용이고, 실제 거절은 백엔드가 모든 어드민 API에서 한다(BFF는 토큰이 없으면 401).
+관리자. 관리 화면(`_admin` 아래)은 로그인해야 열린다. route의 확인은 화면 이동용이고, 실제 거절은 백엔드가 모든 어드민 API에서 한다.
 
 ## 사용자 흐름과 route
 
@@ -27,7 +27,7 @@
 - 입력 → 「로그인 하기」 → 성공이면 첫 화면 `/reports`(신고 조회 및 처리, 9.1.3, `replace`), 실패면 오류 상태(9.1.4)
 - 로그인하지 않고 관리 화면 주소에 오면 `/login`으로, 로그인한 상태로 `/login`에 오면 `/reports`로(9.1.1 로직 1·2). 로그인 여부는 내 정보(`/api/v1/admin/me`)로 확인하고, 결과를 캐시해 사이드바 계정명에도 쓴다.
 - 어느 요청이든 401(1시간 동안 요청이 없어 토큰 만료, 로그아웃된 토큰)이면 캐시를 비우고 `/login`으로(9.3.1 로직 2).
-- 사이드바 「로그아웃」: 확인 없이 BFF 로그아웃(9.3.1). BFF가 응답하면 백엔드 로그아웃 결과와 관계없이 쿠키 삭제 → 캐시 비움 → `/login`. BFF에 닿지 못하면(네트워크·시간 초과) 쿠키가 남아 있어 실패 토스트를 띄우고 화면에 남는다.
+- 사이드바 「로그아웃」: 확인 없이 로그아웃(9.3.1). 백엔드가 성공으로 답하면 쿠키가 지워져 캐시를 비우고 `/login`으로 간다. 이미 만료된 토큰이면(401) 공통 처리가 `/login`으로 보낸다. 그 밖의 실패(네트워크·시간 초과·서버 오류)는 쿠키가 남아 있어 실패 토스트를 띄우고 화면에 남는다.
 - 로그인 화면으로 보낸 뒤 원래 가려던 주소는 기억하지 않는다. 로그인하면 늘 첫 화면 `/reports`로 간다(9.1.3).
 
 ## 요구사항
@@ -53,22 +53,22 @@
 
 ## API 계약
 
-브라우저는 같은 출처의 BFF만 부르고, BFF(`apps/admin/server/bff.ts`)가 백엔드를 부른다. 백엔드 주소는 서버 전용 `API_BASE_URL`이다.
+브라우저가 백엔드를 직접 부르고 쿠키를 담아 보낸다(`src/api/http.ts`). 백엔드 주소는 `VITE_API_BASE_URL`이다. 로컬에서는 이 값을 비우고 Vite 개발 서버가 `/api`를 전달한다(`docs/workflows/local-development.md`).
 
-| 화면 동작 | BFF 경로                | 백엔드 API                                                                  |
-| --------- | ----------------------- | --------------------------------------------------------------------------- |
-| 로그인    | `POST /api/auth/login`  | `POST /api/v1/admin/auth/login`(토큰은 BFF가 쿠키로 저장하고 본문에서 지움) |
-| 로그아웃  | `POST /api/auth/logout` | `POST /api/v1/admin/auth/logout`                                            |
-| 내 정보   | `GET /api/v1/admin/me`  | 같은 경로(쿠키의 토큰을 Bearer로)                                           |
+| 화면 동작 | 백엔드 API                       | 응답                                  |
+| --------- | -------------------------------- | ------------------------------------- |
+| 로그인    | `POST /api/v1/admin/auth/login`  | 관리자 정보. 토큰은 httpOnly 쿠키로만 |
+| 로그아웃  | `POST /api/v1/admin/auth/logout` | 본문을 쓰지 않음                      |
+| 내 정보   | `GET /api/v1/admin/me`           | 관리자 정보                           |
 
-- 오류: 로그인 400(빈 값)·401(`ADMIN_001`, 어느 쪽이 틀렸는지 알리지 않음)·429(시도 제한), 그 밖의 어드민 API 401(`AUTH_001`). BFF가 만드는 오류도 같은 envelope 모양이다(`BFF_UNAUTHENTICATED`·`BFF_CROSS_SITE`·`BFF_NOT_FOUND`·`BFF_UPSTREAM_UNAVAILABLE`·`BFF_NOT_CONFIGURED`).
+- 오류: 로그인 400(빈 값)·401(`ADMIN_001`, 어느 쪽이 틀렸는지 알리지 않음)·429(시도 제한), 그 밖의 어드민 API 401(`AUTH_001`).
 - 프로필 이미지(`profileImageUrl`)는 지금 늘 null이라 기본 이미지를 보인다.
 
 ## 보안 기준
 
-- 토큰은 httpOnly 쿠키(`bunch_admin_access`, `SameSite=Strict`, https면 `Secure`, 세션 쿠키)에만 둔다. `localStorage`·`sessionStorage`·JS가 읽는 쿠키, `VITE_` 환경 변수에 두지 않는다.
-- BFF는 `/api/v1/admin/*`만 중계하고(인증 API는 `/api/auth/*`로만), `.`·`..`·구분자가 든 경로 조각을 막는다. 브라우저 쿠키와 백엔드 Set-Cookie는 넘기지 않는다.
-- 바꾸는 요청은 다른 사이트에서 오면 막는다(`Sec-Fetch-Site`, 없으면 `Origin`).
+- 토큰은 백엔드가 준 httpOnly 쿠키에만 둔다. 화면은 토큰을 읽지 않고, `localStorage`·`sessionStorage`·JS가 읽는 쿠키에 옮기지 않는다.
+- `VITE_` 환경 변수는 화면 코드에 그대로 들어가므로 비밀 값을 두지 않는다.
+- 다른 사이트의 요청은 백엔드가 막는다(허용한 출처가 아니면 403, 2026-12-14 개발 서버 확인).
 - 로그인 뒤 복귀 주소(`?redirect=`)를 추가하면 같은 출처의 내부 경로만 허용한다.
 - 오류 수집을 붙일 때 로그인 입력값이 breadcrumb·replay에 실리지 않게 한다.
 - 실패 문구는 두 입력란에 같은 문구를 유지한다(계정 존재 여부를 드러내지 않음).
@@ -79,4 +79,4 @@
 - [x] 오류 상태와 해제(어느 입력란이든 고치면 함께 해제)
 - [x] 로그인 성공 시 `/reports` 이동, 로그인하지 않으면 관리 화면 대신 로그인 화면, 401이면 로그인 화면
 - [ ] 실제 관리자 계정으로 로그인 확인(계정 필요)
-- [x] 관련 테스트(`LoginForm.test.tsx`, `server/bff.test.ts`)와 E2E smoke(`e2e/admin/home.spec.ts`)
+- [x] 관련 테스트(`LoginForm.test.tsx`, `src/api/http.test.ts`)와 E2E smoke(`e2e/admin/home.spec.ts`)

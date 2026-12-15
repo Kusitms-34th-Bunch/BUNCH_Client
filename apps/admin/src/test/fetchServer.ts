@@ -27,7 +27,7 @@ export const ok = (data: unknown): Reply & { [REPLY]: true } => ({
   body: { success: true, data, error: null },
 });
 
-/** 실패 envelope(서버·BFF 오류 모양) */
+/** 실패 envelope(서버 오류 모양) */
 export const fail = (
   status: number,
   code: string,
