@@ -140,7 +140,10 @@ export function useDraftFixture(draftId: string | undefined): {
       return true;
     },
     searchPlaces,
-    publish: () => Promise.resolve('published' as const),
+    publish: (handOff) => {
+      handOff?.onSend();
+      return Promise.resolve('published' as const);
+    },
   };
 
   return {

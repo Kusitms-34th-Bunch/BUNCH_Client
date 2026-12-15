@@ -32,8 +32,16 @@ export type DraftState =
       retryTitle: () => void;
     };
 
-/** 발행 시도 결과(화면은 성공일 때만 이동하고 나머지는 안내가 이미 나감) */
+/** 발행 시도 결과(안내는 이미 나감). 넘겨받는 쪽이 있으면 화면은 보내는 즉시 이동함(#791) */
 export type PublishOutcome = 'published' | 'blocked' | 'failed';
+
+/** 요청을 보낸 뒤 화면을 떠나는 발행(#791): 응답을 기다리지 않고 이동하고, 실패 안내는 넘겨받은 쪽이 맡음 */
+export type PublishHandOff = {
+  /** 앞 단계(위치·사진·저장)를 모두 통과해 발행 요청을 보내기 직전 */
+  onSend: () => void;
+  /** 보낸 요청이 실패함. 떠난 화면에 토스트를 띄우지 않고 이 함수로 안내를 넘김 */
+  onFail: (_message: string) => void;
+};
 
 export type DraftActions = {
   setTitle: (_title: string) => void;
@@ -73,7 +81,7 @@ export type DraftActions = {
   replacePhotos: (_photos: readonly DraftPhoto[], _options?: ReplacePhotosOptions) => boolean;
   searchPlaces: (_keyword: string) => Promise<readonly PlaceResult[]>;
   /** 저장하지 못한 입력을 먼저 저장한 뒤 발행 */
-  publish: () => Promise<PublishOutcome>;
+  publish: (_handOff?: PublishHandOff) => Promise<PublishOutcome>;
 };
 
 // 연결 가드를 입히기 전의 동작: 결과를 알려 주는 동작도 여기서는 반환값이 없음
