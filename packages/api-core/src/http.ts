@@ -5,6 +5,7 @@ export interface HttpClientOptions {
   timeoutMs?: number | undefined;
   hooks?: Options['hooks'] | undefined;
   retry?: Options['retry'] | undefined;
+  credentials?: 'include' | 'omit' | 'same-origin' | undefined;
 }
 
 /**
@@ -16,10 +17,12 @@ export const createHttpClient = ({
   timeoutMs = 10_000,
   hooks,
   retry,
+  credentials,
 }: HttpClientOptions): KyInstance =>
   ky.create({
     ...(baseUrl ? { baseUrl } : {}),
     timeout: timeoutMs,
     ...(hooks ? { hooks } : {}),
     ...(retry ? { retry } : {}),
+    ...(credentials ? { credentials } : {}),
   });

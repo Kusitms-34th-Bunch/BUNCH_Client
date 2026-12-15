@@ -2957,14 +2957,13 @@ export interface components {
       username: string;
       password: string;
     };
-    AdminLoginResponse: {
-      accessToken: string;
+    AdminProfileResponse: {
       username: string;
       profileImageUrl?: string;
     };
-    ApiResponseAdminLoginResponse: {
+    ApiResponseAdminProfileResponse: {
       success: boolean;
-      data?: components['schemas']['AdminLoginResponse'];
+      data?: components['schemas']['AdminProfileResponse'];
       error?: components['schemas']['ApiError'];
     };
     PushPreferencePatchRequest: {
@@ -4307,15 +4306,6 @@ export interface components {
     ApiResponseAdminReceivedReportListResponse: {
       success: boolean;
       data?: components['schemas']['AdminReceivedReportListResponse'];
-      error?: components['schemas']['ApiError'];
-    };
-    AdminProfileResponse: {
-      username: string;
-      profileImageUrl?: string;
-    };
-    ApiResponseAdminProfileResponse: {
-      success: boolean;
-      data?: components['schemas']['AdminProfileResponse'];
       error?: components['schemas']['ApiError'];
     };
     AdminSuspendedBunch: {
@@ -6462,7 +6452,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['ApiResponseAdminLoginResponse'];
+          '*/*': components['schemas']['ApiResponseAdminProfileResponse'];
         };
       };
     };
