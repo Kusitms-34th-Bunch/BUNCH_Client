@@ -8,8 +8,7 @@ test.beforeEach(({ adminApi }) => {
 });
 
 test('로그인하지 않으면 관리 화면 대신 로그인 화면으로 보낸다', async ({ page, adminApi }) => {
-  // BFF가 쿠키 없음으로 주는 401. 백엔드 주소 설정 여부와 관계없이 같은 분기 고정
-  adminApi.on('GET', ADMIN_ME, () => fail(401, 'BFF_UNAUTHENTICATED', '인증이 필요합니다.'));
+  adminApi.on('GET', ADMIN_ME, () => fail(401, 'AUTH_001', '인증이 필요합니다.'));
   await page.goto('/reports');
 
   await expect(page).toHaveURL(/\/login$/);

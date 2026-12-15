@@ -1,6 +1,7 @@
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
 
-const adminBaseUrl = 'http://127.0.0.1:5173';
+// 5173은 로컬 개발 서버가 쓰므로 비켜 둠(켜 둔 채로 E2E 실행 가능)
+const adminBaseUrl = 'http://127.0.0.1:5273';
 // 3000은 로컬 개발 서버가 쓰므로 비켜 둠
 const webBaseUrl = 'http://127.0.0.1:3200';
 // 배포된 주소를 주면 dev 서버 없이 그 주소에서 운영 스모크(e2e/production)만 실행
@@ -98,9 +99,12 @@ const storybookA11yProjects: Project[] = [
 ];
 
 const adminServer: WebServer = {
-  command: 'pnpm --filter @app/admin dev --host 127.0.0.1 --port 5173 --strictPort',
+  command: 'pnpm --filter @app/admin dev --host 127.0.0.1 --port 5273 --strictPort',
   url: adminBaseUrl,
-  reuseExistingServer: !process.env.CI,
+  // 요청은 테스트가 흉내 냄. 개발자의 .env.local 대신 고정 값(같은 출처, 가짜 카카오 키)
+  env: { API_BASE_URL: '', VITE_API_BASE_URL: '', VITE_KAKAO_JS_KEY: 'e2e' },
+  // 떠 있는 서버는 위 고정 값으로 띄웠는지 알 수 없어 재사용하지 않음(포트가 쓰이고 있으면 오류)
+  reuseExistingServer: false,
   stdout: process.env.CI ? 'pipe' : 'ignore',
   stderr: 'pipe',
   timeout: 120_000,

@@ -1,6 +1,6 @@
 import { test as base, expect, type Page, type Request } from '@playwright/test';
 
-// E2E는 실제 백엔드 없이 뜸. 화면이 부르는 같은 출처 BFF(`/api/*`)를 서버 모양 envelope로 흉내 냄
+// E2E는 실제 백엔드 없이 뜸. 화면이 부르는 어드민 API(`/api/*`)를 서버 모양 envelope로 흉내 냄
 
 export type Reply = { status: number; json: unknown };
 export type ApiHandler = (request: Request, url: URL) => Reply | Promise<Reply>;
@@ -25,7 +25,7 @@ type MockRoute = { method: string; path: string | RegExp; handler: ApiHandler };
 export type AdminApi = {
   /** 나중에 등록한 흉내가 먼저 적용(기본 흉내 덮어쓰기용) */
   on: (method: string, path: string | RegExp, handler: ApiHandler) => void;
-  /** 흉내 없이 들어온 BFF 요청(「GET /api/…」) */
+  /** 흉내 없이 들어온 API 요청(「GET /api/…」) */
   unhandled: string[];
 };
 
@@ -63,8 +63,8 @@ const installAdminApi = async (page: Page): Promise<AdminApi> => {
 };
 
 /**
- * 흉내 낸 BFF가 붙은 test. 끝날 때 흉내 없이 나간 요청이 없는지 확인
- * auto: adminApi를 꺼내 쓰지 않는 테스트도 실제 dev 서버 BFF로 요청이 새지 않게 항상 붙임
+ * 흉내 낸 API가 붙은 test. 끝날 때 흉내 없이 나간 요청이 없는지 확인
+ * auto: adminApi를 꺼내 쓰지 않는 테스트도 실제 백엔드로 요청이 새지 않게 항상 붙임
  */
 export const test = base.extend<{ adminApi: AdminApi }>({
   adminApi: [
@@ -72,7 +72,7 @@ export const test = base.extend<{ adminApi: AdminApi }>({
       const api = await installAdminApi(page);
       await use(api);
       await page.unrouteAll({ behavior: 'ignoreErrors' });
-      expect(api.unhandled, '흉내 내지 않은 BFF 요청').toEqual([]);
+      expect(api.unhandled, '흉내 내지 않은 API 요청').toEqual([]);
     },
     { auto: true },
   ],

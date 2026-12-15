@@ -22,25 +22,23 @@ import { validateSpotFormSearch } from '../../search';
 import { SpotFormScreen } from './SpotFormScreen';
 import { SpotRegisterScreen } from './SpotRegisterScreen';
 
-// BFF 장소 검색 응답(`GET places/search`, places/schemas.ts)
-const PLACES = {
-  places: [
-    {
-      provider: 'kakao',
-      externalId: 'place-flody-yeonnam',
-      name: '플로디스튜디오 연남점',
-      category: '공방',
-      address: '서울 마포구 연남로 12, 2층',
-    },
-    {
-      provider: 'kakao',
-      externalId: 'place-flody-seongsu',
-      name: '플로디스튜디오 성수점',
-      category: '공방',
-      address: '서울 성동구 서울숲2길 32-14 2층',
-    },
-  ],
-};
+// 카카오 SDK 검색 결과(원본 모양). 변환은 실제 코드를 거침
+const searchKakaoPlaces = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+vi.mock('@/api/places/kakaoSdk', () => ({ searchKakaoPlaces }));
+const PLACES = [
+  {
+    id: 'place-flody-yeonnam',
+    place_name: '플로디스튜디오 연남점',
+    category_name: '문화,예술 > 공방',
+    road_address_name: '서울 마포구 연남로 12, 2층',
+  },
+  {
+    id: 'place-flody-seongsu',
+    place_name: '플로디스튜디오 성수점',
+    category_name: '문화,예술 > 공방',
+    road_address_name: '서울 성동구 서울숲2길 32-14 2층',
+  },
+];
 
 let server: FetchServer;
 let queryClient: QueryClient | null = null;
@@ -50,7 +48,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   server = installFetchServer();
-  server.on('GET', 'places/search', () => PLACES);
+  searchKakaoPlaces.mockResolvedValue(PLACES);
 });
 afterEach(async () => {
   vi.useRealTimers();
