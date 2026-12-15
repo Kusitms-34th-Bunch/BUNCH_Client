@@ -101,7 +101,7 @@ const adminServer: WebServer = {
   command: 'pnpm --filter @app/admin dev --host 127.0.0.1 --port 5173 --strictPort',
   url: adminBaseUrl,
   // 요청은 테스트가 흉내 냄. 개발자의 .env.local 대신 고정 값(같은 출처, 가짜 카카오 키)
-  env: { VITE_API_BASE_URL: '', VITE_KAKAO_JS_KEY: 'e2e' },
+  env: { API_BASE_URL: '', VITE_API_BASE_URL: '', VITE_KAKAO_JS_KEY: 'e2e' },
   reuseExistingServer: !process.env.CI,
   stdout: process.env.CI ? 'pipe' : 'ignore',
   stderr: 'pipe',

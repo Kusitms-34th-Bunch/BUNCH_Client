@@ -4,9 +4,22 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig(() => {
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
+
+/**
+ * 로컬 서버(dev·preview)만 쓰는 `/api` 전달. 빌드 결과에는 들어가지 않음
+ * localhost와 개발 백엔드는 서로 다른 사이트라 바로 부르면 브라우저가 인증 쿠키를 싣지 않음
+ */
+const apiProxy = (target: string) => ({
+  // Domain을 지워야 브라우저가 쿠키를 localhost 것으로 저장
+  '^/api/': { target, changeOrigin: true, cookieDomainRewrite: '' },
+});
+
+export default defineConfig(({ mode }) => {
+  const { API_BASE_URL: apiTarget } = loadEnv(mode, ROOT, 'API_BASE_URL');
+
   return {
     plugins: [
       tanstackRouter({ target: 'react', autoCodeSplitting: true }),
@@ -31,6 +44,7 @@ export default defineConfig(() => {
     server: {
       port: 5173,
       strictPort: true,
+      proxy: apiTarget ? apiProxy(apiTarget) : {},
     },
     test: {
       environment: 'happy-dom',
