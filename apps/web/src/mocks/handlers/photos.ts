@@ -101,6 +101,8 @@ const MAX_PHOTOS_IN_BOX = 1000;
 const MAX_PHOTOS_PER_BATCH = 50;
 // 같은 uploadBatchId로 받은 요청 수(서버는 한 번에 50장까지만 받음)
 const batchCounts = new Map<string, number>();
+// 묶음 presign에서 이미 센 사진(해시). 같은 사진의 주소 재발급은 장수에 다시 세지 않음
+const batchHashes = new Map<string, Set<string>>();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -284,6 +286,7 @@ const uploads = new Map<string, MockUpload>();
 export const resetPhotoUploads = () => {
   uploads.clear();
   batchCounts.clear();
+  batchHashes.clear();
 };
 
 const statusBody = ({ uploadId, status, photoId, result, errorCode }: MockUpload) =>
@@ -430,14 +433,20 @@ export const photoHandlers = [
 
     const results = items.map(({ info, clientKey, hash }) => {
       const batchCount = batchCounts.get(info.uploadBatchId) ?? 0;
-      if (batchCount >= MAX_PHOTOS_PER_BATCH) {
+      const counted = batchHashes.get(info.uploadBatchId) ?? new Set<string>();
+      // 해시가 없으면 같은 사진인지 알 수 없어 새 사진으로 셈
+      const reissue = hash !== null && counted.has(hash);
+      if (!reissue && batchCount >= MAX_PHOTOS_PER_BATCH) {
         return { clientKey, status: 'FAILED', errorCode: 'PHOTO_003' };
       }
       const merged = hash ? mergeSamePhoto(bunchId, hash) : undefined;
       if (!merged && isBoxFull(bunchId)) {
         return { clientKey, status: 'FAILED', errorCode: 'PHOTO_001' };
       }
-      batchCounts.set(info.uploadBatchId, batchCount + 1);
+      if (!reissue) {
+        batchCounts.set(info.uploadBatchId, batchCount + 1);
+        if (hash) batchHashes.set(info.uploadBatchId, counted.add(hash));
+      }
       if (merged) return { clientKey, status: 'READY', ...merged };
 
       const uploadId = crypto.randomUUID();

@@ -77,6 +77,30 @@ const isStorageFailure = (error: unknown) =>
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const TIMED_OUT = Symbol('timed out');
+
+/** `ms` 안에 끝나지 않으면 `TIMED_OUT`. 요청 자체는 끊지 않음 */
+const within = async <Value>(promise: Promise<Value>, ms: number) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<typeof TIMED_OUT>((resolve) => {
+    timer = setTimeout(() => resolve(TIMED_OUT), Math.max(0, ms));
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+// 서버는 계속 처리할 수 있어 저장 여부를 모르는 실패. 다시 보내면 같은 해시라 서버가 중복으로 판별
+const processingTimeout = () =>
+  new ApiError({
+    message: '사진 처리가 늦어지고 있습니다.',
+    category: 'server',
+    status: 504,
+    code: UPLOAD_PROCESSING_CODE,
+  });
+
 type UploadState = Pick<UploadStatus, 'status' | 'photoId' | 'result' | 'errorCode'>;
 
 /** READY면 결과, FAILED면 오류, 아직 처리 중이면 undefined */
@@ -173,22 +197,19 @@ export const createPresignedUploader = (bunchId: string, uploadBatchId: string) 
     for (;;) {
       const result = settled(state, 'photo upload status');
       if (result) return result;
-      if (Date.now() + POLL_INTERVAL_MS > deadline) {
-        // 서버는 계속 처리할 수 있어 저장 여부를 모르는 실패. 다시 보내면 같은 해시라 서버가 중복으로 판별
-        throw new ApiError({
-          message: '사진 처리가 늦어지고 있습니다.',
-          category: 'server',
-          status: 504,
-          code: UPLOAD_PROCESSING_CODE,
-        });
-      }
+      if (Date.now() + POLL_INTERVAL_MS > deadline) throw processingTimeout();
       await wait(POLL_INTERVAL_MS - (Date.now() % POLL_INTERVAL_MS));
+      let found: Awaited<ReturnType<typeof readStatus>> | typeof TIMED_OUT;
       try {
-        state = (await readStatus(uploadId)) ?? state;
+        // 진행 중인 확인도 남은 시간까지만 기다림(마감 뒤 응답은 쓰지 않음)
+        found = await within(readStatus(uploadId), deadline - Date.now());
       } catch (error) {
         // 확인 1번의 일시 오류로 끝내지 않음(사진은 이미 저장소에 있음). 다음 확인으로
         if (!isTransient(error)) throw error;
+        continue;
       }
+      if (found === TIMED_OUT) throw processingTimeout();
+      state = found ?? state;
     }
   };
 };
