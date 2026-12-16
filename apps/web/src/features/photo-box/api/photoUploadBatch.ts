@@ -24,7 +24,9 @@ const presignResultSchema = z.object({
   errorCode: z.string().nullish(),
 }) satisfies z.ZodType<ApiContract<components['schemas']['PhotoPresignBatchItemResponse']>>;
 
-const presignBatchResponseSchema = z.object({ results: z.array(presignResultSchema) });
+const presignBatchResponseSchema = z.object({
+  results: z.array(presignResultSchema),
+}) satisfies z.ZodType<ApiContract<components['schemas']['PhotoPresignBatchResponse']>>;
 
 const uploadStatusSchema = z.object({
   uploadId: z.uuid(),
@@ -34,7 +36,9 @@ const uploadStatusSchema = z.object({
   errorCode: z.string().nullish(),
 }) satisfies z.ZodType<ApiContract<components['schemas']['PhotoUploadStatusResponse']>>;
 
-const uploadStatusListSchema = z.object({ uploads: z.array(uploadStatusSchema) });
+const uploadStatusListSchema = z.object({
+  uploads: z.array(uploadStatusSchema),
+}) satisfies z.ZodType<ApiContract<components['schemas']['PhotoUploadStatusListResponse']>>;
 
 export type PresignResult = z.infer<typeof presignResultSchema>;
 export type UploadStatus = z.infer<typeof uploadStatusSchema>;
