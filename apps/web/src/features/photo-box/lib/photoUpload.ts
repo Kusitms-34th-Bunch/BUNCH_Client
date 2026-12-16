@@ -1,4 +1,5 @@
 import { ApiError } from '@app/api-core';
+import { STORAGE_UNAVAILABLE_CODE, UPLOAD_PROCESSING_CODE } from '../api/photoUploadBatch';
 
 /** 한 번에 올리는 사진 수. 서버는 5개 이하를 권장하고, 쉘이 사진을 가공하는 동안의 메모리도 함께 고려 */
 export const UPLOAD_CONCURRENCY = 3;
@@ -28,7 +29,13 @@ export const isUploadableJpeg = async (image: Blob): Promise<boolean> => {
  * BFF가 백엔드·저장소에 닿지 못한 경우(`BFF_UPSTREAM_UNAVAILABLE`). 처리 대기 초과(504 `BFF_UPLOAD_PROCESSING`)는 아래 상태 코드로 다시 시도
  * 응답을 받기 전에 끊겨도 서버에는 저장됐을 수 있지만, 다시 보내면 같은 파일이라 `ALREADY_UPLOADED`가 되어 중복 저장은 없음
  */
-const RETRYABLE_UPLOAD_CODES = new Set(['PHOTO_007', 'BFF_UPSTREAM_UNAVAILABLE']);
+const RETRYABLE_UPLOAD_CODES = new Set([
+  'PHOTO_007',
+  'BFF_UPSTREAM_UNAVAILABLE',
+  // 웹이 저장소에 직접 올릴 때(#798): 저장소에 닿지 못함, 처리 대기 초과
+  STORAGE_UNAVAILABLE_CODE,
+  UPLOAD_PROCESSING_CODE,
+]);
 
 /** 배포처(Vercel)가 코드 없이 돌려주는 게이트웨이 오류(502·504)도 일시적인 것으로 봄 */
 const RETRYABLE_GATEWAY_STATUSES = new Set([502, 504]);

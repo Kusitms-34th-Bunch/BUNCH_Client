@@ -4,14 +4,14 @@ import { bffApi, parseData, requestData } from '@/shared/api/client/bffApi';
 import { photoUploadResponseSchema } from '../model/photos';
 
 // 쉘이 준 값이라도 서버가 거절할 값(형식·범위 밖)은 필드를 빼고 올림(한 필드 때문에 사진 업로드가 실패하지 않게 함)
-const isUtcOffset = (value: string) => {
+export const isUtcOffset = (value: string) => {
   const match = /^([+-])(\d{2}):([0-5]\d)$/.exec(value);
   if (!match) return false;
   const minutes = Number(match[2]) * 60 + Number(match[3]);
   const signed = match[1] === '-' ? -minutes : minutes;
   return signed >= -12 * 60 && signed <= 14 * 60;
 };
-const isSourceType = (value: string): value is PhotoSourceType =>
+export const isSourceType = (value: string): value is PhotoSourceType =>
   (PHOTO_SOURCE_TYPES as readonly string[]).includes(value);
 
 /** 사진 1장을 올리는 요청의 제한 시간. 모바일 네트워크에서 수 MB를 보내므로 기본보다 길게 둠 */

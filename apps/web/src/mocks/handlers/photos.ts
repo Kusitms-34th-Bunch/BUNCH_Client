@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { HttpResponse, http } from 'msw';
 import { toWireId } from '@/shared/api/client/ids';
 import type { MockPhoto } from '../db/types';
 import { mockDb } from '../db';
@@ -107,6 +107,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // 서버는 오늘(Asia/Seoul) 이후 날짜를 거절함('yyyy-MM-dd'라 문자열 비교로 충분)
 const todayInSeoul = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const TIME = /^\d{2}:\d{2}:\d{2}$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 // 촬영 시각의 UTC 오프셋(±HH:mm, -12:00 ~ +14:00)과 원본 유형(서버 PR #153)
 const SOURCE_TYPES = ['CAMERA', 'SCREENSHOT', 'SAVED_IMAGE', 'UNKNOWN'];
 const isUtcOffset = (value: string) => {
@@ -125,16 +126,17 @@ type UploadRequest = {
   originalFileHash: string | null;
 };
 
-// 업로드 요청의 별도 필드(uploadBatchId·capturedDate·capturedTime)를 검사함. 올바르지 않으면 undefined(서버는 COMMON_001): 묶음 ID는 UUID, 시각은 날짜 없이 보낼 수 없음
-const parseUploadRequest = (form: FormData | null) => {
-  if (!form) return undefined;
-  const uploadBatchId = form.get('uploadBatchId');
-  const capturedDate = form.get('capturedDate') ?? undefined;
-  const capturedTime = form.get('capturedTime') ?? undefined;
-  const originalFileHash = form.get('originalFileHash') ?? undefined;
+// 업로드 요청의 사진 정보 필드를 검사함. 올바르지 않으면 undefined(서버는 COMMON_001): 묶음 ID는 UUID, 시각은 날짜 없이 보낼 수 없음
+// multipart(FormData)와 묶음 presign(JSON 항목) 모두 `get`으로 필드를 읽음
+const parseUploadRequest = (get: ((name: string) => unknown) | undefined) => {
+  if (!get) return undefined;
+  const uploadBatchId = get('uploadBatchId');
+  const capturedDate = get('capturedDate') ?? undefined;
+  const capturedTime = get('capturedTime') ?? undefined;
+  const originalFileHash = get('originalFileHash') ?? undefined;
   // 빈 문자열은 보내지 않은 것으로 봄(서버)
-  const capturedUtcOffset = form.get('capturedUtcOffset') || undefined;
-  const sourceType = form.get('sourceType') || undefined;
+  const capturedUtcOffset = get('capturedUtcOffset') || undefined;
+  const sourceType = get('sourceType') || undefined;
   if (typeof uploadBatchId !== 'string' || !UUID.test(uploadBatchId)) return undefined;
   if (
     capturedDate !== undefined &&
@@ -151,7 +153,7 @@ const parseUploadRequest = (form: FormData | null) => {
   if (capturedTime !== undefined && capturedDate === undefined) return undefined;
   if (
     originalFileHash !== undefined &&
-    (typeof originalFileHash !== 'string' || !/^[0-9a-f]{64}$/.test(originalFileHash))
+    (typeof originalFileHash !== 'string' || !SHA256_HEX.test(originalFileHash))
   ) {
     return undefined;
   }
@@ -179,6 +181,137 @@ const sha256Hex = async (file: Blob) => {
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
+
+// 번치가 없거나 내가 멤버가 아니면 오류 응답
+const memberError = (bunchId: number) => {
+  const { bunches, memberships } = mockDb.get();
+  if (!bunches.some((bunch) => bunch.id === bunchId)) return fail(404, 'RESOURCE_001');
+  const isMember = memberships.some(
+    (membership) => membership.bunchId === bunchId && membership.memberId === MOCK_MY_MEMBER_ID,
+  );
+  return isMember ? undefined : fail(403, 'AUTH_002');
+};
+
+type StoreResult =
+  | { photoId: number; result: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED' }
+  | { errorCode: 'PHOTO_001' };
+
+// 같은 번치에 같은 해시의 사진이 있으면 합침: 내가 이미 올렸으면 ALREADY_UPLOADED, 다른 멤버가 올렸으면 MERGED(올린 사람에 내가 추가). 없으면 undefined
+const mergeSamePhoto = (bunchId: number, contentHash: string) => {
+  const same = mockDb
+    .get()
+    .photos.find((photo) => photo.bunchId === bunchId && photo.contentHash === contentHash);
+  if (!same) return undefined;
+  if (same.uploaderIds.includes(MOCK_MY_MEMBER_ID)) {
+    return { photoId: same.photoId, result: 'ALREADY_UPLOADED' } as const;
+  }
+  mockDb.update((current) => ({
+    ...current,
+    photos: current.photos.map((photo) =>
+      photo.photoId === same.photoId
+        ? { ...photo, uploaderIds: [...photo.uploaderIds, MOCK_MY_MEMBER_ID] }
+        : photo,
+    ),
+  }));
+  return { photoId: same.photoId, result: 'MERGED' } as const;
+};
+
+// 사진함 1,000장은 새 사진만 막음(합치기는 허용)
+const isBoxFull = (bunchId: number) =>
+  mockDb.get().photos.filter((photo) => photo.bunchId === bunchId).length >= MAX_PHOTOS_IN_BOX;
+
+// 같은 사진이면 합치고, 없으면 새로 저장(STORED). 사진함이 차면 PHOTO_001
+const storePhoto = (bunchId: number, info: UploadRequest, contentHash: string): StoreResult => {
+  const merged = mergeSamePhoto(bunchId, contentHash);
+  if (merged) return merged;
+  if (isBoxFull(bunchId)) return { errorCode: 'PHOTO_001' };
+
+  const { photos } = mockDb.get();
+  const bunchPhotos = photos.filter((photo) => photo.bunchId === bunchId);
+  // 올린 파일은 보관하지 않고 시작 데이터의 사진 이미지로 대신 보임
+  const sample = bunchPhotos[0] ?? photos[0];
+  const photoId = Math.max(0, ...photos.map((photo) => photo.photoId)) + 1;
+  mockDb.update((current) => ({
+    ...current,
+    photos: [
+      ...current.photos,
+      {
+        photoId,
+        bunchId,
+        uploaderIds: [MOCK_MY_MEMBER_ID],
+        capturedDate: info.capturedDate,
+        capturedTime: info.capturedTime,
+        thumbnailUrl: sample?.thumbnailUrl ?? '',
+        imageUrl: sample?.imageUrl ?? '',
+        contentHash,
+      },
+    ],
+  }));
+  return { photoId, result: 'STORED' };
+};
+
+/** 묶음 presign이 주는 저장소 주소의 출처(가짜). 이 주소로 오는 PUT은 아래 handler가 받음 */
+export const MOCK_STORAGE_ORIGIN = 'https://storage.bunch.test';
+
+// 백엔드가 버킷에 넣기로 한 CORS(PUT, content-type·x-amz-checksum-sha256 헤더)
+const storageCors = (request: Request) => ({
+  'Access-Control-Allow-Origin': request.headers.get('Origin') ?? '*',
+  'Access-Control-Allow-Methods': 'PUT',
+  'Access-Control-Allow-Headers': 'content-type, x-amz-checksum-sha256',
+});
+
+type UploadStatusBody = {
+  uploadId: string;
+  status: 'PRESIGNED' | 'PROCESSING' | 'READY' | 'FAILED';
+  photoId?: number;
+  result?: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED';
+  errorCode?: string;
+};
+
+type MockUpload = UploadStatusBody & {
+  bunchId: number;
+  info: UploadRequest;
+  /** presign에 보낸 해시(원본 해시 우선). 없으면 PUT 받은 바이트로 계산 */
+  contentHash: string | null;
+  /** 저장소 PUT을 받았는지 */
+  received: boolean;
+};
+
+// 묶음 presign으로 만든 업로드 세션
+const uploads = new Map<string, MockUpload>();
+
+/** 테스트 사이에 업로드 세션과 묶음별 장수를 비움(vitest.setup.ts) */
+export const resetPhotoUploads = () => {
+  uploads.clear();
+  batchCounts.clear();
+};
+
+const statusBody = ({ uploadId, status, photoId, result, errorCode }: MockUpload) =>
+  ({
+    uploadId,
+    status,
+    ...(photoId ? { photoId } : {}),
+    ...(result ? { result } : {}),
+    ...(errorCode ? { errorCode } : {}),
+  }) satisfies UploadStatusBody;
+
+// 저장소에 올라온 세션을 확정(같은 사진 합치기·한도 재확인). 이미 끝난 세션은 그대로(멱등)
+const confirmUpload = (upload: MockUpload) => {
+  if (upload.status !== 'PRESIGNED' || !upload.received || !upload.contentHash) return;
+  const stored = storePhoto(upload.bunchId, upload.info, upload.contentHash);
+  if ('errorCode' in stored)
+    Object.assign(upload, { status: 'FAILED', errorCode: stored.errorCode });
+  else Object.assign(upload, { status: 'READY', ...stored });
+};
+
+const isUuidList = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.length <= MAX_PHOTOS_PER_BATCH &&
+  value.every((id) => typeof id === 'string' && UUID.test(id));
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 // 작성 중(DRAFT) 번들에 담긴 사진 ID(서버 PR #140의 usedInDraftBundle). 발행된 번들은 사진을 지워도 남으므로 세지 않음
 const draftBundlePhotoIds = (bunchId: number) =>
@@ -239,20 +372,12 @@ export const photoHandlers = [
   http.post('/api/bunches/:bunchId/photos', async ({ params, request }) => {
     const bunchId = toWireId(params.bunchId);
     if (bunchId === undefined) return fail(400, 'COMMON_001');
-
-    const { bunches, memberships, photos } = mockDb.get();
-    if (!bunches.some((bunch) => bunch.id === bunchId)) return fail(404, 'RESOURCE_001');
-    if (
-      !memberships.some(
-        (membership) => membership.bunchId === bunchId && membership.memberId === MOCK_MY_MEMBER_ID,
-      )
-    ) {
-      return fail(403, 'AUTH_002');
-    }
+    const denied = memberError(bunchId);
+    if (denied) return denied;
 
     const form = await request.formData().catch(() => null);
     const file = form?.get('photo');
-    const upload = parseUploadRequest(form ?? null);
+    const upload = parseUploadRequest(form ? (name) => form.get(name) : undefined);
     // 서버는 JPEG만 받음
     if (!(file instanceof Blob) || file.size === 0 || file.type !== 'image/jpeg' || !upload) {
       return fail(400, 'COMMON_001');
@@ -262,47 +387,133 @@ export const photoHandlers = [
     if (batchCount >= MAX_PHOTOS_PER_BATCH) return fail(409, 'PHOTO_003');
 
     // 원본 해시가 있으면 그 값으로, 없으면 업로드된 파일의 SHA-256으로 같은 사진을 판별함
-    const contentHash = upload.originalFileHash ?? (await sha256Hex(file));
-    const bunchPhotos = photos.filter((photo) => photo.bunchId === bunchId);
-    const same = bunchPhotos.find((photo) => photo.contentHash === contentHash);
-    if (!same && bunchPhotos.length >= MAX_PHOTOS_IN_BOX) return fail(409, 'PHOTO_001');
+    const stored = storePhoto(bunchId, upload, upload.originalFileHash ?? (await sha256Hex(file)));
+    if ('errorCode' in stored) return fail(409, stored.errorCode);
     batchCounts.set(upload.uploadBatchId, batchCount + 1);
+    return ok(stored);
+  }),
 
-    if (same) {
-      if (same.uploaderIds.includes(MOCK_MY_MEMBER_ID)) {
-        return ok({ photoId: same.photoId, result: 'ALREADY_UPLOADED' });
-      }
-      mockDb.update((current) => ({
-        ...current,
-        photos: current.photos.map((photo) =>
-          photo.photoId === same.photoId
-            ? { ...photo, uploaderIds: [...photo.uploaderIds, MOCK_MY_MEMBER_ID] }
-            : photo,
-        ),
-      }));
-      return ok({ photoId: same.photoId, result: 'MERGED' });
+  // POST /api/v1/bunches/{bunchId}/photos/presign/batch
+  // 사진 1~50장의 저장소 업로드 주소를 한 번에 줌(#798). 사진별로 같은 사진이 있으면 바로 READY, 한도면 FAILED(errorCode), 아니면 PRESIGNED
+  // 같은 사진 판별은 원본 해시 → fileHash 순. 둘 다 없으면 PUT 받은 바이트로 확정할 때 판별
+  http.post('/api/bunches/:bunchId/photos/presign/batch', async ({ params, request }) => {
+    const bunchId = toWireId(params.bunchId);
+    if (bunchId === undefined) return fail(400, 'COMMON_001');
+    const denied = memberError(bunchId);
+    if (denied) return denied;
+
+    const body: unknown = await request.json().catch(() => null);
+    if (!isRecord(body) || !Array.isArray(body.photos)) return fail(400, 'COMMON_001');
+    const photos = body.photos;
+    if (photos.length === 0 || photos.length > MAX_PHOTOS_PER_BATCH) {
+      return fail(400, 'COMMON_001');
     }
+    const items = photos.map((photo) => {
+      if (!isRecord(photo)) return undefined;
+      const info = parseUploadRequest((name) =>
+        name === 'uploadBatchId' ? body.uploadBatchId : photo[name],
+      );
+      const { clientKey, contentType, contentLength, fileHash } = photo;
+      const valid =
+        info &&
+        typeof clientKey === 'string' &&
+        contentType === 'image/jpeg' &&
+        typeof contentLength === 'number' &&
+        Number.isSafeInteger(contentLength) &&
+        contentLength > 0 &&
+        (fileHash === undefined || (typeof fileHash === 'string' && SHA256_HEX.test(fileHash)));
+      return valid
+        ? { info, clientKey, hash: info.originalFileHash ?? fileHash ?? null }
+        : undefined;
+    });
+    if (!items.every((item) => item !== undefined)) return fail(400, 'COMMON_001');
 
-    // 올린 파일은 보관하지 않고 시작 데이터의 사진 이미지로 대신 보임
-    const sample = bunchPhotos[0] ?? photos[0];
-    const photoId = Math.max(0, ...photos.map((photo) => photo.photoId)) + 1;
-    mockDb.update((current) => ({
-      ...current,
-      photos: [
-        ...current.photos,
-        {
-          photoId,
-          bunchId,
-          uploaderIds: [MOCK_MY_MEMBER_ID],
-          capturedDate: upload.capturedDate,
-          capturedTime: upload.capturedTime,
-          thumbnailUrl: sample?.thumbnailUrl ?? '',
-          imageUrl: sample?.imageUrl ?? '',
-          contentHash,
-        },
-      ],
-    }));
-    return ok({ photoId, result: 'STORED' });
+    const results = items.map(({ info, clientKey, hash }) => {
+      const batchCount = batchCounts.get(info.uploadBatchId) ?? 0;
+      if (batchCount >= MAX_PHOTOS_PER_BATCH) {
+        return { clientKey, status: 'FAILED', errorCode: 'PHOTO_003' };
+      }
+      const merged = hash ? mergeSamePhoto(bunchId, hash) : undefined;
+      if (!merged && isBoxFull(bunchId)) {
+        return { clientKey, status: 'FAILED', errorCode: 'PHOTO_001' };
+      }
+      batchCounts.set(info.uploadBatchId, batchCount + 1);
+      if (merged) return { clientKey, status: 'READY', ...merged };
+
+      const uploadId = crypto.randomUUID();
+      uploads.set(uploadId, {
+        uploadId,
+        status: 'PRESIGNED',
+        bunchId,
+        info,
+        contentHash: hash,
+        received: false,
+      });
+      return {
+        clientKey,
+        status: 'PRESIGNED',
+        uploadId,
+        presignedUrl: `${MOCK_STORAGE_ORIGIN}/uploads/${uploadId}`,
+        headers: { 'Content-Type': 'image/jpeg' },
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      };
+    });
+    return ok({ results });
+  }),
+
+  // 저장소(R2) 버킷 CORS 흉내: 브라우저가 PUT 전에 보내는 preflight
+  http.options(
+    `${MOCK_STORAGE_ORIGIN}/uploads/:uploadId`,
+    ({ request }) => new HttpResponse(null, { status: 204, headers: storageCors(request) }),
+  ),
+
+  // 저장소(R2) PUT 흉내: presign 주소로 온 바이트를 받았다고 표시. 해시가 없던 세션은 여기서 계산
+  http.put(`${MOCK_STORAGE_ORIGIN}/uploads/:uploadId`, async ({ params, request }) => {
+    const headers = storageCors(request);
+    const upload = uploads.get(String(params.uploadId));
+    if (!upload || upload.status !== 'PRESIGNED') {
+      return new HttpResponse(null, { status: 403, headers });
+    }
+    const bytes = await request.blob();
+    if (bytes.size === 0) return new HttpResponse(null, { status: 400, headers });
+    upload.contentHash ??= await sha256Hex(bytes);
+    upload.received = true;
+    return new HttpResponse(null, { status: 200, headers });
+  }),
+
+  // POST /api/v1/bunches/{bunchId}/photos/complete/batch
+  // 저장소에 올라온 세션을 확정해 현재 상태를 돌려줌(멱등). 가짜 서버는 확정과 처리를 바로 끝내 READY·FAILED로 줌
+  http.post('/api/bunches/:bunchId/photos/complete/batch', async ({ params, request }) => {
+    const bunchId = toWireId(params.bunchId);
+    if (bunchId === undefined) return fail(400, 'COMMON_001');
+    const denied = memberError(bunchId);
+    if (denied) return denied;
+
+    const body: unknown = await request.json().catch(() => null);
+    if (!isRecord(body) || !isUuidList(body.uploadIds)) return fail(400, 'COMMON_001');
+    const found = body.uploadIds.flatMap((id) => {
+      const upload = uploads.get(id);
+      return upload?.bunchId === bunchId ? [upload] : [];
+    });
+    found.forEach(confirmUpload);
+    return ok({ uploads: found.map(statusBody) });
+  }),
+
+  // GET /api/v1/bunches/{bunchId}/photos/uploads?ids=...
+  // 업로드 세션 여러 건의 상태. msw는 먼저 맞는 handler를 쓰므로 /photos/:photoId 앞에 둠
+  http.get('/api/bunches/:bunchId/photos/uploads', ({ params, request }) => {
+    const bunchId = toWireId(params.bunchId);
+    if (bunchId === undefined) return fail(400, 'COMMON_001');
+    const denied = memberError(bunchId);
+    if (denied) return denied;
+
+    const ids = new URL(request.url).searchParams.getAll('ids');
+    if (!isUuidList(ids)) return fail(400, 'COMMON_001');
+    const found = ids.flatMap((id) => {
+      const upload = uploads.get(id);
+      return upload?.bunchId === bunchId ? [upload] : [];
+    });
+    return ok({ uploads: found.map(statusBody) });
   }),
 
   // POST /api/v1/bunches/{bunchId}/photos/delete
