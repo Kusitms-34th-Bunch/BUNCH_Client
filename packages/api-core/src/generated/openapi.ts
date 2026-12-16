@@ -596,6 +596,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bunches/{bunchId}/photos/presign/batch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['presignBatch'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/bunches/{bunchId}/photos/delete': {
     parameters: {
       query?: never;
@@ -638,6 +654,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['complete_1'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bunches/{bunchId}/photos/complete/batch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['completeBatch'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2671,6 +2703,52 @@ export interface components {
       /** @enum {string} */
       result?: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED';
     };
+    PhotoPresignBatchItemRequest: {
+      clientKey: string;
+      contentType: string;
+      /** Format: int64 */
+      contentLength: number;
+      fileHash?: string;
+      /** Format: date */
+      capturedDate?: string;
+      capturedTime?: components['schemas']['LocalTime'];
+      originalFileHash?: string;
+      capturedUtcOffset?: string;
+      sourceType?: string;
+      capturedMillis?: string;
+      deviceModel?: string;
+    };
+    PhotoPresignBatchRequest: {
+      /** Format: uuid */
+      uploadBatchId: string;
+      photos: components['schemas']['PhotoPresignBatchItemRequest'][];
+    };
+    ApiResponsePhotoPresignBatchResponse: {
+      success: boolean;
+      data?: components['schemas']['PhotoPresignBatchResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    PhotoPresignBatchItemResponse: {
+      clientKey: string;
+      /** @enum {string} */
+      status: 'PRESIGNED' | 'PROCESSING' | 'READY' | 'FAILED';
+      /** Format: uuid */
+      uploadId?: string;
+      presignedUrl?: string;
+      headers?: {
+        [key: string]: string;
+      };
+      /** Format: date-time */
+      expiresAt?: string;
+      /** Format: int64 */
+      photoId?: number;
+      /** @enum {string} */
+      result?: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED';
+      errorCode?: string;
+    };
+    PhotoPresignBatchResponse: {
+      results: components['schemas']['PhotoPresignBatchItemResponse'][];
+    };
     PhotoDeleteRequest: {
       photoIds: number[];
     };
@@ -2719,6 +2797,17 @@ export interface components {
       /** @enum {string} */
       result?: 'STORED' | 'MERGED' | 'ALREADY_UPLOADED';
       errorCode?: string;
+    };
+    PhotoCompleteBatchRequest: {
+      uploadIds: string[];
+    };
+    ApiResponsePhotoUploadStatusListResponse: {
+      success: boolean;
+      data?: components['schemas']['PhotoUploadStatusListResponse'];
+      error?: components['schemas']['ApiError'];
+    };
+    PhotoUploadStatusListResponse: {
+      uploads: components['schemas']['PhotoUploadStatusResponse'][];
     };
     OwnerTransferRequest: {
       /** Format: int64 */
@@ -3598,14 +3687,6 @@ export interface components {
       memberId: number;
       nickname?: string;
       imageUrl?: string;
-    };
-    ApiResponsePhotoUploadStatusListResponse: {
-      success: boolean;
-      data?: components['schemas']['PhotoUploadStatusListResponse'];
-      error?: components['schemas']['ApiError'];
-    };
-    PhotoUploadStatusListResponse: {
-      uploads: components['schemas']['PhotoUploadStatusResponse'][];
     };
     ApiResponsePhotoUndatedResponse: {
       success: boolean;
@@ -5601,6 +5682,32 @@ export interface operations {
       };
     };
   };
+  presignBatch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PhotoPresignBatchRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponsePhotoPresignBatchResponse'];
+        };
+      };
+    };
+  };
   delete: {
     parameters: {
       query?: never;
@@ -5675,6 +5782,32 @@ export interface operations {
         };
         content: {
           '*/*': components['schemas']['ApiResponsePhotoUploadStatusResponse'];
+        };
+      };
+    };
+  };
+  completeBatch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bunchId: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PhotoCompleteBatchRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          '*/*': components['schemas']['ApiResponsePhotoUploadStatusListResponse'];
         };
       };
     };
