@@ -6,6 +6,11 @@ import { MOCK_BUNCH_ID } from '@/mocks/db/seed';
 import { MOCK_STORAGE_ORIGIN } from '@/mocks/handlers/photos';
 import { fail, ok } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
+import {
+  completePhotoUploads,
+  presignPhotoUploads,
+  putPhotoToStorage,
+} from '../api/photoUploadBatch';
 import { isRetryableUploadError, isUploadLimitError } from './photoUpload';
 import { createPresignedUploader } from './presignedUpload';
 
@@ -364,5 +369,39 @@ describe('createPresignedUploader', () => {
 
     expect(error).toMatchObject({ code: 'UPLOAD_PROCESSING', status: 504 });
     expect(polls).toBe(2);
+  });
+  it('사진함이 가득 차도 해시 없이 보낸 같은 사진은 PUT 바이트로 확정할 때 합쳐진다', async () => {
+    const image = jpeg('full-box-hashless');
+    const first = await createPresignedUploader(bunchId, crypto.randomUUID())({ image });
+    // 사진함을 1,000장으로 채움
+    mockDb.update((current) => {
+      const sample = current.photos.find((photo) => photo.bunchId === MOCK_BUNCH_ID)!;
+      const filled = current.photos.filter((photo) => photo.bunchId === MOCK_BUNCH_ID).length;
+      return {
+        ...current,
+        photos: [
+          ...current.photos,
+          ...Array.from({ length: 1000 - filled }, (_, index) => ({
+            ...sample,
+            photoId: 500_000 + index,
+            contentHash: `filled-${index}`,
+          })),
+        ],
+      };
+    });
+
+    const { results } = await presignPhotoUploads(bunchId, crypto.randomUUID(), [
+      { clientKey: '1', contentLength: image.size },
+    ]);
+    const target = results[0];
+    expect(target).toMatchObject({ status: 'PRESIGNED' });
+    await putPhotoToStorage(target?.presignedUrl, target?.headers, image);
+    const { uploads } = await completePhotoUploads(bunchId, [target?.uploadId ?? '']);
+
+    expect(uploads[0]).toMatchObject({
+      status: 'READY',
+      photoId: first.photoId,
+      result: 'ALREADY_UPLOADED',
+    });
   });
 });

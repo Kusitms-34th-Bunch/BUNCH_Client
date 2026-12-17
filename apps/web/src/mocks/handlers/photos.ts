@@ -440,7 +440,8 @@ export const photoHandlers = [
         return { clientKey, status: 'FAILED', errorCode: 'PHOTO_003' };
       }
       const merged = hash ? mergeSamePhoto(bunchId, hash) : undefined;
-      if (!merged && isBoxFull(bunchId)) {
+      // 해시가 없으면 같은 사진일 수 있어(합치기는 한도와 무관) PUT 바이트로 확정할 때 판정
+      if (!merged && hash && isBoxFull(bunchId)) {
         return { clientKey, status: 'FAILED', errorCode: 'PHOTO_001' };
       }
       if (!reissue) {
