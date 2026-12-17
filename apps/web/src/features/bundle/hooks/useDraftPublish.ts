@@ -2,9 +2,9 @@
 
 import type { QueryObserverResult } from '@tanstack/react-query';
 import { toast } from '@app/design-system';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { createIdempotencyKey } from '@/shared/api/client/idempotencyKey';
-import type { PublishOutcome } from '../lib/draftContract';
+import type { PublishHandOff, PublishOutcome } from '../lib/draftContract';
 import type { DraftVisibility } from '../lib/types';
 import type { BundleDetail } from '../model/bundle';
 import type { usePublishBundleMutation } from '../queries/bundles';
@@ -15,6 +15,12 @@ import { classifyPublishError } from '../lib/publish';
 
 const toDraftVisibility = (value: 'PUBLIC' | 'PRIVATE' | null): DraftVisibility | null =>
   value === null ? null : value === 'PUBLIC' ? 'public' : 'members';
+
+// 화면을 떠난 뒤(#791 발행 요청 직후 피드로 이동) 다시 들어와도 이어지도록 초안별로 hook 밖에 둠
+// 네트워크 오류 뒤 같은 내용으로 다시 업로드할 때 같은 요청 키를 써서 한 번만 발행되게 함(기능 spec 4.3.9·4.3.12)
+const publishAttempts = new Map<string, { signature: string; key: string }>();
+// 응답을 기다리는 초안: 다시 들어와 업로드를 눌러도 두 번째 요청을 보내지 않음
+const publishing = new Set<string>();
 
 type Options = {
   /** 보내는 중인 위치 변경이 모두 끝나길 기다림(거절·실패, 보낸 요청이 있었는지) */
@@ -48,10 +54,13 @@ export function useDraftPublish({
   // 발행 요청 중(publishing): 응답 전에 캐시가 먼저 PUBLISHED로 바뀌어도 「업로드됐어요」 창을 띄우지 않음
   // 내가 발행한 뒤(published): 「없는 초안」 안내 없이 이동을 기다림
   const [publishPhase, setPublishPhase] = useState<'idle' | 'publishing' | 'published'>('idle');
-  // 네트워크 오류 뒤 같은 내용으로 다시 업로드할 때 같은 요청 키를 써서 한 번만 발행되게 함(기능 spec 4.3.9·4.3.12)
-  const publishAttempt = useRef<{ signature: string; key: string } | undefined>(undefined);
 
-  const publish = async (): Promise<PublishOutcome> => {
+  const publish = async (handOff?: PublishHandOff): Promise<PublishOutcome> => {
+    const current = readDetail();
+    if (current && publishing.has(current.id)) {
+      toast(BUNDLE_MESSAGES.uploadInProgress);
+      return 'blocked';
+    }
     // 보내는 중인 위치 변경이 끝난 뒤의 서버 구성으로 발행함(위치 변경이 발행보다 늦게 도착하지 않도록)
     const placeResult = await settlePlaces();
     // 위치 변경이 거절·실패했으면(알림은 그때 이미 띄움) 서버에 반영되지 않은 구성으로 발행하지 않음
@@ -92,26 +101,33 @@ export function useDraftPublish({
     // 같은 키에 다른 내용을 보내면 서버가 거절하므로 범위나 revision이 바뀌면 새 키를 씀
     const visibility = chosen === 'public' ? 'PUBLIC' : 'PRIVATE';
     const signature = `${visibility}:${latest.revision}`;
-    if (publishAttempt.current?.signature !== signature) {
-      publishAttempt.current = { signature, key: createIdempotencyKey() };
+    let attempt = publishAttempts.get(latest.id);
+    if (attempt?.signature !== signature) {
+      attempt = { signature, key: createIdempotencyKey() };
+      publishAttempts.set(latest.id, attempt);
     }
+    publishing.add(latest.id);
     setPublishPhase('publishing');
+    handOff?.onSend();
     try {
       await publishMutation.mutateAsync({
         visibility,
         expectedRevision: latest.revision,
-        idempotencyKey: publishAttempt.current.key,
+        idempotencyKey: attempt.key,
       });
-      publishAttempt.current = undefined;
+      publishAttempts.delete(latest.id);
       setPublishPhase('published');
       return 'published';
     } catch (error) {
       // 먼저 끝난 발행이 있으면 발행 완료 상태 유지
       setPublishPhase((phase) => (phase === 'published' ? phase : 'idle'));
       const { outcome, message, keepKey } = classifyPublishError(error);
-      if (!keepKey) publishAttempt.current = undefined;
-      toast(message);
+      if (!keepKey) publishAttempts.delete(latest.id);
+      if (handOff) handOff.onFail(message);
+      else toast(message);
       return outcome;
+    } finally {
+      publishing.delete(latest.id);
     }
   };
 

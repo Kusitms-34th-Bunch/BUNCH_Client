@@ -7,7 +7,7 @@ import { MOCK_BUNCH_ID, MOCK_MEMBER_IDS, MOCK_PHOTO_IDS } from '@/mocks/db/seed'
 import { changeBundle, snapshotOf } from '@/mocks/handlers/bundles';
 import { fail } from '@/mocks/lib/envelope';
 import { server } from '@/mocks/server';
-import { createIdempotencyKey } from '@/shared/api/client/idempotencyKey';
+import { createIdempotencyKey, IDEMPOTENCY_KEY_HEADER } from '@/shared/api/client/idempotencyKey';
 import { sharedKeys } from '@/shared/query/keys';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
 import type { PlaceResult } from '../lib/types';
@@ -475,6 +475,91 @@ describe('useDraft 저장', () => {
 
     expect(outcome).toBe('failed');
     expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.publishConflict);
+  });
+
+  it('넘겨받는 쪽이 있으면 보내기 직전에 알리고, 실패 안내는 토스트 대신 그쪽으로 넘긴다(#791)', async () => {
+    const { result } = await renderReady();
+    server.use(
+      http.post('/api/bunches/:bunchId/bundles/:id/publish', () => fail(409, 'BUNDLE_003')),
+    );
+    const onSend = vi.fn();
+    const onFail = vi.fn();
+
+    act(() => result.current.actions.setVisibility('members'));
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.actions.publish({ onSend, onFail });
+    });
+
+    expect(outcome).toBe('failed');
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(onFail).toHaveBeenCalledWith(BUNDLE_MESSAGES.publishConflict);
+    expect(toast).not.toHaveBeenCalledWith(BUNDLE_MESSAGES.publishConflict);
+  });
+
+  it('응답 없이 끝난 발행은 화면을 떠났다 다시 들어와도 같은 요청 키로 다시 보낸다(#791)', async () => {
+    const first = await renderReady();
+    const keys: (string | null)[] = [];
+    server.use(
+      http.post('/api/bunches/:bunchId/bundles/:id/publish', ({ request }) => {
+        keys.push(request.headers.get(IDEMPOTENCY_KEY_HEADER));
+        return HttpResponse.error();
+      }),
+    );
+    act(() => first.result.current.actions.setVisibility('members'));
+    await act(async () => {
+      await first.result.current.actions.publish({ onSend: vi.fn(), onFail: vi.fn() });
+    });
+    first.unmount();
+
+    const again = renderDraft(first.id);
+    await waitFor(() => expect(again.result.current.state.kind).toBe('ready'));
+    act(() => again.result.current.actions.setVisibility('members'));
+    await act(async () => {
+      await again.result.current.actions.publish({ onSend: vi.fn(), onFail: vi.fn() });
+    });
+
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('발행 응답을 기다리는 중 다시 들어와 업로드하면 두 번째 요청을 보내지 않고 안내한다(#791)', async () => {
+    const first = await renderReady();
+    let requests = 0;
+    // 두 번째 업로드를 확인할 때까지 첫 응답을 붙잡음(시간에 기대지 않게)
+    let respond!: () => void;
+    const responded = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    server.use(
+      http.post('/api/bunches/:bunchId/bundles/:id/publish', async () => {
+        requests += 1;
+        await responded;
+        return fail(409, 'BUNDLE_003');
+      }),
+    );
+    act(() => first.result.current.actions.setVisibility('members'));
+    const onSend = vi.fn();
+    let pending: Promise<unknown> | undefined;
+    act(() => {
+      pending = first.result.current.actions.publish({ onSend, onFail: vi.fn() });
+    });
+    await waitFor(() => expect(onSend).toHaveBeenCalledOnce());
+
+    const again = renderDraft(first.id);
+    await waitFor(() => expect(again.result.current.state.kind).toBe('ready'));
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await again.result.current.actions.publish({ onSend: vi.fn(), onFail: vi.fn() });
+    });
+    respond();
+    await act(async () => {
+      await pending;
+    });
+
+    expect(outcome).toBe('blocked');
+    expect(toast).toHaveBeenCalledWith(BUNDLE_MESSAGES.uploadInProgress);
+    expect(requests).toBe(1);
   });
 
   it('발행 때 다시 검사한 금칙어로 거부(COMMON_003)되면 내용을 확인하라고 알리고 blocked로 끝낸다', async () => {

@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UPLOAD_STATUS_COLLAPSE_AT } from '@/shared/lib/uploadStatusMotion';
+import type { UploadStatus } from '../../lib/uploadStatus';
 import { PHOTO_BOX_MESSAGES } from '../../constants/messages';
-import { UPLOAD_STATUS_COLLAPSE_AT, type UploadStatus } from '../../lib/uploadStatus';
 import { PhotoUploadStatus } from './PhotoUploadStatus';
 
 const uploading = (done: number, total = 4, id = 1): UploadStatus => ({

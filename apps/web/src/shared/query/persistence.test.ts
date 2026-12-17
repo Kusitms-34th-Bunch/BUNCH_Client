@@ -2,6 +2,7 @@ import { dehydrate, hydrate, QueryClient } from '@tanstack/react-query';
 import { persistQueryClientRestore } from '@tanstack/react-query-persist-client';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { bundleUploadStore } from '@/shared/lib/bundleUpload';
 import {
   clearPersistedQueryStorage,
   PERSIST_MAX_AGE,
@@ -242,6 +243,15 @@ describe('저장본 주인 확인', () => {
 
     expect(client.getQueryData(['persisted'])).toBeUndefined();
     expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('저장본을 지울 때 이전 회원의 번들 업로드 상태도 지운다(#791)', () => {
+    bundleUploadStore.start({ bunchName: '여행가조' });
+
+    clearPersistedQueryStorage();
+
+    expect(bundleUploadStore.getSnapshot()).toBeUndefined();
+    expect(localStorage.getItem('bunch:bundle-upload')).toBeNull();
   });
 
   it('저장본을 지운 뒤에는 늦게 오는 이전 회원의 쓰기가 다시 만들지 않는다', async () => {
