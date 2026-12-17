@@ -7,9 +7,10 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 const ADMIN = ['apps/admin/', 'e2e/admin/'];
 const WEB = ['apps/web/', 'e2e/web/', 'e2e/mock-server/', 'e2e/production/'];
-// E2E와 무관(쉘은 mobile-e2e.yml, 시각 비교는 visual.yml). e2e/storybook은 PR 필수 체크에서 타입 검사가 돌게 빼지 않음. PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
+// E2E와 무관(쉘은 mobile-e2e.yml, 시각 비교는 visual.yml, 랜딩은 아직 E2E가 없음 #803). e2e/storybook은 PR 필수 체크에서 타입 검사가 돌게 빼지 않음. PR은 경로 제외 없이 workflow가 돌고 여기서 걸러 E2E job을 건너뜀
 const NONE = [
   'apps/mobile-shell/',
+  'apps/landing/',
   'docs/',
   '.agents/',
   '.claude/',
@@ -49,6 +50,7 @@ const check = () => {
   assert.deepEqual(selectE2eApps(['packages/design-system/src/index.ts']), ['admin', 'web']);
   assert.deepEqual(selectE2eApps(['pnpm-lock.yaml']), ['admin', 'web']);
   assert.deepEqual(selectE2eApps(['apps/mobile-shell/app.json', 'docs/a.md']), []);
+  assert.deepEqual(selectE2eApps(['apps/landing/src/app/page.tsx']), []);
   assert.deepEqual(
     selectE2eApps(['e2e/visual/screens.spec.ts', '.github/workflows/visual.yml']),
     [],
