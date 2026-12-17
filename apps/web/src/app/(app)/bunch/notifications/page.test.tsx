@@ -13,6 +13,10 @@ describe('/bunch/notifications page', () => {
     });
   });
 
+  it('목록이 화면 아래 끝까지 이어지게 아래 Safe Area 칸을 없앤다(#796)', () => {
+    expect(BunchNotificationsPage().props).toMatchObject({ 'data-bottom-bleed': 'settled' });
+  });
+
   it('알림 화면을 그린다', () => {
     render(<BunchNotificationsPage />);
 
