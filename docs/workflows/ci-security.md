@@ -42,8 +42,9 @@ Dependabot 버전 업데이트는 공개 14일이 지난 버전만 연다(`coold
 - 두 PAT 모두 `Workflows` 권한 없이 발급한다. 그러면 `.github/workflows`를 바꾸는 push가 거부돼, 토큰으로 workflow를 바꿔 다른 secret을 꺼내는 경로가 줄어든다. Tokens Studio가 쓰는 PAT도 같다
 - `CHROMATIC_PROJECT_TOKEN`은 모든 브랜치 push에서 돌아야 해서 저장소 secret에 남는다. 공급망 코드는 job 경계로 막지만, write 권한자가 다른 브랜치에서 `chromatic.yml`을 바꾸면 읽을 수 있다(영향은 스냅샷 업로드·baseline 조작). 남는 위험으로 두고 write 권한을 좁게 관리한다
 - 정적 분석(`static-analysis.yml`)은 secretless 분석이라 저장소에 토큰 secret이 없다. 다만 write 권한자는 아무 브랜치의 workflow에서 30분짜리 분석 토큰을 받을 수 있다. 영향은 SonarQube Cloud 쪽 분석 결과 위조(기준선 덮어쓰기 등)이고, 머지를 막는 체크가 아니라 머지 판정은 바뀌지 않는다. 남는 위험으로 두고 write 권한을 좁게 관리한다(`docs/workflows/static-analysis.md`)
+- AI 자동 수정(`ai-fix.yml`)의 `CLAUDE_CODE_OAUTH_TOKEN`·`DISCORD_BUG_WEBHOOK_URL`은 `ai-fix` environment(배포 브랜치 `develop`)에만 둔다. `/install-github-app`이 저장소 secret으로 토큰을 등록하면 environment로 옮기고 저장소 secret은 지운다. 구독 토큰은 발급한 사람 계정의 사용량을 쓰므로, 그 사람이 팀을 떠나면 다시 발급한다. 실행은 `AI-FIX` 라벨을 붙인 write 권한자만 시작할 수 있다. 허용한 명령만으로도 테스트·설정 파일을 고쳐 저장소 코드를 실행할 수 있어서, 경계는 라벨 전 입력 확인과 쓰기 권한자 댓글만 전달하는 필터다. 하위 프로세스 env 정리(`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`)는 best-effort 심층 방어다. 코드가 실행되면 부모 프로세스 env나 프로젝트 hook을 거쳐 토큰을 읽을 수 있다. workflow 토큰은 읽기만 둔다. 유출이 의심되면 구독 토큰을 폐기하고 다시 발급한다(`docs/workflows/ci.md` 「AI 자동 수정」)
 - 배포용 `VERCEL_TOKEN`·`SENTRY_AUTH_TOKEN`은 `production` environment(배포 브랜치 `main`)에만 두고 저장소 secret에는 두지 않는다
-- write 권한은 필요한 사람에게만 주고, 오래 쓰지 않은 권한은 회수
+- write 권한은 필요한 사람에게만 주고, 오래 쓰지 않은 권한은 회수. 권한을 주거나 회수하면 `ai-fix.yml`의 `include_comments_by_actor` 목록도 함께 고친다
 - 조직의 2단계 인증 필수, secret scanning과 push protection 사용
 - 처음 받은 저장소는 에디터로 열기 전에 터미널에서 `.vscode/tasks.json`부터 확인하고, VS Code의 Workspace Trust는 끄지 않는다
 
