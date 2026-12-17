@@ -18,10 +18,11 @@
 
 ## Applications
 
-| Workspace    | Dev command                    | Port              |
-| ------------ | ------------------------------ | ----------------- |
-| `@app/web`   | `pnpm --filter @app/web dev`   | Next default port |
-| `@app/admin` | `pnpm --filter @app/admin dev` | `5173`            |
+| Workspace      | Dev command                      | Port              |
+| -------------- | -------------------------------- | ----------------- |
+| `@app/web`     | `pnpm --filter @app/web dev`     | Next default port |
+| `@app/admin`   | `pnpm --filter @app/admin dev`   | `5173`            |
+| `@app/landing` | `pnpm --filter @app/landing dev` | `3100`            |
 
 admin은 Vite `strictPort`를 사용한다. E2E는 `5273` 포트에 따로 서버를 띄우므로 개발 서버를 켜 둔 채로 돌려도 된다.
 
@@ -38,6 +39,7 @@ web 개발 서버와 운영 빌드는 Turbopack이다. React DevTools MCP로 렌
 
 - `apps/web/**`: `pnpm --filter @app/web lint`, `typecheck`, `test`, 필요 시 `build`
 - `apps/admin/**`: `pnpm --filter @app/admin lint`, `typecheck`, `test`, 필요 시 `build`
+- `apps/landing/**`: `pnpm --filter @app/landing lint`, `typecheck`, `test`, 필요 시 `build`
 - `packages/design-system/**`: `lint`, `typecheck`, `test`, 필요 시 `build-storybook`
 - `turbo/generators/**`: `pnpm gen:ds-component`의 sample 생성 또는 관련 generator check, `pnpm check:generated`, `pnpm format:check`
 - `e2e/**`: `pnpm e2e:typecheck`, `pnpm e2e`

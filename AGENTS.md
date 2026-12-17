@@ -5,7 +5,7 @@
 ## 저장소 정체
 
 - Package manager: pnpm 11 workspace(`pnpm-workspace.yaml`, 결정 기록 `docs/decisions/records/035-pnpm-workspace.md`). `apps/mobile-shell`은 같은 pnpm이지만 Expo 설정이 따로라 자체 workspace
-- Apps: `apps/web` (Next.js App Router), `apps/admin` (Vite + TanStack Router), `apps/mobile-shell` (Expo 네이티브 쉘, 루트 workspace 밖)
+- Apps: `apps/web` (Next.js App Router), `apps/admin` (Vite + TanStack Router), `apps/landing` (Next.js 정적 랜딩 페이지), `apps/mobile-shell` (Expo 네이티브 쉘, 루트 workspace 밖)
 - Shared packages: `packages/api-core`, `packages/design-system`, `packages/bridge` (web↔mobile-shell 타입 계약)
 - Shared config: `packages/lint-config`, `packages/ts-config`
 - Generator: `turbo/generators`

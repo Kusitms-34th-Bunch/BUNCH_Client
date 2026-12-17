@@ -1,6 +1,6 @@
 # Motion
 
-web 페이지 전환은 `@ssgoi/react` 7.4.1을 사용한다. 컴포넌트와 admin 모션에는 CSS transition·Web Animations API를 사용하며, 아래 기준을 함께 따른다.
+web 페이지 전환은 `@ssgoi/react` 7.4.1을 사용한다. 컴포넌트와 admin 모션에는 CSS transition·Web Animations API를 사용하며, 아래 기준을 함께 따른다. 랜딩 페이지(`apps/landing`)의 스크롤 모션은 시안의 화면설계서 값을 쓰며 [결정 기록 042](../decisions/records/042-landing-workspace-and-motion-stack.md)를 따른다.
 
 화면별 전환·모션 기록은 각 기능 스펙의 「모션」 절에 둔다(`docs/specs/`의 기능 스펙, 기능 스펙이 없는 화면·컴포넌트는 co-located spec). 이 문서에는 여러 화면에 걸친 규칙만 둔다.
 
