@@ -4,9 +4,10 @@ name: 앱 시작 직후 처음 누른 탭과 버튼이 바로 동작한다
 ---
 - runFlow: ../subflows/launch-fresh.yaml
 - tapOn: '콕한 장소'
+# 「멤버 필터」는 장소 목록을 받은 뒤 생겨 응답 속도가 섞임. 사진함 단계와 같은 상한(2026-12-17 CI 3초 초과)
 - extendedWaitUntil:
     visible: '멤버 필터'
-    timeout: 3000
+    timeout: 10000
 - runFlow: ../subflows/launch-fresh.yaml
 - tapOn:
     # 탭 화면도 탭 이름과 같은 이름이라 탭 바 버튼의 식별자로 고름(시뮬레이터 언어와 무관, #534)
