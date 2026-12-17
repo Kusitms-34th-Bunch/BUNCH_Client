@@ -49,6 +49,21 @@ jobs:
       - name: 의존성 설치
         uses: ./.github/actions/setup
 
+      # env 정리를 켜면 Claude Code가 셸 명령을 bubblewrap·socat으로 격리해서 실행함. 없으면 셸이 전부 실패(#815)
+      # action(v1.0.298 기준)은 allowed_non_write_users를 쓸 때만 설치하므로 직접 설치
+      - name: 셸 격리 도구 설치
+        run: |
+          # apt 미러가 잠깐 불안정할 때만 재시도. 끝내 실패하면 격리 없이 진행하지 않고 job 실패
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat && break
+            [ "$i" = 3 ] && exit 1
+            sleep 5
+          done
+          # Ubuntu 24.04는 AppArmor로 비특권 user namespace를 막아 bubblewrap이 실패함
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
       # 커밋·PR 서명 문구는 .claude/settings.json의 attribution 설정으로 끔(commitlint no-ai-attribution)
       - name: Claude 수정
         id: claude
