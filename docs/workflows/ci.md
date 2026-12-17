@@ -43,6 +43,10 @@ GitHub 공식 action은 런타임이 Node 24인 메이저를 쓴다(2026-11-24, 
 - 입력: 이슈 본문과 `AI_FIX_MEMBERS`의 댓글만 Claude에 전달한다(`include_comments_by_actor`). 목록은 쓰기 권한자 중 지정한 사람이고, 목록 밖 쓰기 권한자도 라벨로 실행은 할 수 있다.
 - 권한: Claude는 파일 편집과 허용한 명령(`pnpm test`·`lint`·`typecheck`·`format`, `vitest`, `gh pr create`·`view`)만 쓴다. 커밋·push는 action의 스크립트가 Claude 전용 브랜치에만 한다. 실행 턴 60회, job 45분이 상한이다. env 정리(`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`)를 켜면 셸 명령이 bubblewrap·socat 격리 안에서 돌므로, workflow가 Claude 단계 전에 두 도구를 설치한다. 없으면 셸 명령이 모두 실패해 분석만 남는다.
 - PR은 Claude GitHub App 토큰으로 만들어 CI가 돈다. 커밋·PR 서명 문구는 `.claude/settings.json`의 `attribution`과 프롬프트 지시로 막는다(`commitlint`의 `no-ai-attribution`).
+- 제목: Claude가 구조화 출력(`--json-schema`)으로 명사형 이슈 제목을 낸다. 별도 `retitle` job이 한 줄·60자 이내이고 서식 문자가 없는지 확인한 뒤, `[Type] #번호 - ` 접두사를 유지해 이슈 제목을 바꾼다.
+  - 이 이슈의 Claude 브랜치(`<번호>-fix/ai-…`)로 연 PR 제목도 `[Fix] 제목`으로 맞춘다. PR Metadata는 PR을 열 때만 이슈 제목을 따르기 때문이다.
+  - Claude에게는 이슈 편집 권한을 주지 않는다.
+  - 스키마를 주면 Claude가 제목을 내지 못한 실행은 PR을 만들었어도 실패로 끝나고 실패 알림이 간다. 그때는 실행 기록과 PR을 함께 확인한다.
 - 알림: 수정이 끝나면 별도 `notify` job이 이슈 본문의 `<!-- discord-thread-id: 숫자 -->` Discord 스레드에 봇 토큰으로 결과를 알린다. 버그 채널이 여러 개여도 토큰 하나로 쓴다. 표시가 없거나(직접 연 이슈 포함) 이슈 작성자가 `AI_FIX_MEMBERS`가 아니면 알리지 않는다. 버그 제보 봇(`TEAM-BUNCH/bunch-discord-bot`)이 연 이슈의 작성자는 봇이 쓰는 GitHub PAT의 주인이므로 그 사람이 목록에 있어야 한다. 실행을 취소하면 알리지 않는다. 결과는 PR 생성, 브랜치만 올림(PR 만들기 링크), 분석만 남김, 실패 넷이다.
 - 브랜치: 이슈 폼으로 만든 이슈는 `create-work-branch.yml`이 만든 브랜치와 별개로 Claude 브랜치가 하나 더 생긴다. 쓰지 않은 이슈 브랜치는 PR을 머지한 사람이 지운다. 같은 이름의 브랜치가 이미 있으면 action이 `issue-<번호>-<시각>`으로 바꿔 PR 제목 자동 설정이 빠진다.
 
