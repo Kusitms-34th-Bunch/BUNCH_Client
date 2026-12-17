@@ -6,6 +6,7 @@ import { OverlayProvider } from 'overlay-kit';
 import { createElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { mockDb } from './src/mocks/db';
+import { resetPhotoUploads } from './src/mocks/handlers/photos';
 import { resetIdempotency } from './src/mocks/lib/idempotency';
 import { server } from './src/mocks/server';
 
@@ -31,6 +32,7 @@ afterEach(() => {
   server.resetHandlers();
   mockDb.reset();
   resetIdempotency();
+  resetPhotoUploads();
   // 화면이 history 항목에 적어 둔 값(번들 탭·콕 칩·스크롤 위치)이 다음 테스트로 새지 않게 비움(DOM 환경만)
   if (typeof window !== 'undefined') window.history.replaceState(null, '');
 });
