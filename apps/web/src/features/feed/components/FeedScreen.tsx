@@ -22,6 +22,7 @@ import { FeedBundleItem } from './FeedBundleItem';
 import { FeedCaughtUp } from './FeedCaughtUp';
 import { FeedHeader } from './FeedHeader';
 import { FeedListSkeleton } from './FeedSkeleton';
+import { FeedUploadStatus } from './FeedUploadStatus';
 
 type BundleDetailOpener = ReturnType<typeof useOpenBundleDetail>;
 
@@ -191,6 +192,8 @@ export function FeedScreen({
         />
       }
     >
+      {/* 공개 범위 화면에서 보낸 번들 업로드의 진행·결과(#791) */}
+      <FeedUploadStatus />
       <div ref={topRef} className="pt-padding-p8">
         <h1 ref={titleRef} tabIndex={-1} className="sr-only">
           {text.title}

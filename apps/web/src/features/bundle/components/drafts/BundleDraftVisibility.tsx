@@ -2,12 +2,15 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { replaceTabPath } from '@/shared/bridge/client';
 import {
   LATE_OVERLAY_MS,
   PAGE_LOADING_LABEL,
   PageLoading,
 } from '@/shared/components/loading/PageLoading';
+import { APP_PATHS } from '@/shared/constants/paths';
 import { useBackOr } from '@/shared/hooks/useBackOr';
+import { bundleUploadStore } from '@/shared/lib/bundleUpload';
 import { toastAfterNavigation } from '@/shared/lib/navigation/toastAfterNavigation';
 import type { DraftVisibility } from '../../lib/types';
 import { BUNDLE_MESSAGES } from '../../constants/messages';
@@ -21,14 +24,21 @@ import { DraftVisibilityScreen } from './DraftVisibilityScreen';
 type BundleDraftVisibilityProps = {
   /** 내 번치가 비공개인지(route가 번치 홈 데이터로 알려 줌, 모르면 공개로 봄) */
   bunchPrivate?: boolean | undefined;
+  /** 피드 업로드 상태 줄에 보일 번치 이름(route가 번치 홈 데이터로 알려 줌) */
+  bunchName?: string | undefined;
 };
 
 /**
  * `/bunch/drafts/[draftId]/visibility` 업로드 직전 공개 범위 화면: layout의 초안 상태를 작성 화면과 함께 봄
- * 공개 범위를 고르고 「업로드」하면 발행하고 번치 홈으로 이동(기능 spec 4.3.12)
+ * 「공개」는 발행 요청을 보내자마자 피드로 이동하고 결과는 피드 위 상태 줄이 보임(#791)
+ * 「멤버 공개」는 피드에 나오지 않아 여기서 발행을 끝낸 뒤 번치 홈으로 이동하고 토스트(기능명세서 4.3.12 상세 6)
+ * 요청 전 단계(위치·사진·저장)에서 막히면 이 화면에 남아 안내함
  * 직접 주소로 들어왔는데 업로드 조건을 못 채웠거나 권한이 없으면 작성 화면으로 돌려보냄
  */
-export function BundleDraftVisibility({ bunchPrivate = false }: BundleDraftVisibilityProps) {
+export function BundleDraftVisibility({
+  bunchPrivate = false,
+  bunchName = '',
+}: BundleDraftVisibilityProps) {
   const router = useRouter();
   const backOr = useBackOr();
   const { state, actions } = useDraftContext();
@@ -73,17 +83,40 @@ export function BundleDraftVisibility({ bunchPrivate = false }: BundleDraftVisib
     submitted.current = true;
     setFrozen(draft.visibility);
     setUploading(true);
-    void actions.publish().then((outcome) => {
-      if (outcome === 'published') {
-        toastAfterNavigation(BUNDLE_MESSAGES.published);
-        router.replace(BUNDLE_PATHS.bunchHome);
-        return;
-      }
-      // 실패하면 다시 시도할 수 있게 풂(성공은 이동이 끝날 때까지 유지)
+    // 보내기 전에 막혔거나 실패하면 다시 시도할 수 있게 풂(안내는 이미 나감)
+    const unlock = () => {
       submitted.current = false;
       setUploading(false);
       setFrozen(null);
-    });
+    };
+    if (draft.visibility === 'members') {
+      void actions.publish().then((outcome) => {
+        if (outcome !== 'published') return unlock();
+        toastAfterNavigation(BUNDLE_MESSAGES.published);
+        router.replace(BUNDLE_PATHS.bunchHome);
+      });
+      return;
+    }
+    // 보낸 업로드의 줄 번호(보내기 전에 막혔으면 없음)
+    let uploadId: number | undefined;
+    void actions
+      .publish({
+        onSend: () => {
+          uploadId = bundleUploadStore.start({ bunchName, thumbnailUrl: draft.photos[0]?.src });
+          // 응답을 기다리지 않고 피드로(iOS 쉘은 피드 탭으로 바꾸고 이 WebView는 번치 탭 첫 화면으로 되돌림)
+          replaceTabPath(APP_PATHS.feed, (href) => router.replace(href));
+        },
+        onFail: (message) => {
+          if (uploadId !== undefined) bundleUploadStore.finish(uploadId, { message });
+        },
+      })
+      .then((outcome) => {
+        if (uploadId !== undefined) {
+          if (outcome === 'published') bundleUploadStore.finish(uploadId);
+          return;
+        }
+        unlock();
+      });
   };
 
   return (

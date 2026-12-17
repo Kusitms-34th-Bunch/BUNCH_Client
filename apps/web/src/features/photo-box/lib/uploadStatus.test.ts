@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   approachFill,
-  isPreparingUpload,
   UPLOAD_STATUS_COLLAPSE_AT,
   UPLOAD_STATUS_TIMING,
+} from '@/shared/lib/uploadStatusMotion';
+import {
+  isPreparingUpload,
   uploadFillCeiling,
   uploadFillValue,
   uploadStatusStore,

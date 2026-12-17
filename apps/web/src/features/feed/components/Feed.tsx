@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { isNativeShell, openTabPath } from '@/shared/bridge/client';
+import { bundleUploadStore } from '@/shared/lib/bundleUpload';
 import { useRefreshActiveQueries } from '@/shared/query/useRefreshActiveQueries';
 import { useFeedLoadMore } from '../hooks/useFeedLoadMore';
 import { useFeedUnreadNotifications } from '../hooks/useFeedUnreadNotifications';
@@ -61,7 +62,11 @@ export function Feed({ links, prefetchBunch }: FeedProps) {
         setRetrying(true);
         void run().finally(() => setRetrying(false));
       }}
-      onRefresh={refresh}
+      // 당겨서 새로고침하면 붙잡은 업로드 완료 줄도 내려놓음(기능명세서 6.1.1)
+      onRefresh={() => {
+        bundleUploadStore.release();
+        return refresh();
+      }}
       onRetryFirst={() => (feed.isError ? feed.refetch() : retryViewer())}
       onLoadMore={loadMore}
       onRestart={restart}

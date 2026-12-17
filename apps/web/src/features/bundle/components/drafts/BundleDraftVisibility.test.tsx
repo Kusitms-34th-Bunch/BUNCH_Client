@@ -3,13 +3,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { bundleUploadStore } from '@/shared/lib/bundleUpload';
+import { getPendingToast } from '@/shared/lib/navigation/toastAfterNavigation';
 import { createQueryWrapper, createTestQueryClient } from '@/shared/query/testing';
-import { BUNDLE_MESSAGES } from '../../constants/messages';
 import { DraftProvider } from '../../contexts/DraftProvider';
 import { BundleDraftVisibility } from './BundleDraftVisibility';
-
-const toastAfterNavigation = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/lib/navigation/toastAfterNavigation', () => ({ toastAfterNavigation }));
 
 type ToastArgs = Parameters<typeof DesignSystem.toast>;
 const toast = vi.fn<(..._args: ToastArgs) => void>();
@@ -32,13 +30,14 @@ vi.mock('@/shared/lib/lottieLight', () => ({ LottieLight: () => <span data-testi
 const renderVisibility = (draftId: string | undefined = 'draft-1') =>
   render(
     <DraftProvider draftId={draftId}>
-      <BundleDraftVisibility />
+      <BundleDraftVisibility bunchName="여행가조" />
     </DraftProvider>,
     { wrapper: createQueryWrapper(createTestQueryClient()) },
   );
 
 beforeEach(() => {
   vi.clearAllMocks();
+  bundleUploadStore.reset();
 });
 
 describe('BundleDraftVisibility', () => {
@@ -52,16 +51,32 @@ describe('BundleDraftVisibility', () => {
     expect(screen.getByRole('radio', { name: '멤버 공개' })).not.toBeChecked();
   });
 
-  it('공개 범위를 고르고 「업로드」하면 완료 토스트와 함께 번치 홈으로 이동(replace)한다', async () => {
+  it('「공개」로 「업로드」하면 응답을 기다리지 않고 피드로 이동(replace)하고, 결과는 업로드 상태로 넘긴다(#791)', async () => {
+    renderVisibility();
+
+    await userEvent.click(await screen.findByRole('radio', { name: '전체 공개' }));
+    await userEvent.click(screen.getByRole('button', { name: '업로드' }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/feed'));
+    await waitFor(() => expect(bundleUploadStore.getSnapshot()?.phase).toBe('complete'));
+    expect(bundleUploadStore.getSnapshot()?.bunchName).toBe('여행가조');
+    // 완료는 피드 상태 줄로만 알림(번치 홈 이동·완료 토스트 없음)
+    expect(replace).not.toHaveBeenCalledWith('/bunch');
+    expect(toast).not.toHaveBeenCalled();
+    expect(getPendingToast()).toBeNull();
+  });
+
+  it('「멤버 공개」로 「업로드」하면 이 화면에서 발행을 끝낸 뒤 번치 홈으로 이동하고 완료 토스트를 예약한다', async () => {
     renderVisibility();
 
     await userEvent.click(await screen.findByRole('radio', { name: '멤버 공개' }));
     await userEvent.click(screen.getByRole('button', { name: '업로드' }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/bunch'));
-    expect(toastAfterNavigation).toHaveBeenCalledWith(BUNDLE_MESSAGES.published);
-    // 명세 문구(기능명세서 4.3.12 상세 6)
-    expect(BUNDLE_MESSAGES.published).toBe('번들을 업로드했어요.');
+    expect(getPendingToast()?.message).toBe('번들을 업로드했어요.');
+    expect(replace).not.toHaveBeenCalledWith('/feed');
+    // 피드에 나오지 않는 번들이라 피드 상태 줄을 쓰지 않음
+    expect(bundleUploadStore.getSnapshot()).toBeUndefined();
   });
 
   it('돌아갈 기록이 없으면 뒤로 가기가 작성 화면으로 이동한다', async () => {
