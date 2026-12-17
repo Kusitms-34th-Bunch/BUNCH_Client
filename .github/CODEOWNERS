@@ -1,8 +1,15 @@
 # 파일마다 마지막으로 맞는 줄이 적용된다.
+# 전체 소유는 맨 위. 아래 실행 경로 줄이 덮어써 두 사람 승인을 유지
+* @KyeongJooni @Hyochan02 @yewon20804
+
 /.github/ @KyeongJooni @Hyochan02
 /.vscode/ @KyeongJooni @Hyochan02
 /.husky/ @KyeongJooni @Hyochan02
 /.claude/ @KyeongJooni @Hyochan02
+/.codex/ @KyeongJooni @Hyochan02
+.mcp.json @KyeongJooni @Hyochan02
+.npmrc @KyeongJooni @Hyochan02
+.pnpmfile.cjs @KyeongJooni @Hyochan02
 /.agents/scripts/ @KyeongJooni @Hyochan02
 /turbo/ @KyeongJooni @Hyochan02
 /scripts/ @KyeongJooni @Hyochan02
@@ -15,5 +22,3 @@ pnpm-workspace.yaml @KyeongJooni @Hyochan02
 /apps/web/lint/ @KyeongJooni @Hyochan02
 /turbo.json @KyeongJooni @Hyochan02
 package.json @KyeongJooni @Hyochan02
-
-* @KyeongJooni @Hyochan02
