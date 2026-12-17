@@ -15,9 +15,9 @@ const FRAME_LOGIN_VIDEO =
 // 사진을 받기 전에는 아래 층의 어두운 바탕(gray-900, 쉘 바탕과 같은 색). 바탕색은 login-video의 투명과 겹쳐 이미지 층으로 둠
 const FRAME_LOGIN_POSTER =
   'has-[[data-login-poster]:not([data-page-leaving],[data-page-leaving]_*)]:bg-[url(/videos/login-poster.jpg),linear-gradient(var(--color-primitive-gray-900),var(--color-primitive-gray-900))] has-[[data-login-poster]:not([data-page-leaving],[data-page-leaving]_*)]:bg-cover has-[[data-login-poster]:not([data-page-leaving],[data-page-leaving]_*)]:bg-center';
-// 폭·높이·Safe Area 여백, 키보드·탭·사진 화면의 아래 여백
+// 폭·높이·Safe Area 여백, 키보드·탭·화면 끝까지 그리는 화면의 아래 여백
 const FRAME_LAYOUT =
-  '[[data-keyboard-open]_&:has([data-keyboard-dock]:not([data-page-leaving],[data-page-leaving]_*))>[data-safe-area-bottom]]:h-s3! [[data-keyboard-open]_&>[data-safe-area-bottom]]:h-padding-p8 mx-auto flex h-(--keyboard-viewport-height,100dvh) w-full max-w-(--app-max-width) flex-col pt-(--safe-area-top) pr-(--safe-area-right) pl-(--safe-area-left) [&:has([data-bottom-bleed]:not([data-page-leaving]))>[data-safe-area-bottom]]:h-0 [&:has([data-native-tab-bar],[data-main-tab-bar])>[data-safe-area-bottom]]:h-0';
+  '[[data-keyboard-open]_&:has([data-keyboard-dock]:not([data-page-leaving],[data-page-leaving]_*))>[data-safe-area-bottom]]:h-s3! [[data-keyboard-open]_&>[data-safe-area-bottom]]:h-padding-p8 mx-auto flex h-(--keyboard-viewport-height,100dvh) w-full max-w-(--app-max-width) flex-col pt-(--safe-area-top) pr-(--safe-area-right) pl-(--safe-area-left) [&:has([data-bottom-bleed]:not([data-page-leaving],[data-bottom-bleed=settled]))>[data-safe-area-bottom]]:h-0 [&:has([data-bottom-bleed=settled]):not(:has([data-page-leaving]))>[data-safe-area-bottom]]:h-0 [&:has([data-native-tab-bar],[data-main-tab-bar])>[data-safe-area-bottom]]:h-0';
 // 배경·겹침 전환 시간·곡선
 const FRAME_MOTION =
   'motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out motion-safe:before:transition-opacity motion-safe:before:duration-0 motion-safe:before:ease-out motion-safe:has-data-main-tab-bar:duration-80 motion-safe:has-data-main-tab-bar:ease-linear motion-safe:has-data-sheet-arrived:duration-0! motion-safe:has-data-sheet-moving:duration-300! motion-safe:has-data-sheet-moving:ease-in-out! motion-safe:has-data-[app-background=login-video]:duration-0! motion-safe:has-[[data-app-background=brand]:not([data-page-leaving],[data-page-leaving]_*)]:delay-200 motion-safe:has-[[data-app-background=brand]:not([data-page-leaving],[data-page-leaving]_*)]:duration-550 motion-safe:has-[[data-app-background=brand]:not([data-page-leaving],[data-page-leaving]_*)]:ease-in-out motion-safe:has-[[data-brand-leaving]:not([data-page-leaving],[data-page-leaving]_*)]:duration-350 motion-safe:has-[[data-brand-leaving]:not([data-page-leaving],[data-page-leaving]_*)]:ease-[cubic-bezier(0.45,0,0.55,1)]';
@@ -41,6 +41,7 @@ const FRAME_MOTION =
  * 여백·높이는 한 번에 바뀌고, 움직임은 KeyboardViewport가 아래 영역에 준 transform이 맡음(#605)
  * 키보드가 떠 있는 동안 높이는 보이는 높이(--keyboard-viewport-height, KeyboardViewport), 그 밖은 100dvh
  * 사진 보기처럼 화면 끝까지 그리는 화면(data-bottom-bleed)도 높이 0. 쉘이 탭 바를 숨기며 아래 여백을 바꿔도 본문 높이가 그대로라 가운데 사진이 밀리지 않음
+ * 값이 settled면 화면 전환이 끝난 뒤에만 높이 0. 나가는 화면의 높이가 전환 첫 프레임에 바뀌지 않아 아래 입력창이 튀지 않음(#796)
  */
 export function AppFrame({ children }: AppFrameProps) {
   return (

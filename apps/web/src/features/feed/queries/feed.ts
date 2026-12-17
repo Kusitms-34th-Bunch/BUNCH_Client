@@ -30,3 +30,9 @@ export const useRestartFeed = (viewerId: string | null | undefined) => {
   const queryClient = useQueryClient();
   return () => queryClient.resetQueries({ queryKey: feedKeys.list(viewerId ?? null) });
 };
+
+/** 받은 피드를 다시 받음(내가 올린 번들이 발행돼 목록에 새로 들어올 때, #791) */
+export const useRefreshFeedLists = () => {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: feedKeys.lists() });
+};

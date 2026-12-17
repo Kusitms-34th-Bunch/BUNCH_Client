@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fillOtherParticipantComments } from '../fixtures/mockDb';
 
-test('멤버·사진을 골라 제목·위치·날짜·코멘트를 채우고 올리면 번치 홈에 새 번들이 보인다', async ({
+test('멤버·사진을 골라 제목·위치·날짜·코멘트를 채우고 올리면 피드에서 업로드 완료를 보이고 번치 홈에 새 번들이 보인다', async ({
   page,
 }) => {
   await page.goto('/bunch');
@@ -56,7 +56,13 @@ test('멤버·사진을 골라 제목·위치·날짜·코멘트를 채우고 �
   await page.getByRole('radio', { name: '일부 공개' }).check();
   await publish.click();
 
-  await expect(page.getByText('번들을 업로드했어요.')).toBeVisible();
+  // 보내자마자 피드로 이동해 상태 줄이 결과를 보임(#791)
+  await expect(page).toHaveURL(/\/feed$/);
+  await expect(
+    page.getByRole('status').filter({ hasText: /번들이 업로드되었어요!$/ }),
+  ).toBeVisible();
+  // 새로고침하면 가짜 서버의 늦은 저장 전 상태로 돌아갈 수 있어 하단 탭으로 이동
+  await page.getByRole('link', { name: '번치', exact: true }).click();
   await expect(page).toHaveURL(/\/bunch$/);
   await expect(page.getByRole('link', { name: '설악 단풍 산책', exact: true })).toBeVisible();
 });

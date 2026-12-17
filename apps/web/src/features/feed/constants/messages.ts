@@ -2,6 +2,14 @@ import { COMMON_MESSAGES } from '@/shared/constants/messages';
 
 export const FEED_MESSAGES = {
   title: '피드',
+  // 피드 위 번들 업로드 상태 줄(Figma 피드_업로드중 `13082:47785`·피드_업로드완료 `13082:48582`, #791) 「{번치 이름}에 번들 업로드 중..」의 이름 뒤 부분
+  // 번치 이름을 받지 못했으면 이름 없이 안내
+  bundleUploadingSuffix: (bunchName: string) =>
+    bunchName ? '에 번들 업로드 중..' : '번들 업로드 중..',
+  // 완료 문구는 바뀐 기능명세서(2026-12-15) 기준. Figma 「업로드 되었어요!」·「친구들과 공유해보세요.」보다 명세 우선
+  bundleUploaded: (bunchName: string) =>
+    bunchName ? `${bunchName}에 번들이 업로드되었어요!` : '번들이 업로드되었어요!',
+  bundleUploadedHint: '함께한 순간이 모였어요.',
   /** 로고 버튼(맨 위로) */
   scrollTop: 'BUNCH, 맨 위로',
   notifications: '알림',

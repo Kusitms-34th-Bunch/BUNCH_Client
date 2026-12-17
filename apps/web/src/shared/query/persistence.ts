@@ -4,6 +4,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { type Query, type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { markExpiredSignedUrls } from '@/shared/api/client/stableSignedUrls';
+import { bundleUploadStore } from '@/shared/lib/bundleUpload';
 import { createListeners } from '@/shared/lib/listeners';
 
 /**
@@ -151,6 +152,8 @@ export const shouldPersistQuery = (query: Query) =>
 /** 모든 화면의 저장본을 지움(로그아웃·탈퇴 직후, 비로그인 확인) */
 export const clearPersistedQueryStorage = () => {
   writesBlocked = true;
+  // 다음 회원에게 이전 회원의 업로드 상태 줄(번치 이름·썸네일)이 보이지 않게 함
+  bundleUploadStore.reset();
   const storage = readStorage();
   if (!storage) return;
   for (const key of Object.keys(storage)) {
