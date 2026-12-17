@@ -90,10 +90,12 @@ for (const command of allowed) {
 }
 
 test('gh pr create만 사용자 확인을 요청한다', () => {
-  const isAsked = (command) =>
+  // CI에서 돌아도 로컬 세션 기준으로 확인
+  const isAsked = (command, githubActions = 'false') =>
     spawnSync('node', [hook], {
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
       encoding: 'utf8',
+      env: { ...process.env, GITHUB_ACTIONS: githubActions },
     }).stdout.includes('"permissionDecision":"ask"');
 
   assert.equal(isAsked('gh pr create --base develop --title "[Docs] x" --body-file pr.md'), true);
@@ -107,6 +109,8 @@ test('gh pr create만 사용자 확인을 요청한다', () => {
   // 차단 규칙 우선
   assert.equal(isAsked('git push --force origin x && gh pr create --fill'), false);
   assert.equal(isDenied('git push --force origin x && gh pr create --fill'), true);
+  // GitHub Actions에는 확인할 사람이 없어 건너뜀
+  assert.equal(isAsked('gh pr create --base develop --fill', 'true'), false);
 });
 
 test('저장소 어디서나 pnpm을 허용하고 npm·yarn은 막는다', () => {
