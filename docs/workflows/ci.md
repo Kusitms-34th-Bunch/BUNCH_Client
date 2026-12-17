@@ -41,7 +41,7 @@ GitHub 공식 action은 런타임이 Node 24인 메이저를 쓴다(2026-11-24, 
 - 준비: Claude GitHub App을 설치한다. `ai-fix` environment(배포 브랜치 `develop`)에 `CLAUDE_CODE_OAUTH_TOKEN`을, `ai-fix-notify` environment(배포 브랜치 `develop`)에 `DISCORD_BOT_TOKEN`(Discord 봇 토큰)을 둔다. environment를 만들고 배포 브랜치 제한을 먼저 건 뒤 secret을 넣는다. 이슈 이벤트는 기본 브랜치의 workflow로 돌아서 environment 제한을 통과한다.
 - 과금: `CLAUDE_CODE_OAUTH_TOKEN`은 `claude setup-token`으로 발급한 Claude 구독 토큰이다. API 요금 없이 발급한 사람의 구독 사용량에서 차감된다. 모델은 지정하지 않는다.
 - 입력: 이슈 본문과 `AI_FIX_MEMBERS`의 댓글만 Claude에 전달한다(`include_comments_by_actor`). 목록은 쓰기 권한자 중 지정한 사람이고, 목록 밖 쓰기 권한자도 라벨로 실행은 할 수 있다.
-- 권한: Claude는 파일 편집과 허용한 명령(`pnpm test`·`lint`·`typecheck`·`format`, `vitest`, `gh pr create`·`view`)만 쓴다. 커밋·push는 action의 스크립트가 Claude 전용 브랜치에만 한다. 실행 턴 60회, job 45분이 상한이다.
+- 권한: Claude는 파일 편집과 허용한 명령(`pnpm test`·`lint`·`typecheck`·`format`, `vitest`, `gh pr create`·`view`)만 쓴다. 커밋·push는 action의 스크립트가 Claude 전용 브랜치에만 한다. 실행 턴 60회, job 45분이 상한이다. env 정리(`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`)를 켜면 셸 명령이 bubblewrap·socat 격리 안에서 돌므로, workflow가 Claude 단계 전에 두 도구를 설치한다. 없으면 셸 명령이 모두 실패해 분석만 남는다.
 - PR은 Claude GitHub App 토큰으로 만들어 CI가 돈다. 커밋·PR 서명 문구는 `.claude/settings.json`의 `attribution`과 프롬프트 지시로 막는다(`commitlint`의 `no-ai-attribution`).
 - 알림: 수정이 끝나면 별도 `notify` job이 이슈 본문의 `<!-- discord-thread-id: 숫자 -->` Discord 스레드에 봇 토큰으로 결과를 알린다. 버그 채널이 여러 개여도 토큰 하나로 쓴다. 표시가 없거나(직접 연 이슈 포함) 이슈 작성자가 `AI_FIX_MEMBERS`가 아니면 알리지 않는다. 버그 제보 봇(`TEAM-BUNCH/bunch-discord-bot`)이 연 이슈의 작성자는 봇이 쓰는 GitHub PAT의 주인이므로 그 사람이 목록에 있어야 한다. 실행을 취소하면 알리지 않는다. 결과는 PR 생성, 브랜치만 올림(PR 만들기 링크), 분석만 남김, 실패 넷이다.
 - 브랜치: 이슈 폼으로 만든 이슈는 `create-work-branch.yml`이 만든 브랜치와 별개로 Claude 브랜치가 하나 더 생긴다. 쓰지 않은 이슈 브랜치는 PR을 머지한 사람이 지운다. 같은 이름의 브랜치가 이미 있으면 action이 `issue-<번호>-<시각>`으로 바꿔 PR 제목 자동 설정이 빠진다.
