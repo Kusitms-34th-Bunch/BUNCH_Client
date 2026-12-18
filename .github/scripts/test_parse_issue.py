@@ -4,7 +4,7 @@ import re
 import unittest
 from unittest.mock import patch
 
-from parse_issue import LABEL_MAP, find_type, issue_output, pull_request_output
+from parse_issue import LABEL_MAP, ai_work_output, find_type, issue_output, pull_request_output
 
 
 def parse_issue(body, title='[작업] 공통 페이지 틀'):
@@ -100,6 +100,22 @@ class IssueMetadataTests(unittest.TestCase):
         self.assertIsNone(find_type('✨ Feature (feat) - 새 기능'))
         with patch.dict(os.environ, PR_TITLE='일반 제목', BRANCH_NAME='42-fix/page-shell'):
             self.assertEqual(pull_request_output()['label'], 'FIX')
+
+
+class AiWorkTypeTests(unittest.TestCase):
+    def ai_work(self, body='', labels=''):
+        with patch.dict(os.environ, ISSUE_BODY=body, ISSUE_LABELS=labels):
+            return ai_work_output()
+
+    def test_form_type_then_label_then_fix(self):
+        body = '### 작업 타입\n\nRefactor (refactor) - 코드 구조 개선\n\n### 브랜치 이름\n\nx\n'
+        self.assertEqual(self.ai_work(body, 'FIX'), {'branch_type': 'refactor'})
+        self.assertEqual(self.ai_work('본문만', 'AI,FEAT')['branch_type'], 'feat')
+        self.assertEqual(self.ai_work('본문만', 'AI'), {'branch_type': 'fix'})
+
+    def test_unknown_form_type_is_not_trusted(self):
+        body = '### 작업 타입\n\nEvil (x;rm) - 이상한 값\n'
+        self.assertEqual(self.ai_work(body, 'AI')['branch_type'], 'fix')
 
 
 if __name__ == '__main__':

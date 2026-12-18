@@ -105,10 +105,10 @@ jobs:
               issue_number: issueNumber,
               title: process.env.ISSUE_TITLE,
               assignees: [context.payload.issue.user.login],
-              // 버그 제보 봇이 붙인 AI-FIX는 타입 라벨과 함께 남김(ai-fix.yml 대상 표시)
+              // 열 때 붙어 있던 AI(Discord 제보 봇 등)는 타입 라벨과 함께 남김(ai-fix.yml 대상 표시)
               labels: [
                 process.env.LABEL_NAME,
-                ...context.payload.issue.labels.map(({ name }) => name).filter((name) => name === 'AI-FIX'),
+                ...context.payload.issue.labels.map(({ name }) => name).filter((name) => name === 'AI'),
               ],
             });
 
