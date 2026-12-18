@@ -42,11 +42,19 @@ GitHub 공식 action은 런타임이 Node 24인 메이저를 쓴다(2026-11-24, 
 - 과금: `CLAUDE_CODE_OAUTH_TOKEN`은 `claude setup-token`으로 발급한 Claude 구독 토큰이다. API 요금 없이 발급한 사람의 구독 사용량에서 차감된다. 모델은 지정하지 않는다.
 - 입력: 이슈 본문과 `AI_FIX_MEMBERS`의 댓글만 Claude에 전달한다(`include_comments_by_actor`). 목록은 쓰기 권한자 중 지정한 사람이고, 목록 밖 쓰기 권한자도 라벨로 실행은 할 수 있다.
 - 권한: Claude는 작업 폴더 안 파일 편집과 허용한 명령(`pnpm test`·`lint`·`typecheck`·`format`, `vitest`, web·admin·design-system·api-core의 `pnpm --filter <패키지> test`, `gh pr create`·`view`)만 쓴다. 커밋·push는 action의 스크립트가 Claude 전용 브랜치에만 한다. 실행 턴 60회, job 45분이 상한이다. env 정리(`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`)를 켜면 셸 명령이 bubblewrap·socat 격리 안에서 돌므로, workflow가 Claude 단계 전에 두 도구를 설치한다. 없으면 셸 명령이 모두 실패해 분석만 남는다. `--permission-mode acceptEdits`만으로는 편집이 거부돼(#817) `Edit(./**)`로 작업 폴더 안 편집을 직접 허용한다. 실행 설정 경로(`.git`·`.claude`·`.husky`·`.github`, `.mcp.json`·`.npmrc`·`.pnpmfile.cjs`)는 `--disallowedTools`로 막는다. 저장소의 `gh pr create` 확인 hook은 GitHub Actions에서 건너뛴다. 확인할 사람이 없어 확인 요청이 곧 거부가 되기 때문이다.
-- PR은 Claude GitHub App 토큰으로 만들어 CI가 돈다. 커밋·PR 서명 문구는 `.claude/settings.json`의 `attribution`과 프롬프트 지시로 막는다(`commitlint`의 `no-ai-attribution`).
+- PR은 Claude GitHub App 토큰으로 만들어 CI가 돈다. PR Metadata가 Claude PR(`claude[bot]`, `<번호>-fix/ai-…`)을 열 때 `AI-FIX` 라벨을 붙인다. `GITHUB_TOKEN`으로 붙인 라벨은 다른 workflow를 실행하지 않고, PR 라벨은 이슈 라벨 이벤트도 아니어서 자동 수정이 다시 돌지 않는다. 이 job의 토큰을 PAT나 App 토큰으로 바꾸면 이 전제를 다시 확인한다. 커밋·PR 서명 문구는 `.claude/settings.json`의 `attribution`과 프롬프트 지시로 막는다(`commitlint`의 `no-ai-attribution`).
 - 제목: Claude가 구조화 출력(`--json-schema`)으로 명사형 이슈 제목을 낸다. 별도 `retitle` job이 한 줄·60자 이내이고 서식 문자가 없는지 확인한 뒤, `[Type] #번호 - ` 접두사를 유지해 이슈 제목을 바꾼다.
   - 이 이슈의 Claude 브랜치(`<번호>-fix/ai-…`)로 연 PR 제목도 `[Fix] 제목`으로 맞춘다. PR Metadata는 PR을 열 때만 이슈 제목을 따르기 때문이다.
   - Claude에게는 이슈 편집 권한을 주지 않는다.
   - 스키마를 주면 Claude가 제목을 내지 못한 실행은 PR을 만들었어도 실패로 끝나고 실패 알림이 간다. 그때는 실행 기록과 PR을 함께 확인한다.
+- 리뷰: CodeRabbit은 봇이 연 PR을 리뷰하지 않는다. 그래서 Claude PR이 생기면 `review`·`review-publish` job이 저장소 `review-pr` 스킬 기준으로 COMMENT 리뷰를 한 번 남긴다.
+  - `review`: develop을 체크아웃하고, workflow가 PR 정보·diff·기존 thread를 `/tmp/ai-review/`에 미리 받는다. PR 코드는 받지도 실행하지도 않는다.
+  - Claude는 읽기 전용 workflow 토큰만 받고 셸·웹을 쓰지 않는다. 입력 파일을 읽고 `payload.json` 하나만 쓴다(`--permission-mode default`, 저장소 편집·`.git`·`/proc` 읽기 거부). 실행 턴 40회, job 20분이 상한이다.
+  - payload는 `.github/scripts/check-ai-review-payload.mjs` 검사를 통과해야 artifact로 올린다. 공개 저장소의 artifact는 누구나 받을 수 있기 때문이다.
+  - 검사는 크기(60KB), payload 형식, inline 코멘트 수(10개), 비밀 값 모양 문자열(정규화 뒤 검사)을 본다. `review`에서는 구독 토큰 실제 값이 들어갔는지도 비교한다.
+  - 통과하면 게시에 쓰는 필드만 남기고 `@` 멘션을 무력화한다. 모양 검사는 다른 문자로 바꾼 값까지는 못 잡는 심층 방어다.
+  - `review-publish`: Claude가 없는 job이 artifact를 받아 같은 검사를 한 번 더 한 뒤 `publish-pr-review.mjs`로 게시한다. 쓰기 토큰(`pull-requests: write`)은 이 job에만 있다.
+  - 게시는 COMMENT 리뷰뿐이다. 스크립트가 event를 고정하고, workflow 토큰의 PR 승인은 저장소 Actions 설정으로도 막혀 있다.
 - 알림: 수정이 끝나면 별도 `notify` job이 이슈 본문의 `<!-- discord-thread-id: 숫자 -->` Discord 스레드에 봇 토큰으로 결과를 알린다. 버그 채널이 여러 개여도 토큰 하나로 쓴다. 표시가 없거나(직접 연 이슈 포함) 이슈 작성자가 `AI_FIX_MEMBERS`가 아니면 알리지 않는다. 버그 제보 봇(`TEAM-BUNCH/bunch-discord-bot`)이 연 이슈의 작성자는 봇이 쓰는 GitHub PAT의 주인이므로 그 사람이 목록에 있어야 한다. 실행을 취소하면 알리지 않는다. 결과는 PR 생성, 브랜치만 올림(PR 만들기 링크), 분석만 남김, 실패 넷이다.
 - 브랜치: 이슈 폼으로 만든 이슈는 `create-work-branch.yml`이 만든 브랜치와 별개로 Claude 브랜치가 하나 더 생긴다. 쓰지 않은 이슈 브랜치는 PR을 머지한 사람이 지운다. 같은 이름의 브랜치가 이미 있으면 action이 `issue-<번호>-<시각>`으로 바꿔 PR 제목 자동 설정이 빠진다.
 
