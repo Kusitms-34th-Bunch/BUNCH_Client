@@ -191,6 +191,8 @@ if (toolName === 'Bash') {
   // 스킬을 거치지 않은 PR 생성의 리뷰 누락 방지. 위 차단 규칙 뒤라 차단이 우선
   // ponytail: `bash -c "gh pr create"`처럼 따옴표 안 명령은 못 잡음. 셸 주석 속 문구는 확인 창 한 번 더(무해)
   if (
+    // GitHub Actions(AI 자동 작업)는 확인 창을 띄울 사람이 없어 ask가 곧 거부라 제외
+    process.env.GITHUB_ACTIONS !== 'true' &&
     /(^|[\s;&|(])(\S*\/)?gh\s[^;&|\n]*\bpr\s[^;&|\n]*\bcreate\b/.test(stripNonCommandText(command))
   ) {
     console.log(

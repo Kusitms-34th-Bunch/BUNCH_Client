@@ -1,7 +1,8 @@
 """이슈 폼과 PR 정보에서 브랜치·제목·라벨을 생성하는 파서.
 
 환경변수:
-  WORK_ITEM_MODE — issue 또는 pull_request
+  WORK_ITEM_MODE — issue, pull_request 또는 ai_work(ai-fix.yml 작업 타입)
+  ISSUE_LABELS — ai_work에서 폼 타입이 없을 때 볼 이슈 라벨(쉼표 구분)
   ISSUE_TITLE, ISSUE_NUMBER, ISSUE_BODY — GitHub Issue Form 값
   PR_TITLE, BRANCH_NAME — Pull Request 제목과 브랜치명
 
@@ -112,14 +113,27 @@ def write_output(values: Dict[str, str]) -> None:
             output.write(f'{key}={value}\n')
 
 
+def form_type(body: str) -> Optional[str]:
+    raw_type = parse_form_field(body, '작업 타입') or parse_form_field(body, '📂 브랜치 타입')
+    type_option = re.search(r'\(([a-z]+)\)\s*-', raw_type)
+    return find_type(type_option.group(1) if type_option else raw_type)
+
+
+def ai_work_output() -> Dict[str, str]:
+    """AI 작업(ai-fix.yml) 타입. 이슈 폼 「작업 타입」, 없으면 타입 라벨(FEAT 등), 그것도 없으면 fix."""
+    labels = os.environ.get('ISSUE_LABELS', '').split(',')
+    branch_type = form_type(os.environ.get('ISSUE_BODY', '')) or next(
+        (code for code, details in LABEL_MAP.items() if details['name'] in labels), 'fix'
+    )
+    return {'branch_type': branch_type}
+
+
 def issue_output() -> Dict[str, str]:
     title = os.environ.get('ISSUE_TITLE', '')
     number = os.environ.get('ISSUE_NUMBER', '')
     body = os.environ.get('ISSUE_BODY', '')
     raw_branch = parse_form_field(body, '브랜치 이름') or parse_form_field(body, '🌳 브랜치명 (Branch)')
-    raw_type = parse_form_field(body, '작업 타입') or parse_form_field(body, '📂 브랜치 타입')
-    type_option = re.search(r'\(([a-z]+)\)\s*-', raw_type)
-    branch_type = find_type(type_option.group(1) if type_option else raw_type)
+    branch_type = form_type(body)
     base_branch = parse_base_branch(parse_form_field(body, '기준 브랜치 (선택)'))
 
     if (
@@ -172,8 +186,10 @@ def main() -> None:
         write_output(issue_output())
     elif mode == 'pull_request':
         write_output(pull_request_output())
+    elif mode == 'ai_work':
+        write_output(ai_work_output())
     else:
-        raise RuntimeError('WORK_ITEM_MODE must be issue or pull_request.')
+        raise RuntimeError('WORK_ITEM_MODE must be issue, pull_request or ai_work.')
 
 
 if __name__ == '__main__':

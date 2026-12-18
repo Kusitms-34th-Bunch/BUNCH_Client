@@ -3,7 +3,7 @@
 ## 기본 원칙
 
 - 일반 리뷰는 `.agents/skills/review-changes/SKILL.md`로 읽기 전용으로 수행한다.
-- CodeRabbit은 root `.coderabbit.yaml`을 기준으로 PR의 자동 1차 리뷰를 수행한다. 저장소 규칙은 `AGENTS.md`와 `docs/`를 knowledge base로 읽고, path instruction은 실제 workspace 경계를 보조한다.
+- CodeRabbit은 root `.coderabbit.yaml`을 기준으로 PR의 자동 1차 리뷰를 수행한다. 봇이 연 PR은 리뷰하지 않는다. AI 자동 작업 PR은 `ai-fix.yml`이 `review-pr` 스킬 기준으로 대신 리뷰한다(`docs/workflows/ci.md` 「AI 자동 작업」). 저장소 규칙은 `AGENTS.md`와 `docs/`를 knowledge base로 읽고, path instruction은 실제 workspace 경계를 보조한다.
 - 기본 브랜치는 `develop`으로 유지하고, CodeRabbit의 추가 자동 리뷰 대상에서도 `main`을 제외한다. `develop` → `main` 릴리스 PR은 개별 PR에서 검토한 변경을 모으므로 중복 자동 리뷰를 생략한다. CI와 브랜치 보호 검사는 유지한다. CodeRabbit은 기본 브랜치를 자동 리뷰하므로 기본 브랜치를 `main`으로 바꾸면 이 제외 조건이 성립하지 않는다.
 - CodeRabbit review와 사람이 작성하는 리뷰는 실제 버그, 보안·권한·접근성, API·cache·route 경계 문제를 우선한다. 취향 차이와 생성물에는 inline comment를 남기지 않는다.
 - API 연결 전 fixture·메모리 저장소 단계에서 서버 동작이 빠져 생기는 문구·동작 차이는 지적하지 않는다. 근거는 가까운 `*.spec.md`의 범위 외·후속 항목이고, `constants/messages.ts`의 기획 원문 문구는 그 이유로 바꾸지 않는다.

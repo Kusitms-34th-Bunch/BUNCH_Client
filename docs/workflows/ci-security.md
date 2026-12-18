@@ -31,7 +31,7 @@ Dependabot 버전 업데이트는 공개 14일이 지난 버전만 연다(`coold
   - 커밋된 심볼릭 링크는 `.claude/skills/<이름>` → `.agents/skills/<이름>`만 허용한다(링크로 위 경로 기반 규칙을 피하지 못하게)
   - 규칙은 경로·형태만 보고 파일 내용의 의도는 판단하지 못한다. 허용 형태의 새 훅 스크립트, `patches/`, `.mcp.json`, `.codex/config.toml` 변경은 CODEOWNERS 승인으로 막는다
 - 휴리스틱이라 우회될 수 있고 오탐도 있을 수 있다. 의도한 변경이 걸리면 코드 오너와 확인한 뒤 스크립트의 허용 목록을 조정한다. 방어의 기본은 아래 리뷰 강제와 계정 보안이다.
-- `.github/CODEOWNERS`는 **모든 파일**을 코드 오너(`@KyeongJooni`, `@Hyochan02`)가 소유하게 해서 PR마다 두 사람을 리뷰어로 자동 요청한다(PR 작성자 본인은 요청되지 않고, 오너는 저장소에 write 권한이 있어야 인정된다). `.github/`, `.vscode/`, `.husky/`, `.claude/`, `turbo/`, `scripts/`, `.agents/scripts/`, `package.json`, `pnpm-workspace.yaml`, `.oxlintrc.json` 같은 실행 경로는 별도 줄로도 명시해, 전체 소유 범위가 바뀌어도 이 두 사람의 승인이 유지되게 한다. 파일마다 **마지막으로 맞는 줄이 적용**되므로, 전체 소유(`*`) 줄은 맨 아래에 두었다. 나중에 `*`의 소유자를 바꾸면 위의 실행 경로 줄이 덮어써져 보호가 풀리니, 그때는 `*`를 맨 위로 옮기거나 경로 줄을 다시 확인한다. 이 파일만으로는 승인이 강제되지 않으므로 저장소 관리자가 branch protection(ruleset)에서 **Require review from Code Owners**를 켜야 한다. 켜면 모든 PR이 두 사람 중 한 명(작성자 제외)의 승인을 받아야 머지된다.
+- `.github/CODEOWNERS`는 실행 경로 밖 파일을 `@KyeongJooni`, `@Hyochan02`, `@yewon20804`, 실행 경로를 `@KyeongJooni`, `@Hyochan02`가 소유하게 해서 PR마다 리뷰어로 자동 요청한다(PR 작성자 본인은 요청되지 않고, 오너는 저장소에 write 권한이 있어야 인정된다). `.github/`, `.vscode/`, `.husky/`, `.claude/`, `.codex/`, `.mcp.json`, `.npmrc`, `.pnpmfile.cjs`, `turbo/`, `scripts/`, `.agents/scripts/`, `package.json`, `pnpm-workspace.yaml`, `.oxlintrc.json` 같은 실행 경로는 별도 줄로 두어, 전체 소유 범위가 바뀌어도 이 두 사람의 승인이 유지되게 한다. 파일마다 **마지막으로 맞는 줄이 적용**되므로, 전체 소유(`*`) 줄은 맨 위에 두어 아래 실행 경로 줄이 덮어쓰게 한다. `*`를 맨 아래로 옮기면 실행 경로 보호가 풀린다. 이 파일만으로는 승인이 강제되지 않으므로 저장소 관리자가 branch protection(ruleset)에서 **Require review from Code Owners**를 켜야 한다. 켜면 PR이 바꾼 파일마다 그 파일 오너 중 한 명(작성자 제외)의 승인을 받아야 머지된다. 실행 경로를 함께 바꾼 PR은 `@yewon20804`의 승인만으로는 머지되지 않는다.
 
 ### 리뷰 강제와 계정 보안
 
@@ -42,8 +42,10 @@ Dependabot 버전 업데이트는 공개 14일이 지난 버전만 연다(`coold
 - 두 PAT 모두 `Workflows` 권한 없이 발급한다. 그러면 `.github/workflows`를 바꾸는 push가 거부돼, 토큰으로 workflow를 바꿔 다른 secret을 꺼내는 경로가 줄어든다. Tokens Studio가 쓰는 PAT도 같다
 - `CHROMATIC_PROJECT_TOKEN`은 모든 브랜치 push에서 돌아야 해서 저장소 secret에 남는다. 공급망 코드는 job 경계로 막지만, write 권한자가 다른 브랜치에서 `chromatic.yml`을 바꾸면 읽을 수 있다(영향은 스냅샷 업로드·baseline 조작). 남는 위험으로 두고 write 권한을 좁게 관리한다
 - 정적 분석(`static-analysis.yml`)은 secretless 분석이라 저장소에 토큰 secret이 없다. 다만 write 권한자는 아무 브랜치의 workflow에서 30분짜리 분석 토큰을 받을 수 있다. 영향은 SonarQube Cloud 쪽 분석 결과 위조(기준선 덮어쓰기 등)이고, 머지를 막는 체크가 아니라 머지 판정은 바뀌지 않는다. 남는 위험으로 두고 write 권한을 좁게 관리한다(`docs/workflows/static-analysis.md`)
+- AI 자동 작업(`ai-fix.yml`)의 `CLAUDE_CODE_OAUTH_TOKEN`은 `ai-fix`, `DISCORD_BOT_TOKEN`은 `ai-fix-notify` environment(둘 다 배포 브랜치 `develop`)에만 둔다. `/install-github-app`이 저장소 secret으로 토큰을 등록하면 environment로 옮기고 저장소 secret은 지운다. 구독 토큰은 발급한 사람 계정의 사용량을 쓰므로, 그 사람이 팀을 떠나면 다시 발급한다. 실행은 `AI` 라벨을 붙인 write 권한자만 시작할 수 있다. 허용한 명령만으로도 테스트·설정 파일을 고쳐 저장소 코드를 실행할 수 있어서, 경계는 라벨 전 입력 확인과 쓰기 권한자 댓글만 전달하는 필터다. 하위 프로세스 env 정리(`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`)는 best-effort 심층 방어다. 코드가 실행되면 부모 프로세스 env나 프로젝트 hook을 거쳐 토큰을 읽을 수 있다. Claude가 도는 job의 workflow 토큰은 읽기만 둔다. 리뷰 게시용 쓰기 토큰은 Claude가 없는 `review-publish` job에만 둔다. 유출이 의심되면 구독 토큰을 폐기하고 다시 발급한다(`docs/workflows/ci.md` 「AI 자동 작업」)
+- `DISCORD_BOT_TOKEN`은 Discord 제보 봇(별도 저장소 `TEAM-BUNCH/bunch-discord-bot`, Render에서 실행)의 토큰이다. 저장소 코드를 실행하는 `fix` job과 runner를 나눈 `notify` job에만 둔다. 같은 job의 다른 step은 같은 runner라 env를 나눠도 격리되지 않는다. 토큰이 새면 봇이 보는 채널의 메시지 원문을 읽고 글을 쓸 수 있다. 그래서 다른 채널에서는 봇 역할의 채널 보기를 거부해 봇이 버그 채널만 보게 한다(`@everyone`이 볼 수 있는 채널은 봇도 본다). 유출이 의심되면 Developer Portal에서 토큰을 다시 발급해 Render 서비스(재배포)와 `ai-fix-notify` 두 곳을 바꾸고, 의심 시점 이후 봇이 남긴 메시지·리액션을 확인한다
 - 배포용 `VERCEL_TOKEN`·`SENTRY_AUTH_TOKEN`은 `production` environment(배포 브랜치 `main`)에만 두고 저장소 secret에는 두지 않는다
-- write 권한은 필요한 사람에게만 주고, 오래 쓰지 않은 권한은 회수
+- write 권한은 필요한 사람에게만 주고, 오래 쓰지 않은 권한은 회수. `ai-fix.yml`의 `AI_FIX_MEMBERS`는 쓰기 권한자 중 댓글을 Claude에 전달하고 알림 대상 이슈를 열 수 있게 지정한 사람이다. 그 사람의 권한을 회수하면 목록에서도 뺀다. 목록에서 빠진 사람이 Discord 제보 봇이 이슈를 만들 때 쓰는 GitHub PAT의 주인이면 PAT를 폐기하고 목록에 있는 사람 계정으로 다시 발급한다
 - 조직의 2단계 인증 필수, secret scanning과 push protection 사용
 - 처음 받은 저장소는 에디터로 열기 전에 터미널에서 `.vscode/tasks.json`부터 확인하고, VS Code의 Workspace Trust는 끄지 않는다
 
