@@ -106,7 +106,7 @@ type UploadState = Pick<UploadStatus, 'status' | 'photoId' | 'result' | 'errorCo
 /** READY면 결과, FAILED면 오류, 아직 처리 중이면 undefined */
 const settled = (state: UploadState, context: string) => {
   if (state.status === 'FAILED') {
-    // ponytail: errorCode 목록이 정해지지 않아 FAILED는 다시 보내도 같은 실패(422)로 봄. BFF(shared/api/server/photoUpload.ts)와 함께 고칠 것
+    // 결과는 errorCode로 나눔(일시 장애 PHOTO_007은 다시 시도, 한도 PHOTO_001~003은 실패 확정, 2026-12-19 서버 확인)
     throw new ApiError({
       message: '사진을 처리하지 못했습니다.',
       category: 'validation',
@@ -120,31 +120,11 @@ const settled = (state: UploadState, context: string) => {
 };
 
 /**
- * 한 묶음(같은 `uploadBatchId`)의 사진을 presign → 저장소 PUT → complete → READY 확인으로 올리는 함수(#798)
- * 같은 순간의 presign·complete·상태 확인은 묶음 API 한 번으로 합침. 결과·오류는 `uploadPhoto`와 같은 모양
+ * 저장소 전송 뒤의 마무리: complete → READY 확인(#798). 같은 순간의 complete·상태 확인은 묶음 API 한 번으로 합침
+ * presign 결과(전송을 마친 `PRESIGNED`, 이미 있는 `READY`, 처리 중 `PROCESSING`, `FAILED`)를 받아 `uploadPhoto`와 같은 모양의 결과·오류로
+ * 쉘이 저장소 전송까지 맡은 사진(`stored` 이벤트)도 이것으로 마무리함
  */
-export const createPresignedUploader = (bunchId: string, uploadBatchId: string) => {
-  let nextKey = 0;
-  const requestPresign = async (photos: PresignPhotoInput[]) => {
-    const { results } = await presignPhotoUploads(bunchId, uploadBatchId, photos);
-    return photos.map((photo) => results.find((result) => result.clientKey === photo.clientKey));
-  };
-  const presign = createBatcher(async (photos: PresignPhotoInput[]) => {
-    try {
-      return await requestPresign(photos);
-    } catch (error) {
-      // 한 항목의 형식 오류로 요청 전체가 거절되면(400) 사진마다 다시 보내 그 사진만 실패
-      if (photos.length === 1 || normalizeError(error).status !== 400) throw error;
-      return Promise.all(
-        photos.map((photo) =>
-          requestPresign([photo]).then(
-            ([result]) => result,
-            (single: unknown) => normalizeError(single),
-          ),
-        ),
-      );
-    }
-  });
+export const createUploadFinisher = (bunchId: string) => {
   const complete = createBatcher(async (ids: string[]) =>
     byUploadId(ids, (await completePhotoUploads(bunchId, ids)).uploads),
   );
@@ -152,33 +132,13 @@ export const createPresignedUploader = (bunchId: string, uploadBatchId: string) 
     byUploadId(ids, (await getPhotoUploadStatuses(bunchId, ids)).uploads),
   );
 
-  const presignOne = async (input: Omit<PresignPhotoInput, 'clientKey'>) => {
-    nextKey += 1;
-    const target = await presign({ ...input, clientKey: String(nextKey) });
-    if (!target) throw invalidUploadResponse('photo presign batch');
-    return target;
-  };
   const completeOne = async (uploadId: string) => {
     const state = await complete(uploadId);
     if (!state) throw invalidUploadResponse('photo complete batch');
     return state;
   };
 
-  return async ({ image, ...info }: UploadItem) => {
-    const input = { ...info, contentLength: image.size, fileHash: await sha256Hex(image) };
-    let target: PresignResult = await presignOne(input);
-    if (target.status === 'PRESIGNED') {
-      try {
-        await putPhotoToStorage(target.presignedUrl, target.headers, image);
-      } catch (error) {
-        // 저장소 실패(주소 만료·일시 오류)만 새 주소로 한 번 다시
-        if (!isStorageFailure(error)) throw error;
-        target = await presignOne(input);
-        if (target.status === 'PRESIGNED') {
-          await putPhotoToStorage(target.presignedUrl, target.headers, image);
-        }
-      }
-    }
+  return async (target: UploadState & { uploadId?: string | null | undefined }) => {
     const done = settled(target, 'photo presign batch');
     if (done) return done;
     const uploadId = target.uploadId;
@@ -211,5 +171,59 @@ export const createPresignedUploader = (bunchId: string, uploadBatchId: string) 
       if (found === TIMED_OUT) throw processingTimeout();
       state = found ?? state;
     }
+  };
+};
+
+/**
+ * 한 묶음(같은 `uploadBatchId`)의 사진을 presign → 저장소 PUT → complete → READY 확인으로 올리는 함수(#798)
+ * 같은 순간의 presign·complete·상태 확인은 묶음 API 한 번으로 합침. 결과·오류는 `uploadPhoto`와 같은 모양
+ */
+export const createPresignedUploader = (bunchId: string, uploadBatchId: string) => {
+  const finish = createUploadFinisher(bunchId);
+  let nextKey = 0;
+  const requestPresign = async (photos: PresignPhotoInput[]) => {
+    const { results } = await presignPhotoUploads(bunchId, uploadBatchId, photos);
+    return photos.map((photo) => results.find((result) => result.clientKey === photo.clientKey));
+  };
+  const presign = createBatcher(async (photos: PresignPhotoInput[]) => {
+    try {
+      return await requestPresign(photos);
+    } catch (error) {
+      // 한 항목의 형식 오류로 요청 전체가 거절되면(400) 사진마다 다시 보내 그 사진만 실패
+      if (photos.length === 1 || normalizeError(error).status !== 400) throw error;
+      return Promise.all(
+        photos.map((photo) =>
+          requestPresign([photo]).then(
+            ([result]) => result,
+            (single: unknown) => normalizeError(single),
+          ),
+        ),
+      );
+    }
+  });
+
+  const presignOne = async (input: Omit<PresignPhotoInput, 'clientKey'>) => {
+    nextKey += 1;
+    const target = await presign({ ...input, clientKey: String(nextKey) });
+    if (!target) throw invalidUploadResponse('photo presign batch');
+    return target;
+  };
+
+  return async ({ image, ...info }: UploadItem) => {
+    const input = { ...info, contentLength: image.size, fileHash: await sha256Hex(image) };
+    let target: PresignResult = await presignOne(input);
+    if (target.status === 'PRESIGNED') {
+      try {
+        await putPhotoToStorage(target.presignedUrl, target.headers, image);
+      } catch (error) {
+        // 저장소 실패(주소 만료·일시 오류)만 새 주소로 한 번 다시
+        if (!isStorageFailure(error)) throw error;
+        target = await presignOne(input);
+        if (target.status === 'PRESIGNED') {
+          await putPhotoToStorage(target.presignedUrl, target.headers, image);
+        }
+      }
+    }
+    return finish(target);
   };
 };

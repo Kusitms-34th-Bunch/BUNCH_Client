@@ -152,6 +152,9 @@ export type UploadPickedPhotosParams = z.infer<typeof uploadPickedPhotosParamsSc
  * 쉘 백그라운드 업로드의 사진별 진행(쉘 → 모든 WebView, 웹은 자기 묶음 ID만 받음)
  * - `prepared`: 가공을 마치고 전송에 넣음(상태 줄 썸네일, 만들지 못하면 없음)
  * - `uploaded`: 서버 응답을 받음. 웹이 지금 응답 해석(envelope·오류 코드)으로 결과를 정함
+ *   묶음 presign 쉘(#798)은 presign 요청이 2xx가 아닐 때 그 응답을 이 모양으로 보냄
+ * - `stored`: 묶음 presign 쉘(#798)이 맡은 단계를 마침. `upload`는 presign 결과의 사진 상태이고,
+ *   `PRESIGNED`는 쉘이 저장소 전송까지 마친 상태(웹이 complete·처리 확인으로 마무리, 웹이 멈춰 있으면 서버가 자동 확정)
  * - `failed`: 응답 없이 실패(`network`: 연결·시간 초과, 다시 시도 대상 / `unreadable`: 사진을 읽거나 가공하지 못함)
  */
 export const pickedPhotoUploadSchema = z.discriminatedUnion('type', [
@@ -174,6 +177,22 @@ export const pickedPhotoUploadSchema = z.discriminatedUnion('type', [
       id: pickedPhotoIdSchema,
       status: z.number().int().min(100).max(599),
       body: z.string().max(MAX_UPLOAD_RESPONSE_BODY),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('stored'),
+      uploadBatchId: uploadBatchIdSchema,
+      id: pickedPhotoIdSchema,
+      upload: z
+        .object({
+          status: z.enum(['PRESIGNED', 'PROCESSING', 'READY', 'FAILED']),
+          uploadId: z.uuid().optional(),
+          photoId: z.number().int().positive().optional(),
+          result: z.enum(['STORED', 'MERGED', 'ALREADY_UPLOADED']).optional(),
+          errorCode: z.string().max(64).optional(),
+        })
+        .strict(),
     })
     .strict(),
   z

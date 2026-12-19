@@ -2,6 +2,7 @@ import { pickedPhotoUploadSchema, type PickedPhoto, type PickedPhotoUpload } fro
 import { appBridge, photoUploadBridge } from '@/shared/bridge/client';
 import { dataUrlToBlob } from '@/shared/lib/image/dataUrl';
 import { parseUploadResponse } from '../api/photoUpload';
+import { createUploadFinisher } from './presignedUpload';
 import { uploadFailure, uploadSuccess, type RetryTarget, type UploadResult } from './uploadItem';
 import { uploadStatusStore } from './uploadStatus';
 
@@ -95,6 +96,8 @@ export const uploadInShell = async ({
   onStarted,
 }: ShellUploadInput): Promise<UploadResult[] | null> => {
   const pending = new Map(photos.map((photo) => [photo.id, photo]));
+  // 묶음 presign 쉘(#798)이 저장소 전송까지 마친 사진의 complete·처리 확인(같은 순간의 요청은 한 번으로)
+  const finish = createUploadFinisher(bunchId);
   const results = new Map<string, UploadResult>();
   let finishAll = () => {};
   const done = new Promise<void>((resolve) => {
@@ -128,6 +131,15 @@ export const uploadInShell = async ({
     idle.restart();
     if (event.type === 'prepared') {
       safely(() => onPrepared?.(photo, thumbnailOf(event)));
+      return;
+    }
+    if (event.type === 'stored') {
+      // 마무리하는 동안 같은 사진의 이벤트가 또 와도 결과는 먼저 정해진 것 하나(settle은 pending에 있을 때만)
+      const retry = { kind: 'shell', photo } as const;
+      void finish(event.upload).then(
+        (done) => pending.has(photo.id) && settle(photo, uploadSuccess(done)),
+        (error: unknown) => pending.has(photo.id) && settle(photo, uploadFailure(error, retry)),
+      );
       return;
     }
     const result = toResult(event, photo);

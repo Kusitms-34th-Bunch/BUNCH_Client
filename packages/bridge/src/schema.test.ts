@@ -18,6 +18,7 @@ import {
   pickedPhotoIdSchema,
   pickedPhotoIdsSchema,
   pickedPhotoSchema,
+  pickedPhotoUploadSchema,
   pushDeviceRegistrationSchema,
   pushDeviceTokenSchema,
   saveImageUrlsSchema,
@@ -432,4 +433,36 @@ void test('키보드 알림은 덮는 높이와 시간만 받음', () => {
   assert.equal(parse({ height: -1, duration: 250 }), false);
   assert.equal(parse({ height: 336, duration: 5000 }), false);
   assert.equal(parse({ height: 336, duration: 250, screenY: 500 }), false);
+});
+
+void test('쉘 업로드 stored 이벤트는 사진 상태만 받고 저장소 주소·서명 헤더는 받지 않는다', () => {
+  const base = {
+    type: 'stored',
+    uploadBatchId: '0f8fad5b-d9cb-469f-a165-70867728950e',
+    id: 'photo-a-1',
+  };
+  const uploadId = '6f1c2b8e-1d2a-4c3b-9e4f-5a6b7c8d9e0f';
+  assert.equal(
+    pickedPhotoUploadSchema.safeParse({ ...base, upload: { status: 'PRESIGNED', uploadId } })
+      .success,
+    true,
+  );
+  assert.equal(
+    pickedPhotoUploadSchema.safeParse({
+      ...base,
+      upload: { status: 'READY', photoId: 7, result: 'ALREADY_UPLOADED' },
+    }).success,
+    true,
+  );
+  assert.equal(
+    pickedPhotoUploadSchema.safeParse({
+      ...base,
+      upload: { status: 'PRESIGNED', uploadId, presignedUrl: 'https://r2.example/x' },
+    }).success,
+    false,
+  );
+  assert.equal(
+    pickedPhotoUploadSchema.safeParse({ ...base, upload: { status: 'DONE' } }).success,
+    false,
+  );
 });
