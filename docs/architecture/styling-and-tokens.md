@@ -67,7 +67,7 @@ Tailwind CSS는 app 스타일 구현 도구이고, `@app/design-system`은 Figma
 
 - 원본은 `apps/landing/tokens/tokens.json`이다. Figma 변수 창에서 내보낸(Export modes) JSON을 `Primitive`, `Semantic`, `Typo` 키에 그대로 넣는다. 위 Tokens Studio 변환과 `sync-design-tokens.yml`은 적용하지 않는다.
 - Figma 내보내기에는 텍스트 스타일(크기·굵기·줄 높이·자간의 조합)이 없다. 조합은 Figma 텍스트 스타일을 보고 `Text Style` 키에 적는다.
-- `pnpm --filter @app/landing tokens:build`로 같은 폴더의 `tokens.css`를 만든다. 둘이 어긋나면 랜딩 단위 테스트(`apps/landing/scripts/tokens.test.ts`)가 실패한다.
+- `pnpm --filter @app/landing tokens:build`로 같은 폴더의 `tokens.css`를 만든다. CSS는 직접 고치지 않는다. 둘이 어긋나면 랜딩 단위 테스트(`apps/landing/scripts/tokens.test.ts`)가 실패한다.
 - 클래스 이름은 디자인 시스템과 같은 규칙이다(`bg-surface-primary`, `rounded-r11`, `px-padding-p8`, `typography-title-1-regular`). 값은 시안 px에 화면 배율을 곱하므로 간격과 모서리는 `unit-stage`·`unit-header` 안에서만 쓴다.
 
 ## 스타일 검증
