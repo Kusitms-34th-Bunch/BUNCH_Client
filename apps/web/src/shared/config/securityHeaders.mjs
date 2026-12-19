@@ -45,6 +45,11 @@ const posthogOrigins = (host) => {
 const CLOUDFLARE_ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
 const CLOUDFLARE_ANALYTICS_BEACON = 'https://cloudflareinsights.com';
 
+// 사진 원본을 브라우저가 직접 올리는 R2 저장소(presign 주소 호스트, 운영·개발 같은 고정 호스트, #798)
+const UPLOAD_STORAGE_ORIGIN = 'https://67e6dbcbc1d362cf8d959c8b3131593f.r2.cloudflarestorage.com';
+// 가짜 서버 빌드의 저장소 주소(mocks/handlers/photos.ts MOCK_STORAGE_ORIGIN과 같은 값)
+const MOCK_UPLOAD_STORAGE_ORIGIN = 'https://storage.bunch.test';
+
 /**
  * @param {Record<string, string | undefined>} env
  * @param {{ report?: boolean, cloudflareAnalytics?: boolean }} [options] 보고 주소·Cloudflare 분석 허용 여부(기본 둘 다)
@@ -67,6 +72,10 @@ export const buildCsp = (env, { report = true, cloudflareAnalytics = true } = {}
   const cloudflare = cloudflareAnalytics
     ? { script: [CLOUDFLARE_ANALYTICS_SCRIPT], connect: [CLOUDFLARE_ANALYTICS_BEACON] }
     : { script: [], connect: [] };
+  const storage = [
+    UPLOAD_STORAGE_ORIGIN,
+    env.NEXT_PUBLIC_API_MOCKING === 'enabled' ? MOCK_UPLOAD_STORAGE_ORIGIN : undefined,
+  ];
   // wasm-unsafe-eval: 번들 제목 함께 편집(Automerge, titleCrdt.ts)의 WebAssembly 컴파일만 허용(JS eval은 계속 막음)
   const scriptSrc = [
     "'self'",
@@ -86,7 +95,7 @@ export const buildCsp = (env, { report = true, cloudflareAnalytics = true } = {}
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
     "media-src 'self'",
-    `connect-src ${["'self'", ws, wsStaging, sentry, ...posthog, ...cloudflare.connect].filter(Boolean).join(' ')}`,
+    `connect-src ${["'self'", ws, wsStaging, sentry, ...posthog, ...cloudflare.connect, ...storage].filter(Boolean).join(' ')}`,
     "worker-src 'self' blob:",
     "frame-src 'none'",
     // 다른 사이트의 iframe 삽입 차단

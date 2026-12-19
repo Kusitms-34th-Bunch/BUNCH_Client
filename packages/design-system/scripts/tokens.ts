@@ -36,6 +36,9 @@ export function buildTokenCss(source: Record<string, unknown>): string {
     if (Object.hasOwn(record, '$value')) {
       if (typeof record.$type !== 'string')
         throw new Error(`Missing token type: ${path.join('.')}`);
+      // Figma 전용 변수(boolean·문구)는 CSS 값이 아니라 제외
+      if (record.$type === 'boolean' || (record.$type === 'text' && path[0] !== 'Font Family'))
+        return;
       const token: Token = { $type: record.$type, $value: record.$value, path, tier };
       const key = path.join('.');
       if (tokens.has(key) || names.has(variable(token))) throw new Error(`Duplicate token: ${key}`);
@@ -98,10 +101,14 @@ export function buildTokenCss(source: Record<string, unknown>): string {
         .join(', ');
     }
     if (token.$type === 'color') {
-      return scalar(value).replace(
-        /rgba\((#[a-fA-F0-9]{6}),\s*(.+)\)$/,
+      const color = scalar(value).replace(
+        /^rgba\((#[a-fA-F0-9]{6}|var\(--[a-z0-9-]+\)), ?(var\(--[a-z0-9-]+\))\)$/,
         'color-mix(in srgb, $1 $2, transparent)',
       );
+      // 바꾸지 못한 rgba(hex·참조 조합)는 잘못된 CSS라 실패
+      if (color.includes('rgba('))
+        throw new Error(`Unsupported rgba color: ${token.path.join('.')}`);
+      return color;
     }
     if (group === 'Font Family') return JSON.stringify(scalar(value));
     if (token.$type === 'fontWeights') return scalar(weights[String(value)] ?? value);

@@ -40,7 +40,7 @@ web과 같은 방법으로 빈 프로젝트만 만든다(저장소 밖 빈 폴�
 
 ### GitHub environment `production`
 
-web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한된 상태). 어드민용으로 아래 값을 더한다. variable 두 개는 빌드할 때 화면 코드에 들어가는 공개 값이고, 비어 있으면 배포가 실패한다.
+web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한된 상태). 어드민용으로 아래 값을 더한다. variable은 빌드할 때 화면 코드에 들어가는 공개 값이다. `VITE_API_BASE_URL`·`VITE_KAKAO_JS_KEY`가 비어 있으면 배포가 실패한다.
 
 | 종류     | 이름                           | 값                                                                                                                                                                      |
 | -------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,6 +48,7 @@ web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한�
 | secret   | `VERCEL_TOKEN`·`VERCEL_ORG_ID` | web 배포와 같은 값(이미 있음)                                                                                                                                           |
 | variable | `VITE_API_BASE_URL`            | 앱 운영과 같은 백엔드 주소(`https://…`)                                                                                                                                 |
 | variable | `VITE_KAKAO_JS_KEY`            | 카카오 JavaScript 키(번치 스팟 장소 검색). REST·Admin 키를 넣으면 화면 코드에 공개되므로 넣지 않음. 카카오 디벨로퍼에서 카카오맵을 켜고 `https://admin.bunch.kr`을 등록 |
+| variable | `VITE_FEEDBACK_ENDPOINT`       | 쓰지 않는다. 피드백 위젯은 미리보기 전용이라 운영 workflow가 빈 값으로 빌드한다(아래 「미리보기」, [admin-feedback.md](./admin-feedback.md))                            |
 
 ## 도메인 `admin.bunch.kr`
 
@@ -66,6 +67,24 @@ web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한�
 
 - CSP 헤더를 `vercel.json`에 둘지 정한다. 카카오 스크립트가 관리자 화면에서 실행되므로, 받는 출처를 확인해 Report-Only부터 시작한다.
 - 오류 수집(Sentry)은 web의 개인정보 지움 처리와 같은 기준이 필요해 이번 배포 준비에서 뺐다.
+
+## 미리보기(develop)
+
+공통 규칙(develop 기준, environment `preview`, 토큰, 공개 범위)은 [미리보기 배포](./preview-deployment.md)를 따른다. 여기에는 어드민만의 내용을 둔다.
+
+- **주소**: `https://bunch-admin-dev.vercel.app`(Vercel 프로젝트 `bunch-admin-dev`, 운영 프로젝트와 같은 설정)
+- **workflow**: `.github/workflows/admin-preview-deploy.yml`. job 구성과 토큰을 나누는 방식은 운영과 같다. 운영과 다른 점은 다음과 같다.
+  - 백엔드 출처 확인 대상이 개발 서버다. 새 버전을 고정 주소 없이 올려 `/login`과 전달 경로를 확인한 뒤에만 고정 주소를 옮기는 것은 운영과 같다.
+  - 백엔드 주소를 비워 빌드하고(`VITE_API_BASE_URL`), 빌드 job이 `/api` 전달 규칙을 넣는다.
+  - 피드백 위젯 주소를 넣어 빌드한다.
+- **백엔드**: 개발 서버(`dev.bunch.kr`)를 쓴다. 빌드 job이 `apps/admin/vercel.json`에 `/api/*` → `https://dev.bunch.kr/api/*` 전달 규칙을 넣는다. 이 규칙은 저장소의 `vercel.json`에 넣지 않아 운영 빌드에 섞이지 않는다.
+- **로그인 쿠키**: 브라우저 기준 같은 출처 요청이라, `Domain`이 없는 로그인 쿠키는 미리보기 주소에 저장된다. `vercel.app`은 공개 접미사 목록에 있어 다른 `*.vercel.app` 사이트는 이 쿠키를 읽거나 쓰지 못한다. 개발 서버 쿠키의 속성(`Domain`·`SameSite`)은 아직 실제 응답으로 확인하지 않았다(2026-12-19).
+- **개발 서버 출처 허용**: 개발 서버는 어드민 경로(`/api/v1/admin/**`)에서 미리보기 주소 `https://bunch-admin-dev.vercel.app`과 로컬 개발 주소 `http://localhost:5173`([로컬 개발](./local-development.md))을 각각 정확한 주소로 허용하고, 나머지 출처는 거절해야 한다. 패턴(`*.vercel.app`, `bunch-admin-dev*.vercel.app`)으로 허용하면 다른 Vercel 사이트가 로그인한 팀원 권한으로 개발 서버를 부를 수 있다. 그래서 `deploy` job은 두 번 확인한다.
+  - 올리기 전: 개발 서버가 허용 출처를 받고 다른 출처(이웃 이름 포함)를 거절하는지 본다. 맞지 않으면 배포를 멈춘다.
+  - 올린 뒤, 고정 주소를 옮기기 전: 새 배포 주소의 전달 경로로 보낸 다른 출처의 단순 요청이 403인지 본다.
+  - 2026-12-19 기준 개발 서버는 이 주소를 403(`Invalid CORS request`)으로 거절해 아직 로그인할 수 없다.
+- **카카오 장소 검색**: 카카오 디벨로퍼에 미리보기 주소를 등록해야 스팟 화면의 장소 검색이 된다. 등록하지 않아도 다른 화면은 쓸 수 있다.
+- **environment `preview` 값**: `VERCEL_ADMIN_PREVIEW_PROJECT_ID`(secret, `bunch-admin-dev` 프로젝트 ID, workflow가 이름을 확인), `ADMIN_FEEDBACK_ENDPOINT`(variable, 빌드의 `VITE_FEEDBACK_ENDPOINT`, 비우면 위젯 없음), `ADMIN_KAKAO_JS_KEY`(variable, 빌드의 `VITE_KAKAO_JS_KEY`, 선택, 비우면 장소 검색만 실패).
 
 ## 화면 메타데이터
 

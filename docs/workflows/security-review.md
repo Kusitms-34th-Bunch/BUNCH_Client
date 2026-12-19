@@ -53,7 +53,7 @@
   - 스크립트는 Next 인라인 스크립트 때문에 `'unsafe-inline'`을 쓴다. 번들 제목 함께 편집(Automerge, `features/bundle/lib/titleCrdt.ts`)이 WebAssembly를 컴파일해 `'wasm-unsafe-eval'`을 허용한다(운영에서 JS `eval`·`new Function`·문자열 `setTimeout`은 계속 막는다). 빠뜨리면 강제 CSP에서 번들 작성·수정이 멈춘다(2026-11-30 E2E로 확인). nonce를 쓰면 모든 페이지가 동적 렌더가 되므로 쓰지 않는다.
   - 사진 주소 도메인이 정해지지 않아 `img-src`는 `https:` 전체다.
   - zod는 파서 컴파일에 `new Function`을 써서 `instrumentation-client.ts`에서 끈다(`z.config({ jitless: true })`). 위반 0건은 `e2e/web/security-headers.spec.ts`가 화면 첫 진입 기준으로 확인한다. 나중에 불러오는 코드(번들 제목 함께 편집의 WebAssembly 등)는 해당 흐름 E2E가 운영 빌드로 돌며 잡는다.
-- **환경 변수**: 서버 전용 값(`API_BASE_URL` 등)에 `NEXT_PUBLIC_`·`VITE_`를 붙이지 않는지 본다. 어드민의 `VITE_API_BASE_URL`·`VITE_KAKAO_JS_KEY`는 공개해도 되는 값이다(결정 기록 041).
+- **환경 변수**: 서버 전용 값(`API_BASE_URL` 등)에 `NEXT_PUBLIC_`·`VITE_`를 붙이지 않는지 본다. 어드민의 `VITE_API_BASE_URL`·`VITE_KAKAO_JS_KEY`는 공개해도 되는 값이다(결정 기록 041). 피드백 서버 주소 `VITE_FEEDBACK_ENDPOINT`도 공개 값이다. 이 서버가 내려 주는 위젯 코드는 어드민 화면에서 실행되므로, 로더가 `WIDGET_SHA256`과 같은 번들만 실행하는지 본다(`docs/workflows/admin-feedback.md`).
 
 ## 심각도
 

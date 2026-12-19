@@ -153,8 +153,8 @@ jobs:
           name: vercel-project
           path: .vercel
 
-      # 빌드 때 화면 코드에 박히는 공개 값. 비면 로그인이나 장소 검색이 안 되는 화면이 배포되므로 막음
-      - name: 필수 공개 변수 확인
+      # 빌드 때 화면 코드에 박히는 공개 값. 두 값이 비면 로그인이나 장소 검색이 안 되는 화면이 배포되므로 막음
+      - name: 공개 변수 확인
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_KAKAO_JS_KEY: ${{ vars.VITE_KAKAO_JS_KEY }}
@@ -166,6 +166,8 @@ jobs:
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_KAKAO_JS_KEY: ${{ vars.VITE_KAKAO_JS_KEY }}
+          # 피드백 위젯은 미리보기 전용이라 운영 빌드에는 넣지 않음(docs/workflows/admin-feedback.md)
+          VITE_FEEDBACK_ENDPOINT: ''
         run: pnpm dlx vercel@65.1.0 build --prod
 
       - name: 결과물 구성 확인

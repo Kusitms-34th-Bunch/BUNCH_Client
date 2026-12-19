@@ -82,7 +82,7 @@
   --primitive-gray-scale-gray-000: #ffffff;
   --primitive-gray-scale-gray-050: #f9fafa;
   --primitive-gray-scale-gray-100: #f5f5f5;
-  --primitive-gray-scale-gray-200: #EAEAEA;
+  --primitive-gray-scale-gray-200: #eaeaea;
   --primitive-gray-scale-gray-300: #e1e2e5;
   --primitive-gray-scale-gray-400: #bcbec2;
   --primitive-gray-scale-gray-500: #969aa0;
@@ -201,6 +201,7 @@
   --semantic-icon-brand: var(--primitive-bunch-500);
   --semantic-icon-disabled: var(--primitive-gray-scale-gray-400);
   --semantic-icon-inversed: var(--primitive-gray-scale-gray-000);
+  --semantic-icon-loading-alpha-40: color-mix(in srgb, var(--primitive-gray-scale-gray-500) var(--primitive-opacity-40), transparent);
   --semantic-icon-primary: var(--primitive-gray-scale-gray-900);
   --semantic-icon-quaternary: var(--primitive-gray-scale-gray-400);
   --semantic-icon-secondary: var(--primitive-gray-scale-gray-700);
@@ -222,8 +223,8 @@
   --semantic-overlay-login-pressed: var(--primitive-black-alpha-8);
   --semantic-overlay-pressed: var(--primitive-black-alpha-20);
   --semantic-overlay-pressed-inverse: var(--primitive-white-alpha-20);
-  --semantic-overlay-scrim: var(--primitive-black-alpha-60);
-  --semantic-overlay-scrim-heavy: var(--primitive-black-alpha-80);
+  --semantic-overlay-scrim: var(--primitive-black-alpha-40);
+  --semantic-overlay-scrim-heavy: var(--primitive-black-alpha-60);
   --semantic-overlay-scrim-heavy-inverse: var(--primitive-white-alpha-80);
   --semantic-overlay-scrim-inverse: var(--primitive-white-alpha-60);
   --semantic-padding-p1: var(--primitive-dimension-2);
@@ -240,6 +241,8 @@
   --semantic-padding-p19-2: var(--primitive-dimension-52);
   --semantic-padding-p19-3: var(--primitive-dimension-48);
   --semantic-padding-p2: var(--primitive-dimension-4);
+  --semantic-padding-p20: var(--primitive-dimension-48);
+  --semantic-padding-p21: var(--primitive-dimension-52);
   --semantic-padding-p3: var(--primitive-dimension-6);
   --semantic-padding-p4: var(--primitive-dimension-8);
   --semantic-padding-p5: var(--primitive-dimension-10);
@@ -289,7 +292,7 @@
   --semantic-surface-danger: var(--primitive-red-color-feedback-red-600);
   --semantic-surface-disabled: var(--primitive-gray-scale-gray-200);
   --semantic-surface-inversed: var(--primitive-gray-scale-gray-700);
-  --semantic-surface-inversed-alpha-60: color-mix(in srgb, #25282d var(--primitive-opacity-60), transparent);
+  --semantic-surface-inversed-alpha-60: color-mix(in srgb, var(--primitive-gray-scale-gray-700) var(--primitive-opacity-60), transparent);
   --semantic-surface-inversed-lighter: var(--primitive-gray-scale-gray-600);
   --semantic-surface-inversed-strong: var(--primitive-gray-scale-gray-900);
   --semantic-surface-primary: var(--primitive-gray-scale-gray-000);
@@ -414,6 +417,7 @@
   --color-icon-brand: var(--semantic-icon-brand);
   --color-icon-disabled: var(--semantic-icon-disabled);
   --color-icon-inversed: var(--semantic-icon-inversed);
+  --color-icon-loading-alpha-40: var(--semantic-icon-loading-alpha-40);
   --color-icon-primary: var(--semantic-icon-primary);
   --color-icon-quaternary: var(--semantic-icon-quaternary);
   --color-icon-secondary: var(--semantic-icon-secondary);
@@ -445,6 +449,8 @@
   --spacing-padding-p19-2: var(--semantic-padding-p19-2);
   --spacing-padding-p19-3: var(--semantic-padding-p19-3);
   --spacing-padding-p2: var(--semantic-padding-p2);
+  --spacing-padding-p20: var(--semantic-padding-p20);
+  --spacing-padding-p21: var(--semantic-padding-p21);
   --spacing-padding-p3: var(--semantic-padding-p3);
   --spacing-padding-p4: var(--semantic-padding-p4);
   --spacing-padding-p5: var(--semantic-padding-p5);

@@ -1,19 +1,24 @@
 # 파일마다 마지막으로 맞는 줄이 적용된다.
-/.github/ @KyeongJooni @Hyochan02
-/.vscode/ @KyeongJooni @Hyochan02
-/.husky/ @KyeongJooni @Hyochan02
-/.claude/ @KyeongJooni @Hyochan02
-/.agents/scripts/ @KyeongJooni @Hyochan02
-/turbo/ @KyeongJooni @Hyochan02
-/scripts/ @KyeongJooni @Hyochan02
+# 전체 소유는 맨 위. 실행 경로 줄은 전체 소유 범위가 바뀌어도 오너 목록을 유지
+* @KyeongJooni @Hyochan02 @yewon20804
 
-pnpm-workspace.yaml @KyeongJooni @Hyochan02
-/.gitignore @KyeongJooni @Hyochan02
-/patches/ @KyeongJooni @Hyochan02
-.oxlintrc.json @KyeongJooni @Hyochan02
-/packages/lint-config/ @KyeongJooni @Hyochan02
-/apps/web/lint/ @KyeongJooni @Hyochan02
-/turbo.json @KyeongJooni @Hyochan02
-package.json @KyeongJooni @Hyochan02
+/.github/ @KyeongJooni @Hyochan02 @yewon20804
+/.vscode/ @KyeongJooni @Hyochan02 @yewon20804
+/.husky/ @KyeongJooni @Hyochan02 @yewon20804
+/.claude/ @KyeongJooni @Hyochan02 @yewon20804
+/.codex/ @KyeongJooni @Hyochan02 @yewon20804
+.mcp.json @KyeongJooni @Hyochan02 @yewon20804
+.npmrc @KyeongJooni @Hyochan02 @yewon20804
+.pnpmfile.cjs @KyeongJooni @Hyochan02 @yewon20804
+/.agents/scripts/ @KyeongJooni @Hyochan02 @yewon20804
+/turbo/ @KyeongJooni @Hyochan02 @yewon20804
+/scripts/ @KyeongJooni @Hyochan02 @yewon20804
 
-* @KyeongJooni @Hyochan02
+pnpm-workspace.yaml @KyeongJooni @Hyochan02 @yewon20804
+/.gitignore @KyeongJooni @Hyochan02 @yewon20804
+/patches/ @KyeongJooni @Hyochan02 @yewon20804
+.oxlintrc.json @KyeongJooni @Hyochan02 @yewon20804
+/packages/lint-config/ @KyeongJooni @Hyochan02 @yewon20804
+/apps/web/lint/ @KyeongJooni @Hyochan02 @yewon20804
+/turbo.json @KyeongJooni @Hyochan02 @yewon20804
+package.json @KyeongJooni @Hyochan02 @yewon20804

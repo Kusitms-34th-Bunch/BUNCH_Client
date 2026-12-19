@@ -252,7 +252,7 @@ const storePhoto = (bunchId: number, info: UploadRequest, contentHash: string): 
   return { photoId, result: 'STORED' };
 };
 
-/** 묶음 presign이 주는 저장소 주소의 출처(가짜). 이 주소로 오는 PUT은 아래 handler가 받음 */
+/** 묶음 presign이 주는 저장소 주소의 출처(가짜). 이 주소로 오는 PUT은 아래 handler가 받음, CSP(securityHeaders.mjs)와 같은 값 */
 export const MOCK_STORAGE_ORIGIN = 'https://storage.bunch.test';
 
 // 백엔드가 버킷에 넣기로 한 CORS(PUT, content-type·x-amz-checksum-sha256 헤더)

@@ -1,0 +1,318 @@
+name: Admin Preview Deploy
+
+# develop 기준 어드민 미리보기 배포(공통 규칙 docs/workflows/preview-deployment.md, 어드민 세부 admin-deployment.md 「미리보기」). 고정 주소 https://bunch-admin-dev.vercel.app
+# 구조는 Admin Deploy와 같음(토큰 job은 저장소 코드를 실행하지 않고, 빌드 job에는 토큰을 주지 않음). /api는 개발 서버로 전달
+# develop CI는 다음 push가 오면 앞선 실행을 취소하므로, 경로를 거르지 않고 모든 develop push에서 최신 커밋을 배포
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 배포할 커밋·태그·브랜치(develop에 있던 커밋만)
+        required: true
+        default: develop
+        type: string
+
+# 미리보기는 마지막 커밋만 의미가 있어 앞선 배포를 취소
+concurrency:
+  group: admin-preview-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # 미리보기가 부를 개발 서버. 브라우저 기준 같은 출처로 보이게 Vercel이 /api를 전달
+  PREVIEW_API_ORIGIN: https://dev.bunch.kr
+
+jobs:
+  # 같은 커밋의 develop CI(Frontend CI)가 성공해야 배포. 방식은 Admin Deploy의 wait-ci와 같음
+  wait-ci:
+    name: CI 결과 확인
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            case "$REF" in
+              *[!A-Za-z0-9._/-]* | *..* | '') echo "ref 형식이 올바르지 않습니다: $REF"; exit 1 ;;
+            esac
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha) || { echo "ref를 찾지 못했습니다: $REF"; exit 1; }
+          fi
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "커밋을 확인하지 못했습니다: $SHA"; exit 1; }
+          for _ in $(seq 1 70); do
+            result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow 'Frontend CI' --commit "$SHA" --event push \
+              --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || echo 'retry')
+            case "$result" in
+              'completed success') echo "CI 성공: $SHA"; echo "sha=$SHA" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              completed*) echo "CI가 성공하지 않아 배포하지 않습니다: $result"; exit 1 ;;
+              'null null')
+                if [ "$EVENT" = workflow_dispatch ]; then
+                  echo "이 커밋의 push CI 기록이 없어 배포하지 않습니다: $SHA"; exit 1
+                fi ;;
+            esac
+            sleep 30
+          done
+          echo "CI 결과를 기다리다 시간이 지났습니다."; exit 1
+
+  settings:
+    name: 프로젝트 확인
+    needs: wait-ci
+    if: ${{ !cancelled() && needs.wait-ci.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preview
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ADMIN_PREVIEW_PROJECT_ID }}
+    steps:
+      - name: secret 확인
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          test -n "$VERCEL_ORG_ID" || { echo "VERCEL_ORG_ID secret이 없습니다."; exit 1; }
+          test -n "$VERCEL_PROJECT_ID" || { echo "VERCEL_ADMIN_PREVIEW_PROJECT_ID secret이 없습니다."; exit 1; }
+          test -n "$VERCEL_TOKEN" || { echo "VERCEL_TOKEN secret이 없습니다."; exit 1; }
+
+      # 운영 프로젝트 ID가 들어가도 운영 어드민에 develop이 올라가지 않게 이름으로 확인
+      - name: 미리보기 프로젝트 확인
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          EXPECTED_PROJECT_NAME: bunch-admin-dev
+        run: |
+          node -e '
+            const { VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_ORG_ID, EXPECTED_PROJECT_NAME } = process.env;
+            fetch("https://api.vercel.com/v9/projects/" + VERCEL_PROJECT_ID + "?teamId=" + VERCEL_ORG_ID, {
+              headers: { Authorization: "Bearer " + VERCEL_TOKEN },
+            })
+              .then(async (res) => {
+                if (!res.ok) throw new Error("프로젝트 조회 실패(HTTP " + res.status + ")");
+                const { name } = await res.json();
+                if (name !== EXPECTED_PROJECT_NAME) throw new Error("미리보기 프로젝트가 아닙니다: " + name);
+              })
+              .catch((error) => { console.error(error.message); process.exit(1); });
+          '
+
+      - name: 프로젝트 설정 받기
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npm exec --yes -- vercel@65.1.0 pull --yes --environment=production
+          find .vercel -type f ! -name project.json -delete
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vercel-project
+          path: .vercel/project.json
+          include-hidden-files: true
+          retention-days: 1
+
+  build:
+    name: 빌드
+    needs: [wait-ci, settings]
+    if: ${{ !cancelled() && needs.settings.result == 'success' && needs.wait-ci.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: preview
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.wait-ci.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 저장소 코드를 실행하기 전에 리뷰를 거쳐 develop에 들어온 커밋인지 확인
+      - name: develop 커밋 확인
+        run: |
+          git merge-base --is-ancestor HEAD origin/develop || { echo "develop에 없는 커밋입니다."; exit 1; }
+
+      - name: 변조 가드
+        run: node turbo/workflows/check-suspicious.mjs
+
+      - name: 의존성 설치
+        uses: ./.github/actions/setup
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-project
+          path: .vercel
+
+      # 백엔드 주소를 비워 화면이 같은 출처 /api를 부르게 하고, 그 /api를 개발 서버로 전달(SPA 대체 규칙보다 앞에)
+      - name: 개발 서버 전달 규칙 넣기
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const file = "apps/admin/vercel.json";
+            const config = JSON.parse(fs.readFileSync(file, "utf8"));
+            config.rewrites.unshift({ source: "/api/:path*", destination: process.env.PREVIEW_API_ORIGIN + "/api/:path*" });
+            fs.writeFileSync(file, JSON.stringify(config, null, 2));
+          '
+
+      # 피드백 위젯 주소는 선택(비우면 위젯 없음), 넣었으면 https의 /feedback 주소만
+      - name: 공개 변수 확인
+        env:
+          VITE_FEEDBACK_ENDPOINT: ${{ vars.ADMIN_FEEDBACK_ENDPOINT }}
+        run: |
+          [[ -z "$VITE_FEEDBACK_ENDPOINT" || "$VITE_FEEDBACK_ENDPOINT" =~ ^https://[a-z0-9.-]+/feedback$ ]] || { echo "ADMIN_FEEDBACK_ENDPOINT 변수가 https://…/feedback 주소가 아닙니다(GitHub environment preview)."; exit 1; }
+
+      # 장소 검색 키는 선택(비우면 스팟 화면의 장소 검색만 실패)
+      - name: 빌드
+        env:
+          VITE_API_BASE_URL: ''
+          VITE_KAKAO_JS_KEY: ${{ vars.ADMIN_KAKAO_JS_KEY }}
+          VITE_FEEDBACK_ENDPOINT: ${{ vars.ADMIN_FEEDBACK_ENDPOINT }}
+        run: pnpm dlx vercel@65.1.0 build --prod
+
+      - name: 결과물 구성 확인
+        run: |
+          test -f .vercel/output/static/index.html || { echo "화면 결과물(index.html)이 없습니다."; exit 1; }
+          grep -qF "$PREVIEW_API_ORIGIN/api/" .vercel/output/config.json || { echo "개발 서버 전달 규칙이 결과물에 없습니다."; exit 1; }
+
+      - name: 결과물 묶기
+        run: tar -czf vercel-output.tgz -C .vercel output
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vercel-output
+          path: vercel-output.tgz
+          retention-days: 1
+
+  deploy:
+    name: 배포
+    needs: [wait-ci, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: preview
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_ADMIN_PREVIEW_PROJECT_ID }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-project
+          path: .vercel
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-output
+
+      # 빌드 job은 저장소 코드를 실행하므로 묶음을 믿지 않음. 검사 내용은 Admin Deploy와 같음
+      - name: 결과물 검사 후 풀기
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, posixpath, tarfile
+          with tarfile.open('vercel-output.tgz') as tar:
+              members = tar.getmembers()
+              links = {m.name for m in members if m.issym()}
+              for m in members:
+                  parts = m.name.split('/')
+                  if m.name.startswith('/') or '..' in parts or parts[0] != 'output':
+                      raise SystemExit(f'예상 밖 경로: {m.name}')
+                  if not (m.isfile() or m.isdir() or m.issym()):
+                      raise SystemExit(f'허용하지 않는 종류: {m.name}')
+                  if any(m.name.startswith(link + '/') for link in links):
+                      raise SystemExit(f'링크를 거치는 경로: {m.name}')
+                  if m.issym():
+                      target = posixpath.normpath(posixpath.join(posixpath.dirname(m.name), m.linkname))
+                      if m.linkname.startswith('/') or not target.startswith('output/'):
+                          raise SystemExit(f'결과물 밖을 가리키는 링크: {m.name} -> {m.linkname}')
+              tar.extractall('.vercel', members=members, filter='data')
+          root = os.path.realpath('.vercel/output')
+          for path in pathlib.Path('.vercel/output').rglob('*'):
+              if path.is_symlink() and not os.path.realpath(path).startswith(root + os.sep):
+                  raise SystemExit(f'결과물 밖을 가리키는 링크: {path}')
+          for config in pathlib.Path('.vercel/output/functions').rglob('.vc-config.json'):
+              if 'filePathMap' in json.loads(config.read_text()):
+                  raise SystemExit(f'결과물 밖 파일을 가리키는 함수 설정: {config}')
+          PY
+
+      - name: Root Directory 자리 만들기
+        run: mkdir -p apps/admin
+
+      # 같은 출처로 전달된 요청의 CSRF 방어는 개발 서버의 출처 검사에 달려 있어 올리기 전에 확인
+      # 미리보기 주소 하나만 허용하고, 다른 출처와 이웃 이름(*.vercel.app 패턴 허용 여부)은 거절해야 함
+      - name: 개발 서버 출처 설정 확인
+        shell: bash
+        env:
+          PREVIEW_ORIGIN: https://bunch-admin-dev.vercel.app
+        run: |
+          login="$PREVIEW_API_ORIGIN/api/v1/admin/auth/login"
+          # 재시도하면 응답 헤더가 쌓여 마지막 응답만 남김
+          preflight() {
+            curl --silent --show-error --retry 3 --max-time 20 --output /dev/null --dump-header - --request OPTIONS \
+              --header "Origin: $1" --header 'Access-Control-Request-Method: POST' \
+              --header 'Access-Control-Request-Headers: content-type' "$login" \
+              | tr -d '\r' | awk '/^HTTP\//{last=""} {last=last $0 "\n"} END{printf "%s", last}'
+          }
+          allowed=$(preflight "$PREVIEW_ORIGIN")
+          head -n 1 <<< "$allowed" | grep -qE '^HTTP/[0-9.]+ 2[0-9][0-9]' || { echo "개발 서버가 $PREVIEW_ORIGIN 사전 확인 요청에 성공으로 답하지 않습니다(출처 허용 필요)."; exit 1; }
+          grep -qix "access-control-allow-origin: $PREVIEW_ORIGIN" <<< "$allowed" || { echo "개발 서버가 $PREVIEW_ORIGIN 요청을 허용하지 않습니다."; exit 1; }
+          for other in https://example.invalid https://x-bunch-admin-dev.vercel.app https://bunch-admin-dev-x.vercel.app; do
+            denied=$(preflight "$other")
+            if grep -qi '^access-control-allow-origin:' <<< "$denied"; then echo "개발 서버가 다른 출처($other)도 허용합니다."; exit 1; fi
+            head -n 1 <<< "$denied" | grep -q ' 403' || { echo "개발 서버가 다른 출처($other)의 사전 확인 요청을 403으로 거절하지 않습니다."; exit 1; }
+          done
+          # 사전 확인 없이 바로 가는 요청(text/plain POST)도 출처 검사로 막혀야 함
+          status=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' --request POST \
+            --header 'Origin: https://example.invalid' --header 'Content-Type: text/plain' --data x "$login")
+          [ "$status" = 403 ] || { echo "개발 서버가 다른 출처의 단순 요청을 403으로 거절하지 않습니다: $status"; exit 1; }
+
+      # 새 버전을 고정 주소 없이 올려 확인한 뒤에만 고정 주소를 옮김(확인이 실패하면 팀원은 이전 버전을 계속 봄)
+      - name: 새 버전 올리기
+        id: upload
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          out=$(npm exec --yes -- vercel@65.1.0 deploy --prebuilt --prod --skip-domain)
+          url=$(printf '%s\n' "$out" | tail -n 1)
+          [[ "$url" =~ ^https://[a-z0-9.-]+\.vercel\.app$ ]] || { echo "배포 URL 형식이 아닙니다: $url"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # 고정 주소는 이전 배포도 200이라 새 배포 주소를 직접 확인
+      - name: 새 버전 확인
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          npm exec --yes -- vercel@65.1.0 curl /login --deployment "$URL" \
+            -- --fail --silent --show-error --output /dev/null --retry 3 --retry-all-errors
+          echo "통과: /login"
+
+      # 실제 브라우저 요청은 Vercel 전달 규칙을 거치므로, 그 경로로도 다른 출처의 단순 요청이 막히는지 확인
+      - name: 전달 경로 출처 확인
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ steps.upload.outputs.url }}
+        run: |
+          status=$(npm exec --yes -- vercel@65.1.0 curl /api/v1/admin/auth/login --deployment "$URL" \
+            -- --silent --show-error --retry 3 --output /dev/null --write-out '%{http_code}' --request POST \
+            --header 'Origin: https://example.invalid' --header 'Content-Type: text/plain' --data x)
+          [ "$status" = 403 ] || { echo "전달 경로에서 다른 출처의 단순 요청이 403으로 거절되지 않습니다: $status"; exit 1; }
+          echo "통과: 전달 경로 출처 거절"
+
+      - name: 고정 주소 전환
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ steps.upload.outputs.url }}
+        run: npm exec --yes -- vercel@65.1.0 promote "$URL" --yes
+
+      - name: 요약
+        env:
+          URL: ${{ steps.upload.outputs.url }}
+          SHA: ${{ needs.wait-ci.outputs.sha }}
+        run: |
+          echo "미리보기 배포: https://bunch-admin-dev.vercel.app ($URL, 커밋: $SHA)" >> "$GITHUB_STEP_SUMMARY"
