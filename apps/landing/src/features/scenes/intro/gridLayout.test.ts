@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getGridCells, GRID } from './introGrid';
+import { getGridCells, GRID } from './gridLayout';
 
 describe.each(['desktop', 'mobile'] as const)('인트로 그리드(%s)', (layout) => {
   it('가운데에 가까운 칸부터 채워진다', () => {

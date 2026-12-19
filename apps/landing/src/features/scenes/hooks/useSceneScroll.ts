@@ -3,7 +3,7 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { createIntroTimeline } from '../lib/introTimeline';
+import { createIntroTimeline } from '../intro/introTimeline';
 import { getScrollSegments } from '../lib/scrollPace';
 import { STAGE_QUERY, type StageLayout } from '../lib/stage';
 
@@ -29,7 +29,7 @@ const startSmoothWheel = () => {
 };
 
 /** 스크롤한 만큼 장면을 진행. `layout`이 없으면(서버 렌더, 동작 줄이기) 아무것도 하지 않음 */
-export function useStoryScroll(rootRef: RefObject<HTMLElement | null>, layout: StageLayout | null) {
+export function useSceneScroll(rootRef: RefObject<HTMLElement | null>, layout: StageLayout | null) {
   useGSAP(
     () => {
       const root = rootRef.current;

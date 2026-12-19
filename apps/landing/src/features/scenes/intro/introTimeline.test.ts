@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getGridCells, getGridLines } from './introGrid';
+import { getScrollSegments } from '../lib/scrollPace';
+import { getGridCells, getGridLines } from './gridLayout';
 import { createIntroTimeline } from './introTimeline';
-import { getScrollSegments } from './scrollPace';
 
 const LAYOUTS = ['desktop', 'mobile'] as const;
 

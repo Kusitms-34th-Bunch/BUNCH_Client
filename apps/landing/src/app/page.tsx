@@ -1,4 +1,4 @@
-import { Story } from '@/features/story/components/Story';
+import { SceneStage } from '@/features/scenes/SceneStage';
 import { LandingHeader } from '@/shared/components/LandingHeader';
 
 export default function LandingPage() {
@@ -6,7 +6,7 @@ export default function LandingPage() {
     <>
       <LandingHeader />
       <main>
-        <Story />
+        <SceneStage />
       </main>
     </>
   );

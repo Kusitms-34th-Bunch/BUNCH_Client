@@ -22,6 +22,6 @@ export function getScrollSegments(layout: StageLayout): ScrollSegment[] {
   });
 }
 
-/** 이야기 전체를 지나는 데 필요한 스크롤(화면 높이의 배수) */
+/** 장면 전체를 지나는 데 필요한 스크롤(화면 높이의 배수) */
 export const getScrollScreens = (layout: StageLayout) =>
   getScrollSegments(layout).reduce((total, { screens }) => total + screens, 0);

@@ -1,6 +1,6 @@
 import gsap from 'gsap';
-import type { StageLayout } from './stage';
-import { getGridCells, getGridLines, GRID } from './introGrid';
+import type { StageLayout } from '../lib/stage';
+import { getGridCells, getGridLines, GRID } from './gridLayout';
 
 const EASE_IN_OUT = gsap.parseEase('power2.inOut');
 

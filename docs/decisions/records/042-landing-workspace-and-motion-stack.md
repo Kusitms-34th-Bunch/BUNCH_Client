@@ -29,7 +29,7 @@
 | 열자마자 재생되는 로고 조립, 반복 힌트  | CSS keyframes                       | 01                  |
 
 - 스크롤하는 동안 화면은 제자리에 있고(`position: sticky`) 안의 장면이 타임라인 하나로 바뀐다. 사진이 장면을 넘어가므로 장면마다 따로 나누지 않는다.
-- 장면 시각은 프로토타입의 눈금(step)으로 적고, 눈금마다 필요한 스크롤 길이는 `apps/landing/src/features/story/lib/scrollPace.ts` 한 곳에서 정한다. 길이를 바꿔도 장면 타임라인은 고치지 않는다.
+- 장면 시각은 프로토타입의 눈금(step)으로 적고, 눈금마다 필요한 스크롤 길이는 `apps/landing/src/features/scenes/lib/scrollPace.ts` 한 곳에서 정한다. 길이를 바꿔도 장면 타임라인은 고치지 않는다.
 - 로고 조립은 GSAP이 아니라 CSS keyframes로 재생한다. 첫 화면이 스크립트를 기다리지 않는다.
 - 휠 스크롤의 관성은 Lenis가 맡고, GSAP과 공식 연결 방법으로 잇는다. 이때 ScrollTrigger는 `scrub: true`로 두어 관성이 두 번 걸리지 않게 한다.
 - Lenis의 기본 설정은 터치 스크롤에 적용되지 않는다. 주 입력이 터치인 기기(`(pointer: coarse)`)에서는 Lenis를 켜지 않고 `scrub`으로 관성을 만든다. 그 밖의 기기는 Lenis와 `scrub: true`를 쓴다.

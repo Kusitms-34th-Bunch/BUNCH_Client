@@ -1,7 +1,7 @@
 import Image from 'next/image';
-import introPhoto from '../assets/intro/photo.webp';
-import { getGridCells, getGridLines, GRID } from '../lib/introGrid';
 import { stagePx, type StageLayout } from '../lib/stage';
+import { getGridCells, getGridLines, GRID } from './gridLayout';
+import introPhoto from './photo.webp';
 
 // 프로토타입이 선을 긋기 시작하고 끝내는 화면 밖 좌표. 화면 안에서 그려지는 속도가 이 길이로 정해짐
 const LINE_REACH = { column: { start: -2000, length: 4900 }, row: { start: -3000, length: 7440 } };

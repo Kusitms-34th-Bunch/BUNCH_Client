@@ -1,12 +1,12 @@
 'use client';
 
 import { useRef, type CSSProperties } from 'react';
-import { useStageLayout } from '../hooks/useStageLayout';
-import { useStoryScroll } from '../hooks/useStoryScroll';
-import { getScrollScreens } from '../lib/scrollPace';
-import { IntroGrid } from './IntroGrid';
-import { IntroLogo } from './IntroLogo';
-import { ScrollHint } from './ScrollHint';
+import { useSceneScroll } from './hooks/useSceneScroll';
+import { useStageLayout } from './hooks/useStageLayout';
+import { IntroGrid } from './intro/IntroGrid';
+import { IntroLogo } from './intro/IntroLogo';
+import { ScrollHint } from './intro/ScrollHint';
+import { getScrollScreens } from './lib/scrollPace';
 
 const SCROLL_LENGTH = {
   '--mobile-screens': getScrollScreens('mobile'),
@@ -14,10 +14,10 @@ const SCROLL_LENGTH = {
 } as CSSProperties;
 
 /** 스크롤하는 동안 화면은 제자리에 있고 안의 장면이 바뀌는 영역 */
-export function Story() {
+export function SceneStage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const layout = useStageLayout();
-  useStoryScroll(rootRef, layout);
+  useSceneScroll(rootRef, layout);
 
   return (
     <div
