@@ -12,7 +12,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko">
       <body
-        className={`${spoqaHanSansNeo.className} bg-surface-inversed-strong text-text-inversed`}
+        className={`${spoqaHanSansNeo.className} bg-surface-inversed-strong text-text-inversed scheme-dark`}
       >
         {children}
       </body>

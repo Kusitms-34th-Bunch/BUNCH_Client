@@ -1,2 +1,83 @@
 @import 'tailwindcss';
-@import '@app/design-system/tokens.css';
+@import 'lenis/dist/lenis.css';
+@import '../../tokens/tokens.css';
+
+/* 데스크톱 배치 조건(화면설계서: 폭 900px 미만이거나 세로로 긴 창은 모바일). STAGE_QUERY.desktop과 같은 값 */
+@custom-variant desktop (@media (min-width: 900px) and (min-aspect-ratio: 11/10));
+
+/* 시안 1px의 실제 길이. 시안 화면(모바일 375×700, 데스크톱 1440×900)이 창에 다 들어오는 배율.
+   글자(--text-px)는 낮은 창이나 확대한 창에서도 시안의 80%보다 작아지지 않음 */
+:root {
+  --stage-px: min(100vw / 375, 100svh / 700);
+  --header-px: max(var(--stage-px), 1px);
+  --text-px: max(var(--stage-px), 0.8px);
+
+  @variant desktop {
+    --stage-px: min(100vw / 1440, 100svh / 900);
+    --header-px: max(var(--stage-px), 0.8px);
+  }
+}
+
+/* 안쪽 Tailwind 간격 숫자를 시안 px로 해석(w-572 = 시안 572px) */
+@utility unit-stage {
+  --spacing: var(--stage-px);
+}
+
+@utility unit-header {
+  --spacing: var(--header-px);
+  --text-px: var(--header-px);
+}
+
+/* 조각·요소마다 다른 시간 값을 쓰는 자리에서 계산하도록 inline 처리 */
+@theme inline {
+  --animate-rise: rise var(--rise-duration) cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay) both;
+  --animate-drip: drip 1.6s ease-in-out infinite;
+  --animate-module:
+    module-fade var(--fade-duration) cubic-bezier(0.35, 0, 0.35, 1) var(--module-delay) backwards,
+    module-move var(--move-duration) cubic-bezier(0.33, 0, 0.15, 1) var(--module-delay) backwards;
+  --animate-assembled: assembled 1ms step-end backwards;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(--spacing(28));
+    }
+  }
+
+  @keyframes drip {
+    0% {
+      transform: scaleY(0);
+      transform-origin: top;
+    }
+    50% {
+      transform: scaleY(1);
+      transform-origin: top;
+    }
+    51% {
+      transform: scaleY(1);
+      transform-origin: bottom;
+    }
+    100% {
+      transform: scaleY(0);
+      transform-origin: bottom;
+    }
+  }
+
+  @keyframes assembled {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes module-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes module-move {
+    from {
+      transform: translate(var(--from-x), var(--from-y));
+    }
+  }
+}
