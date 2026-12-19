@@ -132,11 +132,14 @@ jobs:
           # ios/.xcode.env.local에 node 절대 경로가 들어가 Node가 바뀌면 다른 캐시로(지문에는 Node 버전이 없음)
           echo "node=$(node -v)" >> "$GITHUB_OUTPUT"
 
+      # Sentry 네이티브 라이브러리는 pod install이 홈 캐시에 받고 Pods에는 바로가기만 둬서 함께 캐시(없으면 생성을 건너뛴 빌드가 Sentry.h를 못 찾음)
       - name: iOS 네이티브 프로젝트 캐시 복원
         id: ios-cache
         uses: actions/cache/restore@v6
         with:
-          path: apps/mobile-shell/ios
+          path: |
+            apps/mobile-shell/ios
+            ~/Library/Caches/sentry-react-native
           key: e2e-ios-${{ runner.os }}-${{ steps.fingerprint.outputs.node }}-${{ steps.fingerprint.outputs.hash }}
 
       # 빌드 중간 결과(e2e-ios-build.mjs의 derivedDataPath). 지문이 달라도 최근 것으로 증분 빌드(JS만 바뀌면 묶기만 다시)
@@ -167,7 +170,10 @@ jobs:
         if: steps.ios-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: apps/mobile-shell/ios
+          # 복원 단계와 같은 경로 목록(다르면 다른 캐시로 저장됨)
+          path: |
+            apps/mobile-shell/ios
+            ~/Library/Caches/sentry-react-native
           key: ${{ steps.ios-cache.outputs.cache-primary-key }}
 
       - name: CocoaPods 캐시 저장

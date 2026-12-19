@@ -141,6 +141,20 @@ jobs:
               });
             }
 
+            // Claude 자동 작업 PR 표시(ai-fix.yml). 열 때만 붙여 직접 지운 라벨은 유지
+            // GITHUB_TOKEN 라벨은 workflow를 실행하지 않고 PR 라벨은 issues 이벤트도 아니라 자동 작업 재실행 없음
+            const isAiPullRequest =
+              context.payload.action === 'opened' &&
+              pullRequest.user.login === 'claude[bot]' && /^\d+-[a-z]+\/ai-/.test(pullRequest.head.ref);
+            if (isAiPullRequest && !currentLabels.some((label) => label.name === 'AI')) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: pullRequest.number,
+                labels: ['AI'],
+              });
+            }
+
   notify:
     name: Notify
     needs: metadata

@@ -40,7 +40,7 @@ web과 같은 방법으로 빈 프로젝트만 만든다(저장소 밖 빈 폴�
 
 ### GitHub environment `production`
 
-web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한된 상태). 어드민용으로 아래 값을 더한다. variable 두 개는 빌드할 때 화면 코드에 들어가는 공개 값이고, 비어 있으면 배포가 실패한다.
+web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한된 상태). 어드민용으로 아래 값을 더한다. variable은 빌드할 때 화면 코드에 들어가는 공개 값이다. `VITE_API_BASE_URL`·`VITE_KAKAO_JS_KEY`가 비어 있으면 배포가 실패한다.
 
 | 종류     | 이름                           | 값                                                                                                                                                                      |
 | -------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,6 +48,7 @@ web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한�
 | secret   | `VERCEL_TOKEN`·`VERCEL_ORG_ID` | web 배포와 같은 값(이미 있음)                                                                                                                                           |
 | variable | `VITE_API_BASE_URL`            | 앱 운영과 같은 백엔드 주소(`https://…`)                                                                                                                                 |
 | variable | `VITE_KAKAO_JS_KEY`            | 카카오 JavaScript 키(번치 스팟 장소 검색). REST·Admin 키를 넣으면 화면 코드에 공개되므로 넣지 않음. 카카오 디벨로퍼에서 카카오맵을 켜고 `https://admin.bunch.kr`을 등록 |
+| variable | `VITE_FEEDBACK_ENDPOINT`       | 선택. 팀원 화면 피드백 위젯이 부를 서버(`https://…/feedback`). 비우면 위젯을 넣지 않음([admin-feedback.md](./admin-feedback.md))                                        |
 
 ## 도메인 `admin.bunch.kr`
 
