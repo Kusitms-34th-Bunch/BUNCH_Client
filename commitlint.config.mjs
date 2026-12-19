@@ -15,11 +15,23 @@ export default {
   ],
   rules: {
     'subject-case': [0],
-    // 브랜치 타입(docs/conventions/git.md)과 같은 값만 허용.
+    // 브랜치 타입(docs/conventions/git.md)과 같은 값, design은 Tokens Studio 토큰 원본 커밋 전용
     'type-enum': [
       2,
       'always',
-      ['feat', 'fix', 'hotfix', 'refactor', 'remove', 'rename', 'style', 'test', 'docs', 'chore'],
+      [
+        'feat',
+        'fix',
+        'hotfix',
+        'refactor',
+        'remove',
+        'rename',
+        'style',
+        'test',
+        'docs',
+        'chore',
+        'design',
+      ],
     ],
     'no-ai-attribution': [2, 'always'],
   },
