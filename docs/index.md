@@ -35,6 +35,7 @@
 - [Testing](./workflows/testing.md)
 - [웹 배포(Vercel)와 홈 화면 앱(PWA)](./workflows/web-deployment.md)
 - [어드민 배포(Vercel)](./workflows/admin-deployment.md)
+- [미리보기 배포(develop)](./workflows/preview-deployment.md)
 - [가짜 서버와 서버 연동 현황](./workflows/mock-server-status.md)
 - [E2E Testing](./workflows/e2e-testing.md)
 - [API Integration](./workflows/api-integration.md)

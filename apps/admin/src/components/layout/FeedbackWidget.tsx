@@ -31,7 +31,34 @@ const text = {
   loadFailed: '피드백 위젯을 불러오지 못했어요.',
 } as const;
 
-const CORNER_CLASS = 'right-s12 bottom-s12 fixed z-50';
+// 위젯 밖 버튼(참여·열기·로딩)을 외부 위젯 FAB와 같은 자리·모양으로 그림. 위젯이 뜰 때 튀지 않게 값도 맞춤(bunch-team-tools fab-menu 스타일)
+const FAB_CLASS =
+  'fixed right-6 bottom-6 z-50 flex size-11 cursor-pointer items-center justify-center rounded-full bg-[rgba(20,20,23,0.95)] text-white shadow-[0_8px_24px_rgba(0,0,0,0.24)] backdrop-blur-md transition-transform duration-120 motion-safe:hover:scale-108 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-brand disabled:cursor-default disabled:opacity-60 disabled:hover:scale-100 md:size-12';
+
+// BUNCH 픽셀 「b」(위젯 FAB 아이콘과 같은 칸)
+const BUNCH_B_CELLS = [
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [1, 2],
+  [2, 2],
+  [0, 3],
+  [3, 3],
+  [0, 4],
+  [3, 4],
+  [1, 5],
+  [2, 5],
+] as const;
+
+function BunchIcon() {
+  return (
+    <svg viewBox="-1 0 6 6" aria-hidden="true" className="size-5 md:size-7">
+      {BUNCH_B_CELLS.map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill="currentColor" />
+      ))}
+    </svg>
+  );
+}
 
 /** 위젯 버튼(외부 위젯의 FAB 표시 속성)으로 초점. 위젯이 body에 따로 비동기로 그려 생길 때까지 2초 기다림 */
 function focusWidgetButton() {
@@ -120,9 +147,9 @@ function FeedbackLoader({ endpoint }: { endpoint: string }) {
       {view === 'open' ? (
         mounted ? null : (
           // 낭독은 위 status가 맡아 버튼은 숨김(같은 문구 두 번 방지)
-          <Button size="sm" variant="tertiary" className={CORNER_CLASS} disabled aria-hidden>
-            {text.loading}
-          </Button>
+          <button type="button" className={FAB_CLASS} disabled aria-hidden>
+            <BunchIcon />
+          </button>
         )
       ) : view === 'form' ? (
         <JoinForm
@@ -136,15 +163,16 @@ function FeedbackLoader({ endpoint }: { endpoint: string }) {
           }}
         />
       ) : (
-        <Button
+        <button
           ref={buttonRef}
-          size="sm"
-          variant="tertiary"
-          className={CORNER_CLASS}
+          type="button"
+          className={FAB_CLASS}
+          aria-label={session ? text.open : text.join}
+          title={session ? text.open : text.join}
           onClick={byUser(() => setView(session ? 'open' : 'form'))}
         >
-          {session ? text.open : text.join}
-        </Button>
+          <BunchIcon />
+        </button>
       )}
     </>
   );
