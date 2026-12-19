@@ -5,6 +5,7 @@ import {
   FeedbackJoinError,
   FeedbackSessionExpiredError,
   JOIN_FAILED,
+  feedbackClearCount,
   joinFeedback,
   loadFeedbackWidget,
   readFeedbackSession,
@@ -165,6 +166,9 @@ function JoinForm({ endpoint, onCancel, onJoined }: JoinFormProps) {
   const [formError, setFormError] = useState<string>();
   const [pending, setPending] = useState(false);
   const disabled = !name.trim() || !code.trim() || pending;
+  // 폼이 사라진 뒤(로그아웃·로그인 만료) 도착한 참여 응답은 버림
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
 
   useEffect(() => {
     document.getElementById(nameId)?.focus();
@@ -185,9 +189,16 @@ function JoinForm({ endpoint, onCancel, onJoined }: JoinFormProps) {
     setPending(true);
     setCodeError(undefined);
     setFormError(undefined);
+    const controller = new AbortController();
+    request.current = controller;
+    const clearsAtStart = feedbackClearCount();
     try {
-      onJoined(await joinFeedback(endpoint, name.trim(), code.trim()));
+      const joined = await joinFeedback(endpoint, name.trim(), code.trim(), controller.signal);
+      if (controller.signal.aborted) return;
+      // 요청 중 로그아웃·만료로 지워졌으면 화면이 사라지기 전이어도 저장하지 않음
+      if (feedbackClearCount() === clearsAtStart) onJoined(joined);
     } catch (error) {
+      if (controller.signal.aborted) return;
       const message = error instanceof FeedbackJoinError ? error.message : JOIN_FAILED;
       setPending(false);
       // 코드가 틀린 것만 칸 오류(초점도 코드 칸으로), 서버·연결 문제는 폼 아래에

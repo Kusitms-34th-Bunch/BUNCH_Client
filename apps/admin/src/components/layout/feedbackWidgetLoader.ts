@@ -53,11 +53,21 @@ export function saveFeedbackSession(session: FeedbackSession) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
-/** 참여와 위젯이 남긴 사본·설정까지 지움(위젯 로그아웃·만료·어드민 로그아웃) */
+// 지운 횟수. 참여 요청 중에 지워졌으면(로그아웃·만료) 늦게 온 응답을 저장하지 않게 비교
+let clearCount = 0;
+export const feedbackClearCount = () => clearCount;
+
+/** 참여와 위젯이 남긴 사본·설정까지 지움(위젯 로그아웃·만료·어드민 로그인·로그아웃) */
 export function clearFeedbackSession() {
-  localStorage.removeItem(SESSION_KEY);
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith(WIDGET_STORAGE_PREFIX)) localStorage.removeItem(key);
+  clearCount += 1;
+  // 저장소를 막은 브라우저(SecurityError)에서도 로그아웃·로그인 이동은 계속되게
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(WIDGET_STORAGE_PREFIX)) localStorage.removeItem(key);
+    }
+  } catch {
+    // 저장소 접근 차단, 지우기 생략
   }
 }
 
@@ -67,9 +77,15 @@ const isSession = (body: Partial<FeedbackSession>): body is FeedbackSession =>
   Array.isArray(body.services) &&
   typeof body.user?.name === 'string';
 
-export async function joinFeedback(endpoint: string, name: string, code: string) {
+export async function joinFeedback(
+  endpoint: string,
+  name: string,
+  code: string,
+  signal?: AbortSignal,
+) {
   const response = await fetch(`${endpoint}/auth/join`, {
     method: 'POST',
+    signal: signal ?? null,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, code }),
   }).catch(() => {

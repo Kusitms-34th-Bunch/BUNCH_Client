@@ -2,7 +2,7 @@ import type * as designSystem from '@app/design-system';
 import { toast } from '@app/design-system';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WIDGET_SHA256 } from './feedbackWidgetLoader';
+import { clearFeedbackSession, WIDGET_SHA256 } from './feedbackWidgetLoader';
 
 vi.mock('@app/design-system', async (importOriginal) => ({
   ...(await importOriginal<typeof designSystem>()),
@@ -98,6 +98,52 @@ describe('FeedbackWidget', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('잠시 후 다시 시도해 주세요');
     expect(screen.getByLabelText('서비스 코드')).not.toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('button', { name: '참여하기' })).toBeEnabled();
+  });
+
+  it('참여 요청 중에 화면이 사라지면(로그아웃) 늦게 온 응답을 저장하지 않는다', async () => {
+    let respond: (response: Response) => void = () => {};
+    const fetchMock = vi.fn<typeof fetch>(
+      () => new Promise<Response>((resolve) => (respond = resolve)),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { unmount } = await renderWidget();
+    fireEvent.click(screen.getByRole('button', { name: '피드백 참여' }));
+    fill('팀원', 'right-code');
+    fireEvent.click(screen.getByRole('button', { name: '참여하기' }));
+
+    unmount();
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    respond(json(200, SESSION));
+    // 응답 처리(json 읽기)가 끝날 때까지 한 틱 기다림
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(localStorage.getItem('bunch-feedback-session')).toBeNull();
+  });
+
+  it('참여 요청 중에 로그아웃·만료로 지워지면 화면이 남아 있어도 응답을 저장하지 않는다', async () => {
+    let respond: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => new Promise<Response>((resolve) => (respond = resolve))),
+    );
+    await renderWidget();
+    // 위젯과 같은 모듈(renderWidget이 새로 불러온 것)의 지우기
+    const loader = await import('./feedbackWidgetLoader');
+    fireEvent.click(screen.getByRole('button', { name: '피드백 참여' }));
+    fill('팀원', 'right-code');
+    fireEvent.click(screen.getByRole('button', { name: '참여하기' }));
+
+    loader.clearFeedbackSession();
+    respond(json(200, SESSION));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(localStorage.getItem('bunch-feedback-session')).toBeNull();
+  });
+
+  it('저장소 접근이 막혀도 참여 지우기는 오류를 내지 않는다(로그아웃 이동 보장)', () => {
+    const denied = () => {
+      throw new DOMException('denied', 'SecurityError');
+    };
+    vi.stubGlobal('localStorage', { getItem: denied, setItem: denied, removeItem: denied });
+    expect(() => clearFeedbackSession()).not.toThrow();
   });
 
   it('Esc로 폼을 닫으면 참여 버튼으로 초점이 돌아간다', async () => {
