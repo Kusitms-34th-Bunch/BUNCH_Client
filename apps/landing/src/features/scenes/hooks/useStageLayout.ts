@@ -9,11 +9,14 @@ const subscribe = (onChange: () => void) => {
   return () => lists.forEach((list) => list.removeEventListener('change', onChange));
 };
 
-const getSnapshot = (): StageLayout | null => {
-  if (window.matchMedia(STAGE_QUERY.reducedMotion).matches) return null;
-  return window.matchMedia(STAGE_QUERY.desktop).matches ? 'desktop' : 'mobile';
-};
+const getLayout = (): StageLayout =>
+  window.matchMedia(STAGE_QUERY.desktop).matches ? 'desktop' : 'mobile';
 
-/** 지금 창에 맞는 배치. 화면 크기를 모르는 서버 렌더와 동작 줄이기 설정에서는 `null` */
-export const useStageLayout = () =>
-  useSyncExternalStore<StageLayout | null>(subscribe, getSnapshot, () => null);
+const getIsStill = () => window.matchMedia(STAGE_QUERY.reducedMotion).matches;
+
+/** 지금 창에 맞는 배치와 동작 줄이기 여부. 화면 크기를 모르는 서버 렌더에서는 배치가 `null` */
+export function useStageLayout() {
+  const layout = useSyncExternalStore<StageLayout | null>(subscribe, getLayout, () => null);
+  const isStill = useSyncExternalStore(subscribe, getIsStill, () => false);
+  return { layout, isStill };
+}

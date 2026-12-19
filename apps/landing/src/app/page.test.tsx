@@ -47,12 +47,14 @@ describe('랜딩 첫 화면', () => {
     expect(container.querySelector('[data-intro="cell"]')).toBeInTheDocument();
   });
 
-  it('동작 줄이기에서는 로고와 소개만 보인다', () => {
+  it('동작 줄이기에서는 스크롤로 움직이지 않는 화면을 보인다', () => {
     mockReducedMotion(true);
     const { container } = render(<LandingPage />);
 
     expect(screen.getByText('함께한 순간이 모이는 곳')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /번치 피드 화면/ })).toBeInTheDocument();
     expect(container.querySelector('[data-intro="cell"]')).not.toBeInTheDocument();
+    expect(container.querySelector('canvas')).not.toBeInTheDocument();
   });
 
   it('보는 도중 동작 줄이기를 켜면 스크롤 모션이 남긴 스타일을 지운다', () => {

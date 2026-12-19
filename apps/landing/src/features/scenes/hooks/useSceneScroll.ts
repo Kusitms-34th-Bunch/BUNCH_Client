@@ -1,8 +1,9 @@
-import type { RefObject } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { useCallback, useRef, type RefObject } from 'react';
+import { createCarouselTimeline } from '../carousel/carouselTimeline';
 import { createIntroTimeline } from '../intro/introTimeline';
 import { getScrollSegments } from '../lib/scrollPace';
 import { STAGE_QUERY, type StageLayout } from '../lib/stage';
@@ -28,8 +29,10 @@ const startSmoothWheel = () => {
   };
 };
 
-/** 스크롤한 만큼 장면을 진행. `layout`이 없으면(서버 렌더, 동작 줄이기) 아무것도 하지 않음 */
+/** 스크롤한 만큼 장면을 진행하고, 지금 장면 시각을 읽는 함수를 반환. `layout`이 없으면 아무것도 하지 않음 */
 export function useSceneScroll(rootRef: RefObject<HTMLElement | null>, layout: StageLayout | null) {
+  const sceneRef = useRef<gsap.core.Timeline>(null);
+
   useGSAP(
     () => {
       const root = rootRef.current;
@@ -37,7 +40,11 @@ export function useSceneScroll(rootRef: RefObject<HTMLElement | null>, layout: S
 
       // 관성은 한쪽에만 적용(휠은 Lenis, 터치는 scrub)
       const isTouch = window.matchMedia(STAGE_QUERY.touch).matches;
-      const scene = createIntroTimeline(root, layout);
+      const scene = gsap
+        .timeline({ paused: true })
+        .add(createIntroTimeline(root, layout), 0)
+        .add(createCarouselTimeline(root, layout), 0);
+      sceneRef.current = scene;
       const scroll = gsap.timeline({
         defaults: { ease: 'none', immediateRender: false },
         scrollTrigger: {
@@ -56,4 +63,6 @@ export function useSceneScroll(rootRef: RefObject<HTMLElement | null>, layout: S
     },
     { dependencies: [layout], revertOnUpdate: true },
   );
+
+  return useCallback(() => sceneRef.current?.time() ?? 0, []);
 }

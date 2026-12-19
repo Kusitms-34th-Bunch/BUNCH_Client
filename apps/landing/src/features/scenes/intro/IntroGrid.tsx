@@ -1,5 +1,3 @@
-import Image from 'next/image';
-import photo01 from '../assets/photo01.webp';
 import { stagePx, type StageLayout } from '../lib/stage';
 import { getGridCells, getGridLines, GRID } from './gridLayout';
 
@@ -28,12 +26,12 @@ const getLineStyle = (axis: 'column' | 'row', position: number) => {
       };
 };
 
-/** 선 그리드 → 면 그리드 → 사진. 모두 장식이고 시작 상태는 타임라인이 정함 */
+/** 선 그리드 → 면 그리드. 모두 장식이고 시작 상태는 타임라인이 정함 */
 export function IntroGrid({ layout }: { layout: StageLayout }) {
-  const { cellRadius, photo } = GRID[layout];
+  const { cellRadius } = GRID[layout];
 
   return (
-    <div aria-hidden="true">
+    <div data-intro="grid" aria-hidden="true">
       <div
         data-intro="gaps"
         className="bg-primitive-gray-700 absolute top-1/2 left-1/2 h-[200lvh] w-screen -translate-1/2 opacity-0"
@@ -61,22 +59,6 @@ export function IntroGrid({ layout }: { layout: StageLayout }) {
             style={getLineStyle(axis, position)}
           />
         ))}
-      </div>
-      <div
-        data-intro="photo"
-        className="absolute overflow-hidden opacity-0"
-        style={{
-          left: stagePx(photo.end.x),
-          top: stagePx(photo.end.y),
-          width: stagePx(photo.end.size),
-          height: stagePx(photo.end.size),
-          // 크기를 transform으로 바꾸므로 모서리는 배율만큼 나눠 화면에서 같은 크기로 유지
-          borderRadius: `calc(${stagePx(cellRadius)} / var(--photo-scale, 1))`,
-          boxShadow: `0 ${stagePx(30)} ${stagePx(60)} rgb(0 0 0 / calc(var(--lift, 0) * 40%))`,
-        }}
-      >
-        {/* 크기를 줄여 받으면 브라우저가 다시 줄여 흐려지므로 저장한 크기 그대로 받음 */}
-        <Image src={photo01} alt="" fill unoptimized className="object-cover" />
       </div>
     </div>
   );

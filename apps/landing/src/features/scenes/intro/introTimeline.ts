@@ -21,7 +21,7 @@ export function createIntroTimeline(root: HTMLElement, layout: StageLayout) {
     return ((startCenter - endCenter) / photo.end.size) * 100;
   };
 
-  const timeline = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut' } });
+  const timeline = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
 
   timeline
     .fromTo(

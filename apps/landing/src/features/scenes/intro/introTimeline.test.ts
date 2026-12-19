@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { getScrollSegments } from '../lib/scrollPace';
 import { getGridCells, getGridLines } from './gridLayout';
 import { createIntroTimeline } from './introTimeline';
 
@@ -46,10 +45,8 @@ describe.each(LAYOUTS)('인트로 타임라인(%s)', (layout) => {
   it('스크롤이 끝나면 칸이 모두 채워지고 사진만 앞에 남는다', () => {
     const layers = renderLayers(layout);
     const timeline = createIntroTimeline(layers.root, layout);
-    const end = getScrollSegments(layout).at(-1)?.until ?? 0;
-    timeline.time(end);
+    timeline.time(timeline.duration());
 
-    expect(timeline.duration()).toBeCloseTo(end);
     expect(getOpacities(layers.logo)).toEqual(['0']);
     expect(getOpacities(layers.lines)).toEqual(['0']);
     expect(getOpacities(layers.hint)).toEqual(['0']);
