@@ -1,6 +1,9 @@
 /** 백그라운드 업로드용으로 가공해 둔 JPEG 파일(「다시 시도」에 같은 바이트를 다시 보내려고 놓아 줄 때까지 둠, #660) */
 export type PreparedPhoto = {
   uri: string;
+  /** 가공 파일의 바이트 수와 SHA-256(묶음 presign이 서명에 묶음, #798). 해시를 계산하지 못하면 없음 */
+  size: number;
+  fileHash?: string | undefined;
   originalFileHash?: string | undefined;
   width: number;
   height: number;

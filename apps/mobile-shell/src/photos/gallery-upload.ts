@@ -177,9 +177,9 @@ const encodeWithinTarget = async (image: ImageRef): Promise<string> => {
 const toHex = (buffer: ArrayBuffer) =>
   Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-// 선택기가 준 원본 파일의 SHA-256(소문자 hex 64자). 가공 결과는 같은 원본이어도 기기마다 바이트가 달라질 수 있어(실기기 확인) 가공 전 파일로 계산함
-// 읽거나 계산하지 못하면 없음으로 두고 업로드는 계속함(서버가 업로드된 파일로 판별)
-const hashOriginal = async (uri: string): Promise<string | undefined> => {
+// 파일의 SHA-256(소문자 hex 64자). 읽거나 계산하지 못하면 없음으로 두고 업로드는 계속함(서버가 업로드된 파일로 판별)
+// 원본 해시: 가공 결과는 같은 원본이어도 기기마다 바이트가 달라질 수 있어(실기기 확인) 가공 전 파일로 계산함
+const hashFile = async (uri: string): Promise<string | undefined> => {
   try {
     return toHex(await digest(CryptoDigestAlgorithm.SHA256, await new File(uri).arrayBuffer()));
   } catch {
@@ -195,7 +195,7 @@ const hashOriginal = async (uri: string): Promise<string | undefined> => {
  */
 export async function readPickedPhoto(id: string): Promise<UploadImage> {
   const { uri, width, height } = getPickedPhoto(pickedPhotoIdSchema.parse(id));
-  const originalFileHash = await hashOriginal(uri);
+  const originalFileHash = await hashFile(uri);
   const image = await renderFitted(uri, width, height);
   try {
     const base64 = await encodeWithinTarget(image);
@@ -250,11 +250,15 @@ const saveWithinTarget = async (image: ImageRef): Promise<string> => {
 export async function preparePickedPhoto(id: string): Promise<PreparedPhoto> {
   const { uri, width, height, prepared } = getPickedPhoto(pickedPhotoIdSchema.parse(id));
   if (prepared) return prepared;
-  const originalFileHash = await hashOriginal(uri);
+  const originalFileHash = await hashFile(uri);
   const image = await renderFitted(uri, width, height);
   try {
+    const saved = await saveWithinTarget(image);
+    const fileHash = await hashFile(saved);
     const result: PreparedPhoto = {
-      uri: await saveWithinTarget(image),
+      uri: saved,
+      size: new File(saved).size,
+      ...(fileHash ? { fileHash } : {}),
       ...(originalFileHash ? { originalFileHash } : {}),
       width: image.width,
       height: image.height,
