@@ -153,19 +153,23 @@ jobs:
           name: vercel-project
           path: .vercel
 
-      # 빌드 때 화면 코드에 박히는 공개 값. 비면 로그인이나 장소 검색이 안 되는 화면이 배포되므로 막음
-      - name: 필수 공개 변수 확인
+      # 빌드 때 화면 코드에 박히는 공개 값. 필수 두 값이 비면 로그인이나 장소 검색이 안 되는 화면이 배포되므로 막음
+      - name: 공개 변수 확인
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_KAKAO_JS_KEY: ${{ vars.VITE_KAKAO_JS_KEY }}
+          VITE_FEEDBACK_ENDPOINT: ${{ vars.VITE_FEEDBACK_ENDPOINT }}
         run: |
           [[ "$VITE_API_BASE_URL" =~ ^https://[a-z0-9.-]+/?$ ]] || { echo "VITE_API_BASE_URL 변수가 https 주소가 아닙니다(GitHub environment production)."; exit 1; }
           test -n "$VITE_KAKAO_JS_KEY" || { echo "VITE_KAKAO_JS_KEY 변수가 비어 있습니다(GitHub environment production)."; exit 1; }
+          # 피드백 위젯 서버는 선택(비우면 위젯 없음), 넣었으면 https의 /feedback 주소만
+          [[ -z "$VITE_FEEDBACK_ENDPOINT" || "$VITE_FEEDBACK_ENDPOINT" =~ ^https://[a-z0-9.-]+/feedback$ ]] || { echo "VITE_FEEDBACK_ENDPOINT 변수가 https://…/feedback 주소가 아닙니다(GitHub environment production)."; exit 1; }
 
       - name: 빌드
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_KAKAO_JS_KEY: ${{ vars.VITE_KAKAO_JS_KEY }}
+          VITE_FEEDBACK_ENDPOINT: ${{ vars.VITE_FEEDBACK_ENDPOINT }}
         run: pnpm dlx vercel@65.1.0 build --prod
 
       - name: 결과물 구성 확인

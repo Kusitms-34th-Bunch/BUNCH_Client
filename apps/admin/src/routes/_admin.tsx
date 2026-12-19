@@ -6,6 +6,8 @@ import { useEffect, useRef } from 'react';
 import { meQueryOptions, useLogoutMutation } from '@/api/auth/queries';
 import { pendingReportCountQueryOptions } from '@/api/reports/queries';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { FeedbackWidget } from '@/components/layout/FeedbackWidget';
+import { clearFeedbackSession } from '@/components/layout/feedbackWidgetLoader';
 import { TEMPORARY_ERROR } from '@/lib/messages';
 
 /** 로그인하지 않았으면 로그인 화면으로(기능명세 9.1.1 로직 2). 실제 거절은 백엔드가 담당 */
@@ -56,7 +58,11 @@ function AdminRoute() {
         if (loggingOut.current) return;
         loggingOut.current = true;
         logout.mutate(undefined, {
-          onSuccess: () => void navigate({ to: '/login', replace: true }),
+          onSuccess: () => {
+            // 공용 PC에서 다음 관리자가 이전 팀원 이름으로 피드백을 남기지 않게
+            clearFeedbackSession();
+            void navigate({ to: '/login', replace: true });
+          },
           onSettled: () => {
             loggingOut.current = false;
           },
@@ -64,6 +70,7 @@ function AdminRoute() {
       }}
     >
       <Outlet />
+      <FeedbackWidget />
     </AdminLayout>
   );
 }
