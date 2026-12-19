@@ -56,6 +56,15 @@ describe('buildCsp', () => {
     expect(csp).not.toContain('report-uri');
     expect(csp).toContain("'unsafe-eval'");
   });
+
+  it('사진을 직접 올리는 R2 저장소는 늘 허용하고, 가짜 저장소는 가짜 서버 빌드에서만 허용한다(#798)', () => {
+    const r2 =
+      /connect-src [^;]*https:\/\/67e6dbcbc1d362cf8d959c8b3131593f\.r2\.cloudflarestorage\.com/;
+    const mock = /connect-src [^;]*https:\/\/storage\.bunch\.test/;
+    expect(buildCsp({})).toMatch(r2);
+    expect(buildCsp({})).not.toMatch(mock);
+    expect(buildCsp({ NEXT_PUBLIC_API_MOCKING: 'enabled' })).toMatch(mock);
+  });
 });
 
 it('CSP 전체를 강제하고 iframe 삽입 차단을 함께 둔다', () => {
