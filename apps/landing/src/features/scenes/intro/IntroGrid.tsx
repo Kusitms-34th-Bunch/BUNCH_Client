@@ -1,7 +1,7 @@
 import Image from 'next/image';
+import photo01 from '../assets/photo01.webp';
 import { stagePx, type StageLayout } from '../lib/stage';
 import { getGridCells, getGridLines, GRID } from './gridLayout';
-import introPhoto from './photo.webp';
 
 // 프로토타입이 선을 긋기 시작하고 끝내는 화면 밖 좌표. 화면 안에서 그려지는 속도가 이 길이로 정해짐
 const LINE_REACH = { column: { start: -2000, length: 4900 }, row: { start: -3000, length: 7440 } };
@@ -76,7 +76,7 @@ export function IntroGrid({ layout }: { layout: StageLayout }) {
         }}
       >
         {/* 크기를 줄여 받으면 브라우저가 다시 줄여 흐려지므로 저장한 크기 그대로 받음 */}
-        <Image src={introPhoto} alt="" fill unoptimized className="object-cover" />
+        <Image src={photo01} alt="" fill unoptimized className="object-cover" />
       </div>
     </div>
   );
