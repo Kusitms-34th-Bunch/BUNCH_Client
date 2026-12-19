@@ -79,7 +79,7 @@ web과 같은 environment를 쓴다(Deployment branches는 `main`으로 제한�
   - 피드백 위젯 주소를 넣어 빌드한다.
 - **백엔드**: 개발 서버(`dev.bunch.kr`)를 쓴다. 빌드 job이 `apps/admin/vercel.json`에 `/api/*` → `https://dev.bunch.kr/api/*` 전달 규칙을 넣는다. 이 규칙은 저장소의 `vercel.json`에 넣지 않아 운영 빌드에 섞이지 않는다.
 - **로그인 쿠키**: 브라우저 기준 같은 출처 요청이라, `Domain`이 없는 로그인 쿠키는 미리보기 주소에 저장된다. `vercel.app`은 공개 접미사 목록에 있어 다른 `*.vercel.app` 사이트는 이 쿠키를 읽거나 쓰지 못한다. 개발 서버 쿠키의 속성(`Domain`·`SameSite`)은 아직 실제 응답으로 확인하지 않았다(2026-12-19).
-- **개발 서버 출처 허용**: 개발 서버가 어드민 경로(`/api/v1/admin/**`)에서 `Origin: https://bunch-admin-dev.vercel.app` 하나만 허용해야 로그인된다. 패턴(`*.vercel.app`, `bunch-admin-dev*.vercel.app`)으로 허용하면 다른 Vercel 사이트가 로그인한 팀원 권한으로 개발 서버를 부를 수 있다. 그래서 `deploy` job은 두 번 확인한다.
+- **개발 서버 출처 허용**: 개발 서버는 어드민 경로(`/api/v1/admin/**`)에서 미리보기 주소 `https://bunch-admin-dev.vercel.app`과 로컬 개발 주소 `http://localhost:5173`([로컬 개발](./local-development.md))을 각각 정확한 주소로 허용하고, 나머지 출처는 거절해야 한다. 패턴(`*.vercel.app`, `bunch-admin-dev*.vercel.app`)으로 허용하면 다른 Vercel 사이트가 로그인한 팀원 권한으로 개발 서버를 부를 수 있다. 그래서 `deploy` job은 두 번 확인한다.
   - 올리기 전: 개발 서버가 허용 출처를 받고 다른 출처(이웃 이름 포함)를 거절하는지 본다. 맞지 않으면 배포를 멈춘다.
   - 올린 뒤, 고정 주소를 옮기기 전: 새 배포 주소의 전달 경로로 보낸 다른 출처의 단순 요청이 403인지 본다.
   - 2026-12-19 기준 개발 서버는 이 주소를 403(`Invalid CORS request`)으로 거절해 아직 로그인할 수 없다.
