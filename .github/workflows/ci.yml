@@ -355,6 +355,7 @@ jobs:
             const columns = [
               ['web', ['@app/web']],
               ['admin', ['@app/admin']],
+              ['landing', ['@app/landing']],
               ['design-system', ['@app/design-system']],
               ['공통 패키지', ['@app/api-core', '@app/bridge', '@app/lint-config', '@app/ts-config']],
             ];

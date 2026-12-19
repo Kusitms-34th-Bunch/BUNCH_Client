@@ -31,7 +31,7 @@ web은 `NEXT_PUBLIC_API_MOCKING=enabled`로 운영 빌드(`pnpm --filter @app/we
 CI(`e2e.yml`)는 브라우저가 든 Playwright 공식 이미지에서 `pnpm install` → `pnpm e2e:typecheck` → `pnpm e2e --project=…` 순으로 실행한다(브라우저 설치 단계 없음). 엔진별 matrix로 러너 최대 2대(`chromium`: 고른 앱의 chromium과 타입 검사, `webkit`: web을 고른 경우만 web webkit)가 동시에 돌아 web spec이 늘어도 한 엔진 분량만 기다린다. PR은 바뀐 경로로 돌릴 앱을 고르고(어드민만 바뀌면 `admin-chromium`만, 아래), `E2E_APPS=admin`처럼 고른 앱의 서버만 띄운다. 로컬에서도 `E2E_APPS=admin pnpm e2e`로 웹 빌드 없이 어드민만 돌릴 수 있다. 한 엔진에서 더 길어지면 `--shard`로 같은 엔진을 다시 나눈다. CI의 E2E 빌드는 타입 검사를 생략하고(`NEXT_SKIP_TYPECHECK`, 같은 PR의 `Verify`가 검사) 엔진별 `.next/cache`를 이어 받는다(같은 PR의 다음 push부터). 2026-11-24 첫 분리 실행(#557): job당 설치 약 50초, 빌드 약 2분, 테스트 chromium 76초·webkit 120초.
 
 - PR은 경로 제외 없이 돌아 필수 체크가 늘 생긴다. develop push는 문서·에이전트 지침만 바뀌면 제외하고, 캐시를 develop 범위에 남겨 새 PR이 이어 받는다. 수동 실행(`workflow_dispatch`)도 있다.
-- 먼저 `E2E 대상 고르기` job이 PR의 바뀐 경로로 돌릴 앱을 고른다(`scripts/select-e2e-apps.mjs`). admin·web 한쪽만 바뀌면 그 앱만, 공통 패키지·루트 설정·모르는 경로면 둘 다, 쉘·문서만 바뀌면 건너뛴다. push·수동 실행은 둘 다 돌린다.
+- 먼저 `E2E 대상 고르기` job이 PR의 바뀐 경로로 돌릴 앱을 고른다(`scripts/select-e2e-apps.mjs`). admin·web 한쪽만 바뀌면 그 앱만, 공통 패키지·루트 설정·모르는 경로면 둘 다, 쉘·랜딩·문서만 바뀌면 건너뛴다(랜딩은 아직 E2E가 없음). push·수동 실행은 둘 다 돌린다.
 - artifact 이름에 엔진이 붙고, 실패하면 report·result를 올린다. 마지막 `E2E Result` job이 결과를 모은다. 건너뛰면 통과, 대상 고르기·E2E가 실패·취소면 실패다(`docs/workflows/ci.md` 「필수 체크」).
 
 ### 가짜 서버의 시작 세션 고르기

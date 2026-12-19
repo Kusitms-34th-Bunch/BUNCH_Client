@@ -32,6 +32,7 @@
     "turbo/generators/templates/**/*.hbs",
     "apps/admin/src/routeTree.gen.ts",
     "apps/web/next-env.d.ts",
+    "apps/landing/next-env.d.ts",
     "apps/web/public/mockServiceWorker.js",
     "apps/mobile-shell/ios/",
     "apps/mobile-shell/android/",

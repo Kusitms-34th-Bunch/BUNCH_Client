@@ -23,7 +23,7 @@ agent가 현재 저장소의 사실을 찾고 동일한 규칙을 Codex와 Claud
 - frontmatter `name`, `description`과 폴더 이름이 맞는다.
 - trigger 설명이 작업 범위를 충분히 구분한다.
 - 사전 입력, 필요한 docs, 단계, 검증, 출력, 금지·중단 조건이 있다.
-- 현재 pnpm 워크스페이스, apps/web·admin, packages/api-core·design-system과 다른 project 전용 경로·명령을 넣지 않는다.
+- 현재 pnpm 워크스페이스, apps/web·admin·landing, packages/api-core·design-system과 다른 project 전용 경로·명령을 넣지 않는다.
 - 설치되지 않은 라이브러리·예정 구조를 `Current`로 쓰지 않는다.
 
 ## Adapter 검토 기준

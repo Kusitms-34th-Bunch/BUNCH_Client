@@ -1,5 +1,5 @@
 // Tailwind 표준 클래스 검사·수정(편집기 Tailwind IntelliSense의 suggestCanonicalClasses와 같은 판정)
-// 사용: node scripts/check-tailwind-classes.mjs [--fix] [파일...]. 파일이 없으면 web·admin·design-system 소스 전체
+// 사용: node scripts/check-tailwind-classes.mjs [--fix] [파일...]. 파일이 없으면 web·admin·landing·design-system 소스 전체
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative, resolve } from 'node:path';
@@ -8,9 +8,12 @@ import { __unstable__loadDesignSystem } from 'tailwindcss';
 
 const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = resolve(PACKAGE_DIR, '..', '..');
-const ROOTS = ['apps/web/src', 'apps/admin/src', 'packages/design-system/src'].map((dir) =>
-  join(REPO_ROOT, dir),
-);
+const ROOTS = [
+  'apps/web/src',
+  'apps/admin/src',
+  'apps/landing/src',
+  'packages/design-system/src',
+].map((dir) => join(REPO_ROOT, dir));
 const SKIP_DIRS = new Set(['node_modules', 'generated', '.omc']);
 // 편집기와 같은 px→spacing 변환 기준(1rem = 16px)
 const CANONICALIZE_OPTIONS = { rem: 16 };

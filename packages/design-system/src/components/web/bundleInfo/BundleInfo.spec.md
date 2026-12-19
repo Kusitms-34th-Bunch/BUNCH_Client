@@ -10,7 +10,7 @@
 
 ## 목적과 범위
 
-- 번들 제목, 지도 핀 + 위치(밑줄, 누르면 콕하기 시트), 달력 + 날짜. 밑줄은 `locationUnderline={false}`로 끈다(피드 카드는 위치가 하나일 때). 위치·날짜가 없으면 그 줄을 숨긴다.
+- 번들 제목, 지도 핀 + 위치(밑줄, 누르면 콕하기 시트), 달력 + 날짜. 밑줄은 `locationUnderline={false}`로 끌 수 있다(피드 카드는 항상 밑줄). 위치·날짜가 없으면 그 줄을 숨긴다.
 - `detail`: 상세 화면(제목 20/26 `text-secondary`, 줄 14/21 `text-tertiary`, 아이콘 `icon-quaternary`, 제목↔줄 10).
 - `overlay`: 사진 위(제목 16/24 흰색(Figma `Bundle Photo Card` `Type=Info`), 줄 13/18 흰색 80% 불투명, 간격 6).
 

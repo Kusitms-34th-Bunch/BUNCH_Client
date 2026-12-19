@@ -5,7 +5,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const root = process.cwd();
-const ROOTS = ['docs', 'apps/web/src', 'apps/mobile-shell/src', 'packages', '.agents/skills'];
+const ROOTS = [
+  'docs',
+  'apps/web/src',
+  'apps/landing/src',
+  'apps/mobile-shell/src',
+  'packages',
+  '.agents/skills',
+];
 // 기록·보관 문서는 그 시점의 사실이라 제외
 const SKIP = [
   'docs/archive/',
