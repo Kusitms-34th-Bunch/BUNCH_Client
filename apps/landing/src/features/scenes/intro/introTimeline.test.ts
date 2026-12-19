@@ -53,4 +53,21 @@ describe.each(LAYOUTS)('인트로 타임라인(%s)', (layout) => {
     expect(getOpacities(layers.cells)).toEqual(['1']);
     expect(getOpacities(layers.photo)).toEqual(['1']);
   });
+
+  it('칸은 가운데에 가까운 것부터 채워지고, 되감아도 같은 모습이다', () => {
+    const { root, cells } = renderLayers(layout);
+    const timeline = createIntroTimeline(root, layout);
+    const starts = getGridCells(layout).map(({ startAt }) => startAt);
+    const first = cells[starts.indexOf(Math.min(...starts))];
+    const last = cells[starts.indexOf(Math.max(...starts))];
+
+    timeline.time(2.25);
+    const halfway = first?.style.opacity;
+    expect(Number(halfway)).toBeGreaterThan(0.5);
+    expect(last?.style.opacity).toBe('0');
+
+    timeline.time(timeline.duration()).time(2.25);
+    expect(first?.style.opacity).toBe(halfway);
+    expect(last?.style.opacity).toBe('0');
+  });
 });

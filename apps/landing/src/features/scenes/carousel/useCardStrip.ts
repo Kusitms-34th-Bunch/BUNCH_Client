@@ -4,8 +4,8 @@ import type { StageLayout } from '../lib/stage';
 import type { CardRenderer } from './cardRenderer';
 import { advanceDrift, getStripFrame, STRIP_STEP, type StripFrame } from './cardStrip';
 
-// three.js와 사진을 받기 시작하는 시각. 카드가 나오기 전에 받아 두되 첫 화면을 여는 동안에는 받지 않음
-const LOAD_STEP = 1;
+// three.js와 사진을 받기 시작하는 시각. 화면이 멈춰 있는 구간(1.15~2)이라 준비하느라 끊겨도 티가 나지 않음
+const LOAD_STEP = 1.2;
 // 다른 탭에 다녀온 뒤 카드가 한꺼번에 밀리지 않게 하는 상한
 const MAX_FRAME_SECONDS = 0.064;
 
