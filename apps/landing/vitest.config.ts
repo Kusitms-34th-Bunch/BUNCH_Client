@@ -20,6 +20,9 @@ export default defineConfig({
       '**/tsconfig*.json',
       '**/!(mobile-shell)/pnpm-lock.yaml',
       '**/pnpm-workspace.yaml',
+      // 테스트가 import 없이 파일로 읽어 변경 감지에 잡히지 않음
+      '**/src/app/globals.css',
+      '**/tokens/tokens.css',
     ],
   },
 });

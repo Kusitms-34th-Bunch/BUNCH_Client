@@ -2,6 +2,7 @@
   "extends": "@app/ts-config/nextjs.json",
   "compilerOptions": {
     "allowJs": true,
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"]
     }
@@ -9,6 +10,7 @@
   "include": [
     "next-env.d.ts",
     "src",
+    "scripts",
     "next.config.mjs",
     "vitest.config.ts",
     "vitest.setup.ts",
