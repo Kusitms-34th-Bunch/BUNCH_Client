@@ -102,7 +102,7 @@ export function buildTokenCss(source: Record<string, unknown>): string {
     }
     if (token.$type === 'color') {
       const color = scalar(value).replace(
-        /rgba\((#[a-fA-F0-9]{6}|var\(--[a-z0-9-]+\)),\s*(.+)\)$/,
+        /^rgba\((#[a-fA-F0-9]{6}|var\(--[a-z0-9-]+\)), ?(var\(--[a-z0-9-]+\))\)$/,
         'color-mix(in srgb, $1 $2, transparent)',
       );
       // 바꾸지 못한 rgba(hex·참조 조합)는 잘못된 CSS라 실패

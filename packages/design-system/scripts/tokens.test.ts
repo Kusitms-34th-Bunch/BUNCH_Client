@@ -57,6 +57,9 @@ describe('design token CSS', () => {
     expect(() =>
       buildTokenCss({ 'Primitive/Mode 1': { a: token('color', 'rgba(#fff, 0.6)') } }),
     ).toThrow('Unsupported rgba color');
+    expect(() =>
+      buildTokenCss({ 'Primitive/Mode 1': { a: token('color', 'rgba(#ffffff, 0.6)') } }),
+    ).toThrow('Unsupported rgba color');
   });
   it('fails on missing references and cycles', () => {
     expect(() => buildTokenCss({ 'Primitive/Mode 1': { a: token('color', '{missing}') } })).toThrow(
