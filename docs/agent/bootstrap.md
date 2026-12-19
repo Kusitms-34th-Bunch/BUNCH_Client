@@ -69,6 +69,7 @@
 
 - web: Next.js App Router와 `src/app`, `src/features`, `src/shared`
 - admin: TanStack Router와 `src/routes`, `src/pages`, `src/features`, `src/api`
+- landing: Next.js 정적 랜딩 페이지 `apps/landing/src/app`, 기술 선택은 `docs/decisions/records/042-landing-workspace-and-motion-stack.md`
 - design system: `packages/design-system/src`, Storybook, 공개 export
 - api core: `packages/api-core/src`와 호출 앱의 API 경계
 - mobile shell: `apps/mobile-shell/app/`(expo-router 화면)·`src/`, 루트 workspace 밖(자체 pnpm workspace)

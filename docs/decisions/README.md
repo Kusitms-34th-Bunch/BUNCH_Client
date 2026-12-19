@@ -53,3 +53,4 @@
 - [039: 어드민은 SPA를 유지하고 Vercel 함수 BFF로 인증·API를 잇는다](./records/039-admin-bff-on-vercel.md) (041로 대체)
 - [040: 어드민 폼에 react-hook-form을 넣지 않고, 여러 칸을 함께 보는 검사는 zod 스키마로 적는다](./records/040-admin-form-without-rhf.md) (accepted)
 - [041: 어드민은 BFF 없이 백엔드를 직접 부르고, 장소 검색은 카카오 JavaScript SDK를 쓴다](./records/041-admin-direct-api.md) (accepted)
+- [042: 랜딩 페이지는 apps/landing으로 나누고, 모션은 GSAP·Lenis·three.js·WebP 프레임으로 만든다](./records/042-landing-workspace-and-motion-stack.md) (accepted)

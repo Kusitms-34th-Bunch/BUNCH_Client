@@ -237,6 +237,7 @@
 | ------------------------ | ------------------------------------- |
 | `apps/web`               | Next.js App Router 사용자 웹          |
 | `apps/admin`             | Vite + TanStack Router 관리자 앱      |
+| `apps/landing`           | Next.js 정적 랜딩 페이지              |
 | `apps/mobile-shell`      | Expo WebView 네이티브 쉘              |
 | `packages/api-core`      | 공통 HTTP transport와 API 계약        |
 | `packages/design-system` | 공용 React UI, 디자인 토큰, Storybook |

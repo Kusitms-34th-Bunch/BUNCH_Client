@@ -413,6 +413,7 @@ const ALLOWED_OXLINT_CONFIGS = new Set([
   '.oxlintrc.json',
   'apps/web/.oxlintrc.json',
   'apps/admin/.oxlintrc.json',
+  'apps/landing/.oxlintrc.json',
   'packages/design-system/.oxlintrc.json',
   'packages/api-core/.oxlintrc.json',
   'packages/bridge/.oxlintrc.json',

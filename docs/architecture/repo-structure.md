@@ -4,6 +4,7 @@
 apps/
   web/                  Next.js App Router application
   admin/                Vite + TanStack Router application
+  landing/              Next.js static landing page (no auth, no API)
   mobile-shell/         Expo native shell (WebView wrapping apps/web), outside the root pnpm workspace — own pnpm workspace
 packages/
   api-core/             transport and shared API contracts

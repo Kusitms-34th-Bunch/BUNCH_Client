@@ -73,6 +73,8 @@ const requiredFiles = [
   'apps/web/CLAUDE.md',
   'apps/admin/AGENTS.md',
   'apps/admin/CLAUDE.md',
+  'apps/landing/AGENTS.md',
+  'apps/landing/CLAUDE.md',
   'packages/api-core/AGENTS.md',
   'packages/api-core/CLAUDE.md',
   'packages/design-system/AGENTS.md',
@@ -135,6 +137,7 @@ if (!claudeEntry.includes('@AGENTS.md') || !claudeEntry.includes('@docs/agent/bo
 const workspacePaths = [
   'apps/web',
   'apps/admin',
+  'apps/landing',
   'packages/api-core',
   'packages/design-system',
   'packages/bridge',
