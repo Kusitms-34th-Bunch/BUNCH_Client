@@ -32,13 +32,14 @@
 
 ## 기록 목록
 
-| 기록                                                                                        | 분류      | 한 줄 요약                                                                   |
-| ------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------- |
-| [2026-11-maestro-ci-only-failures](./records/2026-11-maestro-ci-only-failures.md)           | 환경·도구 | 쉘 E2E가 CI에서만 실패하거나 시간 상한에 걸리던 원인 다섯 가지               |
-| [2026-11-persisted-first-page](./records/2026-11-persisted-first-page.md)                   | 성능      | 앱을 다시 열 때 피드·사진함 첫 내용 962→667ms, 966→663ms                     |
-| [2026-11-logged-out-session-check](./records/2026-11-logged-out-session-check.md)           | 성능      | 비로그인 첫 진입 요청 3→2번, 로그인 도착 1268→971ms                          |
-| [2026-11-web-first-load-weight](./records/2026-11-web-first-load-weight.md)                 | 성능      | 폰트 2,009→1,287KB, 로그인 첫 JS 621→486KB, 화면별 LCP 약 4초 단축           |
-| [2026-11-signed-photo-url-expiry](./records/2026-11-signed-photo-url-expiry.md)             | 장애      | 켜 둔 앱에서 만료된 사진 주소로 사진함 칸이 회색으로 굳던 문제               |
-| [2026-11-ios-swipe-back-replay](./records/2026-11-ios-swipe-back-replay.md)                 | 장애      | iOS 스와이프 뒤로 가기 뒤 웹 전환이 한 번 더 재생되고 흰 화면이 보이던 문제  |
-| [2026-12-per-tab-query-cache](./records/2026-12-per-tab-query-cache.md)                     | 장애      | 다른 탭에서 콕한 장소가 「콕한 장소」 화면에 바로 보이지 않던 문제           |
-| [2026-12-bundle-metric-across-bundlers](./records/2026-12-bundle-metric-across-bundlers.md) | 환경·도구 | Turbopack 전환 뒤 공통 첫 로드 JS가 2.4배로 보였지만 실제 전송량은 줄었던 일 |
+| 기록                                                                                        | 분류      | 한 줄 요약                                                                           |
+| ------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------ |
+| [2026-11-maestro-ci-only-failures](./records/2026-11-maestro-ci-only-failures.md)           | 환경·도구 | 쉘 E2E가 CI에서만 실패하거나 시간 상한에 걸리던 원인 다섯 가지                       |
+| [2026-11-persisted-first-page](./records/2026-11-persisted-first-page.md)                   | 성능      | 앱을 다시 열 때 피드·사진함 첫 내용 962→667ms, 966→663ms                             |
+| [2026-11-logged-out-session-check](./records/2026-11-logged-out-session-check.md)           | 성능      | 비로그인 첫 진입 요청 3→2번, 로그인 도착 1268→971ms                                  |
+| [2026-11-web-first-load-weight](./records/2026-11-web-first-load-weight.md)                 | 성능      | 폰트 2,009→1,287KB, 로그인 첫 JS 621→486KB, 화면별 LCP 약 4초 단축                   |
+| [2026-11-signed-photo-url-expiry](./records/2026-11-signed-photo-url-expiry.md)             | 장애      | 켜 둔 앱에서 만료된 사진 주소로 사진함 칸이 회색으로 굳던 문제                       |
+| [2026-11-ios-swipe-back-replay](./records/2026-11-ios-swipe-back-replay.md)                 | 장애      | iOS 스와이프 뒤로 가기 뒤 웹 전환이 한 번 더 재생되고 흰 화면이 보이던 문제          |
+| [2026-12-per-tab-query-cache](./records/2026-12-per-tab-query-cache.md)                     | 장애      | 다른 탭에서 콕한 장소가 「콕한 장소」 화면에 바로 보이지 않던 문제                   |
+| [2026-12-bundle-metric-across-bundlers](./records/2026-12-bundle-metric-across-bundlers.md) | 환경·도구 | Turbopack 전환 뒤 공통 첫 로드 JS가 2.4배로 보였지만 실제 전송량은 줄었던 일         |
+| [2026-12-landing-scroll-jank](./records/2026-12-landing-scroll-jank.md)                     | 성능      | 랜딩 01의 프레임 95% 경계 83→33ms(CPU 4배 감속), 사진 압축 해제를 메인 스레드 밖으로 |
