@@ -36,6 +36,8 @@
     "apps/web/public/mockServiceWorker.js",
     "apps/mobile-shell/ios/",
     "apps/mobile-shell/android/",
+    "apps/landing/tokens/tokens.json",
+    "apps/landing/tokens/tokens.css",
     "packages/design-system/tokens/tokens.json",
     "packages/design-system/tokens/tokens.css"
   ]
