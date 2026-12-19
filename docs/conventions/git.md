@@ -136,7 +136,7 @@ checkout에는 `contents: read`, 라벨·assignee·본문 수정에는 `issues: 
 
 ## PR 제목과 커밋 메시지
 
-PR 제목은 `[Type] 제목`(자동 설정), 커밋 메시지는 `type: subject`다(scope는 한 영역에 한정된 변경에만 `type(scope): subject`로 쓴다). 둘의 type은 위 브랜치 타입과 같은 값을 쓴다(`commitlint`의 `type-enum`도 같은 값만 허용한다). 커밋 메시지 형식 자체는 `docs/conventions/commit.md`를 따른다.
+PR 제목은 `[Type] 제목`(자동 설정), 커밋 메시지는 `type: subject`다(scope는 한 영역에 한정된 변경에만 `type(scope): subject`로 쓴다). 둘의 type은 위 브랜치 타입과 같은 값을 쓴다(`commitlint`의 `type-enum`도 같은 값만 허용하고, Tokens Studio 토큰 원본 커밋용 `design`만 더 허용한다). 커밋 메시지 형식 자체는 `docs/conventions/commit.md`를 따른다.
 
 ## 알림
 

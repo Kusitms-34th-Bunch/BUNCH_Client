@@ -8,7 +8,10 @@ const fixture = {
     Bunch: { blue: token('color', '#454edf') },
     Dimension: { four: token('number', '4') },
     Opacity: { forty: token('number', '40') },
-    Alpha: { white: token('color', 'rgba(#ffffff, {Opacity.forty})') },
+    Alpha: {
+      white: token('color', 'rgba(#ffffff, {Opacity.forty})'),
+      brand: token('color', 'rgba({Bunch.blue}, {Opacity.forty})'),
+    },
   },
   'Semantic/Mode 1': {
     Text: { brand: token('color', '{Bunch.blue}') },
@@ -26,6 +29,37 @@ describe('design token CSS', () => {
       'color-mix(in srgb, #ffffff var(--primitive-opacity-forty), transparent)',
     );
     expect(css).toContain('--primitive-opacity-forty: 40%;');
+    expect(css).toContain(
+      'color-mix(in srgb, var(--primitive-bunch-blue) var(--primitive-opacity-forty), transparent)',
+    );
+  });
+  it('skips Figma-only boolean and text variables', () => {
+    const css = buildTokenCss({
+      ...fixture,
+      'Semantic/Mode 1': {
+        ...fixture['Semantic/Mode 1'],
+        Boolean: token('boolean', 'false'),
+        Description: token('text', '안내 문구'),
+        'Font Family': { base: token('text', 'Pretendard') },
+      },
+    });
+    expect(css).not.toContain('boolean');
+    expect(css).not.toContain('description');
+    expect(css).toContain('--semantic-font-family-base: "Pretendard";');
+    expect(() =>
+      buildTokenCss({
+        ...fixture,
+        'Semantic/Mode 1': { Flag: token('boolean', 'false'), Ref: token('number', '{Flag}') },
+      }),
+    ).toThrow('Missing token reference');
+  });
+  it('fails on rgba colors it cannot convert', () => {
+    expect(() =>
+      buildTokenCss({ 'Primitive/Mode 1': { a: token('color', 'rgba(#fff, 0.6)') } }),
+    ).toThrow('Unsupported rgba color');
+    expect(() =>
+      buildTokenCss({ 'Primitive/Mode 1': { a: token('color', 'rgba(#ffffff, 0.6)') } }),
+    ).toThrow('Unsupported rgba color');
   });
   it('fails on missing references and cycles', () => {
     expect(() => buildTokenCss({ 'Primitive/Mode 1': { a: token('color', '{missing}') } })).toThrow(
