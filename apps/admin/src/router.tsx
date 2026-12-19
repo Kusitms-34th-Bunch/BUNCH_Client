@@ -1,5 +1,6 @@
 import { createRouter } from '@tanstack/react-router';
 import { RoutePending } from './components/common/RoutePending';
+import { clearFeedbackSession } from './components/layout/feedbackWidgetLoader';
 import { createQueryClient } from './providers/queryClient';
 import { routeTree } from './routeTree.gen';
 
@@ -11,6 +12,8 @@ export const queryClient = createQueryClient(undefined, {
     if (redirectingToLogin || router.state.location.pathname === '/login') return;
     redirectingToLogin = true;
     queryClient.clear();
+    // 세션 만료도 로그아웃처럼 피드백 참여를 지움(다음 관리자가 이전 이름으로 쓰지 않게)
+    clearFeedbackSession();
     void router.navigate({ to: '/login', replace: true }).finally(() => {
       redirectingToLogin = false;
     });

@@ -60,7 +60,7 @@ GitHub 공식 action은 런타임이 Node 24인 메이저를 쓴다(2026-11-24, 
   - 통과하면 게시에 쓰는 필드만 남기고 `@` 멘션을 무력화한다. 모양 검사는 다른 문자로 바꾼 값까지는 못 잡는 심층 방어다.
   - `review-publish`: Claude가 없는 job이 artifact를 받아 같은 검사를 한 번 더 한 뒤 `publish-pr-review.mjs`로 게시한다. 쓰기 토큰(`pull-requests: write`)은 이 job에만 있다.
   - 게시는 COMMENT 리뷰뿐이다. 스크립트가 event를 고정하고, workflow 토큰의 PR 승인은 저장소 Actions 설정으로도 막혀 있다.
-- 알림: 작업이 끝나면 별도 `notify` job이 이슈 본문의 `<!-- discord-thread-id: 숫자 -->` Discord 스레드에 봇 토큰으로 결과를 알린다. 제보 채널이 여러 개여도 토큰 하나로 쓴다. 표시가 없거나(직접 연 이슈 포함) 이슈 작성자가 `AI_FIX_MEMBERS`가 아니면 알리지 않는다. Discord 제보 봇(`TEAM-BUNCH/bunch-discord-bot`)이 연 이슈의 작성자는 봇이 쓰는 GitHub PAT의 주인이므로 그 사람이 목록에 있어야 한다. 실행을 취소하면 알리지 않는다. 결과는 PR 생성, 브랜치만 올림(PR 만들기 링크), 분석·질문만 남김, 실패 넷이다.
+- 알림: 작업이 끝나면 별도 `notify` job이 이슈 본문의 `<!-- discord-thread-id: 숫자 -->` Discord 스레드에 봇 토큰으로 결과를 알린다. 제보 채널이 여러 개여도 토큰 하나로 쓴다. 표시가 없거나(직접 연 이슈 포함) 이슈 작성자가 `AI_FIX_MEMBERS`가 아니면 알리지 않는다. Discord 제보 봇(`TEAM-BUNCH/bunch-team-tools`)이 연 이슈의 작성자는 봇이 쓰는 GitHub PAT의 주인이므로 그 사람이 목록에 있어야 한다. 실행을 취소하면 알리지 않는다. 결과는 PR 생성, 브랜치만 올림(PR 만들기 링크), 분석·질문만 남김, 실패 넷이다.
 - 브랜치: 이슈 폼으로 만든 이슈는 `create-work-branch.yml`이 만든 브랜치와 별개로 Claude 브랜치가 하나 더 생긴다. 쓰지 않은 이슈 브랜치는 PR을 머지한 사람이 지운다. 같은 이름의 브랜치가 이미 있으면 action이 `issue-<번호>-<시각>`으로 바꿔 PR 제목 자동 설정이 빠진다.
 
 ## 주제별 문서

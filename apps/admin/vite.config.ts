@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
       environment: 'happy-dom',
       globals: true,
       // 개발자의 .env.local이 테스트 결과를 바꾸지 않게 고정
-      env: { VITE_API_BASE_URL: '', VITE_KAKAO_JS_KEY: 'test-key' },
+      env: { VITE_API_BASE_URL: '', VITE_KAKAO_JS_KEY: 'test-key', VITE_FEEDBACK_ENDPOINT: '' },
       setupFiles: ['./vitest.setup.ts'],
       // PR CI의 --changed는 import 관계만 봐서 setup·의존성·tsconfig 변경 때는 전체 실행
       forceRerunTriggers: [
