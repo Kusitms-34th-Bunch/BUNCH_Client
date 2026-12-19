@@ -232,7 +232,7 @@ Figma `Upload Status 애니메이션 스펙`(`7724:48227`)이 정한 값이다(2
 | 지워진 사진 확인      | 고른 사진들                                                     | 아직 있는 사진                                                               | 3.3.1, 3.3.3 |
 
 - 인증과 인가: BFF 쿠키 세션. 권한(올린 멤버·관리자)은 서버가 요청마다 판단하고, 웹은 응답의 권한 값으로 메뉴 표시만 정한다.
-- 업로드는 사진 1장당 multipart 요청 1건이다. BFF를 거치고 배포처(Vercel) 함수의 요청 본문이 약 4.5MB로 제한되므로 쉘이 사진을 4MiB 이하 JPEG로 줄이고 웹이 4.4MB 이하를 확인한다(`docs/architecture/api-boundary.md`). BFF가 이 요청을 받아 백엔드 presign → 저장소 PUT → complete → 상태 확인을 대신 처리하고 같은 응답을 돌려준다(#778).
+- 업로드는 사진 1장당 multipart 요청 1건이다. BFF를 거치고 배포처(Vercel) 함수의 요청 본문이 약 4.5MB로 제한되므로 쉘이 사진을 4MiB 이하 JPEG로 줄이고 웹이 4.4MB 이하를 확인한다(`docs/architecture/api-boundary.md`). BFF가 이 요청을 받아 백엔드 presign → 저장소 PUT → complete → 상태 확인을 대신 처리하고 같은 응답을 돌려준다(#778). 1.3.0 iOS 쉘은 묶음 presign(10장씩)으로 주소를 받아 저장소에 직접 올리고 웹이 묶음 complete·처리 확인으로 마무리한다(#798).
 - 실패 시 오류 코드와 정확한 문구: 서버 코드를 확인한 뒤 채운다. 화면 문구는 위 요구사항의 문구를 쓴다.
 - Query key(`features/photo-box/queries/keys.ts`, `docs/architecture/data-layer.md` 규칙): `photoBoxKeys.datedPhotos(bunchId)`, `photoBoxKeys.undatedPhotos(bunchId)`, `photoBoxKeys.photoDetail(bunchId, photoId)`. 멤버 필터는 key에 넣지 않고 받은 목록을 화면에서 거른다. 업로드·삭제·날짜 변경 뒤에는 `photoBoxKeys.photos(bunchId)`를 invalidate한다.
 
