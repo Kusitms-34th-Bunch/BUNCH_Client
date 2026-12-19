@@ -11,6 +11,7 @@ const PACE = [
   { until: 3.5, pace: 1 }, // 사진이 커지는 구간
 ] as const;
 
+// 전체 스크롤 길이의 배율. 모든 장면을 만든 뒤 직접 굴려 보며 조정할 값
 const SCREENS_PER_STEP: Record<StageLayout, number> = { desktop: 2.3, mobile: 1.85 };
 
 export type ScrollSegment = { from: number; until: number; screens: number };
