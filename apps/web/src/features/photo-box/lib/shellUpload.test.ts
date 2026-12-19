@@ -1,5 +1,8 @@
 import type { PickedPhotoUpload } from '@app/bridge';
+import { http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ok as okEnvelope } from '@/mocks/lib/envelope';
+import { server } from '@/mocks/server';
 import {
   releaseShellPhotos,
   runShellUploadBatch,
@@ -118,6 +121,69 @@ describe('uploadInShell', () => {
     await expect(
       uploadInShell({ bunchId: '1', uploadBatchId: BATCH, photos: [{ id: 'a' }] }),
     ).resolves.toBeNull();
+  });
+});
+
+describe('uploadInShell 묶음 presign 쉘(#798)', () => {
+  const UPLOAD_A = '6f1c2b8e-1d2a-4c3b-9e4f-5a6b7c8d9e0f';
+
+  it('저장소 전송을 마친 사진은 complete로 확정하고, presign 결과가 이미 끝난 사진은 요청 없이 결과로 바꾼다', async () => {
+    const completed: string[][] = [];
+    server.use(
+      http.post('/api/bunches/:bunchId/photos/complete/batch', async ({ request }) => {
+        const { uploadIds } = (await request.json()) as { uploadIds: string[] };
+        completed.push(uploadIds);
+        return okEnvelope({
+          uploads: uploadIds.map((uploadId) => ({
+            uploadId,
+            status: 'READY',
+            photoId: 31,
+            result: 'STORED',
+          })),
+        });
+      }),
+    );
+    startWith([
+      {
+        type: 'stored',
+        uploadBatchId: BATCH,
+        id: 'a',
+        upload: { status: 'PRESIGNED', uploadId: UPLOAD_A },
+      },
+      {
+        type: 'stored',
+        uploadBatchId: BATCH,
+        id: 'b',
+        upload: { status: 'READY', photoId: 32, result: 'ALREADY_UPLOADED' },
+      },
+      {
+        type: 'stored',
+        uploadBatchId: BATCH,
+        id: 'c',
+        upload: { status: 'FAILED', errorCode: 'PHOTO_002' },
+      },
+      {
+        type: 'stored',
+        uploadBatchId: BATCH,
+        id: 'd',
+        upload: { status: 'FAILED', errorCode: 'PHOTO_007' },
+      },
+    ]);
+
+    const results = await uploadInShell({
+      bunchId: '1',
+      uploadBatchId: BATCH,
+      photos: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+    });
+
+    expect(completed).toEqual([[UPLOAD_A]]);
+    expect(results).toEqual([
+      { outcome: 'added', photoId: '31' },
+      { outcome: 'skipped', photoId: '32' },
+      { outcome: 'failed', limited: true, unknown: false },
+      // 저장소 일시 장애는 다시 시도(쉘이 같은 가공 파일로 presign부터 다시)
+      { outcome: 'failed-retryable', retry: { kind: 'shell', photo: { id: 'd' } } },
+    ]);
   });
 });
 
