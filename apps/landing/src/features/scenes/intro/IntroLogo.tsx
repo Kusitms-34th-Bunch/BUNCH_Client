@@ -39,7 +39,7 @@ export function IntroLogo() {
           style={{ animationDelay: `${ASSEMBLED_AT}s` }}
         />
       </h1>
-      <p className="animate-rise typography-body-1-regular desktop:top-523 desktop:typography-title-1-regular absolute inset-x-0 top-428 text-center [--rise-delay:2.05s] [--rise-duration:1.1s] motion-reduce:animate-none">
+      <p className="animate-rise typography-body-1-regular desktop:top-521 desktop:typography-title-1-regular absolute inset-x-0 top-427.5 text-center [--rise-delay:2.05s] [--rise-duration:1.1s] motion-reduce:animate-none">
         함께한 순간이 모이는 곳
       </p>
     </div>
